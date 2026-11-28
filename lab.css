@@ -343,3 +343,38 @@ html.tp-open{overflow:hidden}
 @media(max-width:650px){.crumbs{margin:-20px 0 24px}}
 .tool-guide{display:inline-block;margin-top:16px;font-size:.88rem}
 .mini-note a{color:var(--orange);text-decoration:none}
+
+/* ===== Cuentas e historial ===== */
+.save-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 28px;margin:26px 0 6px;padding:22px 26px;border:1px solid var(--line);border-left:4px solid var(--orange);background:linear-gradient(135deg,#15110e,#0c0f12 70%)}
+.save-bar>p{margin:0;flex:1 1 320px;color:#c3c7ca}.save-bar>p b{color:var(--white)}
+.save-bar .consent{flex-basis:100%;display:flex;gap:12px;align-items:flex-start;font-size:.88rem;color:#c3c7ca;line-height:1.5;cursor:pointer}
+.save-bar .consent input{margin-top:4px;width:18px;height:18px;accent-color:var(--orange);flex:none}
+.consent a,.save-msg a,.account a:not(.button):not(.text-link):not(.brand){color:var(--orange)}
+.save-actions{display:flex;flex-wrap:wrap;align-items:center;gap:14px 24px}
+.save-msg,.acc-msg{flex-basis:100%;margin:0;min-height:1.2em;font-size:.9rem;color:#c3c7ca}
+.button:disabled{opacity:.6;cursor:wait}
+button.text-link{background:none;border:0;padding:0;font:inherit;font-size:.9rem;cursor:pointer;color:var(--white)}
+button.text-link:hover{color:var(--orange)}
+.account .small{font-size:.86rem}.account .mute{color:var(--muted);opacity:1}
+.acc-card{max-width:640px;margin-top:34px;padding:30px;border:1px solid var(--line);background:var(--panel)}
+.acc-card h2{font-size:clamp(2rem,4vw,2.8rem);margin:0 0 6px}
+.acc-card>p{color:#c3c7ca}
+.acc-form label{display:block;font-weight:600;margin:22px 0 8px}
+.acc-row{display:flex;flex-wrap:wrap;gap:10px}
+.acc-row input{flex:1 1 220px;font:inherit;padding:13px 14px;background:var(--black);color:var(--white);border:1px solid var(--line)}
+.acc-row input:focus{outline:2px solid var(--orange);outline-offset:1px;border-color:var(--orange)}
+.acc-google{width:100%;gap:12px;margin-top:18px;background:var(--white);color:#111;border-color:var(--white)}
+.acc-google:hover{background:#fff}
+.acc-msg{margin-top:14px}
+.acc-me{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:18px 24px}.acc-me p{margin:0}
+.acc-racecard{display:flex;flex-wrap:wrap;align-items:center;gap:6px 24px;max-width:none;margin:30px 0 0;padding:20px 24px}.acc-racecard .eyebrow{flex-basis:100%;margin:0}.acc-racecard p{margin:0}
+.acc-list{display:grid;gap:18px;margin-top:40px}
+.acc-item{padding:24px 26px;border:1px solid var(--line);background:var(--panel)}
+.acc-item-head{display:flex;justify-content:space-between;align-items:start;gap:16px}
+.acc-item-head .eyebrow{margin:0 0 4px}.acc-item h3{margin:0;font:700 1.7rem/1.1 var(--font-head)}
+.acc-item .stats b{font-size:1.9rem}.acc-item p{margin:6px 0 0}
+.acc-x{background:none;border:1px solid var(--line);color:var(--muted);font:inherit;font-size:.8rem;padding:6px 12px;cursor:pointer}.acc-x:hover{border-color:#ff8a80;color:#ff8a80}
+.acc-danger .button{border-color:var(--line);color:var(--white);background:transparent}
+.acc-danger .acc-del{border-color:#ff8a80;color:#ff8a80}.acc-danger .acc-del:hover{background:#ff8a80;color:#111}
+@media(max-width:650px){.save-bar,.acc-card,.acc-item{padding:20px}.acc-row .button{width:100%}}
+.account .section-heading h1{font-size:clamp(3.4rem,8vw,6.2rem);letter-spacing:.01em}

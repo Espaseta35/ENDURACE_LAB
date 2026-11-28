@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=5">
-  <link rel="stylesheet" href="lab.css?v=6">
+  <link rel="stylesheet" href="lab.css?v=7">
 </head>
 <body>
   <header class="site-header">
@@ -46,7 +46,7 @@
       <div class="section-heading">
         <p class="eyebrow"><span class="dot"></span> LABORATORIO / GRATIS</p>
         <h1>TUS DATOS.<br><span class="orange">TU VENTAJA.</span></h1>
-        <p class="section-intro">Cinco herramientas para entender y preparar tu entrenamiento, en triatlón, running, ciclismo y otros deportes de resistencia. Todo se calcula en tu navegador: no guardamos nada.</p>
+        <p class="section-intro">Cinco herramientas para entender y preparar tu entrenamiento, en triatlón, running, ciclismo y otros deportes de resistencia. Todo se calcula en tu navegador y no se guarda nada, salvo que tú decidas guardarlo en <a href="mi-cuenta">tu cuenta</a>.</p>
         <button class="text-link install-btn" type="button" data-install hidden>Instalar como app en tu móvil <span>↓</span></button>
       </div>
 
@@ -226,6 +226,7 @@
         <p id="profile-tag" class="profile-tag"></p>
       </div>
       <div class="stats" id="stats"></div>
+      <div class="save-bar" id="save-bar" hidden></div>
       <button class="wrapped-btn" id="wrapped-open" type="button" aria-haspopup="dialog">
         <span class="wb-play" aria-hidden="true">▶</span>
         <span class="wb-txt"><span class="wb-k">NUEVO · HISTORIAS</span><b>Tu temporada, al estilo Wrapped</b><span>Tus horas, tus kilómetros, tu mejor mes y tu tipo de atleta. Con imagen lista para Instagram.</span></span>
@@ -277,7 +278,7 @@
   <footer class="footer">
     <div class="container footer-top">
       <a class="brand" href="/"><img src="logo.svg" alt="" width="40" height="40"><span>ENDURACE<span class="orange">_LAB</span></span></a>
-      <div class="footer-links"><a href="/#planes">Planes</a><a href="running">Running</a><a href="laboratorio">Laboratorio</a><a href="blog">Blog</a><a href="inscripcion">Inscripción</a><a href="mailto:info@endurace-lab.com">Contacto</a></div>
+      <div class="footer-links"><a href="/#planes">Planes</a><a href="running">Running</a><a href="laboratorio">Laboratorio</a><a href="blog">Blog</a><a href="inscripcion">Inscripción</a><a href="mi-cuenta">Mi cuenta</a><a href="mailto:info@endurace-lab.com">Contacto</a></div>
     </div>
     <div class="container footer-bottom">
       <p>© <span id="year"></span> ENDURACE LAB. Todos los derechos reservados.</p>
@@ -436,7 +437,18 @@ for(let i=0;i<n;i++){const d=new Date(S[0].d);d.setDate(d.getDate()+i);const hr=
 const g=(a,b)=>kg?`${Math.round(a*kg)}–${Math.round(b*kg)} g`:"Añade tu peso";
 $("#fuel").innerHTML="<tr><th>Tipo de día</th><th>Tus días</th><th>g/kg de hidratos</th><th>Gramos al día</th></tr>"+B.map((b,i)=>`<tr><td>${b[0]}</td><td>${cnt[i]}</td><td>${b[3]}–${b[4]}</td><td>${g(b[3],b[4])}</td></tr>`).join("");
 $("#fuelnote").textContent=`Durante el entreno: de 30 a 60 g de hidratos por hora a partir de 1 hora, y hasta 90 g por hora en sesiones largas de más de 2,5 horas si tu estómago lo tolera. Proteína: entre 1,4 y 2 g por kg al día${kg?` (${Math.round(1.4*kg)}–${Math.round(2*kg)} g)`:""}.`;
-const wasHidden=$("#out").hidden;$("#out").hidden=false;if(wasHidden)$("#out").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"})}
+const wasHidden=$("#out").hidden;$("#out").hidden=false;if(wasHidden)$("#out").scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth"});
+document.dispatchEvent(new CustomEvent("informe-listo"))}
+/* Resumen que se guarda en el historial de la cuenta: solo resultados, nunca el archivo */
+function resumenInforme(){if(!lastS)return null;const S=lastS,iso=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+const r1=(v,d=1)=>Math.round(v*10**d)/10**d,first=S[0].d,last=S[S.length-1].d,p=pmc(S),by={};let tot=0,km=0;
+for(const s of S){by[s.t]=r1((by[s.t]||0)+s.h,2);tot+=s.h;if(s.t!="Caminar")km+=s.km}
+const sem=Math.max(1,Math.round((monday(last)-monday(first))/6048e5)+1),perfil=Object.keys(PROF).find(k=>PROF[k]===P0)||"otro";
+return{demo:lastName=="demo",huella:[iso(first),iso(last),S.length,r1(tot)].join("|"),desde:iso(first),hasta:iso(last),perfil,
+datos:{entrenos:S.length,horas:r1(tot),horas_semana:r1(tot/sem),km:Math.round(km),semanas:sem,disciplinas:by,
+ctl:p?r1(p.ctl):null,atl:p?r1(p.atl):null,tsb:p?r1(p.tsb):null,ramp:p?r1(p.ramp):null,
+intensidad:lastInt?{baja:r1(lastInt.lo),media:r1(lastInt.mo),alta:r1(lastInt.hi)}:null,
+eficiencia:lastEF.map(e=>({t:e.t,cambio:r1(e.chg),inicio:r1(e.y0,3),fin:r1(e.y1,3),sesiones:e.P.length}))}}}
 function run(text,name){lastText=text;if(name!==undefined)lastName=name;$("#err").textContent="";try{render(analyze(text))}catch(e){$("#out").hidden=true;$("#err").textContent=typeof e=="string"?e:"No he podido leer el archivo.";console.error(e)}}
 function load(f){if(!f)return;$("#fname").textContent=f.name;$("#dz").classList.add("has-file");f.text().then(t=>run(t,f.name))}
 $("#file").addEventListener("change",e=>load(e.target.files[0]));
@@ -475,6 +487,8 @@ showPanel(location.hash.slice(1));
 </script>
   <script src="calc.js?v=1"></script>
   <script src="temporada.js?v=1"></script>
+  <script src="cuenta-config.js?v=1"></script>
+  <script src="cuenta.js?v=1"></script>
   <script src="fx.js" defer></script>
 </body>
 </html>

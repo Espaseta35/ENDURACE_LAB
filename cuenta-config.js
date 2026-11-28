@@ -1,0 +1,8 @@
+/* Cuentas e historial (Supabase). La URL y la clave publicable son públicas: pueden ir en la web.
+   NUNCA pongas aquí la clave secreta (service_role / sb_secret_…).
+   google: true cuando el proveedor de Google esté activado en Supabase → Authentication → Providers. */
+window.ENDURACE_CUENTA = {
+  url: "https://jhkbfdeswjebuuqfevue.supabase.co",
+  key: "sb_publishable_fxWTP19aTHJ8LGzUWJLqWA_ZCAfJbjg",
+  google: false
+};

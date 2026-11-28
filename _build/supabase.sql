@@ -1,0 +1,57 @@
+-- ENDURACE LAB · cuentas e historial (Supabase)
+-- Pégalo entero en Supabase → SQL Editor → New query → Run. Se puede ejecutar más de una vez.
+--
+-- Qué guarda: solo RESÚMENES de cada informe del laboratorio (forma, fatiga, intensidad,
+-- eficiencia, horas), nunca el CSV completo. Cada usuario solo puede ver y borrar lo suyo
+-- (Row Level Security). Borrar la cuenta borra también todos sus datos.
+
+-- 1. Perfil: consentimiento y carrera objetivo
+create table if not exists public.perfiles (
+  id            uuid primary key references auth.users (id) on delete cascade,
+  consentimiento timestamptz,              -- cuándo aceptó guardar datos (incluyen pulso = dato de salud)
+  carrera       jsonb,                     -- {n: nombre, d: "AAAA-MM-DD", k: distancia}
+  actualizado   timestamptz not null default now(),
+  constraint carrera_pequena check (carrera is null or octet_length(carrera::text) < 2000)
+);
+
+-- 2. Historial de informes
+create table if not exists public.informes (
+  id        bigint generated always as identity primary key,
+  user_id   uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  huella    text not null,                 -- evita guardar dos veces el mismo archivo
+  creado    timestamptz not null default now(),
+  desde     date not null,
+  hasta     date not null,
+  perfil    text not null,
+  datos     jsonb not null,                -- resumen: ctl, atl, tsb, intensidad, eficiencia, horas…
+  unique (user_id, huella),
+  constraint datos_pequenos check (octet_length(datos::text) < 20000)
+);
+create index if not exists informes_user_hasta on public.informes (user_id, hasta desc);
+
+-- 3. Seguridad: cada uno solo accede a sus filas
+alter table public.perfiles enable row level security;
+alter table public.informes enable row level security;
+
+drop policy if exists "perfil propio" on public.perfiles;
+create policy "perfil propio" on public.perfiles
+  for all to authenticated using (id = auth.uid()) with check (id = auth.uid());
+
+drop policy if exists "informes propios" on public.informes;
+create policy "informes propios" on public.informes
+  for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+revoke all on public.perfiles, public.informes from anon;
+grant select, insert, update, delete on public.perfiles, public.informes to authenticated;
+
+-- 4. Borrar mi cuenta (y, en cascada, todos mis datos)
+create or replace function public.borrar_mi_cuenta()
+returns void
+language sql
+security definer
+set search_path = ''
+as $$
+  delete from auth.users where id = auth.uid();
+$$;
+revoke all on function public.borrar_mi_cuenta() from public, anon;
+grant execute on function public.borrar_mi_cuenta() to authenticated;

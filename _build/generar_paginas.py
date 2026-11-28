@@ -61,7 +61,7 @@ def head(title, desc, path, pre="", jsonld=None, og_type="website"):
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{pre}style.css?v=5">
-  <link rel="stylesheet" href="{pre}lab.css?v=6">{ld}
+  <link rel="stylesheet" href="{pre}lab.css?v=7">{ld}
 </head>
 <body>
 """
@@ -91,7 +91,7 @@ def footer(pre="", scripts=()):
     return f"""  <footer class="footer">
     <div class="container footer-top">
       <a class="brand" href="{pre}index.html"><img src="{pre}logo.svg" alt="" width="40" height="40"><span>ENDURACE<span class="orange">_LAB</span></span></a>
-      <div class="footer-links"><a href="{pre}index.html#planes">Planes</a><a href="{pre}running.html">Running</a><a href="{pre}laboratorio.html">Laboratorio</a><a href="{pre}blog.html">Blog</a><a href="{pre}inscripcion.html">Inscripción</a><a href="mailto:{MAIL}">Contacto</a></div>
+      <div class="footer-links"><a href="{pre}index.html#planes">Planes</a><a href="{pre}running.html">Running</a><a href="{pre}laboratorio.html">Laboratorio</a><a href="{pre}blog.html">Blog</a><a href="{pre}inscripcion.html">Inscripción</a><a href="{pre}mi-cuenta">Mi cuenta</a><a href="mailto:{MAIL}">Contacto</a></div>
     </div>
     <div class="container footer-bottom">
       <p>© <span id="year"></span> ENDURACE LAB. Todos los derechos reservados.</p>

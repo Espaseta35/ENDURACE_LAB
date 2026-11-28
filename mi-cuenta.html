@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mi cuenta | ENDURACE LAB</title>
+  <meta name="description" content="Tu historial de informes del laboratorio de ENDURACE LAB: forma, fatiga, intensidad y eficiencia, mes a mes.">
+  <meta name="robots" content="noindex,follow">
+  <link rel="canonical" href="https://www.endurace-lab.com/mi-cuenta">
+  <meta name="theme-color" content="#090b0e">
+  <link rel="icon" type="image/svg+xml" href="logo.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=5">
+  <link rel="stylesheet" href="lab.css?v=7">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav">
+      <a class="brand" href="/" aria-label="ENDURACE LAB, inicio">
+        <img src="logo.svg" alt="" width="46" height="46">
+        <span>ENDURACE<span class="orange">_LAB</span></span>
+      </a>
+      <button class="menu-toggle" aria-label="Abrir menú" aria-expanded="false">☰</button>
+      <nav class="main-nav" aria-label="Navegación principal">
+        <a href="/#planes">Planes</a><a href="laboratorio">Laboratorio</a><a href="blog">Blog</a><a href="/#sobre-mi">Sobre mí</a>
+        <a class="nav-cta" href="inscripcion">Empieza <span>↗</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="account">
+    <section class="section section-dark lab-top"><div class="container">
+      <div class="section-heading">
+        <p class="eyebrow"><span class="dot"></span> MI CUENTA / GRATIS</p>
+        <h1>TU HISTORIAL.<br><span class="orange">TU EVOLUCIÓN.</span></h1>
+        <p class="section-intro" id="acc-intro">Guarda cada informe del laboratorio y mira, mes a mes, si tu forma sube y tu motor mejora.</p>
+      </div>
+
+      <div id="acc-off" class="acc-card" hidden>
+        <p><b>Las cuentas estarán disponibles muy pronto.</b> Mientras tanto, el <a href="laboratorio">laboratorio</a> funciona igual, sin registrarte.</p>
+      </div>
+
+      <div id="acc-login" class="acc-card" hidden>
+        <h2>ENTRA <span class="orange">O CREA TU CUENTA</span></h2>
+        <p>Sin contraseñas: te envío un enlace a tu correo y entras con un clic.</p>
+        <button class="button acc-google" type="button" id="acc-google" hidden><svg aria-hidden="true" viewBox="0 0 48 48" width="20" height="20"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-7.9l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg> Entrar con Google</button>
+        <form id="acc-form" class="acc-form" novalidate>
+          <label for="acc-email">Tu correo</label>
+          <div class="acc-row">
+            <input id="acc-email" type="email" autocomplete="email" required placeholder="tu@correo.com">
+            <button class="button button-orange" type="submit">Envíame el enlace <span>↗</span></button>
+          </div>
+        </form>
+        <p class="acc-msg" id="acc-login-msg" aria-live="polite"></p>
+        <p class="mute small">Al crear tu cuenta solo guardamos tu correo. Tus informes se guardan únicamente si tú lo decides, y puedes borrarlo todo cuando quieras. <a href="privacidad">Privacidad</a>.</p>
+      </div>
+
+      <div id="acc-in" hidden>
+        <div class="acc-card acc-me">
+          <p>Has entrado como <b id="acc-email-me"></b></p>
+          <button class="text-link" type="button" id="acc-logout">Cerrar sesión</button>
+        </div>
+      </div>
+    </div></section>
+
+    <section class="section lab-report" id="acc-hist" hidden><div class="container">
+      <div class="report-head">
+        <p class="eyebrow">TU HISTORIAL</p>
+        <h2>TUS INFORMES<span class="orange">.</span></h2>
+      </div>
+      <div id="acc-race"></div>
+      <div id="acc-empty" class="acc-card" hidden>
+        <p><b>Aún no has guardado ningún informe.</b> Sube tu CSV de TrainingPeaks al laboratorio y pulsa «Guardar en mi historial».</p>
+        <a class="button button-orange" href="laboratorio#informe">Ir al laboratorio <span>↗</span></a>
+      </div>
+      <div id="acc-trend"></div>
+      <div id="acc-list" class="acc-list"></div>
+
+      <article class="block acc-danger">
+        <p class="eyebrow">TUS DATOS</p>
+        <h3>Descargar o borrar</h3>
+        <p>Puedes descargar todo lo que hay guardado en tu cuenta o borrar tu cuenta y todos tus datos de forma definitiva.</p>
+        <div class="save-actions">
+          <button class="button" type="button" id="acc-export">Descargar mis datos</button>
+          <button class="button acc-del" type="button" id="acc-delete">Borrar mi cuenta</button>
+        </div>
+        <p class="acc-msg" id="acc-data-msg" aria-live="polite"></p>
+      </article>
+    </div></section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-top">
+      <a class="brand" href="/"><img src="logo.svg" alt="" width="40" height="40"><span>ENDURACE<span class="orange">_LAB</span></span></a>
+      <div class="footer-links"><a href="/#planes">Planes</a><a href="running">Running</a><a href="laboratorio">Laboratorio</a><a href="blog">Blog</a><a href="inscripcion">Inscripción</a><a href="mi-cuenta">Mi cuenta</a><a href="mailto:info@endurace-lab.com">Contacto</a></div>
+    </div>
+    <div class="container footer-bottom">
+      <p>© <span id="year"></span> ENDURACE LAB. Todos los derechos reservados.</p>
+      <p><a href="privacidad">Privacidad</a> · <a href="aviso-legal">Aviso legal</a> · <a href="condiciones">Condiciones de contratación</a></p>
+    </div>
+  </footer>
+
+  <script>
+document.getElementById("year").textContent = new Date().getFullYear();
+const tg = document.querySelector(".menu-toggle"), nv = document.querySelector(".main-nav");
+tg.addEventListener("click", () => { const o = tg.getAttribute("aria-expanded") === "true"; tg.setAttribute("aria-expanded", String(!o)); nv.classList.toggle("open", !o); });
+  </script>
+  <script src="cuenta-config.js?v=1"></script>
+  <script src="cuenta.js?v=1"></script>
+  <script src="mi-cuenta.js?v=1"></script>
+  <script src="fx.js" defer></script>
+</body>
+</html>
