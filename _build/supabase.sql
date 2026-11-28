@@ -55,3 +55,8 @@ as $$
 $$;
 revoke all on function public.borrar_mi_cuenta() from public, anon;
 grant execute on function public.borrar_mi_cuenta() to authenticated;
+
+-- 5. Foto de perfil (imagen pequeña, 200×200, guardada como texto; se borra con la cuenta)
+alter table public.perfiles add column if not exists foto text;
+alter table public.perfiles drop constraint if exists foto_pequena;
+alter table public.perfiles add constraint foto_pequena check (foto is null or (length(foto) < 80000 and foto like 'data:image/%'));

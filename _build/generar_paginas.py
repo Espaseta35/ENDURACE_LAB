@@ -61,7 +61,7 @@ def head(title, desc, path, pre="", jsonld=None, og_type="website"):
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{pre}style.css?v=6">
-  <link rel="stylesheet" href="{pre}lab.css?v=8">{ld}
+  <link rel="stylesheet" href="{pre}lab.css?v=9">{ld}
 </head>
 <body>
 """
@@ -302,7 +302,7 @@ for c in CALCS:
 
     <section class="final-cta"><div class="container final-cta-inner"><p class="eyebrow">DEL DATO AL PLAN</p><h2>¿QUIERES UN PLAN<br>QUE USE <span>TODO ESTO?</span></h2><p>Lo llevamos a tu calendario de TrainingPeaks, semana a semana, con tus zonas y tu objetivo.</p><div class="hero-actions" style="justify-content:center"><a class="button button-orange" href="index.html#planes">Ver planes ↗</a><a class="text-link" href="test.html">Haz el test de 60 s <span>↗</span></a></div></div></section>
   </main>
-""" + footer(scripts=["calc.js?v=1"])
+""" + footer(scripts=["calc.js?v=2"])
     open(c["file"], "w", encoding="utf-8").write(limpia(page))
     print("ok", c["file"])
 

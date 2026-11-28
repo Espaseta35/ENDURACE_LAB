@@ -27,7 +27,7 @@
   }
   async function perfil() {
     const u = await usuario(); if (!u) return null;
-    const { data, error } = await (await sb()).from("perfiles").select("consentimiento,carrera").eq("id", u.id).maybeSingle();
+    const { data, error } = await (await sb()).from("perfiles").select("*").eq("id", u.id).maybeSingle();
     if (error) throw error;
     return data || { consentimiento: null, carrera: null };
   }
@@ -70,7 +70,7 @@
     });
     if (error) throw error;
   }
-  async function salir() { await (await sb()).auth.signOut(); }
+  async function salir() { await (await sb()).auth.signOut(); try { localStorage.removeItem("endurace-foto"); } catch (e) {} }
   const destino = volver => location.origin + PAGINA + (volver ? "?volver=" + encodeURIComponent(volver) : "");
   async function entrarPassword(email, password) {
     const { data, error } = await (await sb()).auth.signInWithPassword({ email, password });
@@ -87,6 +87,34 @@
   async function recuperar(email) {
     const { error } = await (await sb()).auth.resetPasswordForEmail(email, { redirectTo: location.origin + PAGINA });
     if (error) throw error;
+  }
+  /* «Mis datos»: perfil deportivo en los metadatos del usuario (se borran con la cuenta) */
+  async function datos() {
+    const u = await usuario();
+    return (u && u.user_metadata && u.user_metadata.perfil) || {};
+  }
+  async function guardarDatos(perfil) {
+    const { error } = await (await sb()).auth.updateUser({ data: { perfil } });
+    if (error) throw error;
+  }
+  /* Foto: recorte cuadrado de 200 px en JPEG, hecho en el navegador */
+  function reducirFoto(file, lado = 200) {
+    return new Promise((ok, mal) => {
+      if (!file || !/^image\//.test(file.type)) return mal(new Error("no-imagen"));
+      const img = new Image(), url = URL.createObjectURL(file);
+      img.onload = () => {
+        const m = Math.min(img.width, img.height), cv = document.createElement("canvas");
+        cv.width = cv.height = lado;
+        cv.getContext("2d").drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, lado, lado);
+        URL.revokeObjectURL(url); ok(cv.toDataURL("image/jpeg", .82));
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); mal(new Error("no-imagen")); };
+      img.src = url;
+    });
+  }
+  async function guardarFoto(foto) {
+    await guardarPerfil({ foto });
+    try { foto ? localStorage.setItem("endurace-foto", foto) : localStorage.removeItem("endurace-foto"); } catch (e) {}
   }
   async function cambiarPassword(password) {
     const { error } = await (await sb()).auth.updateUser({ password });
@@ -117,7 +145,7 @@
 
   window.Cuenta = { activo, google: !!C.google, sb, usuario, perfil, aceptar, guardarPerfil, guardarInforme, informes,
                     borrarInforme, borrarCuenta, entrarEmail, entrarGoogle, salir, sincronizarCarrera, PAGINA,
-                    entrarPassword, registrar, recuperar, cambiarPassword, mensaje };
+                    entrarPassword, registrar, recuperar, cambiarPassword, mensaje, datos, guardarDatos, reducirFoto, guardarFoto };
 
   if (!activo) return;
 

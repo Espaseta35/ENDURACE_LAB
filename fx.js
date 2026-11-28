@@ -13,8 +13,13 @@
 
   /* Menú: «Entrar» pasa a «Mi cuenta» si este navegador ya tiene sesión iniciada (Supabase la guarda en localStorage) */
   try {
-    if (Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k)))
-      document.querySelectorAll("[data-nav-cuenta] span").forEach(s => { s.textContent = "Mi cuenta"; });
+    if (Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k))) {
+      const foto = localStorage.getItem("endurace-foto");
+      document.querySelectorAll("[data-nav-cuenta]").forEach(a => {
+        a.querySelector("span").textContent = "Mi cuenta";
+        if (foto && /^data:image\//.test(foto)) { const svg = a.querySelector("svg"), img = new Image(); img.src = foto; img.alt = ""; img.className = "nav-avatar"; if (svg) svg.replaceWith(img); }
+      });
+    }
   } catch (e) {}
 
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;

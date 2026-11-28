@@ -9,6 +9,10 @@ const ft=s=>{s=Math.round(s);const h=Math.floor(s/3600),m=Math.floor(s%3600/60),
 const fill=el=>el.style.setProperty("--p",((el.value-el.min)/(el.max-el.min)*100)+"%");
 function chips(id,cb){const box=$(id);box.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{box.querySelectorAll("button").forEach(x=>x.setAttribute("aria-checked",String(x===b)));cb(b)}))}
 const chosen=id=>$(id).querySelector('[aria-checked="true"]');
+/* Datos de «Mi cuenta» (si hay sesión en este navegador) para rellenar las calculadoras */
+const MIS=(()=>{try{const k=Object.keys(localStorage).find(k=>/^sb-.+-auth-token$/.test(k));const v=k&&JSON.parse(localStorage.getItem(k));return(v&&v.user&&v.user.user_metadata&&v.user.user_metadata.perfil)||{}}catch(e){return{}}})();
+const poner=(id,v)=>{const el=$(id);if(!el||v==null||v==="")return false;const n=+v;if(el.type=="range"&&(n<+el.min||n>+el.max))return false;el.value=v;return true};
+poner("#kg",MIS.peso);
 
 
 if($("#ptr")){
@@ -27,7 +31,9 @@ const nt=t?Math.round(t*Math.pow(pdist/old,1.06)/5)*5:PRANGE[pdist][0]*1.5;$("#p
 $("#ptr").addEventListener("input",e=>{fill(e.target);$("#pt").value=ft(+e.target.value);pred()});
 $("#pt").addEventListener("input",()=>{const t=ps($("#pt").value);if(t)setPredRange(t);pred()});
 
-setPredRange(2700);pred();
+setPredRange(2700);
+if(MIS.m10k&&ps(MIS.m10k)&&$("#pd [data-d='10']")){$("#pd [data-d='10']").click();$("#pt").value=MIS.m10k;setPredRange(ps(MIS.m10k))}
+pred();
 }
 if($("#zl")){
 /* ===== Zonas ===== */
@@ -43,6 +49,7 @@ else{h=[[0,55,"Z1 · Recuperación"],[56,75,"Z2 · Resistencia"],[76,90,"Z3 · T
 $("#zl").innerHTML=h}
 chips("#zk",b=>{zk=b.dataset.k;document.querySelectorAll("#p-zonas .tool-controls>[data-k]").forEach(d=>d.hidden=d.dataset.k!=zk);zones()});
 ["fm","fr","rt","ftp"].forEach(id=>$("#"+id).addEventListener("input",()=>{if(+$("#fr").value>=+$("#fm").value-40)$("#fr").value=+$("#fm").value-40;zones()}));
+poner("#fm",MIS.fcmax);poner("#fr",MIS.fcrep);poner("#ftp",MIS.ftp);if(MIS.umbral)poner("#rt",ps(MIS.umbral));
 
 zones();
 }
