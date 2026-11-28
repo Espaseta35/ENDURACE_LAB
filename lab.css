@@ -496,3 +496,12 @@ input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1);opacity:.7}
 @media(max-width:900px){.cal-wrap{grid-template-columns:1fr}}
 @media(max-width:650px){.cal{padding:12px}.cal-grid{gap:3px}.cal-day{min-height:46px;padding:3px}.cal-ev{font-size:0;padding:0;height:6px}.cal-day em{font-size:.72rem}.cal-head{gap:6px}.cal-head h3{font-size:1.25rem}.cal-nav{width:34px;height:34px}.obj{flex-wrap:wrap;gap:8px 12px}.obj-a{width:100%;justify-content:flex-end;margin-top:-4px}.obj-prio span{padding:7px 10px}}
 .dash-panel,.cal-wrap>*{min-width:0}
+
+/* ===== Importar de cualquier plataforma ===== */
+.dz-brands{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:14px}
+.dz-brands i{font-style:normal;font-size:.72rem;font-weight:600;letter-spacing:.04em;color:var(--muted);border:1px solid var(--line);padding:3px 8px}
+.fuente-note{margin:14px 0 0;padding:12px 16px;border-left:3px solid var(--orange);background:rgba(255,107,44,.06);font-size:.9rem;color:#c3c7ca;line-height:1.55}
+.fuente-note b{color:var(--white)}.fuente-note a{color:var(--orange)}
+.howto-list h4{margin:16px 0 4px;font:700 1.05rem var(--font-head);letter-spacing:.02em}.howto-list h4:first-child{margin-top:6px}
+.howto-list h4 span{font:500 .72rem var(--font-body);color:var(--orange);margin-left:6px;letter-spacing:.06em;text-transform:uppercase}
+.howto-list ol{margin:0 0 4px;padding-left:20px}.howto-tip{margin:6px 0 0;font-size:.85rem;color:var(--muted)}

@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=6">
-  <link rel="stylesheet" href="lab.css?v=13">
+  <link rel="stylesheet" href="lab.css?v=14">
 </head>
 <body>
   <header class="site-header">
@@ -54,7 +54,7 @@
       <div class="bento" role="tablist" aria-label="Herramientas del laboratorio">
         <button class="tile tile-big" role="tab" id="t-informe" data-panel="informe" aria-controls="p-informe" aria-selected="true">
           <span class="tile-top"><span class="tile-n">01</span><span class="tile-go" aria-hidden="true">↗</span></span>
-          <span class="tile-k">SUBE TU CSV DE TRAININGPEAKS</span>
+          <span class="tile-k">TRAININGPEAKS · GARMIN · STRAVA</span>
           <span class="tile-t">Informe de tus datos</span>
           <span class="tile-d">Forma y fatiga, cómo repartes la intensidad, si tu motor aeróbico mejora y cuánto comer cada día. Y tu temporada en historias, lista para Instagram.</span>
           <svg class="tile-art" viewBox="0 0 300 90" aria-hidden="true"><polyline points="0,70 30,66 60,68 90,58 120,60 150,48 180,50 210,38 240,40 270,26 300,22" fill="none" stroke="currentColor" stroke-width="3"/><polyline points="0,80 30,60 60,74 90,50 120,70 150,40 180,62 210,30 240,55 270,18 300,40" fill="none" stroke="currentColor" stroke-width="1.5" opacity=".45"/></svg>
@@ -105,15 +105,28 @@
             <span class="step-n">02</span>
             <h2 id="s2">Sube tu archivo</h2>
             <label class="dropzone" id="dz">
-              <input id="file" type="file" accept=".csv,text/csv" class="sr-only">
+              <input id="file" type="file" accept=".csv,text/csv,.fit,.gpx,.tcx,.zip,.json,.gz" multiple class="sr-only">
               <span class="dz-icon" aria-hidden="true">↑</span>
-              <b id="fname">Arrastra aquí tu CSV o haz clic para elegirlo</b>
-              <small>Resumen de entrenamientos de TrainingPeaks · mejor con 3 a 6 meses</small>
+              <b id="fname">Arrastra aquí tu archivo o haz clic para elegirlo</b>
+              <small>TrainingPeaks, Garmin Connect, Strava, Intervals.icu o archivos FIT, GPX y TCX · mejor con 3 a 6 meses</small>
+              <span class="dz-brands" aria-hidden="true"><i>TrainingPeaks</i><i>Garmin</i><i>Strava</i><i>Intervals.icu</i><i>Coros</i><i>Polar</i><i>Suunto</i><i>Wahoo</i></span>
             </label>
             <div class="step-row step-row-under">
               <button class="button button-outline" id="demo" type="button">Probar con datos de ejemplo <span class="orange">↗</span></button>
               <details class="howto"><summary>¿Cómo exporto mis entrenamientos?</summary>
-                <ol><li>Entra en TrainingPeaks desde el ordenador y abre los ajustes de tu cuenta.</li><li>Busca la opción de exportar datos (<em>Export Data</em>) y elige el resumen de entrenamientos (<em>Workout Summary</em>).</li><li>Selecciona las fechas, descarga el archivo CSV y súbelo aquí.</li></ol>
+                <div class="howto-list">
+                  <h4>TrainingPeaks <span>el más completo</span></h4>
+                  <ol><li>Entra desde el ordenador y abre los ajustes de tu cuenta.</li><li>En <em>Export Data</em>, elige el resumen de entrenamientos (<em>Workout Summary</em>).</li><li>Selecciona las fechas, descarga el CSV y súbelo aquí.</li></ol>
+                  <h4>Garmin Connect</h4>
+                  <ol><li>Entra en connect.garmin.com desde el ordenador → <em>Actividades</em> → <em>Todas las actividades</em>.</li><li>Baja con la rueda hasta que se carguen los meses que quieras analizar.</li><li>Pulsa <em>Exportar CSV</em> (arriba a la derecha) y sube ese archivo.</li></ol>
+                  <p class="howto-tip">¿Quieres también el reparto de intensidad? Descarga los archivos <b>.FIT</b> de tus actividades (en cada actividad: ⚙ → <em>Exportar original</em>) y súbelos todos a la vez.</p>
+                  <h4>Strava</h4>
+                  <ol><li>En strava.com: tu foto → <em>Ajustes</em> → <em>Mi cuenta</em> → <em>Descarga o elimina tu cuenta</em> → <em>Solicitar archivo</em>.</li><li>Te llega un correo con un ZIP: súbelo aquí tal cual (o solo el <em>activities.csv</em> de dentro).</li></ol>
+                  <h4>Intervals.icu</h4>
+                  <ol><li>En la lista de actividades, exporta a CSV y súbelo aquí.</li></ol>
+                  <h4>Coros, Polar, Suunto, Wahoo y otros</h4>
+                  <ol><li>Descarga los archivos <b>.FIT</b>, <b>.GPX</b> o <b>.TCX</b> de tus actividades desde su app o web.</li><li>Selecciónalos todos a la vez (o en un ZIP) y súbelos aquí.</li></ol>
+                </div>
               </details>
             </div>
           </section>
@@ -124,6 +137,7 @@
             <label class="field">En kg, para calcular tus gramos de hidratos<input id="kg" type="number" min="30" max="200" step="0.5" placeholder="75" inputmode="decimal"></label>
           </section>
         </div>
+        <p id="fuente" class="fuente-note" aria-live="polite" hidden></p>
         <p id="err" role="alert"></p>
       </div>
 
@@ -348,7 +362,7 @@ const k=Math.min(28,n),seed=daily.slice(0,k).reduce((a,b)=>a+b,0)/k;let ctl=seed
 for(let i=0;i<n;i++){const d=new Date(start);d.setDate(start.getDate()+i);const tsb=ctl-atl;ctl+=(daily[i]-ctl)/42;atl+=(daily[i]-atl)/7;out.push({d,ctl,atl,tsb})}
 return{out,est,ctl,atl,tsb:ctl-atl,ramp:n>7?ctl-out[n-8].ctl:0}}
 function renderPMC(S){
-const p=pmc(S);if(!p){$("#pmc").innerHTML=`<p class="need">Para calcular tu forma, fatiga y frescura necesito la columna <b>TSS</b> en al menos la mitad de los entrenos. TrainingPeaks la calcula cuando tienes configurados tus umbrales (FTP, ritmo umbral o pulso umbral).</p>`;return}
+const p=pmc(S);if(!p){$("#pmc").innerHTML=`<p class="need">Para calcular tu forma, fatiga y frescura necesito la carga (<b>TSS</b>) o, si no la hay, el <b>pulso medio</b> de al menos la mitad de los entrenos. TrainingPeaks la calcula si tienes configurados tus umbrales; con Garmin, Strava o archivos FIT la estimo a partir de tu pulso.</p>`;return}
 const O=p.out,n=O.length,W=Math.max(1100,n*3),H1=150,H2=70,L=34,x=i=>L+i*(W-L-6)/Math.max(1,n-1);
 const top=Math.max(...O.map(o=>Math.max(o.ctl,o.atl)))*1.1||1,y=v=>H1-v/top*H1;
 const tm=Math.max(10,...O.map(o=>Math.abs(o.tsb))),yb=v=>H1+28+H2/2-v/tm*(H2/2);
@@ -370,7 +384,7 @@ function rampText(r){return r>8?`Tu forma ha subido ${fmt(r)} puntos en una sema
 /* 2. Distribución de intensidad (solo natación, bici y carrera) */
 function renderIntensity(S){
 const E=S.filter(s=>END.includes(s.t)),zs=E.filter(s=>s.z);
-if(!zs.length||zs.length<E.length*.3){$("#int").innerHTML=`<p class="need">Para ver cómo repartes la intensidad necesito los <b>minutos por zona</b> (columnas HRZone1Minutes, PWRZone1Minutes o PaceZone1Minutes) en tus entrenos de ${END.join(", ").toLowerCase()}.</p>`;return}
+if(!zs.length||zs.length<E.length*.3){$("#int").innerHTML=`<p class="need">Para ver cómo repartes la intensidad necesito los <b>minutos por zona</b> de tus entrenos de ${END.join(", ").toLowerCase()}. Vienen en el CSV de TrainingPeaks y en los archivos <b>FIT</b>, <b>GPX</b> o <b>TCX</b> con pulso; los CSV de Garmin o Strava no los traen.</p>`;return}
 const by={},zt=new Array(10).fill(0),add=(k,g)=>{by[k]=by[k]||[0,0,0];g.forEach((m,i)=>by[k][i]+=m)};
 for(const s of zs){const g=[0,0,0];s.z.forEach((m,i)=>{g[i<2?0:i==2?1:2]+=m;zt[i]+=m});add("Total",g);add(s.t,g)}
 const pc=g=>{const t=g[0]+g[1]+g[2]||1;return g.map(v=>v/t*100)};
@@ -451,11 +465,17 @@ ctl:p?r1(p.ctl):null,atl:p?r1(p.atl):null,tsb:p?r1(p.tsb):null,ramp:p?r1(p.ramp)
 intensidad:lastInt?{baja:r1(lastInt.lo),media:r1(lastInt.mo),alta:r1(lastInt.hi)}:null,
 eficiencia:lastEF.map(e=>({t:e.t,cambio:r1(e.chg),inicio:r1(e.y0,3),fin:r1(e.y1,3),sesiones:e.P.length}))}}}
 function run(text,name){lastText=text;if(name!==undefined)lastName=name;$("#err").textContent="";try{render(analyze(text))}catch(e){$("#out").hidden=true;$("#err").textContent=typeof e=="string"?e:"No he podido leer el archivo.";console.error(e)}}
-function load(f){if(!f)return;$("#fname").textContent=f.name;$("#dz").classList.add("has-file");f.text().then(t=>run(t,f.name))}
-$("#file").addEventListener("change",e=>load(e.target.files[0]));
+/* Carga de archivos: cualquier plataforma pasa por importar.js y llega aquí como CSV de TrainingPeaks */
+async function load(files){files=[...(files||[])];if(!files.length)return;
+const nm=files.length>1?files.length+" archivos":files[0].name;$("#fname").textContent="Leyendo "+nm+"…";$("#dz").classList.add("has-file");$("#err").textContent="";$("#fuente").hidden=true;
+try{if(!window.Importar){run(await files[0].text(),files[0].name);$("#fname").textContent=nm;return}
+const r=await Importar.leer(files);$("#fname").textContent=nm;
+if(r.nota){$("#fuente").innerHTML=r.nota;$("#fuente").hidden=false}
+run(r.csv,r.nombre)}catch(e){$("#fname").textContent=nm;$("#out").hidden=true;$("#err").textContent=typeof e=="string"?e:"No he podido leer el archivo. Si es un ZIP grande, descomprímelo y sube el archivo de dentro.";console.error(e)}}
+$("#file").addEventListener("change",e=>load(e.target.files));
 const dz=$("#dz");["dragenter","dragover"].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add("over")}));
 ["dragleave","drop"].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove("over")}));
-dz.addEventListener("drop",e=>load(e.dataTransfer.files[0]));
+dz.addEventListener("drop",e=>load(e.dataTransfer.files));
 document.querySelectorAll('input[name="sport"]').forEach(r=>r.addEventListener("change",()=>{if(lastText)run(lastText)}));
 {const q=new URLSearchParams(location.search).get("sport"),r=q&&PROF[q]&&document.querySelector(`input[name="sport"][value="${q}"]`);if(r)r.checked=true}
 function demoCSV(){let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647-.5;
@@ -486,10 +506,11 @@ window.addEventListener("hashchange",()=>showPanel(location.hash.slice(1)));
 
 showPanel(location.hash.slice(1));
 </script>
+  <script src="importar.js?v=1"></script>
   <script src="calc.js?v=2"></script>
   <script src="temporada.js?v=1"></script>
   <script src="cuenta-config.js?v=1"></script>
-  <script src="cuenta.js?v=4"></script>
+  <script src="cuenta.js?v=5"></script>
   <script src="fx.js" defer></script>
 </body>
 </html>

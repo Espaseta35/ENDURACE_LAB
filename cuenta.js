@@ -70,7 +70,10 @@
     });
     if (error) throw error;
   }
-  async function salir() { await (await sb()).auth.signOut(); try { localStorage.removeItem("endurace-foto"); } catch (e) {} }
+  /* Solo en este dispositivo: cerrar sesión en el iPad no debe echarte del móvil */
+  async function salir() { await (await sb()).auth.signOut({ scope: "local" }); try { localStorage.removeItem("endurace-foto"); } catch (e) {} }
+  const sesionPerdida = e => /session missing|sin sesi[oó]n|invalid refresh token|refresh token not found|jwt expired|not authenticated/i.test((e && e.message) || "");
+  async function alCambiar(cb) { (await sb()).auth.onAuthStateChange((ev, ses) => cb(ev, ses)); }
   const destino = volver => location.origin + PAGINA + (volver ? "?volver=" + encodeURIComponent(volver) : "");
   async function entrarPassword(email, password) {
     const { data, error } = await (await sb()).auth.signInWithPassword({ email, password });
@@ -123,7 +126,7 @@
   /* Mensajes de error de Supabase, en castellano */
   function mensaje(e) {
     const m = (e && e.message) || "";
-    if (/sin sesi[oó]n|jwt|session|not authenticated|refresh token/i.test(m)) return "Tu sesión ha caducado. Cierra sesión y vuelve a entrar.";
+    if (sesionPerdida(e)) return "Tu sesión se ha cerrado. Vuelve a entrar para continuar.";
     if (/invalid login credentials/i.test(m)) return "Correo o contraseña incorrectos.";
     if (/already registered|already been registered|already exists/i.test(m)) return "Ya existe una cuenta con ese correo. Entra con tu contraseña o recupérala.";
     if (/email not confirmed/i.test(m)) return "Antes de entrar, confirma tu correo con el enlace que te enviamos al registrarte.";
@@ -146,7 +149,7 @@
 
   window.Cuenta = { activo, google: !!C.google, sb, usuario, perfil, aceptar, guardarPerfil, guardarInforme, informes,
                     borrarInforme, borrarCuenta, entrarEmail, entrarGoogle, salir, sincronizarCarrera, PAGINA,
-                    entrarPassword, registrar, recuperar, cambiarPassword, mensaje, datos, guardarDatos, reducirFoto, guardarFoto };
+                    entrarPassword, registrar, recuperar, cambiarPassword, mensaje, datos, guardarDatos, reducirFoto, guardarFoto, sesionPerdida, alCambiar };
 
   if (!activo) return;
 

@@ -66,7 +66,7 @@
       const r = await C.registrar(email, pass, volver);
       if (r.sesion) return iniciar();
       msg.innerHTML = `<b>¡Cuenta creada!</b> Te he enviado un correo a ${esc(email)} para confirmarla. Ábrelo y ya podrás entrar con tu contraseña.`;
-    } catch (err) { console.error(err); msg.textContent = C.mensaje(err); }
+    } catch (err) { fallo(err, msg); }
     finally { btn.disabled = false; }
   });
 
@@ -75,7 +75,7 @@
     if (!correoOk(email)) { msg.textContent = "Escribe arriba tu correo y vuelve a pulsar «¿Has olvidado tu contraseña?»."; $("#acc-email").focus(); return; }
     msg.textContent = "Enviando…";
     try { await C.recuperar(email); msg.innerHTML = `Si existe una cuenta con ${esc(email)}, te llegará un correo para poner una contraseña nueva.`; }
-    catch (err) { console.error(err); msg.textContent = C.mensaje(err); }
+    catch (err) { fallo(err, msg); }
   });
 
   $("#acc-magic").addEventListener("click", async () => {
@@ -83,7 +83,7 @@
     if (!correoOk(email)) { msg.textContent = "Escribe arriba tu correo y vuelve a pulsar el botón."; $("#acc-email").focus(); return; }
     msg.textContent = "Enviando…";
     try { await C.entrarEmail(email, volver); msg.innerHTML = `<b>Revisa tu correo.</b> Te he enviado un enlace a ${esc(email)} para entrar. Si no lo ves en un par de minutos, mira en spam.`; }
-    catch (err) { console.error(err); msg.textContent = C.mensaje(err); }
+    catch (err) { fallo(err, msg); }
   });
 
   $("#acc-google").addEventListener("click", () => C.entrarGoogle(volver).catch(e => { console.error(e); $("#acc-login-msg").textContent = "No se ha podido abrir Google."; }));
@@ -100,10 +100,31 @@
     if (v.length < 8) { msg.textContent = "La contraseña necesita al menos 8 caracteres."; input.focus(); return; }
     msg.textContent = "Guardando…";
     try { await C.cambiarPassword(v); input.value = ""; msg.textContent = "Contraseña guardada ✓"; if (despues) despues(); }
-    catch (err) { console.error(err); msg.textContent = C.mensaje(err); }
+    catch (err) { fallo(err, msg); }
   }
   $("#acc-recover-form").addEventListener("submit", e => { e.preventDefault(); nuevaPassword($("#acc-newpass"), $("#acc-recover-msg"), () => setTimeout(async () => { $("#acc-recover").hidden = true; dentro(await C.usuario()); }, 900)); });
   $("#acc-setpass-form").addEventListener("submit", e => { e.preventDefault(); nuevaPassword($("#acc-setpass"), $("#acc-setpass-msg")); });
+
+  /* Si la sesión se pierde (caducada o cerrada desde otro dispositivo), no dejar el panel «zombi» */
+  function sesionCerrada() {
+    if ($("#acc-dash").hidden) return;
+    C.salir().catch(() => {});
+    fuera();
+    $("#acc-login-msg").textContent = "Tu sesión se ha cerrado. Vuelve a entrar para continuar donde lo dejaste.";
+    scrollTo({ top: 0, behavior: "smooth" });
+  }
+  function fallo(err, el) {
+    console.error(err);
+    if (C.sesionPerdida(err) && !$("#acc-dash").hidden) { sesionCerrada(); return; }
+    const m = C.mensaje(err);
+    el.textContent = m + (err && err.message && m.startsWith("Algo") ? " (" + err.message + ")" : "");
+  }
+  C.alCambiar(ev => { if (ev === "SIGNED_OUT") sesionCerrada(); }).catch(() => {});
+  /* Al volver a la pestaña (p. ej. tras horas en segundo plano), comprobar que la sesión sigue viva */
+  document.addEventListener("visibilitychange", async () => {
+    if (document.hidden || $("#acc-dash").hidden) return;
+    try { const c = await C.sb(); const { data, error } = await c.auth.getUser(); if (error || !data.user) sesionCerrada(); } catch (e) {}
+  });
 
   /* ===== Panel personal ===== */
   const DEP = { tri: "Triatlón", run: "Running", bike: "Ciclismo", otro: "Resistencia" };
@@ -175,6 +196,7 @@
       await C.guardarFoto(foto);
       estado.perfil = { ...(estado.perfil || {}), foto }; pintarAvatar(); msg.textContent = "Foto guardada ✓";
     } catch (err) {
+      if (C.sesionPerdida(err)) { fallo(err, msg); return; }
       console.error(err);
       msg.textContent = err.message === "no-imagen" ? "Ese archivo no es una imagen válida." : /foto|column/i.test(err.message || "") ? "La foto todavía no está activada en el servidor." : C.mensaje(err);
     }
@@ -182,7 +204,7 @@
   $("#d-photo-del").addEventListener("click", async () => {
     const msg = $("#d-photo-msg");
     try { await C.guardarFoto(null); estado.perfil = { ...(estado.perfil || {}), foto: null }; pintarAvatar(); msg.textContent = "Foto quitada."; }
-    catch (err) { console.error(err); msg.textContent = C.mensaje(err); }
+    catch (err) { fallo(err, msg); }
   });
 
   /* ===== Objetivos (varias carreras) ===== */
@@ -305,7 +327,7 @@
       const c = carreras()[+b.dataset.i];
       if (!confirm(`¿Borrar «${c.n || "esta carrera"}» de tus objetivos?`)) return;
       const lista = carreras().filter((_, i) => i !== +b.dataset.i);
-      try { await guardarCarreras(lista); $("#obj-msg").textContent = "Objetivo borrado."; } catch (e) { console.error(e); $("#obj-msg").textContent = C.mensaje(e); }
+      try { await guardarCarreras(lista); $("#obj-msg").textContent = "Objetivo borrado."; } catch (e) { fallo(e, $("#obj-msg")); }
     }));
   }
   function limpiarObjetivo() {
@@ -326,7 +348,7 @@
       await guardarCarreras(lista);
       const t = diaDe(c.d); mesVisto = new Date(t.getFullYear(), t.getMonth(), 1); calendario();
       msg.textContent = editando >= 0 ? "Cambios guardados ✓" : "Objetivo añadido ✓"; limpiarObjetivo();
-    } catch (err) { console.error(err); msg.textContent = C.mensaje(err) + (err && err.message ? " (" + err.message + ")" : ""); }
+    } catch (err) { fallo(err, msg); }
     btn.disabled = false;
   });
 
@@ -376,7 +398,7 @@
       try { cabecera(); tarjetas(); calendario(); } catch (err) { console.warn("repintar", err); }
       msg.textContent = "Guardado ✓ Ya puedes usar las calculadoras con tus valores.";
       if (!$("#d-welcome").hidden) { $("#d-welcome").hidden = true; setTimeout(() => { tab("resumen"); scrollTo({ top: 0, behavior: "smooth" }); }, 900); }
-    } catch (err) { console.error(err); msg.textContent = C.mensaje(err); }
+    } catch (err) { fallo(err, msg); }
     btn.disabled = false;
   });
 

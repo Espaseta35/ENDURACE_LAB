@@ -61,7 +61,7 @@ def head(title, desc, path, pre="", jsonld=None, og_type="website"):
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{pre}style.css?v=6">
-  <link rel="stylesheet" href="{pre}lab.css?v=13">{ld}
+  <link rel="stylesheet" href="{pre}lab.css?v=14">{ld}
 </head>
 <body>
 """
@@ -262,7 +262,7 @@ LINKS = [("calculadora-ritmo-maraton.html", "Tiempos y ritmos", "5K · 10K · ME
          ("calculadora-zonas-entrenamiento.html", "Zonas de entrenamiento", "PULSO · RITMO · POTENCIA"),
          ("calculadora-nutricion-carrera.html", "Nutrición en carrera", "HIDRATOS · LÍQUIDO · SODIO"),
          ("cuenta-atras-carrera.html", "Cuenta atrás", "FECHA · FASE · QUÉ TOCA"),
-         ("laboratorio.html", "Informe de tus datos", "SUBE TU CSV DE TRAININGPEAKS")]
+         ("laboratorio.html", "Informe de tus datos", "TRAININGPEAKS · GARMIN · STRAVA")]
 
 
 def more_tools(current):
