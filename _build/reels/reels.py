@@ -11,9 +11,12 @@ Salida en ~/Desktop/endurace_reels/ junto con textos.txt (texto de cada publicac
 import json, os, subprocess, sys, re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-OUT = os.path.expanduser("~/Desktop/endurace_reels")
+OUT = os.path.expanduser(os.environ.get("OUT", "~/Desktop/endurace_reels"))
 WORK = os.path.join(HERE, "out")
-VOZ, RATE = os.environ.get("VOZ", "Mónica"), os.environ.get("RATE", "185")
+# VOZ: identificador de AVSpeech (voces Premium/Mejoradas) o nombre para «say». RATE: 0–1 para AVSpeech, palabras/min para «say».
+VOZ = os.environ.get("VOZ", "eleven:EXAVITQu4vr4xnSDxMaL")  # Sarah (ElevenLabs)
+ELEVEN_MODEL = os.environ.get("ELEVEN_MODEL", "eleven_v4")
+RATE = os.environ.get("RATE", "0.52" if VOZ.startswith("com.apple") else "185")
 os.makedirs(OUT, exist_ok=True); os.makedirs(WORK, exist_ok=True)
 
 O, W = "#ff6b2c", "#f4f4f1"
@@ -122,6 +125,25 @@ REELS = [
     dict(type="cta", k="PLANIFICA TU NUTRICIÓN", v=CTA_V)],
     caption="Nada nuevo el día de la carrera ⚠️\nGeles, zapatillas, desayuno y ritmo: todo probado antes en tus tiradas largas.\nCalcula tu estrategia de nutrición gratis (enlace en la bio).",
     pin="¿Qué fue lo nuevo que probaste y salió mal? 👇", tags="#maraton #triatlon #running #consejos #corredores #nutriciondeportiva"),
+  dict(id="11", name="forma-o-cansado", tag="CARGA", scenes=[
+    dict(type="hook", lines=[["¿ESTÁS EN FORMA"], ["O SOLO"], ["CANSADO?", "o"]], v="¿Estás en forma, o solo cansado?"),
+    dict(type="list", title='TRES <span class="o">NÚMEROS</span>', items=["Forma: tu carga de las últimas 6 semanas", "Fatiga: tu carga de los últimos 7 días", "Frescura: forma menos fatiga"],
+         v="Tres números lo dicen. Forma: tu carga de seis semanas. Fatiga: la de los últimos siete días. Y frescura: forma menos fatiga.", min=5),
+    dict(type="big", k="EL DÍA DE LA CARRERA", fmt="str", to="+5 a +25", unit="DE FRESCURA", sub="Muy por debajo: llegas fundido. Muy por encima: has perdido forma.",
+         v="El día de la carrera, tu frescura debería estar entre más cinco y más veinticinco."),
+    dict(type="cta", k="SUBE TU CSV GRATIS", v="Descúbrelo gratis en endurace lab punto com.")],
+    caption="¿Estás en forma o solo cansado? 📈\nTres números lo dicen: forma (6 semanas), fatiga (7 días) y frescura (forma − fatiga).\nEl día de la carrera, la frescura debería estar entre +5 y +25.\nSube tu CSV de TrainingPeaks y mira las tuyas gratis (enlace en la bio).",
+    pin="¿Cuánta frescura tenías en tu última carrera? 👇", tags="#triatlon #running #ciclismo #trainingpeaks #entrenamiento #tapering"),
+
+  dict(id="12", name="10k-a-maraton", tag="PREDICTOR", scenes=[
+    dict(type="hook", lines=[["¿CUÁNTO HARÍAS"], ["EN MARATÓN"], ["CON TU 10K?", "o"]], v="¿Cuánto harías en maratón con tu marca de diez kilómetros?"),
+    dict(type="cards", k="SI CORRES UN 10K EN 45:00", cards=[dict(k="MEDIA MARATÓN", v="1:39:17"), dict(k="MARATÓN", v="3:27:00", on=True)],
+         v="Si corres un diez mil en cuarenta y cinco minutos, la media sale en una hora treinta y nueve, y el maratón en tres horas veintisiete.", min=4),
+    dict(type="big", k="TU RITMO DE MARATÓN", fmt="str", to="4:54", unit="MIN/KM", sub="Es una estimación: además necesitas tiradas largas y comer bien en carrera.",
+         v="Eso es a cuatro cincuenta y cuatro el kilómetro. Con tiradas largas y buena nutrición."),
+    dict(type="cta", k="CALCULA EL TUYO", v=CTA_V)],
+    caption="¿Cuánto harías en maratón con tu 10K? ⏱️\n10K en 45:00 → media en 1:39 y maratón en 3:27 (4:54 min/km).\nEs una estimación: el maratón pide además tiradas largas y buena nutrición.\nCalcula el tuyo gratis (enlace en la bio).",
+    pin="Dime tu marca de 10K y te digo tu maratón 👇", tags="#maraton #running #10k #mediamaraton #corredores #maratonvalencia"),
 ]
 
 
@@ -130,11 +152,48 @@ def dur(path):
     return float(re.search(r"estimated duration: ([\d.]+)", o).group(1))
 
 
+def clave_env():
+    """Lee ELEVENLABS_API_KEY del .env del proyecto sin mostrarla."""
+    env = os.path.join(os.path.dirname(os.path.dirname(HERE)), ".env")
+    for linea in open(env, encoding="utf-8"):
+        k, _, v = linea.strip().partition("=")
+        if k.strip() == "ELEVENLABS_API_KEY":
+            return v.strip().strip('"\'')
+    raise SystemExit("Falta ELEVENLABS_API_KEY en .env: ejecuta `npx -y @elevenlabs/cli@latest onboard init`")
+
+
+def eleven(texto):
+    """Voz de ElevenLabs (VOZ=eleven:<voice_id>). La clave sale de ELEVENLABS_API_KEY o del
+    .env de la raíz del proyecto (lo crea `elevenlabs onboard`; está en .gitignore). Cada frase
+    se guarda en caché por voz y texto, así que repetir un render no gasta créditos."""
+    import hashlib, urllib.request
+    voice = VOZ.split(":", 1)[1]
+    f = os.path.join(WORK, "eleven", hashlib.sha1(f"{voice}|{ELEVEN_MODEL}|{texto}".encode()).hexdigest()[:16] + ".mp3")
+    if os.path.exists(f):
+        return f
+    os.makedirs(os.path.dirname(f), exist_ok=True)
+    key = os.environ.get("ELEVENLABS_API_KEY") or clave_env()
+    req = urllib.request.Request(f"https://api.elevenlabs.io/v1/text-to-speech/{voice}?output_format=mp3_44100_128",
+                                 data=json.dumps({"text": texto, "model_id": ELEVEN_MODEL, "language_code": "es",
+                                                  "apply_text_normalization": "on",
+                                                  "voice_settings": {"stability": 0.5, "similarity_boost": 0.75}}).encode(),
+                                 headers={"xi-api-key": key, "Content-Type": "application/json", "Accept": "audio/mpeg"})
+    data = urllib.request.urlopen(req, timeout=60).read()
+    open(f, "wb").write(data)
+    return f
+
+
 def build(r):
     t, voice = 0.0, []
     for i, s in enumerate(r["scenes"]):
-        f = os.path.join(WORK, f"{r['id']}_{i}.aiff")
-        subprocess.run(["say", "-v", VOZ, "-r", RATE, "-o", f, s["v"]], check=True)
+        if VOZ.startswith("eleven:"):
+            f = eleven(s["v"])
+        elif VOZ.startswith("com.apple"):
+            f = os.path.join(WORK, f"{r['id']}_{i}.caf")
+            subprocess.run([tool("tts"), VOZ, RATE, f, s["v"]], check=True, capture_output=True)
+        else:
+            f = os.path.join(WORK, f"{r['id']}_{i}.aiff")
+            subprocess.run(["say", "-v", VOZ, "-r", RATE, "-o", f, s["v"]], check=True)
         d = dur(f)
         length = max(s.get("min", 2.4), d + (0.9 if i < len(r["scenes"]) - 1 else 1.0))
         s["start"], s["end"] = round(t, 3), round(t + length, 3)

@@ -3,7 +3,7 @@
 (() => {
   /* Analítica sin cookies (Cloudflare Web Analytics). Pega aquí tu token para activarla.
      Instrucciones en _build/LEEME.txt. Mientras esté vacío, no se carga nada. */
-  const ANALYTICS_TOKEN = "";
+  const ANALYTICS_TOKEN = "a4f668e10cdf4ac7b4e111178e42dc4a";
   if (ANALYTICS_TOKEN && location.protocol === "https:") {
     const s = document.createElement("script");
     s.defer = true; s.src = "https://static.cloudflareinsights.com/beacon.min.js";
