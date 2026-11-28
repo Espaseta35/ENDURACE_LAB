@@ -378,3 +378,18 @@ button.text-link:hover{color:var(--orange)}
 .acc-danger .acc-del{border-color:#ff8a80;color:#ff8a80}.acc-danger .acc-del:hover{background:#ff8a80;color:#111}
 @media(max-width:650px){.save-bar,.acc-card,.acc-item{padding:20px}.acc-row .button{width:100%}}
 .account .section-heading h1{font-size:clamp(3.4rem,8vw,6.2rem);letter-spacing:.01em}
+.acc-tabs{display:grid;grid-template-columns:1fr 1fr;margin:-30px -30px 26px;border-bottom:1px solid var(--line)}
+.acc-tabs button{background:none;border:0;border-bottom:3px solid transparent;color:var(--muted);font:700 .95rem var(--font-body);padding:16px;cursor:pointer}
+.acc-tabs button[aria-selected="true"]{color:var(--white);border-bottom-color:var(--orange)}
+.acc-form>input,.acc-pass input{width:100%;box-sizing:border-box;font:inherit;padding:13px 14px;background:var(--black);color:var(--white);border:1px solid var(--line)}
+.acc-form>input:focus,.acc-pass input:focus{outline:2px solid var(--orange);outline-offset:1px;border-color:var(--orange)}
+.acc-pass{position:relative}.acc-pass input{padding-right:84px}
+.acc-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--muted);font:600 .82rem var(--font-body);padding:8px 10px;cursor:pointer}.acc-eye:hover{color:var(--white)}
+.acc-hint{margin:8px 0 0;font-size:.84rem;color:var(--muted)}
+.acc-submit{width:100%;margin-top:22px}
+.acc-links{margin:14px 0 0}
+.acc-or{display:flex;align-items:center;gap:14px;margin:24px 0 0;color:var(--muted);font-size:.85rem}.acc-or::before,.acc-or::after{content:"";flex:1;border-top:1px solid var(--line)}
+.acc-magic{width:100%;margin-top:12px;background:transparent;color:var(--white);border-color:var(--line);font-weight:600}.acc-magic:hover{border-color:var(--white)}
+.acc-setpass{flex-basis:100%;margin-top:6px}.acc-setpass summary{cursor:pointer;color:var(--muted);font-size:.88rem}.acc-setpass summary:hover{color:var(--white)}
+.acc-setpass .acc-form label{margin-top:14px}
+@media(max-width:650px){.acc-tabs{margin:-20px -20px 22px}}

@@ -15,36 +15,90 @@
   const h = new URLSearchParams(location.hash.slice(1));
   const errUrl = h.get("error_description") || params.get("error_description");
 
+  const esRecuperacion = h.get("type") === "recovery";
+
   async function iniciar() {
     let u = null;
     try { u = await C.usuario(); } catch (e) { console.error(e); }
     if (location.hash.includes("access_token") || location.hash.includes("error")) history.replaceState(null, "", location.pathname + location.search);
+    if (u && esRecuperacion) { $("#acc-recover").hidden = false; $("#acc-newpass").focus(); return; }
     if (u && volver === "laboratorio") { location.replace("laboratorio#informe"); return; }
     u ? dentro(u) : fuera();
   }
 
+  /* ===== Entrar / crear cuenta ===== */
+  let modo = "entrar";
+  function ponerModo(m) {
+    modo = m;
+    $("#tab-entrar").setAttribute("aria-selected", String(m === "entrar"));
+    $("#tab-crear").setAttribute("aria-selected", String(m === "crear"));
+    $("#acc-title").innerHTML = m === "entrar" ? 'ENTRA <span class="orange">EN TU CUENTA</span>' : 'CREA TU <span class="orange">CUENTA GRATIS</span>';
+    $("#acc-submit").innerHTML = (m === "entrar" ? "Entrar" : "Crear mi cuenta") + " <span>↗</span>";
+    $("#acc-pass").autocomplete = m === "entrar" ? "current-password" : "new-password";
+    $("#acc-pass").placeholder = m === "entrar" ? "Tu contraseña" : "Elige una contraseña";
+    $("#acc-hint").hidden = m === "entrar";
+    $("#acc-forgot").hidden = m !== "entrar";
+    $("#acc-login-msg").textContent = "";
+  }
+  $("#tab-entrar").addEventListener("click", () => ponerModo("entrar"));
+  $("#tab-crear").addEventListener("click", () => ponerModo("crear"));
+  $("#acc-eye").addEventListener("click", e => {
+    const i = $("#acc-pass"), ver = i.type === "password";
+    i.type = ver ? "text" : "password"; e.currentTarget.textContent = ver ? "Ocultar" : "Ver"; e.currentTarget.setAttribute("aria-pressed", String(ver));
+  });
+
   function fuera() {
-    $("#acc-in").hidden = true; $("#acc-hist").hidden = true; $("#acc-login").hidden = false;
+    $("#acc-in").hidden = true; $("#acc-hist").hidden = true; $("#acc-recover").hidden = true; $("#acc-login").hidden = false;
     if (C.google) $("#acc-google").hidden = false;
+    if (params.get("modo") === "crear") ponerModo("crear");
     if (errUrl) $("#acc-login-msg").textContent = /expired|invalid/i.test(errUrl) ? "El enlace ha caducado o ya se usó. Pide uno nuevo." : "No se ha podido entrar: " + errUrl;
   }
 
+  const correoOk = v => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v);
   $("#acc-form").addEventListener("submit", async e => {
     e.preventDefault();
-    const email = $("#acc-email").value.trim(), msg = $("#acc-login-msg"), btn = e.submitter || $("#acc-form button");
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { msg.textContent = "Escribe un correo válido."; $("#acc-email").focus(); return; }
-    btn.disabled = true; msg.textContent = "Enviando…";
+    const email = $("#acc-email").value.trim(), pass = $("#acc-pass").value, msg = $("#acc-login-msg"), btn = $("#acc-submit");
+    if (!correoOk(email)) { msg.textContent = "Escribe un correo válido."; $("#acc-email").focus(); return; }
+    if (pass.length < (modo === "crear" ? 8 : 1)) { msg.textContent = modo === "crear" ? "La contraseña necesita al menos 8 caracteres." : "Escribe tu contraseña."; $("#acc-pass").focus(); return; }
+    btn.disabled = true; msg.textContent = modo === "entrar" ? "Entrando…" : "Creando tu cuenta…";
     try {
-      await C.entrarEmail(email, volver);
-      msg.innerHTML = `<b>Revisa tu correo.</b> Te he enviado un enlace a ${esc(email)} para entrar. Si no lo ves en un par de minutos, mira en spam.`;
-    } catch (err) {
-      console.error(err);
-      msg.textContent = /rate|seconds|limit/i.test(err.message || "") ? "Has pedido varios enlaces seguidos. Espera un minuto y vuelve a intentarlo." : "No se ha podido enviar el enlace. Inténtalo de nuevo en un momento.";
-    }
-    btn.disabled = false;
+      if (modo === "entrar") { await C.entrarPassword(email, pass); return iniciar(); }
+      const r = await C.registrar(email, pass, volver);
+      if (r.sesion) return iniciar();
+      msg.innerHTML = `<b>¡Cuenta creada!</b> Te he enviado un correo a ${esc(email)} para confirmarla. Ábrelo y ya podrás entrar con tu contraseña.`;
+    } catch (err) { console.error(err); msg.textContent = C.mensaje(err); }
+    finally { btn.disabled = false; }
   });
+
+  $("#acc-forgot").addEventListener("click", async () => {
+    const email = $("#acc-email").value.trim(), msg = $("#acc-login-msg");
+    if (!correoOk(email)) { msg.textContent = "Escribe arriba tu correo y vuelve a pulsar «¿Has olvidado tu contraseña?»."; $("#acc-email").focus(); return; }
+    msg.textContent = "Enviando…";
+    try { await C.recuperar(email); msg.innerHTML = `Si existe una cuenta con ${esc(email)}, te llegará un correo para poner una contraseña nueva.`; }
+    catch (err) { console.error(err); msg.textContent = C.mensaje(err); }
+  });
+
+  $("#acc-magic").addEventListener("click", async () => {
+    const email = $("#acc-email").value.trim(), msg = $("#acc-login-msg");
+    if (!correoOk(email)) { msg.textContent = "Escribe arriba tu correo y vuelve a pulsar el botón."; $("#acc-email").focus(); return; }
+    msg.textContent = "Enviando…";
+    try { await C.entrarEmail(email, volver); msg.innerHTML = `<b>Revisa tu correo.</b> Te he enviado un enlace a ${esc(email)} para entrar. Si no lo ves en un par de minutos, mira en spam.`; }
+    catch (err) { console.error(err); msg.textContent = C.mensaje(err); }
+  });
+
   $("#acc-google").addEventListener("click", () => C.entrarGoogle(volver).catch(e => { console.error(e); $("#acc-login-msg").textContent = "No se ha podido abrir Google."; }));
   $("#acc-logout").addEventListener("click", async () => { await C.salir(); location.reload(); });
+
+  /* Contraseña nueva: tras «he olvidado mi contraseña» o desde la cuenta */
+  async function nuevaPassword(input, msg, despues) {
+    const v = input.value;
+    if (v.length < 8) { msg.textContent = "La contraseña necesita al menos 8 caracteres."; input.focus(); return; }
+    msg.textContent = "Guardando…";
+    try { await C.cambiarPassword(v); input.value = ""; msg.textContent = "Contraseña guardada ✓"; if (despues) despues(); }
+    catch (err) { console.error(err); msg.textContent = C.mensaje(err); }
+  }
+  $("#acc-recover-form").addEventListener("submit", e => { e.preventDefault(); nuevaPassword($("#acc-newpass"), $("#acc-recover-msg"), () => setTimeout(async () => { $("#acc-recover").hidden = true; dentro(await C.usuario()); }, 900)); });
+  $("#acc-setpass-form").addEventListener("submit", e => { e.preventDefault(); nuevaPassword($("#acc-setpass"), $("#acc-setpass-msg")); });
 
   async function dentro(u) {
     $("#acc-login").hidden = true; $("#acc-in").hidden = false; $("#acc-hist").hidden = false;

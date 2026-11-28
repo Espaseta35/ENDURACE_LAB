@@ -71,6 +71,39 @@
     if (error) throw error;
   }
   async function salir() { await (await sb()).auth.signOut(); }
+  const destino = volver => location.origin + PAGINA + (volver ? "?volver=" + encodeURIComponent(volver) : "");
+  async function entrarPassword(email, password) {
+    const { data, error } = await (await sb()).auth.signInWithPassword({ email, password });
+    if (error) throw error;
+    return data.user;
+  }
+  /* Devuelve {sesion:true} si entra al momento, {confirmar:true} si hay que confirmar el correo */
+  async function registrar(email, password, volver) {
+    const { data, error } = await (await sb()).auth.signUp({ email, password, options: { emailRedirectTo: destino(volver) } });
+    if (error) throw error;
+    if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) throw new Error("User already registered");
+    return data.session ? { sesion: true } : { confirmar: true };
+  }
+  async function recuperar(email) {
+    const { error } = await (await sb()).auth.resetPasswordForEmail(email, { redirectTo: location.origin + PAGINA });
+    if (error) throw error;
+  }
+  async function cambiarPassword(password) {
+    const { error } = await (await sb()).auth.updateUser({ password });
+    if (error) throw error;
+  }
+  /* Mensajes de error de Supabase, en castellano */
+  function mensaje(e) {
+    const m = (e && e.message) || "";
+    if (/invalid login credentials/i.test(m)) return "Correo o contraseña incorrectos.";
+    if (/already registered|already been registered|already exists/i.test(m)) return "Ya existe una cuenta con ese correo. Entra con tu contraseña o recupérala.";
+    if (/email not confirmed/i.test(m)) return "Antes de entrar, confirma tu correo con el enlace que te enviamos al registrarte.";
+    if (/password.*(at least|characters|short)|weak/i.test(m)) return "La contraseña es demasiado débil: usa al menos 8 caracteres.";
+    if (/same.*password|different from the old/i.test(m)) return "La nueva contraseña tiene que ser distinta de la anterior.";
+    if (/rate|seconds|too many/i.test(m)) return "Demasiados intentos seguidos. Espera un minuto y vuelve a probar.";
+    if (/signups not allowed|signup.*disabled/i.test(m)) return "Ahora mismo no se pueden crear cuentas nuevas.";
+    return "Algo ha fallado. Inténtalo de nuevo en un momento.";
+  }
 
   /* La carrera de la cuenta atrás vive en este navegador (localStorage); con sesión, se copia a la cuenta. */
   const LS = "endurace-carrera";
@@ -83,7 +116,8 @@
   }
 
   window.Cuenta = { activo, google: !!C.google, sb, usuario, perfil, aceptar, guardarPerfil, guardarInforme, informes,
-                    borrarInforme, borrarCuenta, entrarEmail, entrarGoogle, salir, sincronizarCarrera, PAGINA };
+                    borrarInforme, borrarCuenta, entrarEmail, entrarGoogle, salir, sincronizarCarrera, PAGINA,
+                    entrarPassword, registrar, recuperar, cambiarPassword, mensaje };
 
   if (!activo) return;
 
