@@ -123,6 +123,7 @@
   /* Mensajes de error de Supabase, en castellano */
   function mensaje(e) {
     const m = (e && e.message) || "";
+    if (/sin sesi[oó]n|jwt|session|not authenticated|refresh token/i.test(m)) return "Tu sesión ha caducado. Cierra sesión y vuelve a entrar.";
     if (/invalid login credentials/i.test(m)) return "Correo o contraseña incorrectos.";
     if (/already registered|already been registered|already exists/i.test(m)) return "Ya existe una cuenta con ese correo. Entra con tu contraseña o recupérala.";
     if (/email not confirmed/i.test(m)) return "Antes de entrar, confirma tu correo con el enlace que te enviamos al registrarte.";

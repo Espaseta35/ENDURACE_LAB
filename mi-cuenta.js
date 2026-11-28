@@ -87,7 +87,12 @@
   });
 
   $("#acc-google").addEventListener("click", () => C.entrarGoogle(volver).catch(e => { console.error(e); $("#acc-login-msg").textContent = "No se ha podido abrir Google."; }));
-  $("#acc-logout").addEventListener("click", async () => { await C.salir(); location.reload(); });
+  document.querySelectorAll("[data-logout]").forEach(b => b.addEventListener("click", async () => {
+    b.disabled = true;
+    try { await C.salir(); } catch (e) { console.error(e); }
+    try { Object.keys(localStorage).filter(k => /^sb-.+-auth-token$/.test(k)).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+    location.replace(location.pathname);
+  }));
 
   /* Contraseña nueva: tras «he olvidado mi contraseña» o desde la cuenta */
   async function nuevaPassword(input, msg, despues) {
@@ -108,7 +113,7 @@
   const leerLocal = () => { try { return JSON.parse(localStorage.getItem("endurace-carrera")); } catch (e) { return null; } };
 
   function tab(k) {
-    const T = ["resumen", "datos", "historial", "ajustes"]; if (!T.includes(k)) k = "resumen";
+    const T = ["resumen", "calendario", "datos", "historial", "ajustes"]; if (!T.includes(k)) k = "resumen";
     T.forEach(t => { $("#dt-" + t).setAttribute("aria-selected", String(t === k)); $("#dp-" + t).hidden = t !== k; });
     if (location.hash.slice(1) !== k) history.replaceState(null, "", location.pathname + location.search + "#" + k);
   }
@@ -125,12 +130,12 @@
     rellenarFormulario();
     const nuevo = !estado.d.nombre;
     $("#d-welcome").hidden = !nuevo;
-    const h0 = location.hash.slice(1); tab(["datos", "historial", "ajustes"].includes(h0) ? h0 : nuevo ? "datos" : "resumen");
+    const h0 = location.hash.slice(1); tab(["calendario", "datos", "historial", "ajustes"].includes(h0) ? h0 : nuevo ? "datos" : "resumen");
     C.sincronizarCarrera().catch(() => {});
     try { [estado.lista, estado.perfil] = await Promise.all([C.informes(), C.perfil()]); }
     catch (e) { console.error(e); $("#acc-list").innerHTML = `<p class="need">No he podido cargar tu historial. Recarga la página en un momento.</p>`; }
     $("#acc-empty").hidden = estado.lista.length > 0;
-    pintarAvatar(); rellenarFormulario();
+    pintarAvatar(); rellenarFormulario(); calendario();
     pintarTendencia(estado.lista); pintarLista(estado.lista); tarjetas();
   }
 
@@ -151,6 +156,12 @@
       el.classList.toggle("has-img", !!f);
     });
     $("#d-photo-del").hidden = !f;
+    /* Menú de arriba: «Mi cuenta» y la foto, sin tener que recargar */
+    document.querySelectorAll("[data-nav-cuenta]").forEach(a => {
+      a.querySelector("span").textContent = "Mi cuenta";
+      const old = a.querySelector("svg,img"), nuevo = f ? Object.assign(new Image(), { src: f, alt: "", className: "nav-avatar" }) : null;
+      if (nuevo && old) old.replaceWith(nuevo);
+    });
     try { f ? localStorage.setItem("endurace-foto", f) : localStorage.removeItem("endurace-foto"); } catch (e) {}
   }
 
@@ -174,7 +185,18 @@
     catch (err) { console.error(err); msg.textContent = C.mensaje(err); }
   });
 
-  function carrera() { const p = estado.perfil && estado.perfil.carrera; return (p && p.d) ? p : leerLocal(); }
+  /* ===== Objetivos (varias carreras) ===== */
+  const HOY = () => { const t = new Date(); t.setHours(0, 0, 0, 0); return t; };
+  const diaDe = s => new Date(s + "T00:00:00");
+  function carreras() {
+    if (Array.isArray(estado.d.carreras)) return estado.d.carreras;
+    const p = (estado.perfil && estado.perfil.carrera) || leerLocal();   /* cuentas antiguas: una sola carrera */
+    return p && p.d ? [{ n: p.n || "", d: p.d, k: p.k || "maraton", p: "A" }] : [];
+  }
+  const ordenadas = () => [...carreras()].sort((a, b) => a.d.localeCompare(b.d));
+  const futuras = () => ordenadas().filter(c => diaDe(c.d) >= HOY());
+  /* La próxima carrera A manda en la cuenta atrás y en las fases; si no hay A, la próxima que haya */
+  function carrera() { const f = futuras(); return f.find(c => c.p === "A") || f[0] || ordenadas().slice(-1)[0] || null; }
 
   function tarjetas() {
     const d = estado.d, C1 = [], c = carrera(), L = estado.lista, ult = L[L.length - 1];
@@ -183,9 +205,9 @@
       const dias = Math.round((new Date(c.d + "T00:00:00") - new Date().setHours(0, 0, 0, 0)) / 864e5);
       C1.push(dias >= 0 ? `<article class="dcard dcard-race"><p class="eyebrow">TU CARRERA</p><h3>${esc(c.n || "Tu " + (DIST[c.k] || "carrera"))}</h3>
         <p class="dbig">${dias === 0 ? "¡HOY!" : dias >= 14 ? Math.floor(dias / 7) + "<small> semanas</small>" : dias + "<small> días</small>"}</p><p class="mute">${fecha(c.d)}${dias > 0 ? ` · faltan ${dias} días` : ""}</p>
-        <a class="text-link" href="laboratorio#cuenta">Ver en qué fase estás <span>↗</span></a></article>`
-        : `<article class="dcard"><p class="eyebrow">TU CARRERA</p><h3>${esc(c.n || "Tu carrera")}</h3><p>Fue el ${fecha(c.d)}. ¿Cuál es la siguiente?</p><a class="text-link" href="#datos" data-goto="datos">Añadir otra carrera <span>↗</span></a></article>`);
-    } else C1.push(`<article class="dcard dcard-cta"><p class="eyebrow">TU CARRERA</p><h3>¿Cuál es tu objetivo?</h3><p>Añade tu carrera y verás cuántas semanas faltan y qué toca entrenar.</p><a class="button button-orange" href="#datos" data-goto="datos">Añadir mi carrera</a></article>`);
+        <a class="text-link" href="#calendario" data-goto="calendario">Ver mi calendario <span>↗</span></a></article>`
+        : `<article class="dcard"><p class="eyebrow">TU CARRERA</p><h3>${esc(c.n || "Tu carrera")}</h3><p>Fue el ${fecha(c.d)}. ¿Cuál es la siguiente?</p><a class="text-link" href="#datos" data-goto="calendario">Añadir otra carrera <span>↗</span></a></article>`);
+    } else C1.push(`<article class="dcard dcard-cta"><p class="eyebrow">TU CARRERA</p><h3>¿Cuál es tu objetivo?</h3><p>Añade tu carrera y verás cuántas semanas faltan y qué toca entrenar.</p><a class="button button-orange" href="#calendario" data-goto="calendario">Añadir mi carrera</a></article>`);
     /* Último informe */
     if (ult) {
       const x = ult.datos || {}, ef = (x.eficiencia || [])[0];
@@ -202,38 +224,156 @@
     C1.push(z.length ? `<article class="dcard"><p class="eyebrow">TUS ZONAS</p><h3>Tu rodaje suave</h3><ul class="dzones">${z.map(r => `<li><span>${r[0]}</span><b>${r[1]}<small> ${r[2]}</small></b></li>`).join("")}</ul><a class="text-link" href="laboratorio#zonas">Ver todas tus zonas <span>↗</span></a></article>`
       : `<article class="dcard dcard-cta"><p class="eyebrow">TUS ZONAS</p><h3>Tus zonas, siempre a mano</h3><p>Pon tu pulso máximo y en reposo, tu ritmo umbral o tu FTP y te las calculo aquí.</p><a class="button button-orange" href="#datos" data-goto="datos">Poner mis valores</a></article>`);
     /* Perfil completado */
-    const campos = ["nombre", "deporte", "objetivo", "peso", "fcmax", "fcrep", "umbral", "ftp", "m10k"], hechos = campos.filter(k => d[k]).length + (c && c.d ? 1 : 0), pct = Math.round(hechos / (campos.length + 1) * 100);
+    const campos = ["nombre", "deporte", "objetivo", "peso", "fcmax", "fcrep", "umbral", "ftp", "m10k"], hechos = campos.filter(k => d[k]).length + (carreras().length ? 1 : 0), pct = Math.round(hechos / (campos.length + 1) * 100);
     if (pct < 100) C1.push(`<article class="dcard"><p class="eyebrow">TU PERFIL</p><h3>Completado al ${pct} %</h3><div class="dprog"><i style="width:${pct}%"></i></div><p class="mute">Con tus datos, las calculadoras del laboratorio se rellenan solas.</p><a class="text-link" href="#datos" data-goto="datos">Completar mis datos <span>↗</span></a></article>`);
     $("#d-cards").innerHTML = C1.join("");
   }
 
+  async function asegurarConsentimiento() {
+    if (estado.perfil && estado.perfil.consentimiento) return;
+    const consentimiento = new Date().toISOString();
+    await C.guardarPerfil({ consentimiento });
+    estado.perfil = { ...(estado.perfil || {}), consentimiento };
+  }
+
+  async function guardarCarreras(lista) {
+    lista = lista.slice().sort((a, b) => a.d.localeCompare(b.d)).slice(-24);
+    const d = { ...estado.d, carreras: lista };
+    await C.guardarDatos(d);
+    estado.d = d;
+    await asegurarConsentimiento();
+    const sig = carrera(), car = sig ? { n: sig.n, d: sig.d, k: sig.k } : null;
+    await C.guardarPerfil({ carrera: car });
+    estado.perfil = { ...(estado.perfil || {}), carrera: car };
+    try { car ? localStorage.setItem("endurace-carrera", JSON.stringify(car)) : localStorage.removeItem("endurace-carrera"); } catch (e) {}
+    tarjetas(); calendario();
+  }
+
+  /* Semanas de cada fase antes de la carrera (igual que la cuenta atrás del laboratorio) */
+  const FASES = { corta: [1, 4, 6], media: [2, 5, 7], maraton: [3, 6, 8], h70: [2, 6, 8], im: [3, 8, 10], otra: [2, 5, 7] };
+  const NFASE = ["Base", "Desarrollo", "Específico", "Puesta a punto"];
+  function fase(dia, c) {
+    if (!c) return -1;
+    const sem = (diaDe(c.d) - dia) / 6048e5; if (sem < 0) return -1;
+    const [t, e, b] = FASES[c.k] || FASES.otra;
+    return sem <= t ? 3 : sem <= t + e ? 2 : sem <= t + e + b ? 1 : sem <= t + e + b + 8 ? 0 : -1;
+  }
+
+  let mesVisto = null;
+  function calendario() {
+    if (!mesVisto) { const c = carrera(), h = HOY(); mesVisto = new Date(h.getFullYear(), h.getMonth(), 1); }
+    const y = mesVisto.getFullYear(), m = mesVisto.getMonth(), hoy = HOY(), sigA = futuras().find(c => c.p === "A");
+    const nm = mesVisto.toLocaleDateString("es-ES", { month: "long" });
+    $("#cal-mes").textContent = nm[0].toUpperCase() + nm.slice(1) + " " + y;
+    const porDia = {}; carreras().forEach(c => { (porDia[c.d] = porDia[c.d] || []).push(c); });
+    const ini = new Date(y, m, 1), off = (ini.getDay() + 6) % 7, dias = new Date(y, m + 1, 0).getDate();
+    let h = ["L", "M", "X", "J", "V", "S", "D"].map(x => `<span class="cal-dow" role="columnheader">${x}</span>`).join("");
+    for (let i = 0; i < off; i++) h += `<span class="cal-day out"></span>`;
+    for (let n = 1; n <= dias; n++) {
+      const dt = new Date(y, m, n), key = `${y}-${String(m + 1).padStart(2, "0")}-${String(n).padStart(2, "0")}`, ev = porDia[key] || [], f = fase(dt, sigA);
+      const cls = ["cal-day", f >= 0 ? "ph" + f : "", +dt === +hoy ? "today" : "", ev.length ? "race prio-" + ev[0].p : ""].filter(Boolean).join(" ");
+      const tit = ev.map(c => `${c.p} · ${c.n || DIST[c.k] || "Carrera"}`).join(" / ") || (f >= 0 ? NFASE[f] : "");
+      h += `<span class="${cls}" role="gridcell"${tit ? ` title="${esc(tit)}"` : ""}><em>${n}</em>${ev.map(c => `<i class="cal-ev prio-${c.p}">${esc(c.n || DIST[c.k] || "Carrera")}</i>`).join("")}</span>`;
+    }
+    $("#cal-grid").innerHTML = h;
+    $("#cal-legend").innerHTML = (sigA ? NFASE.map((x, i) => `<span><i class="ph${i}"></i>${x}</span>`).join("") + `<span class="mute">hasta ${esc(sigA.n || "tu carrera A")}</span>` : `<span class="mute">Añade una carrera A y verás aquí tus fases de entrenamiento.</span>`) ;
+    listaObjetivos();
+  }
+  $("#cal-prev").addEventListener("click", () => { mesVisto.setMonth(mesVisto.getMonth() - 1); calendario(); });
+  $("#cal-next").addEventListener("click", () => { mesVisto.setMonth(mesVisto.getMonth() + 1); calendario(); });
+  $("#cal-hoy").addEventListener("click", () => { mesVisto = null; calendario(); });
+
+  let editando = -1;
+  function listaObjetivos() {
+    const L = ordenadas(), hoy = HOY();
+    $("#obj-ics").hidden = !L.length;
+    if (!L.length) { $("#obj-list").innerHTML = `<p class="mute">Aún no tienes objetivos. Añade tu primera carrera aquí debajo.</p>`; return; }
+    $("#obj-list").innerHTML = L.map(c => {
+      const dd = Math.round((diaDe(c.d) - hoy) / 864e5), idx = carreras().indexOf(c);
+      const falta = dd < 0 ? "Hecha" : dd === 0 ? "¡Hoy!" : dd >= 14 ? `Faltan ${Math.floor(dd / 7)} semanas` : `Faltan ${dd} días`;
+      return `<article class="obj${dd < 0 ? " past" : ""}"><span class="obj-p prio-${c.p}">${c.p}</span>
+        <div class="obj-t"><b>${esc(c.n || "Carrera")}</b><span>${fecha(c.d)} · ${esc(DIST[c.k] || "otra distancia")} · ${falta}</span></div>
+        <div class="obj-a"><button type="button" class="obj-ver" data-i="${idx}" aria-label="Ver en el calendario">Ver</button><button type="button" class="obj-ed" data-i="${idx}">Editar</button><button type="button" class="obj-x" data-i="${idx}" aria-label="Borrar ${esc(c.n || "carrera")}">×</button></div></article>`;
+    }).join("");
+    $("#obj-list").querySelectorAll(".obj-ver").forEach(b => b.addEventListener("click", () => { const c = carreras()[+b.dataset.i]; const t = diaDe(c.d); mesVisto = new Date(t.getFullYear(), t.getMonth(), 1); calendario(); }));
+    $("#obj-list").querySelectorAll(".obj-ed").forEach(b => b.addEventListener("click", () => {
+      const c = carreras()[+b.dataset.i], f = $("#obj-form"); editando = +b.dataset.i;
+      f.n.value = c.n || ""; f.d.value = c.d; f.k.value = c.k || "maraton"; f.querySelector(`input[name=p][value="${c.p || "A"}"]`).checked = true;
+      $("#obj-form-t").textContent = "Editar objetivo"; $("#obj-submit").textContent = "Guardar cambios"; $("#obj-cancel").hidden = false; f.n.focus();
+    }));
+    $("#obj-list").querySelectorAll(".obj-x").forEach(b => b.addEventListener("click", async () => {
+      const c = carreras()[+b.dataset.i];
+      if (!confirm(`¿Borrar «${c.n || "esta carrera"}» de tus objetivos?`)) return;
+      const lista = carreras().filter((_, i) => i !== +b.dataset.i);
+      try { await guardarCarreras(lista); $("#obj-msg").textContent = "Objetivo borrado."; } catch (e) { console.error(e); $("#obj-msg").textContent = C.mensaje(e); }
+    }));
+  }
+  function limpiarObjetivo() {
+    const f = $("#obj-form"); f.reset(); editando = -1;
+    $("#obj-form-t").textContent = "Añadir objetivo"; $("#obj-submit").textContent = "Añadir"; $("#obj-cancel").hidden = true;
+  }
+  $("#obj-cancel").addEventListener("click", () => { limpiarObjetivo(); $("#obj-msg").textContent = ""; });
+  $("#obj-form").addEventListener("submit", async e => {
+    e.preventDefault();
+    const f = e.target, msg = $("#obj-msg"), btn = $("#obj-submit");
+    const c = { n: f.n.value.trim(), d: f.d.value, k: f.k.value, p: (f.querySelector("input[name=p]:checked") || {}).value || "A" };
+    if (!c.n) { msg.textContent = "Ponle un nombre a la carrera."; f.n.focus(); return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(c.d)) { msg.textContent = "Elige la fecha de la carrera."; f.d.focus(); return; }
+    const lista = carreras().slice();
+    if (editando >= 0) lista[editando] = c; else lista.push(c);
+    btn.disabled = true; msg.textContent = "Guardando…";
+    try {
+      await guardarCarreras(lista);
+      const t = diaDe(c.d); mesVisto = new Date(t.getFullYear(), t.getMonth(), 1); calendario();
+      msg.textContent = editando >= 0 ? "Cambios guardados ✓" : "Objetivo añadido ✓"; limpiarObjetivo();
+    } catch (err) { console.error(err); msg.textContent = C.mensaje(err) + (err && err.message ? " (" + err.message + ")" : ""); }
+    btn.disabled = false;
+  });
+
+  /* Exportar a Google Calendar / Apple Calendar (.ics) */
+  $("#obj-ics").addEventListener("click", () => {
+    const f = s => s.replace(/-/g, ""), sig = s => { const t = diaDe(s); t.setDate(t.getDate() + 1); return `${t.getFullYear()}${String(t.getMonth() + 1).padStart(2, "0")}${String(t.getDate()).padStart(2, "0")}`; };
+    const txt = s => String(s).replace(/[\;,]/g, m => "\\" + m).replace(/\n/g, "\\n");
+    const ev = ordenadas().map((c, i) => ["BEGIN:VEVENT", `UID:endurace-${f(c.d)}-${i}@endurace-lab.com`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`,
+      `DTSTART;VALUE=DATE:${f(c.d)}`, `DTEND;VALUE=DATE:${sig(c.d)}`, `SUMMARY:${txt("🏁 " + (c.n || "Carrera") + " (" + c.p + ")")}`,
+      `DESCRIPTION:${txt("Objetivo " + c.p + " · " + (DIST[c.k] || "carrera") + ". Tu panel: https://www.endurace-lab.com/mi-cuenta")}`, "END:VEVENT"].join("\r\n"));
+    const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ENDURACE LAB//Objetivos//ES", "CALSCALE:GREGORIAN", "X-WR-CALNAME:Mis objetivos · ENDURACE LAB", ...ev, "END:VCALENDAR"].join("\r\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" })); a.download = "mis-objetivos-endurace.ics"; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+
   function rellenarFormulario() {
-    const f = $("#d-form"), d = estado.d, c = carrera() || {};
+    const f = $("#d-form"), d = estado.d;
     ["nombre", "deporte", "objetivo", "peso", "fcmax", "fcrep", "umbral", "ftp", "m10k"].forEach(k => { if (f[k]) f[k].value = d[k] ?? ""; });
-    f.c_n.value = c.n || ""; f.c_d.value = c.d || ""; f.c_k.value = c.k || "maraton";
   }
 
   $("#d-form").addEventListener("submit", async e => {
     e.preventDefault();
     const f = e.target, msg = $("#d-form-msg"), btn = f.querySelector("button[type=submit]"), v = k => f[k].value.trim();
-    const num = (k, lo, hi) => { const x = v(k); if (!x) return ""; const n = +x.replace(",", "."); return n >= lo && n <= hi ? n : null; };
-    const d = { nombre: v("nombre"), deporte: v("deporte"), objetivo: v("objetivo"), peso: num("peso", 30, 150), fcmax: num("fcmax", 140, 220), fcrep: num("fcrep", 30, 90), umbral: v("umbral"), ftp: num("ftp", 80, 500), m10k: v("m10k") };
+    const num = (k, lo, hi) => { const x = v(k); if (!x) return ""; const n = +x.replace(",", ".").replace(/[^\d.]/g, ""); return n >= lo && n <= hi ? n : null; };
+    /* Tiempos flexibles: 4:35, 4.35, 4'35, 4,35 o 4 35 → 4:35; en el 10K, «45» → 45:00 */
+    const tiempo = (k, soloMin) => {
+      let x = v(k).replace(/[’'´".,\s]+/g, ":").replace(/[^\d:]/g, "").replace(/^:|:$/g, "");
+      if (!x) return "";
+      if (!x.includes(":")) x = soloMin ? x + ":00" : x;
+      const p = x.split(":"); if (p.length > 1) p[p.length - 1] = p[p.length - 1].padEnd(2, "0").slice(0, 2);
+      return p.join(":");
+    };
+    f.umbral.value = tiempo("umbral"); f.m10k.value = tiempo("m10k", true);
+    const d = { carreras: estado.d.carreras, nombre: v("nombre"), deporte: v("deporte"), objetivo: v("objetivo"), peso: num("peso", 30, 150), fcmax: num("fcmax", 140, 220), fcrep: num("fcrep", 30, 90), umbral: v("umbral"), ftp: num("ftp", 80, 500), m10k: v("m10k") };
     const mal = [["peso", "el peso (30–150 kg)"], ["fcmax", "el pulso máximo (140–220)"], ["fcrep", "el pulso en reposo (30–90)"], ["ftp", "el FTP (80–500 W)"]].find(([k]) => d[k] === null);
     if (mal) { msg.textContent = `Revisa ${mal[1]}.`; f[mal[0]].focus(); return; }
-    if (d.umbral && !(seg(d.umbral) >= 120 && seg(d.umbral) <= 600)) { msg.textContent = "Escribe el ritmo umbral como 4:10 (minutos:segundos por km)."; f.umbral.focus(); return; }
-    if (d.m10k && !(seg(d.m10k) >= 1500 && seg(d.m10k) <= 6000)) { msg.textContent = "Escribe tu marca de 10K como 45:00."; f.m10k.focus(); return; }
+    if (d.umbral && !(seg(d.umbral) >= 120 && seg(d.umbral) <= 600)) { msg.textContent = "El ritmo umbral no parece correcto: escríbelo en minutos y segundos por km, por ejemplo 4:10."; f.umbral.focus(); return; }
+    if (d.m10k && !(seg(d.m10k) >= 1500 && seg(d.m10k) <= 6000)) { msg.textContent = "La marca de 10K no parece correcta: escríbela como 45:00 (entre 25 y 100 minutos)."; f.m10k.focus(); return; }
     if (d.fcmax && d.fcrep && d.fcmax - d.fcrep < 40) { msg.textContent = "El pulso máximo tiene que ser bastante mayor que el de reposo."; f.fcmax.focus(); return; }
-    Object.keys(d).forEach(k => { if (d[k] === "") delete d[k]; });
+    Object.keys(d).forEach(k => { if (d[k] === "" || d[k] === undefined) delete d[k]; });
     btn.disabled = true; msg.textContent = "Guardando…";
     try {
       await C.guardarDatos(d);
-      const p = await C.perfil().catch(() => null);
-      const extra = p && p.consentimiento ? {} : { consentimiento: new Date().toISOString() };
-      const car = v("c_d") ? { n: v("c_n"), d: v("c_d"), k: v("c_k") } : null;
-      await C.guardarPerfil({ ...extra, carrera: car });
-      try { car ? localStorage.setItem("endurace-carrera", JSON.stringify(car)) : localStorage.removeItem("endurace-carrera"); } catch (err) {}
-      estado.d = d; estado.perfil = { ...(p || {}), ...extra, carrera: car };
-      cabecera(); tarjetas();
+      estado.d = d;
+      /* Lo importante ya está guardado: lo demás no debe convertir el guardado en «error» */
+      try { await asegurarConsentimiento(); } catch (err) { console.warn("consentimiento", err); }
+      try { cabecera(); tarjetas(); calendario(); } catch (err) { console.warn("repintar", err); }
       msg.textContent = "Guardado ✓ Ya puedes usar las calculadoras con tus valores.";
       if (!$("#d-welcome").hidden) { $("#d-welcome").hidden = true; setTimeout(() => { tab("resumen"); scrollTo({ top: 0, behavior: "smooth" }); }, 900); }
     } catch (err) { console.error(err); msg.textContent = C.mensaje(err); }

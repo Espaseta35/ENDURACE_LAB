@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=6">
-  <link rel="stylesheet" href="lab.css?v=9">
+  <link rel="stylesheet" href="lab.css?v=13">
 </head>
 <body>
   <header class="site-header">
@@ -93,11 +93,13 @@
         </div>
         <div class="dash-head-actions">
           <a class="button button-orange" href="laboratorio#informe">Subir mi CSV <span>↗</span></a>
+          <button class="button dash-ghost" type="button" data-logout><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3M16 17l5-5-5-5M21 12H9"/></svg> Cerrar sesión</button>
         </div>
       </div>
 
       <div class="dash-tabs" role="tablist" aria-label="Mi cuenta">
         <button type="button" role="tab" data-dtab="resumen" id="dt-resumen" aria-controls="dp-resumen">Resumen</button>
+        <button type="button" role="tab" data-dtab="calendario" id="dt-calendario" aria-controls="dp-calendario">Calendario</button>
         <button type="button" role="tab" data-dtab="datos" id="dt-datos" aria-controls="dp-datos">Mis datos</button>
         <button type="button" role="tab" data-dtab="historial" id="dt-historial" aria-controls="dp-historial">Historial</button>
         <button type="button" role="tab" data-dtab="ajustes" id="dt-ajustes" aria-controls="dp-ajustes">Ajustes</button>
@@ -113,6 +115,42 @@
           <a href="laboratorio#zonas"><b>Zonas</b><span>Pulso, ritmo y potencia</span></a>
           <a href="laboratorio#nutricion"><b>Nutrición</b><span>Qué tomar en carrera</span></a>
           <a href="laboratorio#cuenta"><b>Cuenta atrás</b><span>Fase en la que estás</span></a>
+        </div>
+      </div>
+
+      <!-- CALENDARIO -->
+      <div class="dash-panel" id="dp-calendario" role="tabpanel" aria-labelledby="dt-calendario" hidden>
+        <div class="cal-wrap">
+          <div class="cal">
+            <div class="cal-head">
+              <button type="button" class="cal-nav" id="cal-prev" aria-label="Mes anterior">‹</button>
+              <h3 id="cal-mes" aria-live="polite"></h3>
+              <button type="button" class="cal-nav" id="cal-next" aria-label="Mes siguiente">›</button>
+              <button type="button" class="text-link cal-hoy" id="cal-hoy">Hoy</button>
+            </div>
+            <div class="cal-grid" id="cal-grid" role="grid"></div>
+            <p class="cal-legend" id="cal-legend"></p>
+          </div>
+          <div class="cal-side">
+            <p class="eyebrow">TUS OBJETIVOS</p>
+            <div id="obj-list" class="obj-list"></div>
+            <form id="obj-form" class="dash-form obj-form" novalidate>
+              <h3 id="obj-form-t">Añadir objetivo</h3>
+              <label>Nombre<input name="n" type="text" maxlength="60" placeholder="Ej.: Maratón de Valencia" required></label>
+              <div class="obj-row">
+                <label>Fecha<input name="d" type="date" required></label>
+                <label>Distancia<select name="k"><option value="corta">5K–10K</option><option value="media">Media maratón</option><option value="maraton" selected>Maratón</option><option value="h70">Medio Ironman</option><option value="im">Ironman</option><option value="otra">Otra</option></select></label>
+              </div>
+              <fieldset class="obj-prio"><legend>Prioridad</legend>
+                <label><input type="radio" name="p" value="A" checked><span><b>A</b> Principal</span></label>
+                <label><input type="radio" name="p" value="B"><span><b>B</b> Importante</span></label>
+                <label><input type="radio" name="p" value="C"><span><b>C</b> Preparación</span></label>
+              </fieldset>
+              <div class="save-actions"><button class="button button-orange" type="submit" id="obj-submit">Añadir</button><button class="text-link" type="button" id="obj-cancel" hidden>Cancelar</button></div>
+              <p class="acc-msg" id="obj-msg" aria-live="polite"></p>
+            </form>
+            <button class="button dash-ghost obj-ics" type="button" id="obj-ics" hidden><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg> Añadir a mi calendario (.ics)</button>
+          </div>
         </div>
       </div>
 
@@ -140,11 +178,6 @@
             <label>Deporte principal<select name="deporte"><option value="">Elige…</option><option value="tri">Triatlón</option><option value="run">Running</option><option value="bike">Ciclismo</option><option value="otro">Otro de resistencia</option></select></label>
             <label class="wide">Tu objetivo<input name="objetivo" type="text" maxlength="80" placeholder="Ej.: bajar de 3:10 en el maratón de Valencia"></label>
           </fieldset>
-          <fieldset><legend>Tu carrera objetivo</legend>
-            <label>Nombre de la carrera<input name="c_n" type="text" maxlength="60" placeholder="Ej.: Maratón de Valencia"></label>
-            <label>Fecha<input name="c_d" type="date"></label>
-            <label>Distancia<select name="c_k"><option value="corta">5K–10K</option><option value="media">Media maratón</option><option value="maraton" selected>Maratón</option><option value="h70">Medio Ironman</option><option value="im">Ironman</option></select></label>
-          </fieldset>
           <fieldset><legend>Tus valores <span class="mute">· rellenan solas las calculadoras</span></legend>
             <label>Peso (kg)<input name="peso" type="number" inputmode="decimal" min="30" max="150" step="0.5" placeholder="Ej.: 70"></label>
             <label>Pulso máximo (ppm)<input name="fcmax" type="number" inputmode="numeric" min="140" max="220" placeholder="Ej.: 190"></label>
@@ -171,7 +204,7 @@
       <!-- AJUSTES -->
       <div class="dash-panel" id="dp-ajustes" role="tabpanel" aria-labelledby="dt-ajustes" hidden>
         <div class="dash-set">
-          <article><h3>Tu cuenta</h3><p>Has entrado como <b id="acc-email-me"></b></p><button class="button dash-ghost" type="button" id="acc-logout">Cerrar sesión</button></article>
+          <article><h3>Tu cuenta</h3><p>Has entrado como <b id="acc-email-me"></b></p><button class="button dash-ghost" type="button" id="acc-logout" data-logout>Cerrar sesión</button></article>
           <article><h3>Contraseña</h3>
             <form id="acc-setpass-form" class="acc-form" novalidate>
               <label for="acc-setpass">Nueva contraseña</label>
@@ -205,8 +238,8 @@ const tg = document.querySelector(".menu-toggle"), nv = document.querySelector("
 tg.addEventListener("click", () => { const o = tg.getAttribute("aria-expanded") === "true"; tg.setAttribute("aria-expanded", String(!o)); nv.classList.toggle("open", !o); });
   </script>
   <script src="cuenta-config.js?v=1"></script>
-  <script src="cuenta.js?v=3"></script>
-  <script src="mi-cuenta.js?v=4"></script>
+  <script src="cuenta.js?v=4"></script>
+  <script src="mi-cuenta.js?v=8"></script>
   <script src="fx.js" defer></script>
 </body>
 </html>

@@ -443,3 +443,56 @@ button.text-link:hover{color:var(--orange)}
 #dp-historial .acc-list{margin-top:24px}#dp-historial .block:first-child{margin-top:0;padding-top:0;border-top:0}
 .nav-avatar{width:24px;height:24px;border-radius:50%;object-fit:cover;flex:none;box-shadow:0 0 0 2px var(--orange)}
 @media(max-width:650px){.dash{padding-top:36px}.dash-avatar{width:64px;height:64px;font-size:1.8rem}.dash-head-actions,.dash-head-actions .button{width:100%}.dcard,.dash-set article,.dash-welcome{padding:20px}.dash-form fieldset{padding:18px}.dash-tabs{margin:30px -16px 26px;padding:0 16px}}
+.dash-head-actions{display:flex;flex-wrap:wrap;gap:10px}
+.dash-head-actions .dash-ghost{gap:10px}
+@media(max-width:650px){.dash-head-actions{flex-direction:column}}
+/* Safari (iPad/iPhone): los campos de fecha tienen un ancho mínimo propio y se salían de su columna */
+.dash-form fieldset>*,.dash-form label,.tool-controls label{min-width:0}
+.dash-form input,.dash-form select{min-width:0;max-width:100%}
+input[type=date]{-webkit-appearance:none;appearance:none;min-width:0;max-width:100%;box-sizing:border-box}
+.dash-form input[type=date]{min-height:46px}
+input[type=date]::-webkit-date-and-time-value{text-align:left;margin:0}
+input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1);opacity:.7}
+
+/* ===== Calendario de objetivos ===== */
+.cal-wrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:26px;align-items:start}
+.cal{border:1px solid var(--line);background:var(--panel);padding:22px}
+.cal-head{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.cal-head h3{margin:0;flex:1;min-width:0;text-align:center;font:700 1.7rem/1 var(--font-head)}
+.cal-nav{width:40px;height:40px;background:none;border:1px solid var(--line);color:var(--white);font-size:1.4rem;line-height:1;cursor:pointer}.cal-nav:hover{border-color:var(--orange);color:var(--orange)}
+.cal-hoy{font-size:.85rem;padding:0 4px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.cal-dow{text-align:center;font-size:.72rem;font-weight:700;letter-spacing:.12em;color:var(--muted);padding:4px 0 8px}
+.cal-day{position:relative;min-height:74px;padding:6px;border:1px solid #1c2127;background:#0d1014;display:flex;flex-direction:column;gap:3px;overflow:hidden}
+.cal-day.out{background:none;border-color:transparent}
+.cal-day em{font-style:normal;font-size:.82rem;color:#c3c7ca}
+.cal-day.today{border-color:var(--white)}.cal-day.today em{display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--white);color:#111;font-weight:700}
+.cal-day.ph0{background:rgba(255,107,44,.05)}.cal-day.ph1{background:rgba(255,107,44,.12)}.cal-day.ph2{background:rgba(255,107,44,.22)}.cal-day.ph3{background:rgba(255,107,44,.36)}
+.cal-day.race{border-color:var(--orange)}
+.cal-ev{display:block;font:700 .68rem/1.2 var(--font-body);font-style:normal;padding:3px 5px;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prio-A{background:var(--orange);color:#111}.prio-B{background:#f4f4f1;color:#111}.prio-C{background:#4b5561;color:#f4f4f1}
+.cal-legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:16px 0 0;font-size:.82rem;color:#c3c7ca}
+.cal-legend span{display:inline-flex;align-items:center;gap:7px}.cal-legend i{width:14px;height:14px;border:1px solid var(--line)}
+.cal-legend .ph0{background:rgba(255,107,44,.05)}.cal-legend .ph1{background:rgba(255,107,44,.12)}.cal-legend .ph2{background:rgba(255,107,44,.22)}.cal-legend .ph3{background:rgba(255,107,44,.36)}
+.cal-side .eyebrow{margin:0 0 12px}
+.obj-list{display:grid;gap:8px;margin-bottom:22px}
+.obj{display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);background:var(--panel)}
+.obj.past{opacity:.55}
+.obj-p{flex:none;width:30px;height:30px;display:grid;place-items:center;font:800 1rem var(--font-head)}
+.obj-t{flex:1;min-width:0}.obj-t b{display:block;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.obj-t span{font-size:.8rem;color:var(--muted)}
+.obj-a{display:flex;gap:2px;flex:none}
+.obj-a button{background:none;border:0;color:var(--muted);font:600 .8rem var(--font-body);padding:6px 7px;cursor:pointer}.obj-a button:hover{color:var(--white)}.obj-a .obj-x{font-size:1.2rem;line-height:1}.obj-a .obj-x:hover{color:#ff8a80}
+.obj-form{border:1px solid var(--line);background:var(--panel);padding:20px;display:grid;gap:14px}
+.obj-form h3{margin:0;font:700 1.4rem var(--font-head)}
+.obj-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.obj-prio{border:0!important;background:none!important;padding:0!important;margin:0!important;display:flex!important;flex-wrap:wrap;gap:8px}
+.obj-prio legend{font:600 .9rem var(--font-body)!important;margin:0 0 8px!important;padding:0!important}
+.obj-prio label{flex-direction:row!important;align-items:center;gap:0!important;cursor:pointer}
+.obj-prio input{position:absolute;opacity:0;width:1px;height:1px}
+.obj-prio span{padding:8px 12px;border:1px solid var(--line);font-weight:500;font-size:.85rem}.obj-prio span b{margin-right:4px}
+.obj-prio input:checked+span{border-color:var(--orange);background:#2a1a10}
+.obj-prio input:focus-visible+span{outline:2px solid var(--orange);outline-offset:2px}
+.obj-ics{width:100%;margin-top:14px;gap:10px}
+@media(max-width:900px){.cal-wrap{grid-template-columns:1fr}}
+@media(max-width:650px){.cal{padding:12px}.cal-grid{gap:3px}.cal-day{min-height:46px;padding:3px}.cal-ev{font-size:0;padding:0;height:6px}.cal-day em{font-size:.72rem}.cal-head{gap:6px}.cal-head h3{font-size:1.25rem}.cal-nav{width:34px;height:34px}.obj{flex-wrap:wrap;gap:8px 12px}.obj-a{width:100%;justify-content:flex-end;margin-top:-4px}.obj-prio span{padding:7px 10px}}
+.dash-panel,.cal-wrap>*{min-width:0}
