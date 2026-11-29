@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=6">
-  <link rel="stylesheet" href="lab.css?v=16">
+  <link rel="stylesheet" href="lab.css?v=17">
 </head>
 <body>
   <header class="site-header">
@@ -109,7 +109,7 @@
               <span class="dz-icon" aria-hidden="true">↑</span>
               <b id="fname">Arrastra aquí tu archivo o haz clic para elegirlo</b>
               <small>TrainingPeaks, Garmin Connect, Strava, Intervals.icu o archivos FIT, GPX y TCX · mejor con 3 a 6 meses</small>
-              <span class="dz-brands" aria-hidden="true"><i>TrainingPeaks</i><i>Garmin</i><i>Strava</i><i>Intervals.icu</i><i>Coros</i><i>Polar</i><i>Suunto</i><i>Wahoo</i></span>
+              <span class="dz-brands" aria-hidden="true"><i>TrainingPeaks</i><i>Garmin</i><i>Strava</i><i>Intervals.icu</i><i>Coros</i><i>Polar</i><i>Suunto</i><i>Wahoo</i><i>MyWhoosh</i></span>
             </label>
             <div class="step-row step-row-under">
               <button class="button button-outline" id="demo" type="button">Probar con datos de ejemplo <span class="orange">↗</span></button>
@@ -124,6 +124,8 @@
                   <ol><li>En strava.com: tu foto → <em>Ajustes</em> → <em>Mi cuenta</em> → <em>Descarga o elimina tu cuenta</em> → <em>Solicitar archivo</em>.</li><li>Te llega un correo con un ZIP: súbelo aquí tal cual (o solo el <em>activities.csv</em> de dentro).</li></ol>
                   <h4>Intervals.icu</h4>
                   <ol><li>En la lista de actividades, exporta a CSV y súbelo aquí.</li></ol>
+                  <h4>MyWhoosh <span>rodillo</span></h4>
+                  <ol><li>La forma más cómoda: en MyWhoosh → <em>Connections</em>, conecta <b>Intervals.icu</b> (directamente, no a través de Strava) y usa «Conecta Intervals.icu» aquí abajo.</li><li>O descarga el archivo <b>.FIT</b> de tus sesiones desde la web de MyWhoosh y súbelos aquí.</li></ol>
                   <h4>Coros, Polar, Suunto, Wahoo y otros</h4>
                   <ol><li>Descarga los archivos <b>.FIT</b>, <b>.GPX</b> o <b>.TCX</b> de tus actividades desde su app o web.</li><li>Selecciónalos todos a la vez (o en un ZIP) y súbelos aquí.</li></ol>
                 </div>
@@ -132,7 +134,7 @@
             <div class="iv-box" id="iv">
               <div class="iv-head">
                 <span class="iv-logo" aria-hidden="true">i</span>
-                <div><b>Conecta Intervals.icu</b><span>Carga tus entrenos con un clic, sin descargar archivos. Gratis y compatible con Garmin, Coros, Polar, Suunto y Wahoo.</span></div>
+                <div><b>Conecta Intervals.icu</b><span>Carga tus entrenos con un clic, sin descargar archivos. Gratis y compatible con Garmin, Coros, Polar, Suunto, Wahoo y MyWhoosh.</span></div>
               </div>
               <div class="iv-on" id="iv-on" hidden>
                 <p class="iv-ok" id="iv-ok">Conectado ✓</p>
@@ -543,7 +545,7 @@ showPanel(location.hash.slice(1));
   <script src="calc.js?v=2"></script>
   <script src="temporada.js?v=1"></script>
   <script src="cuenta-config.js?v=1"></script>
-  <script src="cuenta.js?v=5"></script>
+  <script src="cuenta.js?v=6"></script>
   <script src="fx.js" defer></script>
 </body>
 </html>

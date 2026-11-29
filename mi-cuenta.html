@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=6">
-  <link rel="stylesheet" href="lab.css?v=16">
+  <link rel="stylesheet" href="lab.css?v=17">
 </head>
 <body>
   <header class="site-header">
@@ -87,7 +87,7 @@
       <div class="dash-head">
         <div class="dash-avatar" id="d-avatar" aria-hidden="true"></div>
         <div class="dash-who">
-          <p class="eyebrow">MI PANEL</p>
+          <p class="eyebrow">MI PANEL <span class="pro-badge" id="d-plan" hidden>PRO</span></p>
           <h1 id="d-hola">HOLA<span class="orange">.</span></h1>
           <p class="dash-sub" id="d-sub"></p>
         </div>
@@ -108,6 +108,7 @@
       <!-- RESUMEN -->
       <div class="dash-panel" id="dp-resumen" role="tabpanel" aria-labelledby="dt-resumen">
         <div class="dash-grid" id="d-cards"></div>
+        <div id="d-upsell"></div>
         <p class="eyebrow dash-k">HERRAMIENTAS</p>
         <div class="dash-tools">
           <a href="laboratorio#informe"><b>Informe</b><span>Forma, intensidad y eficiencia</span></a>
@@ -197,6 +198,7 @@
           <p><b>Aún no has guardado ningún informe.</b> Sube tu CSV de TrainingPeaks al laboratorio y pulsa «Guardar en mi historial».</p>
           <a class="button button-orange" href="laboratorio#informe">Ir al laboratorio <span>↗</span></a>
         </div>
+        <div id="d-histpro"></div>
         <div id="acc-trend"></div>
         <div id="acc-list" class="acc-list"></div>
       </div>
@@ -205,6 +207,7 @@
       <div class="dash-panel" id="dp-ajustes" role="tabpanel" aria-labelledby="dt-ajustes" hidden>
         <div class="dash-set">
           <article><h3>Tu cuenta</h3><p>Has entrado como <b id="acc-email-me"></b></p><button class="button dash-ghost" type="button" id="acc-logout" data-logout>Cerrar sesión</button></article>
+          <article id="d-planbox"></article>
           <article id="d-conex"><h3>Conexiones</h3>
             <p><b>Intervals.icu</b> · carga tus entrenos de Garmin, Coros, Polar, Suunto o Wahoo en el laboratorio con un clic. Tu clave se guarda solo en este dispositivo.</p>
             <p class="iv-ok" id="dc-ok" hidden></p>
@@ -248,9 +251,9 @@ const tg = document.querySelector(".menu-toggle"), nv = document.querySelector("
 tg.addEventListener("click", () => { const o = tg.getAttribute("aria-expanded") === "true"; tg.setAttribute("aria-expanded", String(!o)); nv.classList.toggle("open", !o); });
   </script>
   <script src="cuenta-config.js?v=1"></script>
-  <script src="cuenta.js?v=5"></script>
+  <script src="cuenta.js?v=6"></script>
   <script src="importar.js?v=2"></script>
-  <script src="mi-cuenta.js?v=10"></script>
+  <script src="mi-cuenta.js?v=11"></script>
   <script src="fx.js" defer></script>
 </body>
 </html>

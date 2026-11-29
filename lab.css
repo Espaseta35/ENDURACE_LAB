@@ -520,3 +520,35 @@ input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1);opacity:.7}
 .iv-msg{margin:10px 0 0;min-height:1em;font-size:.9rem;color:#c3c7ca}
 @media(max-width:650px){.iv-box{padding:16px}.iv-row .button{flex:1 1 100%}}
 .lab-page .iv-box button.button-orange{background:var(--orange);color:#111;border-color:var(--orange)}.lab-page .iv-box button.button-orange:hover{filter:brightness(1.08)}.lab-page .iv-box button.button-orange:disabled{opacity:.6}
+
+/* ===== Pro ===== */
+.pro-badge{display:inline-block;vertical-align:middle;margin-left:6px;padding:2px 7px;background:linear-gradient(135deg,#ff6b2c,#ffb347);color:#111;font:800 .68rem/1.3 var(--font-body);letter-spacing:.12em;border-radius:3px}
+.pro-lock{position:relative;overflow:hidden}
+.pro-fake{filter:blur(4px);opacity:.55;pointer-events:none;user-select:none}.pro-fake table{width:100%;border-collapse:collapse}.pro-fake td{padding:4px 0;border-bottom:1px solid var(--line)}
+.pro-veil{position:absolute;inset:44px 0 0;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:20px 26px;background:linear-gradient(180deg,rgba(17,21,26,.35),rgba(17,21,26,.96) 45%)}
+.pro-veil b{font:700 1.4rem var(--font-head)}.pro-veil span{color:#c3c7ca;font-size:.9rem}.pro-veil .text-link{margin-top:4px}
+.sem{display:flex;align-items:center;gap:10px;margin:2px 0!important;font:700 1.9rem/1 var(--font-head)!important;color:var(--white)!important}
+.sem i{width:18px;height:18px;border-radius:50%;flex:none;box-shadow:0 0 14px currentColor}
+.sem-rojo i{background:#ff5a4e;color:#ff5a4e}.sem-ambar i{background:#ffb347;color:#ffb347}.sem-verde i{background:#5fd38d;color:#5fd38d}.sem-azul i{background:#5aa9ff;color:#5aa9ff}.sem-gris i{background:#a8adb2;color:#a8adb2}
+.sem-warn{color:#ffb347!important;font-size:.88rem}
+.hist-limit{display:grid;gap:10px;padding:18px 22px;margin-bottom:18px;border:1px solid var(--line);background:var(--panel)}
+.hist-limit b{display:block}.hist-limit span{font-size:.88rem;color:var(--muted)}
+#d-histpro .dash-grid{margin-bottom:28px}
+.pro-tools h3{margin:0 0 14px;font:700 1.6rem var(--font-head)}
+.cmp-sel{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-bottom:16px}.cmp-sel span{color:var(--muted);font-weight:700}
+.cmp-sel select{font:inherit;padding:11px 12px;background:var(--black);color:var(--white);border:1px solid var(--line);min-width:0;flex:1 1 200px}
+.cmp-sel .button{flex:0 0 auto}
+table.cmp{width:100%;border-collapse:collapse;min-width:420px}table.cmp th,table.cmp td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line)}
+table.cmp th{color:var(--muted);font-size:.8rem;letter-spacing:.08em}table.cmp td:not(:first-child){font-variant-numeric:tabular-nums}
+table.cmp .up{color:#5fd38d;font-weight:700}table.cmp .down{color:#ff8a80;font-weight:700}
+.pro-list{list-style:none;margin:10px 0 18px;padding:0;display:grid;gap:7px;color:#c3c7ca}.pro-list li::before{content:"★ ";color:var(--orange)}
+.upsell{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 28px;margin-top:22px;padding:24px 26px;border:1px solid var(--orange);background:linear-gradient(135deg,#1a120d,#0c0f12 70%)}
+.upsell .eyebrow{margin:0 0 6px}.upsell h3{margin:0 0 6px;font:700 1.8rem var(--font-head)}.upsell p{margin:0;color:#c3c7ca;max-width:620px}.upsell-a{display:grid;gap:6px}
+@media print{
+  body.print-hist{background:#fff!important;color:#111!important}
+  body.print-hist .site-header,body.print-hist .footer,body.print-hist .dash-head-actions,body.print-hist .dash-tabs,body.print-hist .dash-panel:not(#dp-historial),body.print-hist .acc-x,body.print-hist .cmp-sel,body.print-hist #acc-empty{display:none!important}
+  body.print-hist *{color:#111!important;background:transparent!important;box-shadow:none!important;border-color:#ccc!important}
+  body.print-hist .ln-ctl{stroke:#ff6b2c!important}body.print-hist .efdot{fill:#ff6b2c!important}
+  body.print-hist .acc-item,body.print-hist .block{break-inside:avoid}
+}
+.pro-cmp{margin:0 0 56px;padding:24px 26px;border:1px solid var(--line);background:var(--panel)}.pro-cmp .eyebrow{margin:0 0 8px}

@@ -145,7 +145,8 @@
 
   async function dentro(u) {
     $("#acc-top").hidden = true; $("#acc-dash").hidden = false;
-    estado.u = u; estado.d = (u.user_metadata && u.user_metadata.perfil) || {};
+    estado.u = u; estado.d = (u.user_metadata && u.user_metadata.perfil) || {}; estado.pro = C.esPro(u);
+    $("#d-plan").hidden = !estado.pro;
     $("#acc-email-me").textContent = u.email || "";
     cabecera();
     rellenarFormulario();
@@ -157,7 +158,7 @@
     catch (e) { console.error(e); $("#acc-list").innerHTML = `<p class="need">No he podido cargar tu historial. Recarga la página en un momento.</p>`; }
     $("#acc-empty").hidden = estado.lista.length > 0;
     pintarAvatar(); rellenarFormulario(); calendario();
-    pintarTendencia(estado.lista); pintarLista(estado.lista); tarjetas();
+    pintarTendencia(estado.lista); pintarLista(estado.lista); tarjetas(); pro();
   }
 
   function cabecera() {
@@ -237,6 +238,8 @@
         <div class="dstats"><div><b>${fmt(x.ctl, 0)}</b>forma</div><div><b>${x.tsb == null ? "–" : (x.tsb > 0 ? "+" : "") + fmt(x.tsb, 0)}</b>frescura</div><div><b>${ef ? (ef.cambio >= 0 ? "+" : "") + fmt(ef.cambio, 0) + "%" : "–"}</b>motor</div></div>
         <a class="text-link" href="#historial" data-goto="historial">Ver mi evolución <span>↗</span></a></article>`);
     } else C1.push(`<article class="dcard dcard-cta"><p class="eyebrow">TU PRIMER INFORME</p><h3>Sube tu CSV</h3><p>Exporta tus entrenos de TrainingPeaks y guarda el informe: aquí verás cómo evoluciona tu forma.</p><a class="button button-orange" href="laboratorio#informe">Ir al laboratorio</a></article>`);
+    /* Estado de hoy (Pro) */
+    C1.push(cardEstado(ult));
     /* Zonas personales */
     const z = [];
     if (d.fcmax && d.fcrep) { const a = +d.fcrep, b = +d.fcmax; z.push(["Pulso Z2", `${Math.round(a + .6 * (b - a))}–${Math.round(a + .7 * (b - a))}`, "ppm"]); }
@@ -382,7 +385,7 @@
       return p.join(":");
     };
     f.umbral.value = tiempo("umbral"); f.m10k.value = tiempo("m10k", true);
-    const d = { carreras: estado.d.carreras, nombre: v("nombre"), deporte: v("deporte"), objetivo: v("objetivo"), peso: num("peso", 30, 150), fcmax: num("fcmax", 140, 220), fcrep: num("fcrep", 30, 90), umbral: v("umbral"), ftp: num("ftp", 80, 500), m10k: v("m10k") };
+    const d = { ...estado.d, nombre: v("nombre"), deporte: v("deporte"), objetivo: v("objetivo"), peso: num("peso", 30, 150), fcmax: num("fcmax", 140, 220), fcrep: num("fcrep", 30, 90), umbral: v("umbral"), ftp: num("ftp", 80, 500), m10k: v("m10k") };
     const mal = [["peso", "el peso (30–150 kg)"], ["fcmax", "el pulso máximo (140–220)"], ["fcrep", "el pulso en reposo (30–90)"], ["ftp", "el FTP (80–500 W)"]].find(([k]) => d[k] === null);
     if (mal) { msg.textContent = `Revisa ${mal[1]}.`; f[mal[0]].focus(); return; }
     if (d.umbral && !(seg(d.umbral) >= 120 && seg(d.umbral) <= 600)) { msg.textContent = "El ritmo umbral no parece correcto: escríbelo en minutos y segundos por km, por ejemplo 4:10."; f.umbral.focus(); return; }
@@ -432,7 +435,7 @@
       const art = b.closest(".acc-item");
       if (!confirm("¿Borrar este informe de tu historial?")) return;
       b.disabled = true;
-      try { await C.borrarInforme(+art.dataset.id); estado.lista = await C.informes(); $("#acc-empty").hidden = estado.lista.length > 0; pintarTendencia(estado.lista); pintarLista(estado.lista); tarjetas(); }
+      try { await C.borrarInforme(+art.dataset.id); estado.lista = await C.informes(); $("#acc-empty").hidden = estado.lista.length > 0; pintarTendencia(estado.lista); pintarLista(estado.lista); tarjetas(); pro(); }
       catch (e) { console.error(e); b.disabled = false; alert("No se ha podido borrar. Inténtalo de nuevo."); }
     }));
   }
@@ -456,6 +459,90 @@
       setTimeout(() => location.replace("/"), 1500);
     } catch (e) { console.error(e); $("#acc-data-msg").textContent = "No se ha podido borrar la cuenta. Escríbeme a info@endurace-lab.com y lo hago yo."; }
   });
+
+  /* ===== Funciones Pro ===== */
+  const candado = (titulo, texto, falso) => `<article class="dcard pro-lock"><p class="eyebrow">${titulo} <span class="pro-badge">PRO</span></p>
+    <div class="pro-fake" aria-hidden="true">${falso}</div>
+    <div class="pro-veil"><b>Solo para Pro</b><span>${texto}</span><a class="text-link" href="#ajustes" data-goto="ajustes">Ver qué incluye Pro <span>↗</span></a></div></article>`;
+
+  /* «Tu estado de hoy»: semáforo a partir del último informe guardado */
+  function cardEstado(ult) {
+    if (!estado.pro) return candado("TU ESTADO DE HOY", "Un semáforo que te dice si toca apretar, mantener o descansar.",
+      `<p class="sem sem-verde"><i></i>Equilibrado</p><p>Buen momento para tu sesión clave de la semana.</p>`);
+    if (!ult) return `<article class="dcard dcard-cta"><p class="eyebrow">TU ESTADO DE HOY <span class="pro-badge">PRO</span></p><h3>Sin datos aún</h3><p>Guarda tu primer informe y te diré cada día si toca apretar o descansar.</p><a class="button button-orange" href="laboratorio#informe">Subir mi CSV</a></article>`;
+    const x = ult.datos || {}, t = x.tsb, r = x.ramp || 0, dias = Math.round((HOY() - diaDe(ult.hasta)) / 864e5);
+    if (t == null) return `<article class="dcard"><p class="eyebrow">TU ESTADO DE HOY <span class="pro-badge">PRO</span></p><h3>Faltan datos de carga</h3><p>Tu último informe no tiene TSS ni pulso suficiente para calcularlo.</p></article>`;
+    const [c, tit, txt] = t < -30 ? ["rojo", "Fatiga muy alta", "Haz 1–2 días suaves o de descanso antes de la próxima sesión dura."]
+      : t < -10 ? ["ambar", "Cargando", "Estás construyendo forma: mantén el plan y cuida sueño y comida."]
+      : t <= 5 ? ["verde", "Equilibrado", "Buen momento para tu sesión clave de la semana."]
+      : t <= 25 ? ["azul", "Fresco", "Ideal para competir o hacer un test."]
+      : ["gris", "Muy descansado", "Si no tienes carrera cerca, toca volver a cargar poco a poco."];
+    return `<article class="dcard"><p class="eyebrow">TU ESTADO DE HOY <span class="pro-badge">PRO</span></p>
+      <p class="sem sem-${c}"><i></i>${tit}</p><p>${txt}</p>
+      ${r > 8 ? `<p class="sem-warn">⚠ Tu forma subió ${fmt(r)} puntos en una semana: vigila la sobrecarga.</p>` : ""}
+      <p class="mute small">Frescura ${t > 0 ? "+" : ""}${fmt(t, 0)} · según tu informe hasta el ${fecha(ult.hasta)}${dias > 10 ? ` (hace ${dias} días: sube uno nuevo para tenerlo al día)` : ""}.</p></article>`;
+  }
+
+  function pro() { pintarHistPro(); pintarPlan(); pintarUpsell(); }
+
+  /* Historial: límite gratis, comparador y PDF */
+  function pintarHistPro() {
+    const L = estado.lista, el = $("#d-histpro");
+    if (!estado.pro) {
+      const n = L.length, lim = C.LIMITE_GRATIS;
+      el.innerHTML = `<div class="hist-limit"><div><b>${Math.min(n, lim)} de ${lim} informes guardados</b><span>Las cuentas gratis guardan tus ${lim} últimos informes. Con Pro, sin límite.</span></div><div class="dprog"><i style="width:${Math.min(100, n / lim * 100)}%"></i></div></div>
+        <div class="dash-grid">${candado("COMPARADOR", "Pon dos periodos lado a lado y mira qué ha cambiado.", `<table><tr><td>Forma</td><td>39</td><td>54</td></tr><tr><td>Horas/sem</td><td>4,9</td><td>6,5</td></tr><tr><td>Motor</td><td>+2 %</td><td>+8 %</td></tr></table>`)}
+        ${candado("INFORME EN PDF", "Descarga tu historial para guardarlo o enseñárselo a tu entrenador.", `<p>📄 endurace-informe.pdf</p>`)}</div>`;
+      return;
+    }
+    if (L.length < 2) { el.innerHTML = `<div class="pro-tools"><button class="button dash-ghost" type="button" id="d-pdf">Descargar en PDF</button></div>`; pdf(); return; }
+    const opt = sel => L.map((r, i) => `<option value="${i}"${i === sel ? " selected" : ""}>${fecha(r.desde)} – ${fecha(r.hasta)}</option>`).join("");
+    el.innerHTML = `<article class="pro-tools pro-cmp"><p class="eyebrow">COMPARADOR <span class="pro-badge">PRO</span></p><h3>Compara dos periodos</h3>
+      <div class="cmp-sel"><select id="cmp-a" aria-label="Periodo A">${opt(L.length - 2)}</select><span>vs</span><select id="cmp-b" aria-label="Periodo B">${opt(L.length - 1)}</select>
+      <button class="button dash-ghost" type="button" id="d-pdf">Descargar en PDF</button></div><div id="cmp-out"></div></article>`;
+    const pinta = () => {
+      const A = L[+$("#cmp-a").value].datos || {}, B = L[+$("#cmp-b").value].datos || {};
+      const ef = (d, t) => ((d.eficiencia || []).find(e => e.t === t) || {}).cambio;
+      const filas = [["Entrenos", A.entrenos, B.entrenos, 0, 1], ["Horas por semana", A.horas_semana, B.horas_semana, 1, 1], ["Kilómetros", A.km, B.km, 0, 1],
+        ["Forma (CTL)", A.ctl, B.ctl, 0, 1], ["Fatiga (ATL)", A.atl, B.atl, 0, null], ["Frescura (TSB)", A.tsb, B.tsb, 0, null],
+        ["Intensidad baja %", A.intensidad && A.intensidad.baja, B.intensidad && B.intensidad.baja, 0, 1],
+        ["Eficiencia carrera %", ef(A, "Carrera"), ef(B, "Carrera"), 1, 1], ["Eficiencia ciclismo %", ef(A, "Ciclismo"), ef(B, "Ciclismo"), 1, 1]].filter(f => f[1] != null || f[2] != null);
+      $("#cmp-out").innerHTML = `<div class="scroll"><table class="cmp"><tr><th></th><th>A</th><th>B</th><th>Cambio</th></tr>${filas.map(([n, a, b, dec, bueno]) => {
+        const dlt = a != null && b != null ? b - a : null, cls = dlt == null || Math.abs(dlt) < 1e-9 || bueno == null ? "" : (dlt > 0) === !!bueno ? "up" : "down";
+        return `<tr><td>${n}</td><td>${fmt(a, dec)}</td><td>${fmt(b, dec)}</td><td class="${cls}">${dlt == null ? "–" : (dlt > 0 ? "▲ +" : dlt < 0 ? "▼ " : "= ") + fmt(dlt, dec)}</td></tr>`;
+      }).join("")}</table></div>`;
+    };
+    $("#cmp-a").addEventListener("change", pinta); $("#cmp-b").addEventListener("change", pinta); pinta(); pdf();
+  }
+  function pdf() { const b = $("#d-pdf"); if (b) b.addEventListener("click", () => { tab("historial"); document.body.classList.add("print-hist"); setTimeout(() => { print(); document.body.classList.remove("print-hist"); }, 60); }); }
+
+  /* Ajustes: tu plan */
+  const VENTAJAS = ["Historial ilimitado de informes", "Comparador de periodos", "Tu estado de hoy: semáforo de carga", "Informe en PDF", "Lo que vaya llegando: alertas, objetivos de temporada…"];
+  function pintarPlan() {
+    const el = $("#d-planbox");
+    el.innerHTML = estado.pro
+      ? `<h3>Tu plan: <span class="pro-badge">PRO</span></h3><ul class="pro-list">${VENTAJAS.map(v => `<li>✓ ${v}</li>`).join("")}</ul>`
+      : `<h3>Tu plan: Gratis</h3><p>Con <b>ENDURACE LAB Pro</b> (próximamente) tendrás:</p><ul class="pro-list">${VENTAJAS.map(v => `<li>${v}</li>`).join("")}</ul>
+         <button class="button button-orange" type="button" data-interes>${estado.d.interesPro ? "¡Apuntado! Te avisaré ✓" : "Me interesa Pro: avísame"}</button><p class="acc-msg" data-interes-msg aria-live="polite"></p>`;
+    enganchaInteres(el);
+  }
+  function pintarUpsell() {
+    const el = $("#d-upsell");
+    if (estado.pro) { el.innerHTML = ""; return; }
+    el.innerHTML = `<div class="upsell"><div><p class="eyebrow">ENDURACE LAB <span class="pro-badge">PRO</span> · PRÓXIMAMENTE</p><h3>Saca más de tus datos</h3>
+      <p>${VENTAJAS.slice(0, 4).join(" · ")}.</p></div><div class="upsell-a"><button class="button button-orange" type="button" data-interes>${estado.d.interesPro ? "¡Apuntado! ✓" : "Me interesa: avísame"}</button><p class="acc-msg" data-interes-msg aria-live="polite"></p></div></div>`;
+    enganchaInteres(el);
+  }
+  /* «Me interesa Pro»: queda apuntado en tu perfil para saber cuánta gente lo quiere */
+  function enganchaInteres(el) {
+    const b = el.querySelector("[data-interes]"); if (!b) return;
+    b.addEventListener("click", async () => {
+      if (estado.d.interesPro) return;
+      b.disabled = true;
+      try { const d = { ...estado.d, interesPro: new Date().toISOString() }; await C.guardarDatos(d); estado.d = d; pintarPlan(); pintarUpsell(); }
+      catch (err) { fallo(err, el.querySelector("[data-interes-msg]")); b.disabled = false; }
+    });
+  }
 
   /* Conexiones: Intervals.icu (clave solo en este dispositivo) */
   function conex(nombre) {

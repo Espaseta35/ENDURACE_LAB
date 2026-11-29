@@ -60,3 +60,27 @@ grant execute on function public.borrar_mi_cuenta() to authenticated;
 alter table public.perfiles add column if not exists foto text;
 alter table public.perfiles drop constraint if exists foto_pequena;
 alter table public.perfiles add constraint foto_pequena check (foto is null or (length(foto) < 80000 and foto like 'data:image/%'));
+
+-- 6. Plan Pro. La marca va en app_metadata: solo el servidor (o tú, desde aquí) puede cambiarla;
+--    el usuario no puede hacerse Pro desde su navegador. Más adelante la pondrá Stripe al pagar.
+create or replace function public.es_pro() returns boolean language sql stable as $$
+  select coalesce((auth.jwt() -> 'app_metadata' ->> 'plan') = 'pro', false);
+$$;
+
+-- Las cuentas gratis guardan hasta 3 informes (volver a guardar el mismo no cuenta)
+create or replace function public.limite_informes() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if coalesce((auth.jwt() -> 'app_metadata' ->> 'plan') = 'pro', false) then return new; end if;
+  if exists (select 1 from public.informes where user_id = new.user_id and huella = new.huella) then return new; end if;
+  if (select count(*) from public.informes where user_id = new.user_id) >= 3 then
+    raise exception 'limite_gratis' using hint = 'Las cuentas gratis guardan hasta 3 informes';
+  end if;
+  return new;
+end $$;
+drop trigger if exists informes_limite on public.informes;
+create trigger informes_limite before insert on public.informes for each row execute function public.limite_informes();
+
+-- Usuario Pro de prueba (cambia el correo para hacer Pro a otra persona; '{"plan":"free"}' para quitarlo)
+update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"plan":"pro"}'
+where email = 'pro@endurace-lab.com';

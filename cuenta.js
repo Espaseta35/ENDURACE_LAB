@@ -72,6 +72,9 @@
   }
   /* Solo en este dispositivo: cerrar sesión en el iPad no debe echarte del móvil */
   async function salir() { await (await sb()).auth.signOut({ scope: "local" }); try { localStorage.removeItem("endurace-foto"); } catch (e) {} }
+  /* Plan Pro: lo marca solo el servidor (app_metadata), el usuario no puede cambiárselo */
+  const esPro = u => !!(u && u.app_metadata && u.app_metadata.plan === "pro");
+  const LIMITE_GRATIS = 3;
   const sesionPerdida = e => /session missing|sin sesi[oó]n|invalid refresh token|refresh token not found|jwt expired|not authenticated/i.test((e && e.message) || "");
   async function alCambiar(cb) { (await sb()).auth.onAuthStateChange((ev, ses) => cb(ev, ses)); }
   const destino = volver => location.origin + PAGINA + (volver ? "?volver=" + encodeURIComponent(volver) : "");
@@ -126,6 +129,7 @@
   /* Mensajes de error de Supabase, en castellano */
   function mensaje(e) {
     const m = (e && e.message) || "";
+    if (/limite_gratis/i.test(m)) return `Las cuentas gratis guardan hasta ${LIMITE_GRATIS} informes. Borra uno desde tu historial para guardar este (con Pro, próximamente, serán ilimitados).`;
     if (sesionPerdida(e)) return "Tu sesión se ha cerrado. Vuelve a entrar para continuar.";
     if (/invalid login credentials/i.test(m)) return "Correo o contraseña incorrectos.";
     if (/already registered|already been registered|already exists/i.test(m)) return "Ya existe una cuenta con ese correo. Entra con tu contraseña o recupérala.";
@@ -149,7 +153,7 @@
 
   window.Cuenta = { activo, google: !!C.google, sb, usuario, perfil, aceptar, guardarPerfil, guardarInforme, informes,
                     borrarInforme, borrarCuenta, entrarEmail, entrarGoogle, salir, sincronizarCarrera, PAGINA,
-                    entrarPassword, registrar, recuperar, cambiarPassword, mensaje, datos, guardarDatos, reducirFoto, guardarFoto, sesionPerdida, alCambiar };
+                    entrarPassword, registrar, recuperar, cambiarPassword, mensaje, datos, guardarDatos, reducirFoto, guardarFoto, sesionPerdida, alCambiar, esPro, LIMITE_GRATIS };
 
   if (!activo) return;
 
@@ -208,7 +212,10 @@
         sincronizarCarrera().catch(() => {});
         msg.innerHTML = `Guardado ✓ <a href="${PAGINA}">Ver mi historial</a>`;
         if (ok) ok.closest("label").remove();
-      } catch (e) { msg.textContent = "No se ha podido guardar. Inténtalo de nuevo en un momento."; console.error(e); }
+      } catch (e) {
+        console.error(e);
+        msg.innerHTML = /limite_gratis/i.test((e && e.message) || "") ? `${esc(mensaje(e))} <a href="${PAGINA}#historial">Ir a mi historial</a>` : esc(sesionPerdida(e) ? mensaje(e) : "No se ha podido guardar. Inténtalo de nuevo en un momento.");
+      }
       go.disabled = false;
     });
   }
