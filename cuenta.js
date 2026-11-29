@@ -7,22 +7,37 @@
   const PAGINA = "/mi-cuenta";
   let cliente = null;
 
+  /* Nada puede quedarse colgado: si algo tarda más de la cuenta, se avisa */
+  const conTiempo = (pr, ms = 15000) => Promise.race([pr, new Promise((_, mal) => setTimeout(() => mal(new Error("tiempo_agotado")), ms))]);
+  /* Si el navegador no deja guardar datos (navegación privada, cookies bloqueadas), la sesión vive en memoria */
+  const almacen = (() => {
+    try { const k = "__endurace_prueba"; localStorage.setItem(k, "1"); localStorage.removeItem(k); return localStorage; }
+    catch (e) { const m = {}; return { getItem: k => (k in m ? m[k] : null), setItem: (k, v) => { m[k] = String(v); }, removeItem: k => { delete m[k]; } }; }
+  })();
   function cargar() {
     if (cliente) return cliente;
-    cliente = new Promise((ok, mal) => {
+    cliente = conTiempo(new Promise((ok, mal) => {
       const s = document.createElement("script");
       s.src = LIB; s.async = true;
-      s.onload = () => ok(window.supabase.createClient(C.url, C.key, { auth: { persistSession: true, detectSessionInUrl: true } }));
+      s.onload = () => {
+        try {
+          ok(window.supabase.createClient(C.url, C.key, { auth: {
+            persistSession: true, detectSessionInUrl: true, storage: almacen,
+            /* Sin el bloqueo entre pestañas de la librería: en algunos navegadores (iPhone/iPad, varias pestañas) se quedaba esperando para siempre */
+            lock: async (_nombre, _espera, fn) => fn()
+          } }));
+        } catch (e) { mal(e); }
+      };
       s.onerror = () => mal(new Error("No se ha podido cargar el servicio de cuentas."));
       document.head.appendChild(s);
-    });
+    }), 20000).catch(e => { cliente = null; throw e; });
     return cliente;
   }
 
   const sb = () => cargar();
   async function usuario() {
     if (!activo) return null;
-    const { data } = await (await sb()).auth.getSession();
+    const { data } = await conTiempo((await sb()).auth.getSession());
     return data.session ? data.session.user : null;
   }
   async function perfil() {
@@ -95,13 +110,13 @@
   async function alCambiar(cb) { (await sb()).auth.onAuthStateChange((ev, ses) => cb(ev, ses)); }
   const destino = volver => location.origin + PAGINA + (volver ? "?volver=" + encodeURIComponent(volver) : "");
   async function entrarPassword(email, password) {
-    const { data, error } = await (await sb()).auth.signInWithPassword({ email, password });
+    const { data, error } = await conTiempo((await sb()).auth.signInWithPassword({ email, password }));
     if (error) throw error;
     return data.user;
   }
   /* Devuelve {sesion:true} si entra al momento, {confirmar:true} si hay que confirmar el correo */
   async function registrar(email, password, volver) {
-    const { data, error } = await (await sb()).auth.signUp({ email, password, options: { emailRedirectTo: destino(volver) } });
+    const { data, error } = await conTiempo((await sb()).auth.signUp({ email, password, options: { emailRedirectTo: destino(volver) } }));
     if (error) throw error;
     if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) throw new Error("User already registered");
     return data.session ? { sesion: true } : { confirmar: true };
@@ -147,6 +162,7 @@
     const m = (e && e.message) || "";
     if (/limite_gratis/i.test(m)) return `Las cuentas gratis guardan hasta ${LIMITE_GRATIS} informes. Borra uno desde tu historial para guardar este (con Pro, próximamente, serán ilimitados).`;
     if (sesionPerdida(e)) return "Tu sesión se ha cerrado. Vuelve a entrar para continuar.";
+    if (/tiempo_agotado|failed to fetch|network|load failed|cargar el servicio/i.test(m)) return "La conexión está tardando demasiado. Revisa tu internet y vuelve a intentarlo; si sigue igual, recarga la página o prueba con otro navegador.";
     if (/invalid login credentials/i.test(m)) return "Correo o contraseña incorrectos.";
     if (/already registered|already been registered|already exists/i.test(m)) return "Ya existe una cuenta con ese correo. Entra con tu contraseña o recupérala.";
     if (/email not confirmed/i.test(m)) return "Antes de entrar, confirma tu correo con el enlace que te enviamos al registrarte.";

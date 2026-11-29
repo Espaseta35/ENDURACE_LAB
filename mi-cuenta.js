@@ -19,7 +19,7 @@
 
   async function iniciar() {
     let u = null;
-    try { u = await C.usuario(); } catch (e) { console.error(e); }
+    try { u = await C.usuario(); } catch (e) { console.error(e); if (!$("#acc-login-msg").textContent || /Entrando|Creando/.test($("#acc-login-msg").textContent)) $("#acc-login-msg").textContent = C.mensaje(e); }
     if (location.hash.includes("access_token") || location.hash.includes("error")) history.replaceState(null, "", location.pathname + location.search);
     if (u && esRecuperacion) { $("#acc-recover").hidden = false; $("#acc-newpass").focus(); return; }
     if (u && volver === "laboratorio") { location.replace("laboratorio#informe"); return; }
@@ -63,9 +63,9 @@
     if (pass.length < (modo === "crear" ? 8 : 1)) { msg.textContent = modo === "crear" ? "La contraseña necesita al menos 8 caracteres." : "Escribe tu contraseña."; $("#acc-pass").focus(); return; }
     btn.disabled = true; msg.textContent = modo === "entrar" ? "Entrando…" : "Creando tu cuenta…";
     try {
-      if (modo === "entrar") { await C.entrarPassword(email, pass); return iniciar(); }
+      if (modo === "entrar") { await C.entrarPassword(email, pass); msg.textContent = ""; return await iniciar(); }
       const r = await C.registrar(email, pass, volver);
-      if (r.sesion) return iniciar();
+      if (r.sesion) { msg.textContent = ""; return await iniciar(); }
       msg.innerHTML = `<b>¡Cuenta creada!</b> Te he enviado un correo a ${esc(email)} para confirmarla. Ábrelo y ya podrás entrar con tu contraseña.`;
     } catch (err) { fallo(err, msg); }
     finally { btn.disabled = false; }
