@@ -226,7 +226,7 @@
             <p class="acc-msg" id="acc-setpass-msg" aria-live="polite"></p>
           </article>
           <article class="acc-danger"><h3>Tus datos</h3><p>Descarga todo lo que hay guardado en tu cuenta o bórrala junto con todos tus datos, para siempre.</p>
-            <div class="save-actions"><button class="button dash-ghost" type="button" id="acc-export">Descargar mis datos</button><button class="button acc-del" type="button" id="acc-delete">Borrar mi cuenta</button></div>
+            <div class="save-actions"><button class="button dash-ghost" type="button" id="acc-export">Descargar mis datos</button><button class="button dash-ghost" type="button" id="acc-entrenos-del">Borrar mis entrenos guardados</button><button class="button acc-del" type="button" id="acc-delete">Borrar mi cuenta</button></div>
             <p class="acc-msg" id="acc-data-msg" aria-live="polite"></p>
           </article>
         </div>
@@ -251,9 +251,9 @@ const tg = document.querySelector(".menu-toggle"), nv = document.querySelector("
 tg.addEventListener("click", () => { const o = tg.getAttribute("aria-expanded") === "true"; tg.setAttribute("aria-expanded", String(!o)); nv.classList.toggle("open", !o); });
   </script>
   <script src="cuenta-config.js?v=1"></script>
-  <script src="cuenta.js?v=6"></script>
+  <script src="cuenta.js?v=7"></script>
   <script src="importar.js?v=2"></script>
-  <script src="mi-cuenta.js?v=12"></script>
+  <script src="mi-cuenta.js?v=13"></script>
   <script src="fx.js" defer></script>
 </body>
 </html>

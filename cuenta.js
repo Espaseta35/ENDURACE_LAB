@@ -43,6 +43,22 @@
       .upsert({ huella: r.huella, desde: r.desde, hasta: r.hasta, perfil: r.perfil, datos: r.datos }, { onConflict: "user_id,huella" });
     if (error) throw error;
   }
+  /* Tus entrenos guardados (formato compacto) para ver tu informe al entrar */
+  async function entrenosLeer() {
+    const { data, error } = await (await sb()).from("entrenos").select("csv,n,desde,hasta,actualizado").maybeSingle();
+    if (error) throw error;
+    return data;
+  }
+  async function entrenosGuardar(fila) {
+    const u = await usuario(); if (!u) throw new Error("Sin sesión");
+    const { error } = await (await sb()).from("entrenos").upsert({ user_id: u.id, ...fila, actualizado: new Date().toISOString() });
+    if (error) throw error;
+  }
+  async function entrenosBorrar() {
+    const u = await usuario(); if (!u) throw new Error("Sin sesión");
+    const { error } = await (await sb()).from("entrenos").delete().eq("user_id", u.id);
+    if (error) throw error;
+  }
   async function informes() {
     const { data, error } = await (await sb()).from("informes").select("id,creado,desde,hasta,perfil,datos").order("hasta", { ascending: true });
     if (error) throw error;
@@ -153,7 +169,7 @@
 
   window.Cuenta = { activo, google: !!C.google, sb, usuario, perfil, aceptar, guardarPerfil, guardarInforme, informes,
                     borrarInforme, borrarCuenta, entrarEmail, entrarGoogle, salir, sincronizarCarrera, PAGINA,
-                    entrarPassword, registrar, recuperar, cambiarPassword, mensaje, datos, guardarDatos, reducirFoto, guardarFoto, sesionPerdida, alCambiar, esPro, LIMITE_GRATIS };
+                    entrarPassword, registrar, recuperar, cambiarPassword, mensaje, datos, guardarDatos, reducirFoto, guardarFoto, sesionPerdida, alCambiar, esPro, LIMITE_GRATIS, entrenosLeer, entrenosGuardar, entrenosBorrar };
 
   if (!activo) return;
 
@@ -181,6 +197,80 @@
     }
   } catch (e) {}
 
+  /* ===== Tus entrenos en la cuenta: informe directo al entrar ===== */
+  const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  const clave = s => iso(s.d) + "|" + s.t + "|" + Math.round(s.h * 60);
+  /* Los entrenos ya leídos (lastS) a un CSV compacto con las columnas de TrainingPeaks */
+  function compacto(S) {
+    const nz = Math.max(0, ...S.map(s => s.z ? s.z.reduce((u, v, i) => v > 0 ? i + 1 : u, 0) : 0));
+    const q = v => '"' + String(v ?? "").replace(/"/g, '""') + '"', r = (v, d) => v ? +v.toFixed(d) : "";
+    const cab = "Title,WorkoutType,WorkoutDay,TimeTotalInHours,DistanceInMeters,HeartRateAverage,PowerAverage,IF,TSS" + Array.from({ length: nz }, (_, i) => `,HRZone${i + 1}Minutes`).join("");
+    return cab + "\n" + S.map(s => [q(s.n), q(s.t), iso(s.d), r(s.h, 4), Math.round((s.km || 0) * 1000), r(s.hr, 0), r(s.pw, 0), r(s.IF, 2), r(s.tss, 1),
+      ...Array.from({ length: nz }, (_, i) => s.z ? r(s.z[i] || 0, 1) || 0 : "")].join(",")).join("\n") + "\n";
+  }
+  /* Suma lo nuevo a lo guardado sin duplicar (mismo día, deporte y duración); como mucho, 2 años */
+  function fusionar(nuevo, viejo) {
+    const m = new Map(); for (const s of viejo) m.set(clave(s), s); for (const s of nuevo) m.set(clave(s), s);
+    const L = [...m.values()].sort((a, b) => a.d - b.d), fin = L[L.length - 1].d, lim = new Date(fin); lim.setDate(lim.getDate() - 730);
+    return L.filter(s => s.d >= lim);
+  }
+  let origen = null, nube = null, consentido = false;
+  const nota = html => { const f = document.getElementById("fuente"); if (f) { f.innerHTML = html; f.hidden = false; } };
+  function mostrar(csv, nombre, html, o) {
+    origen = o;
+    const f = document.getElementById("fname"); if (f) f.textContent = nombre;
+    const dz = document.getElementById("dz"); if (dz) dz.classList.add("has-file");
+    nota(html); run(csv, nombre);
+  }
+  async function guardarEntrenos(S) {
+    const fila = { csv: compacto(S), n: S.length, desde: iso(S[0].d), hasta: iso(S[S.length - 1].d) };
+    await entrenosGuardar(fila); nube = fila;
+  }
+
+  /* Al abrir el laboratorio con sesión: Intervals.icu si está conectado; si no, tus entrenos guardados */
+  let autoHecho = false;
+  const enInforme = () => { const h = location.hash.slice(1); return !h || h === "informe"; };
+  async function autoCargar() {
+    if (autoHecho || !enInforme()) return;
+    autoHecho = true;
+    let u = null; try { u = await usuario(); } catch (e) {}
+    if (!u || typeof run !== "function" || (typeof lastText !== "undefined" && lastText)) return;
+    try { const p = await perfil(); consentido = !!(p && p.consentimiento); } catch (e) {}
+    try { nube = await entrenosLeer(); } catch (e) { console.warn("entrenos", e); }
+    if (typeof lastText !== "undefined" && lastText) return;   /* el usuario ya ha subido algo mientras tanto */
+    const IVc = window.Importar && Importar.intervals;
+    if (IVc && IVc.clave()) {
+      try { const r = await IVc.cargar(6); mostrar(r.csv, r.nombre, (r.nota || "") + " <b>Cargado automáticamente</b> desde tu Intervals.icu.", "intervals"); return; }
+      catch (e) { console.warn("intervals", e); }
+    }
+    if (nube && nube.csv) {
+      const fd = s => s ? s.split("-").reverse().join("/") : "";
+      mostrar(nube.csv, "Tus entrenos guardados", `Tu informe con los <b>${nube.n} entrenos guardados en tu cuenta</b> (del ${fd(nube.desde)} al ${fd(nube.hasta)}). Sube un archivo nuevo y se sumarán.`, "nube");
+    }
+  }
+
+  /* Cada informe nuevo (archivo o Intervals.icu) se suma a tus entrenos guardados */
+  async function alInforme() {
+    const o = origen; origen = null;
+    const S = typeof lastS !== "undefined" ? lastS : null;
+    if (!S || !S.length || o === "nube" || o === "fusion" || (typeof lastName !== "undefined" && lastName === "demo")) return;
+    let u = null; try { u = await usuario(); } catch (e) {}
+    if (!u || !consentido) return;
+    try {
+      if (nube === null) { try { nube = await entrenosLeer(); } catch (e) {} }
+      let todos = S;
+      if (nube && nube.csv && typeof analyze === "function") {
+        try { todos = fusionar(S, analyze(nube.csv)); } catch (e) { todos = S; }
+      }
+      await guardarEntrenos(todos);
+      if (todos.length > S.length) {
+        mostrar(compacto(todos), "Tus entrenos (guardados + nuevos)", `Has añadido ${S.length} entrenos a los que ya tenías: tu informe ahora tiene <b>${todos.length} entrenos</b> y se ha guardado en tu cuenta ✓`, "fusion");
+      } else {
+        const f = document.getElementById("fuente"); nota((f && !f.hidden ? f.innerHTML + " " : "") + "Guardado en tu cuenta ✓ La próxima vez verás este informe al entrar.");
+      }
+    } catch (e) { console.warn("guardar entrenos", e); }
+  }
+
   async function pintar() {
     const r = typeof resumenInforme === "function" ? resumenInforme() : null;
     if (!r) { barra.hidden = true; return; }
@@ -198,8 +288,9 @@
     }
     let p = null; try { p = await perfil(); } catch (e) {}
     const yaAcepto = p && p.consentimiento;
-    barra.innerHTML = `<p><b>Tu historial.</b> Guarda el resumen de este informe en tu cuenta (${esc(u.email || "")}). No se guarda tu archivo, solo los resultados.</p>
-      ${yaAcepto ? "" : `<label class="consent"><input type="checkbox" id="save-ok"> Acepto que ENDURACE LAB guarde los resúmenes de mis informes, que incluyen datos de pulso (dato de salud), para mostrarme mi evolución. Puedo borrarlos cuando quiera. <a href="privacidad">Privacidad</a></label>`}
+    consentido = !!yaAcepto;
+    barra.innerHTML = `<p><b>Tu historial.</b> ${yaAcepto ? `Tus entrenos ya se guardan en tu cuenta (${esc(u.email || "")}) y verás este informe al entrar. Guarda además este resumen para compararlo con los siguientes.` : `Guarda tus entrenos en tu cuenta (${esc(u.email || "")}) y la próxima vez verás tu informe directamente, desde cualquier dispositivo. No se guarda tu archivo, solo los datos de cada entreno.`}</p>
+      ${yaAcepto ? "" : `<label class="consent"><input type="checkbox" id="save-ok"> Acepto que ENDURACE LAB guarde mis entrenos (fecha, deporte, duración, distancia, pulso, potencia y carga) y los resúmenes de mis informes, que incluyen datos de pulso (dato de salud), para mostrarme mi informe y mi evolución. Puedo borrarlos cuando quiera. <a href="privacidad">Privacidad</a></label>`}
       <div class="save-actions"><button class="button button-orange" type="button" id="save-go">Guardar en mi historial</button><a class="text-link" href="${PAGINA}">Ver mi historial <span>↗</span></a></div>
       <p class="save-msg" id="save-msg" aria-live="polite"></p>`;
     const go = barra.querySelector("#save-go"), msg = barra.querySelector("#save-msg"), ok = barra.querySelector("#save-ok");
@@ -207,7 +298,12 @@
       if (ok && !ok.checked) { msg.textContent = "Marca la casilla para poder guardar tus datos."; ok.focus(); return; }
       go.disabled = true; msg.textContent = "Guardando…";
       try {
-        if (!yaAcepto) await aceptar();
+        if (!yaAcepto) { await aceptar(); consentido = true; }
+        if (typeof lastS !== "undefined" && lastS && lastS.length) {
+          let todos = lastS;
+          try { if (nube === null) nube = await entrenosLeer(); if (nube && nube.csv) todos = fusionar(lastS, analyze(nube.csv)); } catch (e) {}
+          try { await guardarEntrenos(todos); } catch (e) { console.warn("entrenos", e); }
+        }
         await guardarInforme(r);
         sincronizarCarrera().catch(() => {});
         msg.innerHTML = `Guardado ✓ <a href="${PAGINA}">Ver mi historial</a>`;
@@ -219,7 +315,8 @@
       go.disabled = false;
     });
   }
-  document.addEventListener("informe-listo", pintar);
-  if (typeof lastS !== "undefined" && lastS) pintar();
+  document.addEventListener("informe-listo", () => { pintar(); alInforme(); });
+  if (typeof lastS !== "undefined" && lastS) pintar(); else autoCargar();
+  window.addEventListener("hashchange", () => { if (typeof lastText === "undefined" || !lastText) autoCargar(); });
   usuario().then(u => { if (u) sincronizarCarrera().catch(() => {}); }).catch(() => {});
 })();

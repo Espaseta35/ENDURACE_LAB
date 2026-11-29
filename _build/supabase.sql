@@ -84,3 +84,20 @@ create trigger informes_limite before insert on public.informes for each row exe
 -- Usuario Pro de prueba (cambia el correo para hacer Pro a otra persona; '{"plan":"free"}' para quitarlo)
 update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"plan":"pro"}'
 where email = 'pro@endurace-lab.com';
+
+-- 7. Tus entrenos guardados (formato compacto, nunca el archivo original) para ver tu informe al entrar
+create table if not exists public.entrenos (
+  user_id     uuid primary key default auth.uid() references auth.users (id) on delete cascade,
+  csv         text not null,
+  n           int,
+  desde       date,
+  hasta       date,
+  actualizado timestamptz not null default now(),
+  constraint entrenos_tamano check (length(csv) < 1500000)
+);
+alter table public.entrenos enable row level security;
+drop policy if exists "entrenos propios" on public.entrenos;
+create policy "entrenos propios" on public.entrenos
+  for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+revoke all on public.entrenos from anon;
+grant select, insert, update, delete on public.entrenos to authenticated;

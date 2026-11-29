@@ -444,13 +444,18 @@
 
   $("#acc-export").addEventListener("click", async () => {
     try {
-      const [u, perfil, informes] = await Promise.all([C.usuario(), C.perfil(), C.informes()]);
-      const blob = new Blob([JSON.stringify({ exportado: new Date().toISOString(), cuenta: { email: u.email, creada: u.created_at, datos: (u.user_metadata || {}).perfil || {} }, perfil, informes }, null, 2)], { type: "application/json" });
+      const [u, perfil, informes, entrenos] = await Promise.all([C.usuario(), C.perfil(), C.informes(), C.entrenosLeer().catch(() => null)]);
+      const blob = new Blob([JSON.stringify({ exportado: new Date().toISOString(), cuenta: { email: u.email, creada: u.created_at, datos: (u.user_metadata || {}).perfil || {} }, perfil, informes, entrenos }, null, 2)], { type: "application/json" });
       const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "endurace-lab-mis-datos.json"; a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     } catch (e) { console.error(e); $("#acc-data-msg").textContent = "No se han podido descargar tus datos."; }
   });
 
+  $("#acc-entrenos-del").addEventListener("click", async () => {
+    if (!confirm("¿Borrar los entrenos guardados en tu cuenta? Tu historial de informes no se borra; al entrar en el laboratorio tendrás que volver a subir un archivo.")) return;
+    try { await C.entrenosBorrar(); $("#acc-data-msg").textContent = "Tus entrenos guardados se han borrado."; }
+    catch (e) { fallo(e, $("#acc-data-msg")); }
+  });
   $("#acc-delete").addEventListener("click", async () => {
     const t = prompt("Esto borra tu cuenta y todo tu historial para siempre. Escribe BORRAR para confirmarlo.");
     if (!t || t.trim().toUpperCase() !== "BORRAR") return;
