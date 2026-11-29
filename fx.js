@@ -52,17 +52,43 @@
     t.classList.add("mq");
   });
 
-  /* Instalar como app */
+  /* Instalar como app.
+     Chrome (ordenador y Android) avisa con beforeinstallprompt y se instala con un clic.
+     Safari en iPhone/iPad no avisa nunca: se instala a mano desde Compartir.
+     Dentro de Instagram, TikTok o WhatsApp no se puede instalar: hay que abrirlo en el navegador. */
+  const ua = navigator.userAgent || "";
+  const instalada = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const android = /Android/.test(ua);
+  const interno = /Instagram|FBAN|FBAV|FB_IAB|TikTok|musical_ly|Bytedance|WhatsApp|Line\/|Snapchat|Twitter/i.test(ua);
+  const botones = () => document.querySelectorAll("[data-install]");
   let promptEvt = null;
-  addEventListener("beforeinstallprompt", e => {
-    e.preventDefault(); promptEvt = e;
-    document.querySelectorAll("[data-install]").forEach(b => b.hidden = false);
-  });
-  document.querySelectorAll("[data-install]").forEach(b => b.addEventListener("click", async () => {
-    if (!promptEvt) return;
-    promptEvt.prompt(); await promptEvt.userChoice; promptEvt = null;
-    document.querySelectorAll("[data-install]").forEach(x => x.hidden = true);
-  }));
+  function ayuda(b) {
+    let h = b.nextElementSibling;
+    if (h && h.classList.contains("install-help")) { h.hidden = !h.hidden; return; }
+    h = document.createElement("p");
+    h.className = "install-help";
+    h.setAttribute("role", "note");
+    if (interno) h.innerHTML = "Estás dentro de una app (Instagram, TikTok…) y desde aquí no se puede instalar. Pulsa <b>⋯</b> arriba y elige <b>«Abrir en el navegador»</b>" + (ios ? " (Safari)" : " (Chrome)") + "; allí vuelve a pulsar este botón.";
+    else if (ios) h.innerHTML = "En iPhone y iPad se instala desde Safari: pulsa <b>Compartir</b> <span class=\"ih-i\" aria-hidden=\"true\">⬆︎</span> (abajo o arriba) y elige <b>«Añadir a pantalla de inicio»</b>. Si no lo ves, desliza la lista hacia abajo.";
+    else if (android) h.innerHTML = "Abre el menú <b>⋮</b> de Chrome, arriba a la derecha, y elige <b>«Instalar aplicación»</b> o <b>«Añadir a pantalla de inicio»</b>.";
+    else h.innerHTML = "En el ordenador, ábrelo con Chrome o Edge y pulsa el icono de instalar de la barra de direcciones. En el móvil, entra en esta página y pulsa este mismo botón.";
+    b.after(h);
+  }
+  if (!instalada) {
+    if (!document.getElementById("install-css")) document.head.insertAdjacentHTML("beforeend", '<style id="install-css">.install-help{max-width:520px;margin:12px 0 0;padding:12px 14px;border:1px solid rgba(255,255,255,.14);border-left:3px solid var(--orange,#f06a2a);border-radius:10px;background:rgba(255,255,255,.04);font-size:.88rem;line-height:1.5;color:var(--white,#fff)}.install-help[hidden]{display:none}.install-help b{color:var(--orange,#f06a2a);font-weight:600}.ih-i{display:inline-block;padding:0 2px}</style>');
+    if (ios || android || interno) botones().forEach(b => b.hidden = false);
+    addEventListener("beforeinstallprompt", e => {
+      e.preventDefault(); promptEvt = e;
+      botones().forEach(b => b.hidden = false);
+    });
+    botones().forEach(b => b.addEventListener("click", async () => {
+      if (!promptEvt) { ayuda(b); return; }
+      promptEvt.prompt(); const r = await promptEvt.userChoice; promptEvt = null;
+      if (r && r.outcome === "accepted") botones().forEach(x => x.hidden = true);
+    }));
+    addEventListener("appinstalled", () => botones().forEach(x => x.hidden = true));
+  }
   if ("serviceWorker" in navigator && location.protocol === "https:") {
     addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
   }
