@@ -5,7 +5,8 @@
     python3 _build/generar_paginas.py
 
 La carpeta _build no se publica en GitHub Pages. Para añadir un artículo, añade un
-diccionario a ARTICULOS y vuelve a ejecutar el script.
+diccionario a ARTICULOS (o a PROGRAMADOS en articulos_programados.py, con fecha
+futura) y vuelve a ejecutar el script.
 """
 import html
 import json
@@ -15,6 +16,9 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from urls import limpia  # noqa: E402
+from articulos_programados import PROGRAMADOS  # noqa: E402
+from datetime import datetime
+from zoneinfo import ZoneInfo
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SITE = "https://www.endurace-lab.com/"
@@ -360,6 +364,12 @@ ARTICULOS = [
 <p>Si quieres ver cómo está repartida tu carga ahora mismo, prueba el <a href="../laboratorio.html">informe del laboratorio</a>: lo analiza todo en tu navegador y no guardamos nada.</p>"""),
 ]
 
+# Artículos con fecha: solo se publican a partir de su día (hora de Madrid).
+# HOY=2026-12-31 python3 _build/generar_paginas.py  → para previsualizar los que aún no tocan.
+HOY = os.environ.get("HOY") or datetime.now(ZoneInfo("Europe/Madrid")).date().isoformat()
+ARTICULOS += PROGRAMADOS
+ARTICULOS = [a for a in ARTICULOS if a["date"] <= HOY]
+
 MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
 fecha = lambda d: f"{int(d[8:])} de {MESES[int(d[5:7]) - 1]} de {d[:4]}"
 os.makedirs("blog", exist_ok=True)
@@ -381,7 +391,7 @@ for i, a in enumerate(ARTICULOS):
       <h1>{html.escape(a['title'])}</h1>
       <p class="post-lead">{html.escape(a['summary'])}</p>
       <article class="seo-text">{a['body']}</article>
-      <div class="lab-cta"><div><p class="eyebrow">PRUÉBALO GRATIS</p><h2>TUS DATOS, TRADUCIDOS.</h2><p>Sube tus entrenamientos de TrainingPeaks y descubre tu forma, tu intensidad y si tu motor mejora.</p></div><div class="lab-cta-actions"><a class="button button-orange" href="../laboratorio.html">Abrir el laboratorio <span>↗</span></a><a class="text-link" href="../test.html">¿Qué plan es para ti? <span>↗</span></a></div></div>
+      <div class="lab-cta"><div><p class="eyebrow">PRUÉBALO GRATIS</p><h2>TUS DATOS, TRADUCIDOS.</h2><p>Sube tus entrenamientos de Garmin, Strava, Intervals.icu o TrainingPeaks y descubre tu forma, tu intensidad y si tu motor mejora.</p></div><div class="lab-cta-actions"><a class="button button-orange" href="../laboratorio.html">Abrir el laboratorio <span>↗</span></a><a class="text-link" href="../test.html">¿Qué plan es para ti? <span>↗</span></a></div></div>
       <div class="more-posts"><p class="eyebrow">SIGUE LEYENDO</p>{more}</div>
     </div></section>
   </main>

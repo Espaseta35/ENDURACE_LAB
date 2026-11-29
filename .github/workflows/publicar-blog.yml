@@ -1,0 +1,54 @@
+# Publica cada mañana los artículos del blog cuya fecha ya ha llegado
+# (están en _build/articulos_programados.py). Si hoy no toca ninguno, no hace nada.
+name: Publicar blog
+
+on:
+  schedule:
+    - cron: "0 7 * * *"   # 7:00 UTC = 8:00 en España en invierno (9:00 en verano)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: publicar-blog
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generar blog
+        run: |
+          python3 _build/generar_paginas.py
+          # las páginas nuevas tienen que estar en git para que sus enlaces salgan sin .html
+          git add blog blog.html posts.json sitemap.xml
+          python3 _build/generar_paginas.py
+
+      - name: Subir si hay artículo nuevo
+        id: subir
+        run: |
+          git add blog blog.html posts.json sitemap.xml
+          if git diff --cached --quiet; then
+            echo "Hoy no toca ningún artículo."
+            echo "nuevo=no" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "ENDURACE LAB"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "Blog: artículo del $(TZ=Europe/Madrid date +%d/%m/%Y)"
+          git push
+          echo "nuevo=si" >> "$GITHUB_OUTPUT"
+
+      - name: Reconstruir la web
+        if: steps.subir.outputs.nuevo == 'si'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
