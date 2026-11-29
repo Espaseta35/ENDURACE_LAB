@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=6">
-  <link rel="stylesheet" href="lab.css?v=14">
+  <link rel="stylesheet" href="lab.css?v=16">
 </head>
 <body>
   <header class="site-header">
@@ -205,6 +205,16 @@
       <div class="dash-panel" id="dp-ajustes" role="tabpanel" aria-labelledby="dt-ajustes" hidden>
         <div class="dash-set">
           <article><h3>Tu cuenta</h3><p>Has entrado como <b id="acc-email-me"></b></p><button class="button dash-ghost" type="button" id="acc-logout" data-logout>Cerrar sesión</button></article>
+          <article id="d-conex"><h3>Conexiones</h3>
+            <p><b>Intervals.icu</b> · carga tus entrenos de Garmin, Coros, Polar, Suunto o Wahoo en el laboratorio con un clic. Tu clave se guarda solo en este dispositivo.</p>
+            <p class="iv-ok" id="dc-ok" hidden></p>
+            <form id="dc-form" class="acc-form" novalidate>
+              <label for="dc-key">Clave de API de Intervals.icu <a href="https://intervals.icu/settings" target="_blank" rel="noopener">(Settings → Developer Settings)</a></label>
+              <div class="acc-row"><input id="dc-key" type="password" autocomplete="off" spellcheck="false" placeholder="Pega aquí tu clave"><button class="button button-orange" type="submit">Conectar</button></div>
+            </form>
+            <div class="save-actions" id="dc-on" hidden><a class="button button-orange" href="laboratorio#informe">Cargar mis entrenos ↗</a><button class="text-link" type="button" id="dc-off">Desconectar</button></div>
+            <p class="acc-msg" id="dc-msg" aria-live="polite"></p>
+          </article>
           <article><h3>Contraseña</h3>
             <form id="acc-setpass-form" class="acc-form" novalidate>
               <label for="acc-setpass">Nueva contraseña</label>
@@ -239,7 +249,8 @@ tg.addEventListener("click", () => { const o = tg.getAttribute("aria-expanded") 
   </script>
   <script src="cuenta-config.js?v=1"></script>
   <script src="cuenta.js?v=5"></script>
-  <script src="mi-cuenta.js?v=9"></script>
+  <script src="importar.js?v=2"></script>
+  <script src="mi-cuenta.js?v=10"></script>
   <script src="fx.js" defer></script>
 </body>
 </html>

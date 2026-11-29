@@ -1,10 +1,10 @@
 /* ENDURACE LAB · service worker.
    Estrategia "red primero": siempre sirve la versión más reciente y, si no hay conexión,
    usa la copia guardada. Así las calculadoras funcionan sin cobertura el día de la carrera. */
-const CACHE = "endurace-v13";
+const CACHE = "endurace-v14";
 const CORE = ["./", "laboratorio", "running", "test", "blog",
   "calculadora-ritmo-maraton", "calculadora-zonas-entrenamiento", "calculadora-nutricion-carrera", "cuenta-atras-carrera",
-  "style.css?v=6", "lab.css?v=14", "fx.js", "importar.js?v=1", "calc.js?v=2", "temporada.js?v=1", "pagos.js", "logo.svg", "posts.json"];
+  "style.css?v=6", "lab.css?v=16", "fx.js", "importar.js?v=2", "calc.js?v=2", "temporada.js?v=1", "pagos.js", "logo.svg", "posts.json"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE)

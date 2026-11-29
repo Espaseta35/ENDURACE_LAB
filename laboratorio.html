@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=6">
-  <link rel="stylesheet" href="lab.css?v=14">
+  <link rel="stylesheet" href="lab.css?v=16">
 </head>
 <body>
   <header class="site-header">
@@ -128,6 +128,29 @@
                   <ol><li>Descarga los archivos <b>.FIT</b>, <b>.GPX</b> o <b>.TCX</b> de tus actividades desde su app o web.</li><li>Selecciónalos todos a la vez (o en un ZIP) y súbelos aquí.</li></ol>
                 </div>
               </details>
+            </div>
+            <div class="iv-box" id="iv">
+              <div class="iv-head">
+                <span class="iv-logo" aria-hidden="true">i</span>
+                <div><b>Conecta Intervals.icu</b><span>Carga tus entrenos con un clic, sin descargar archivos. Gratis y compatible con Garmin, Coros, Polar, Suunto y Wahoo.</span></div>
+              </div>
+              <div class="iv-on" id="iv-on" hidden>
+                <p class="iv-ok" id="iv-ok">Conectado ✓</p>
+                <div class="iv-row">
+                  <label class="sr-only" for="iv-meses">Periodo</label>
+                  <select id="iv-meses"><option value="3">Últimos 3 meses</option><option value="6" selected>Últimos 6 meses</option><option value="12">Último año</option></select>
+                  <button class="button button-orange" type="button" id="iv-load">Cargar mis entrenos <span>↗</span></button>
+                  <button class="text-link" type="button" id="iv-off">Desconectar</button>
+                </div>
+              </div>
+              <form class="iv-form" id="iv-form" novalidate>
+                <label class="sr-only" for="iv-key">Tu clave de API de Intervals.icu</label>
+                <div class="iv-row"><input id="iv-key" type="password" autocomplete="off" spellcheck="false" placeholder="Pega aquí tu clave de API"><button class="button button-outline" type="submit">Conectar</button></div>
+                <details class="howto iv-help"><summary>¿Dónde está mi clave?</summary>
+                  <ol><li>Entra en <a href="https://intervals.icu" target="_blank" rel="noopener">intervals.icu</a> (es gratis) y conecta tu reloj: Garmin, Coros, Polar, Suunto o Wahoo.</li><li>Ve a <em>Settings</em> → <em>Developer Settings</em> y pulsa <em>Generate API Key</em>.</li><li>Cópiala y pégala aquí. Se guarda solo en este dispositivo y tus datos van directos de Intervals.icu a tu navegador.</li></ol>
+                </details>
+              </form>
+              <p class="iv-msg" id="iv-msg" aria-live="polite"></p>
             </div>
           </section>
 
@@ -301,6 +324,7 @@
       <p><a href="privacidad">Privacidad</a> · <a href="aviso-legal">Aviso legal</a> · <a href="condiciones">Condiciones de contratación</a></p>
     </div>
   </footer>
+  <script src="importar.js?v=2"></script>
   <script>
 document.getElementById("year").textContent=new Date().getFullYear();
 const tg=document.querySelector(".menu-toggle"),nv=document.querySelector(".main-nav");
@@ -473,6 +497,16 @@ const r=await Importar.leer(files);$("#fname").textContent=nm;
 if(r.nota){$("#fuente").innerHTML=r.nota;$("#fuente").hidden=false}
 run(r.csv,r.nombre)}catch(e){$("#fname").textContent=nm;$("#out").hidden=true;$("#err").textContent=typeof e=="string"?e:"No he podido leer el archivo. Si es un ZIP grande, descomprímelo y sube el archivo de dentro.";console.error(e)}}
 $("#file").addEventListener("change",e=>load(e.target.files));
+/* Intervals.icu: la clave se queda en este dispositivo y los datos llegan directos al navegador */
+function ivPintar(nombre){const IVc=window.Importar&&Importar.intervals,on=!!(IVc&&IVc.clave());$("#iv-on").hidden=!on;$("#iv-form").hidden=on;if(on)$("#iv-ok").textContent="Conectado a Intervals.icu"+(nombre?" como "+nombre:"")+" ✓"}
+if(window.Importar){ivPintar();
+$("#iv-form").addEventListener("submit",async e=>{e.preventDefault();const m=$("#iv-msg");m.textContent="Comprobando tu clave…";
+try{const r=await Importar.intervals.probar($("#iv-key").value);$("#iv-key").value="";m.textContent="";ivPintar(r.nombre)}catch(err){m.textContent=typeof err=="string"?err:"No he podido conectar con Intervals.icu.";console.error(err)}});
+$("#iv-off").addEventListener("click",()=>{Importar.intervals.borrar();$("#iv-msg").textContent="Desconectado. Tu clave se ha borrado de este dispositivo.";ivPintar()});
+$("#iv-load").addEventListener("click",async()=>{const b=$("#iv-load"),m=$("#iv-msg"),meses=+$("#iv-meses").value;b.disabled=true;m.textContent="Cargando tus entrenos de Intervals.icu…";$("#err").textContent="";$("#fuente").hidden=true;
+try{const r=await Importar.intervals.cargar(meses);m.textContent="";$("#fname").textContent=r.nombre;$("#dz").classList.add("has-file");if(r.nota){$("#fuente").innerHTML=r.nota;$("#fuente").hidden=false}run(r.csv,r.nombre)}
+catch(err){m.textContent=typeof err=="string"?err:"No he podido cargar tus entrenos.";console.error(err)}b.disabled=false})}
+else $("#iv").hidden=true;
 const dz=$("#dz");["dragenter","dragover"].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.add("over")}));
 ["dragleave","drop"].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault();dz.classList.remove("over")}));
 dz.addEventListener("drop",e=>load(e.dataTransfer.files));
@@ -506,7 +540,6 @@ window.addEventListener("hashchange",()=>showPanel(location.hash.slice(1)));
 
 showPanel(location.hash.slice(1));
 </script>
-  <script src="importar.js?v=1"></script>
   <script src="calc.js?v=2"></script>
   <script src="temporada.js?v=1"></script>
   <script src="cuenta-config.js?v=1"></script>

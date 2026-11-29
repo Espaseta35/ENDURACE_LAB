@@ -61,7 +61,7 @@ def head(title, desc, path, pre="", jsonld=None, og_type="website"):
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{pre}style.css?v=6">
-  <link rel="stylesheet" href="{pre}lab.css?v=14">{ld}
+  <link rel="stylesheet" href="{pre}lab.css?v=16">{ld}
 </head>
 <body>
 """

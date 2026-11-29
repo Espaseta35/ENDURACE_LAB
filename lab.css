@@ -505,3 +505,18 @@ input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1);opacity:.7}
 .howto-list h4{margin:16px 0 4px;font:700 1.05rem var(--font-head);letter-spacing:.02em}.howto-list h4:first-child{margin-top:6px}
 .howto-list h4 span{font:500 .72rem var(--font-body);color:var(--orange);margin-left:6px;letter-spacing:.06em;text-transform:uppercase}
 .howto-list ol{margin:0 0 4px;padding-left:20px}.howto-tip{margin:6px 0 0;font-size:.85rem;color:var(--muted)}
+
+/* ===== Intervals.icu ===== */
+.iv-box{margin-top:22px;padding:20px 22px;border:1px solid var(--line);background:var(--panel)}
+.iv-head{display:flex;gap:14px;align-items:flex-start}
+.iv-logo{flex:none;width:36px;height:36px;display:grid;place-items:center;border-radius:50%;background:#e74c3c;color:#fff;font:800 1.2rem var(--font-head)}
+.iv-head b{display:block;font:700 1.25rem var(--font-head);letter-spacing:.02em}.iv-head span{font-size:.88rem;color:#c3c7ca}
+.iv-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin-top:14px}
+.iv-row input,.iv-row select{flex:1 1 220px;min-width:0;font:inherit;padding:12px 13px;background:var(--black);color:var(--white);border:1px solid var(--line)}
+.iv-row select{flex:0 1 200px}
+.iv-row input:focus,.iv-row select:focus{outline:2px solid var(--orange);outline-offset:1px;border-color:var(--orange)}
+.iv-ok{margin:14px 0 0;color:#8fd19e;font-weight:600;font-size:.92rem}
+.iv-help{margin-top:10px}.iv-help a{color:var(--orange)}
+.iv-msg{margin:10px 0 0;min-height:1em;font-size:.9rem;color:#c3c7ca}
+@media(max-width:650px){.iv-box{padding:16px}.iv-row .button{flex:1 1 100%}}
+.lab-page .iv-box button.button-orange{background:var(--orange);color:#111;border-color:var(--orange)}.lab-page .iv-box button.button-orange:hover{filter:brightness(1.08)}.lab-page .iv-box button.button-orange:disabled{opacity:.6}

@@ -240,32 +240,70 @@
     return montar(A, [...fuentes].join(" y ") || "tus archivos", files.length > 1 ? files.length + " archivos" : files[0].name);
   }
 
-  function montar(A, fuente, nombre) {
+  function montar(A, fuente, nombre, extra) {
     A = A.filter(a => a.d && !isNaN(a.d) && a.s > 0);
     /* Quitar duplicados (mismo día, deporte y duración casi igual): pasa al subir FIT y CSV del mismo periodo */
     const vistos = new Set(); A = A.filter(a => { const k = iso(a.d) + "|" + hn(a.t).slice(0, 4) + "|" + Math.round(a.s / 60); if (vistos.has(k)) return false; vistos.add(k); return true; });
     if (A.length < 5) throw "Hay muy pocos entrenamientos con datos válidos para hacer un análisis (mínimo 5).";
     const fc = pulsos(A), Z = [.5, .6, .7, .8, .9].map(z => fc.rep + z * (fc.max - fc.rep));
+    const NZ = Math.min(10, Math.max(5, ...A.map(a => (a.zt && a.zt.length) || 0)));
     let est = 0, zonas = 0;
     const filas = A.sort((a, b) => a.d - b.d).map(a => {
       const h = a.s / 3600; let IF = a.if || 0, tss = a.tss || 0;
       if (!tss && a.hr > 60) { IF = Math.max(.4, Math.min(1.15, (a.hr - fc.rep) / (fc.umbral - fc.rep))); tss = h * IF * IF * 100; est++; }
       else if (!IF && a.hr > 60) IF = Math.max(.4, Math.min(1.15, (a.hr - fc.rep) / (fc.umbral - fc.rep)));
-      let zm = ["", "", "", "", ""];
-      if (a.muestras && a.muestras.length > 30) {
+      let zm = Array(NZ).fill("");
+      if (a.zt && a.zt.some(x => x > 0)) { zm = a.zt.slice(0, NZ).map(x => (x / 60).toFixed(1)); while (zm.length < NZ) zm.push("0"); zonas++; }
+      else if (a.muestras && a.muestras.length > 30) {
         const m = [0, 0, 0, 0, 0];
         for (let i = 1; i < a.muestras.length; i++) { const dt = a.muestras[i][0] - a.muestras[i - 1][0]; if (dt <= 0 || dt > 30) continue; const hr = a.muestras[i][1]; let z = Z.findIndex((x, j) => hr < (Z[j + 1] || 999)); if (hr < Z[0]) z = 0; m[Math.max(0, z)] += dt / 60; }
-        zm = m.map(x => x.toFixed(1)); zonas++;
+        zm = m.map(x => x.toFixed(1)); while (zm.length < NZ) zm.push("0"); zonas++;
       }
       const q = s => '"' + String(s ?? "").replace(/"/g, '""') + '"';
       return [q(a.n), q(a.t), iso(a.d), h.toFixed(4), Math.round(a.m || 0), a.hr ? Math.round(a.hr) : "", a.w ? Math.round(a.w) : "", IF ? IF.toFixed(2) : "", tss ? tss.toFixed(1) : "", ...zm].join(",");
     });
-    const csv = "Title,WorkoutType,WorkoutDay,TimeTotalInHours,DistanceInMeters,HeartRateAverage,PowerAverage,IF,TSS,HRZone1Minutes,HRZone2Minutes,HRZone3Minutes,HRZone4Minutes,HRZone5Minutes\n" + filas.join("\n") + "\n";
+    const csv = "Title,WorkoutType,WorkoutDay,TimeTotalInHours,DistanceInMeters,HeartRateAverage,PowerAverage,IF,TSS," + Array.from({ length: NZ }, (_, i) => `HRZone${i + 1}Minutes`).join(",") + "\n" + filas.join("\n") + "\n";
     const notas = [`Leído desde <b>${fuente}</b>: ${A.length} actividades.`];
     if (est) notas.push(`La carga (TSS) de ${est === A.length ? "todas" : est} se ha estimado con tu pulso (${fc.deCuenta ? "valores de tu cuenta" : `máximo ${Math.round(fc.max)} y reposo ${fc.rep} estimados`}: <a href="mi-cuenta#datos">pon los tuyos</a> para afinar).`);
     if (!zonas) notas.push("Este formato no trae el pulso segundo a segundo, así que el reparto de intensidad puede no salir: sube archivos FIT para verlo.");
+    if (extra) notas.push(extra);
     return { csv, nombre, nota: notas.join(" ") };
   }
 
-  window.Importar = { leer };
+  /* ---------- Intervals.icu: conexión directa desde el navegador con la clave del usuario ---------- */
+  const IV = "https://intervals.icu/api/v1", LSK = "endurace-intervals";
+  const ivClave = () => { try { return localStorage.getItem(LSK) || ""; } catch (e) { return ""; } };
+  const ivAuth = k => ({ Authorization: "Basic " + btoa("API_KEY:" + k) });
+  async function ivPedir(ruta, k) {
+    let r;
+    try { r = await fetch(IV + ruta, { headers: ivAuth(k) }); } catch (e) { throw "No he podido conectar con Intervals.icu. Revisa tu conexión e inténtalo de nuevo."; }
+    if (r.status === 401 || r.status === 403) throw "Intervals.icu no acepta esa clave. Cópiala otra vez desde Settings → Developer Settings.";
+    if (!r.ok) throw `Intervals.icu ha respondido con un error (${r.status}). Inténtalo en un momento.`;
+    return r.json();
+  }
+  async function ivProbar(k) {
+    k = String(k || "").trim(); if (k.length < 10) throw "Esa clave es demasiado corta. Cópiala entera desde Intervals.icu.";
+    const hoy = new Date(), ini = new Date(hoy); ini.setDate(ini.getDate() - 7);
+    await ivPedir(`/athlete/0/activities?oldest=${iso(ini)}&newest=${iso(hoy)}`, k);
+    let nombre = ""; try { const a = await ivPedir("/athlete/0", k); nombre = a.name || a.firstname || ""; } catch (e) {}
+    try { localStorage.setItem(LSK, k); } catch (e) {}
+    return { nombre };
+  }
+  function ivBorrar() { try { localStorage.removeItem(LSK); } catch (e) {} }
+  async function ivCargar(meses = 6) {
+    const k = ivClave(); if (!k) throw "Primero conecta tu cuenta de Intervals.icu.";
+    const hoy = new Date(), ini = new Date(hoy); ini.setMonth(ini.getMonth() - meses);
+    const L = await ivPedir(`/athlete/0/activities?oldest=${iso(ini)}&newest=${iso(hoy)}`, k);
+    let deStrava = 0;
+    const A = (Array.isArray(L) ? L : []).filter(a => { const vacia = !(a.moving_time || a.elapsed_time); if (vacia && /strava/i.test(a.source || "")) deStrava++; return !vacia; }).map(a => {
+      const f = a.icu_intensity || 0;
+      return { d: fecha(a.start_date_local), t: a.type || "", n: a.name || "", s: a.moving_time || a.elapsed_time, m: a.distance || a.icu_distance || 0,
+        hr: a.average_heartrate || 0, hm: a.max_heartrate || 0, w: a.icu_average_watts || a.average_watts || 0, tss: a.icu_training_load || 0, if: f > 3 ? f / 100 : f,
+        zt: Array.isArray(a.icu_hr_zone_times) ? a.icu_hr_zone_times : null };
+    });
+    const extra = deStrava ? `${deStrava} actividades vienen de Strava y Strava no deja compartirlas por su API: conecta tu reloj (Garmin, Coros, Polar, Suunto…) directamente a Intervals.icu para verlas todas.` : "";
+    return montar(A, "Intervals.icu", `Intervals.icu · ${meses} meses`, extra);
+  }
+
+  window.Importar = { leer, intervals: { clave: ivClave, probar: ivProbar, borrar: ivBorrar, cargar: ivCargar } };
 })();
