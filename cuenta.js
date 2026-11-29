@@ -245,7 +245,19 @@
     }
     if (nube && nube.csv) {
       const fd = s => s ? s.split("-").reverse().join("/") : "";
-      mostrar(nube.csv, "Tus entrenos guardados", `Tu informe con los <b>${nube.n} entrenos guardados en tu cuenta</b> (del ${fd(nube.desde)} al ${fd(nube.hasta)}). Sube un archivo nuevo y se sumarán.`, "nube");
+      mostrar(nube.csv, "Tus entrenos guardados", `Tu informe con los <b>${nube.n} entrenos guardados en tu cuenta</b> (del ${fd(nube.desde)} al ${fd(nube.hasta)}). Sube un archivo nuevo y se sumarán. <button class="text-link ent-del" type="button" id="ent-del-lab">Borrar estos entrenos</button>`, "nube");
+      const b = document.getElementById("ent-del-lab");
+      if (b) b.addEventListener("click", async () => {
+        if (!confirm(`¿Borrar tus ${nube.n} entrenos guardados? Dejarás de ver este informe al entrar hasta que subas un archivo nuevo.`)) return;
+        try {
+          await entrenosBorrar(); nube = null;
+          lastText = null; lastS = null;
+          document.getElementById("out").hidden = true;
+          const f = document.getElementById("fname"); if (f) f.textContent = "Arrastra aquí tu archivo o haz clic para elegirlo";
+          const dz = document.getElementById("dz"); if (dz) dz.classList.remove("has-file");
+          nota("Tus entrenos guardados se han borrado.");
+        } catch (e) { nota(esc(mensaje(e))); }
+      });
     }
   }
 

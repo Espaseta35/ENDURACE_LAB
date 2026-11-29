@@ -453,7 +453,7 @@
 
   $("#acc-entrenos-del").addEventListener("click", async () => {
     if (!confirm("¿Borrar los entrenos guardados en tu cuenta? Tu historial de informes no se borra; al entrar en el laboratorio tendrás que volver a subir un archivo.")) return;
-    try { await C.entrenosBorrar(); $("#acc-data-msg").textContent = "Tus entrenos guardados se han borrado."; }
+    try { await C.entrenosBorrar(); $("#acc-data-msg").textContent = "Tus entrenos guardados se han borrado."; pintarEntrenos(); }
     catch (e) { fallo(e, $("#acc-data-msg")); }
   });
   $("#acc-delete").addEventListener("click", async () => {
@@ -516,7 +516,20 @@
       <p class="mute small">Calculado con tu forma (${fmt(x.ctl, 0)}) de tu último informe. Es una guía orientativa, no un plan.</p></article>`;
   }
 
-  function pro() { pintarHistPro(); pintarPlan(); pintarUpsell(); }
+  function pro() { pintarHistPro(); pintarPlan(); pintarUpsell(); pintarEntrenos(); }
+
+  /* Tus entrenos guardados: lo que usa el laboratorio para mostrarte el informe al entrar */
+  async function pintarEntrenos() {
+    const el = $("#d-entrenos");
+    let e = null; try { e = await C.entrenosLeer(); } catch (err) { el.innerHTML = ""; return; }
+    if (!e || !e.n) { el.innerHTML = `<div class="ent-card"><div><b>No tienes entrenos guardados</b><span>Sube tu archivo en el laboratorio y, al guardarlo, verás tu informe directamente cada vez que entres.</span></div><a class="button dash-ghost" href="laboratorio#informe">Ir al laboratorio</a></div>`; return; }
+    el.innerHTML = `<div class="ent-card"><div><b>Tus entrenos guardados: ${e.n}</b><span>Del ${fecha(e.desde)} al ${fecha(e.hasta)} · son los que ves al abrir el informe del laboratorio.</span></div>
+      <div class="save-actions"><a class="button dash-ghost" href="laboratorio#informe">Ver informe</a><button class="text-link ent-del" type="button" id="ent-del">Borrar entrenos</button></div></div><p class="acc-msg" id="ent-msg" aria-live="polite"></p>`;
+    $("#ent-del").addEventListener("click", async () => {
+      if (!confirm(`¿Borrar tus ${e.n} entrenos guardados? El laboratorio dejará de mostrarte el informe al entrar hasta que subas un archivo nuevo. Tu historial de informes no cambia.`)) return;
+      try { await C.entrenosBorrar(); pintarEntrenos(); } catch (err) { fallo(err, $("#ent-msg")); }
+    });
+  }
 
   /* Historial: límite gratis, comparador y PDF */
   function pintarHistPro() {
