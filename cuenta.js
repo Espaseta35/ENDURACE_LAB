@@ -208,12 +208,17 @@
     return cab + "\n" + S.map(s => [q(s.n), q(s.t), iso(s.d), r(s.h, 4), Math.round((s.km || 0) * 1000), r(s.hr, 0), r(s.pw, 0), r(s.IF, 2), r(s.tss, 1),
       ...Array.from({ length: nz }, (_, i) => s.z ? r(s.z[i] || 0, 1) || 0 : "")].join(",")).join("\n") + "\n";
   }
-  /* Suma lo nuevo a lo guardado sin duplicar (mismo día, deporte y duración); como mucho, 2 años */
+  /* Cuánto se guarda: cuenta gratis, últimos 6 meses; LAB PRO, 2 años */
+  const DIAS_GRATIS = 183, DIAS_PRO = 730;
+  let diasGuardar = DIAS_GRATIS, recortados = 0;
+  /* Suma lo nuevo a lo guardado sin duplicar (mismo día, deporte y duración) y aplica el límite del plan */
   function fusionar(nuevo, viejo) {
     const m = new Map(); for (const s of viejo) m.set(clave(s), s); for (const s of nuevo) m.set(clave(s), s);
-    const L = [...m.values()].sort((a, b) => a.d - b.d), fin = L[L.length - 1].d, lim = new Date(fin); lim.setDate(lim.getDate() - 730);
-    return L.filter(s => s.d >= lim);
+    const L = [...m.values()].sort((a, b) => a.d - b.d), fin = L[L.length - 1].d, lim = new Date(fin); lim.setDate(lim.getDate() - diasGuardar);
+    const R = L.filter(s => s.d >= lim); recortados = L.length - R.length;
+    return R;
   }
+  const avisoLimite = () => recortados && diasGuardar === DIAS_GRATIS ? ` Con la cuenta gratis se guardan tus <b>últimos 6 meses</b> (${recortados} entrenos más antiguos no se han guardado). <a href="pro">Con LAB PRO, 2 años</a>.` : "";
   let origen = null, nube = null, consentido = false;
   const nota = html => { const f = document.getElementById("fuente"); if (f) { f.innerHTML = html; f.hidden = false; } };
   function mostrar(csv, nombre, html, o) {
@@ -235,6 +240,7 @@
     autoHecho = true;
     let u = null; try { u = await usuario(); } catch (e) {}
     if (!u || typeof run !== "function" || (typeof lastText !== "undefined" && lastText)) return;
+    diasGuardar = esPro(u) ? DIAS_PRO : DIAS_GRATIS;
     try { const p = await perfil(); consentido = !!(p && p.consentimiento); } catch (e) {}
     try { nube = await entrenosLeer(); } catch (e) { console.warn("entrenos", e); }
     if (typeof lastText !== "undefined" && lastText) return;   /* el usuario ya ha subido algo mientras tanto */
@@ -268,17 +274,17 @@
     if (!S || !S.length || o === "nube" || o === "fusion" || (typeof lastName !== "undefined" && lastName === "demo")) return;
     let u = null; try { u = await usuario(); } catch (e) {}
     if (!u || !consentido) return;
+    diasGuardar = esPro(u) ? DIAS_PRO : DIAS_GRATIS;
     try {
       if (nube === null) { try { nube = await entrenosLeer(); } catch (e) {} }
-      let todos = S;
-      if (nube && nube.csv && typeof analyze === "function") {
-        try { todos = fusionar(S, analyze(nube.csv)); } catch (e) { todos = S; }
-      }
+      let viejo = [];
+      if (nube && nube.csv && typeof analyze === "function") { try { viejo = analyze(nube.csv); } catch (e) { viejo = []; } }
+      const todos = fusionar(S, viejo);
       await guardarEntrenos(todos);
       if (todos.length > S.length) {
-        mostrar(compacto(todos), "Tus entrenos (guardados + nuevos)", `Has añadido ${S.length} entrenos a los que ya tenías: tu informe ahora tiene <b>${todos.length} entrenos</b> y se ha guardado en tu cuenta ✓`, "fusion");
+        mostrar(compacto(todos), "Tus entrenos (guardados + nuevos)", `Has añadido ${S.length} entrenos a los que ya tenías: tu informe ahora tiene <b>${todos.length} entrenos</b> y se ha guardado en tu cuenta ✓` + avisoLimite(), "fusion");
       } else {
-        const f = document.getElementById("fuente"); nota((f && !f.hidden ? f.innerHTML + " " : "") + "Guardado en tu cuenta ✓ La próxima vez verás este informe al entrar.");
+        const f = document.getElementById("fuente"); nota((f && !f.hidden ? f.innerHTML + " " : "") + "Guardado en tu cuenta ✓ La próxima vez verás este informe al entrar." + avisoLimite());
       }
     } catch (e) { console.warn("guardar entrenos", e); }
   }
@@ -312,9 +318,11 @@
       try {
         if (!yaAcepto) { await aceptar(); consentido = true; }
         if (typeof lastS !== "undefined" && lastS && lastS.length) {
-          let todos = lastS;
-          try { if (nube === null) nube = await entrenosLeer(); if (nube && nube.csv) todos = fusionar(lastS, analyze(nube.csv)); } catch (e) {}
-          try { await guardarEntrenos(todos); } catch (e) { console.warn("entrenos", e); }
+          diasGuardar = esPro(u) ? DIAS_PRO : DIAS_GRATIS;
+          let viejo = [];
+          try { if (nube === null) nube = await entrenosLeer(); if (nube && nube.csv) viejo = analyze(nube.csv); } catch (e) {}
+          const todos = fusionar(lastS, viejo);
+          try { await guardarEntrenos(todos); if (recortados) nota("Guardado ✓" + avisoLimite()); } catch (e) { console.warn("entrenos", e); }
         }
         await guardarInforme(r);
         sincronizarCarrera().catch(() => {});

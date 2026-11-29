@@ -19,8 +19,8 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="style.css?v=6">
-  <link rel="stylesheet" href="lab.css?v=20">
+  <link rel="stylesheet" href="style.css?v=7">
+  <link rel="stylesheet" href="lab.css?v=21">
 </head>
 <body>
   <header class="site-header">
@@ -67,13 +67,13 @@
       <div class="pricing-grid pro-grid">
         <article class="price-card">
           <p class="plan-kicker">PARA PROBAR</p><h3>GRATIS</h3><p class="price"><span class="amount">0 €</span></p><p class="price-sub">Siempre</p>
-          <ul><li>Informe completo: forma, intensidad, eficiencia y nutrición</li><li>TrainingPeaks, Garmin, Strava, Intervals.icu y archivos FIT</li><li>Predictor, zonas, nutrición y cuenta atrás</li><li>Calendario de objetivos</li><li>Historial de tus 3 últimos informes</li></ul>
+          <ul><li>Informe completo: forma, intensidad, eficiencia y nutrición</li><li>TrainingPeaks, Garmin, Strava, Intervals.icu y archivos FIT</li><li>Predictor, zonas, nutrición y cuenta atrás</li><li>Calendario de objetivos</li><li>Tu informe al entrar con tus <b>últimos 6 meses</b> de entrenos</li><li>Historial de tus 3 últimos informes</li></ul>
           <a class="button button-outline" href="mi-cuenta?modo=crear" id="cta-gratis">Crear cuenta gratis ↗</a>
         </article>
         <article class="price-card featured">
           <span class="popular">LAB PRO</span><p class="plan-kicker">PARA ENTRENAR CON CABEZA</p><h3>PRO</h3>
           <p class="price"><span class="amount" id="pro-precio">3,99 €</span><small id="pro-per">/ mes</small></p><p class="price-sub" id="pro-sub">Sin permanencia · cancela cuando quieras</p>
-          <ul><li>Todo lo de Gratis</li><li><b>Tu semana ideal</b> según tu carrera</li><li><b>Tu estado de hoy</b> con avisos de sobrecarga</li><li>Historial <b>ilimitado</b></li><li>Comparador de periodos e informes en PDF</li><li>Todas las funciones nuevas que vayan llegando</li></ul>
+          <ul><li>Todo lo de Gratis</li><li><b>Tu semana ideal</b> según tu carrera</li><li><b>Tu estado de hoy</b> con avisos de sobrecarga</li><li><b>2 años</b> de entrenos guardados e historial <b>ilimitado</b></li><li>Comparador de periodos e informes en PDF</li><li>Todas las funciones nuevas que vayan llegando</li></ul>
           <label class="pro-check" id="pro-check" hidden><input type="checkbox" id="pro-acepto"> Acepto las <a href="condiciones">condiciones</a> y que LAB PRO empiece ya, por lo que renuncio al derecho de desistimiento de 14 días.</label>
           <a class="button button-orange" href="#" id="cta-pro" data-pro="mensual">Hazte PRO ↗</a>
           <p class="acc-msg" id="cta-msg" aria-live="polite"></p>
@@ -89,7 +89,7 @@
       <div class="section-heading"><p class="eyebrow">PREGUNTAS</p><h2>LO QUE <span class="orange">TE PREGUNTARÁS.</span></h2></div>
       <div class="faq-list pro-faq">
         <details><summary>¿Puedo cancelar cuando quiera?</summary><p>Sí. Lo cancelas en un clic desde tu cuenta y sigues siendo PRO hasta el final del periodo que ya has pagado. Sin permanencia.</p></details>
-        <details><summary>¿Qué pasa con mis informes si dejo PRO?</summary><p>No se borra nada: los sigues viendo. Solo que, como en la cuenta gratis, no podrás guardar más de 3 hasta que borres alguno.</p></details>
+        <details><summary>¿Qué pasa con mis informes si dejo PRO?</summary><p>No se borra nada de golpe: sigues viendo tus informes. A partir de ahí se aplican los límites gratis: guardar hasta 3 informes y, al subir archivos nuevos, conservar tus últimos 6 meses de entrenos.</p></details>
         <details><summary>¿Necesito TrainingPeaks?</summary><p>No. El laboratorio lee Garmin, Strava, Intervals.icu, Coros, Polar, Suunto, Wahoo y MyWhoosh, además de TrainingPeaks.</p></details>
         <details><summary>¿Es lo mismo que un plan de entrenamiento?</summary><p>No. LAB PRO es la herramienta: te orienta con tus datos. Los <a href="/#planes">planes de entrenamiento</a> son un servicio personal en el que diseño tus semanas. Si contratas un plan, LAB PRO va incluido.</p></details>
         <details><summary>¿Mis datos están seguros?</summary><p>Los análisis se hacen en tu navegador y solo se guarda un resumen en tu cuenta, que solo ves tú. Puedes descargarlo o borrarlo todo cuando quieras. <a href="privacidad">Privacidad</a>.</p></details>
@@ -100,7 +100,7 @@
   <footer class="footer">
     <div class="container footer-top">
       <a class="brand" href="/"><img src="logo.svg" alt="" width="40" height="40"><span>ENDURACE<span class="orange">_LAB</span></span></a>
-      <div class="footer-links"><a href="/#planes">Planes</a><a href="running">Running</a><a href="laboratorio">Laboratorio</a><a href="blog">Blog</a><a href="inscripcion">Inscripción</a><a href="pro">LAB PRO</a><a href="mi-cuenta">Mi cuenta</a><a href="mailto:info@endurace-lab.com">Contacto</a></div>
+      <div class="footer-links"><a href="/#planes">Planes</a><a href="running">Running</a><a href="laboratorio">Laboratorio</a><a href="blog">Blog</a><a href="inscripcion">Inscripción</a><a href="pro">LAB PRO</a><a href="mi-cuenta">Mi cuenta</a><a href="mailto:info@endurace-lab.com">Contacto</a><span class="footer-social"><a href="https://www.instagram.com/endurace_lab/" target="_blank" rel="noopener" aria-label="Instagram de ENDURACE LAB"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg></a><a href="https://www.tiktok.com/@endurace_lab" target="_blank" rel="noopener" aria-label="TikTok de ENDURACE LAB"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M16.6 3c.3 2.2 1.6 3.6 3.9 3.8v3.1c-1.4.1-2.6-.3-3.9-1.1v5.9c0 3.4-2.3 5.8-5.7 5.8S5 17.9 5.2 14.6c.2-3 2.8-5.2 6-4.8v3.2c-1.4-.3-2.8.5-2.9 1.9-.1 1.5 1 2.6 2.4 2.6 1.5 0 2.5-1.1 2.5-2.8V3h3.4z"/></svg></a></span></div>
     </div>
     <div class="container footer-bottom">
       <p>© <span id="year"></span> ENDURACE LAB. Todos los derechos reservados.</p>
@@ -115,7 +115,7 @@ tg.addEventListener("click", () => { const o = tg.getAttribute("aria-expanded") 
   </script>
   <script src="pagos.js?v=2"></script>
   <script src="cuenta-config.js?v=1"></script>
-  <script src="cuenta.js?v=8"></script>
+  <script src="cuenta.js?v=9"></script>
   <script src="pro.js?v=1"></script>
   <script src="fx.js" defer></script>
 </body>

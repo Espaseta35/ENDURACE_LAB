@@ -199,3 +199,4 @@ h1,h2,h3{font-family:var(--font-head);line-height:.96;margin:0;text-transform:up
 .quiz-cta p{margin:0;color:#d0d3d5}
 .quiz-cta b{color:var(--white)}
 .form-status a{color:var(--orange)}
+.footer-social{display:inline-flex;gap:14px;margin-left:6px;vertical-align:middle}.footer-social a{display:inline-flex;color:var(--muted)}.footer-social a:hover{color:var(--orange)}

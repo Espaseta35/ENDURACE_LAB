@@ -563,7 +563,7 @@
   function pdf() { const b = $("#d-pdf"); if (b) b.addEventListener("click", () => { tab("historial"); document.body.classList.add("print-hist"); setTimeout(() => { print(); document.body.classList.remove("print-hist"); }, 60); }); }
 
   /* Ajustes: tu plan */
-  const VENTAJAS = ["Tu semana ideal: carga y horas según tu carrera", "Tu estado de hoy: semáforo de carga", "Historial ilimitado de informes", "Comparador de periodos", "Informe en PDF", "Lo que vaya llegando: correo semanal, predicción de tu carrera…"];
+  const VENTAJAS = ["Tu semana ideal: carga y horas según tu carrera", "Tu estado de hoy: semáforo de carga", "2 años de entrenos guardados e historial ilimitado", "Comparador de periodos", "Informe en PDF", "Lo que vaya llegando: correo semanal, predicción de tu carrera…"];
   function pintarPlan() {
     const el = $("#d-planbox");
     el.innerHTML = estado.pro
