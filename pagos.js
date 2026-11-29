@@ -11,7 +11,11 @@ window.ENDURACE_PAGOS = {
     "esencial-mensual": "", "esencial-trimestral": "", "esencial-semestral": "",
     "pro-mensual": "", "pro-trimestral": "", "pro-semestral": "",
     "premium-mensual": "", "premium-trimestral": "", "premium-semestral": "",
-    "carrera": "", "sesion": ""
+    "carrera": "", "sesion": "",
+    /* LAB PRO (suscripción del laboratorio). En Stripe, cada Payment Link debe tener:
+       «Después del pago» → redirigir a https://www.endurace-lab.com/pro?pago=ok
+       La web añade sola ?client_reference_id=<usuario> para que la función de Supabase active PRO. */
+    "labpro-mensual": "", "labpro-anual": "", "labpro-fundador": ""
   }
 };
 

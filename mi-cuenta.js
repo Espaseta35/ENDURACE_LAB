@@ -23,6 +23,7 @@
     if (location.hash.includes("access_token") || location.hash.includes("error")) history.replaceState(null, "", location.pathname + location.search);
     if (u && esRecuperacion) { $("#acc-recover").hidden = false; $("#acc-newpass").focus(); return; }
     if (u && volver === "laboratorio") { location.replace("laboratorio#informe"); return; }
+    if (u && volver === "pro") { location.replace("pro"); return; }
     u ? dentro(u) : fuera();
   }
 
@@ -238,8 +239,9 @@
         <div class="dstats"><div><b>${fmt(x.ctl, 0)}</b>forma</div><div><b>${x.tsb == null ? "–" : (x.tsb > 0 ? "+" : "") + fmt(x.tsb, 0)}</b>frescura</div><div><b>${ef ? (ef.cambio >= 0 ? "+" : "") + fmt(ef.cambio, 0) + "%" : "–"}</b>motor</div></div>
         <a class="text-link" href="#historial" data-goto="historial">Ver mi evolución <span>↗</span></a></article>`);
     } else C1.push(`<article class="dcard dcard-cta"><p class="eyebrow">TU PRIMER INFORME</p><h3>Sube tu CSV</h3><p>Exporta tus entrenos de TrainingPeaks y guarda el informe: aquí verás cómo evoluciona tu forma.</p><a class="button button-orange" href="laboratorio#informe">Ir al laboratorio</a></article>`);
-    /* Estado de hoy (Pro) */
+    /* Estado de hoy y semana ideal (Pro) */
     C1.push(cardEstado(ult));
+    C1.push(cardSemana(ult));
     /* Zonas personales */
     const z = [];
     if (d.fcmax && d.fcrep) { const a = +d.fcrep, b = +d.fcmax; z.push(["Pulso Z2", `${Math.round(a + .6 * (b - a))}–${Math.round(a + .7 * (b - a))}`, "ppm"]); }
@@ -463,7 +465,7 @@
   /* ===== Funciones Pro ===== */
   const candado = (titulo, texto, falso) => `<article class="dcard pro-lock"><p class="eyebrow">${titulo} <span class="pro-badge">PRO</span></p>
     <div class="pro-fake" aria-hidden="true">${falso}</div>
-    <div class="pro-veil"><b>Solo para Pro</b><span>${texto}</span><a class="text-link" href="#ajustes" data-goto="ajustes">Ver qué incluye Pro <span>↗</span></a></div></article>`;
+    <div class="pro-veil"><b>Solo para Pro</b><span>${texto}</span><a class="text-link" href="pro">Ver qué incluye LAB PRO <span>↗</span></a></div></article>`;
 
   /* «Tu estado de hoy»: semáforo a partir del último informe guardado */
   function cardEstado(ult) {
@@ -481,6 +483,32 @@
       <p class="sem sem-${c}"><i></i>${tit}</p><p>${txt}</p>
       ${r > 8 ? `<p class="sem-warn">⚠ Tu forma subió ${fmt(r)} puntos en una semana: vigila la sobrecarga.</p>` : ""}
       <p class="mute small">Frescura ${t > 0 ? "+" : ""}${fmt(t, 0)} · según tu informe hasta el ${fecha(ult.hasta)}${dias > 10 ? ` (hace ${dias} días: sube uno nuevo para tenerlo al día)` : ""}.</p></article>`;
+  }
+
+  /* «Tu semana ideal»: carga y horas recomendadas según tu forma, tu frescura y la fase de tu carrera A */
+  function cardSemana(ult) {
+    if (!estado.pro) return candado("TU SEMANA IDEAL", "Cuánta carga y cuántas horas te tocan esta semana según tu forma y tu carrera.",
+      `<p class="dbig">380–420<small> TSS</small></p><p>6,5–7 h · 2 sesiones clave</p>`);
+    const x = ult && ult.datos || {};
+    if (!ult || x.ctl == null) return `<article class="dcard dcard-cta"><p class="eyebrow">TU SEMANA IDEAL <span class="pro-badge">PRO</span></p><h3>Necesito un informe</h3><p>Guarda un informe con carga (TSS o pulso) y te diré cuánto entrenar cada semana.</p><a class="button button-orange" href="laboratorio#informe">Subir mi CSV</a></article>`;
+    const a = futuras().find(c => c.p === "A"), f = a ? fase(HOY(), a) : -1, dias = a ? Math.round((diaDe(a.d) - HOY()) / 864e5) : null;
+    /* factor sobre la carga habitual (forma × 7 días) */
+    let [lo, hi, nombre, claves, idea] = f === 0 ? [1.03, 1.10, "Base", 1, "Mucho volumen suave y una sesión de calidad. Sube la carga poco a poco."]
+      : f === 1 ? [1.06, 1.13, "Desarrollo", 2, "Dos sesiones clave (umbral y una larga) y el resto suave."]
+      : f === 2 ? [1.00, 1.08, "Específico", 2, "Trabajo a ritmo de carrera y prueba tu nutrición en la tirada larga."]
+      : f === 3 ? [0.55, 0.75, "Puesta a punto", 1, "Baja el volumen pero mantén algo de intensidad corta. Descansa y duerme."]
+      : [1.00, 1.08, "Mantenimiento", 1, "Sin carrera A cerca: mantén la constancia y una sesión de calidad."];
+    if (dias != null && dias >= 0 && dias <= 7) { [lo, hi, nombre, claves, idea] = [0.40, 0.55, "Semana de carrera", 1, "Rodajes cortos con algún cambio de ritmo. Nada nuevo. ¡A disfrutar!"]; }
+    let aviso = "";
+    if (x.tsb != null && x.tsb < -25 && f !== 3) { lo = 0.70; hi = 0.80; claves = 0; aviso = "Vienes con mucha fatiga: esta semana, descarga."; }
+    else if ((x.ramp || 0) > 8) { hi = Math.min(hi, 1.0); aviso = "Tu forma subió muy rápido: no aumentes la carga esta semana."; }
+    const base = x.ctl * 7, tssh = x.horas_semana > 0 ? (x.ctl * 7) / x.horas_semana : 60;
+    const T = [Math.round(base * lo / 5) * 5, Math.round(base * hi / 5) * 5], H = T.map(t => t / Math.max(25, tssh));
+    return `<article class="dcard"><p class="eyebrow">TU SEMANA IDEAL <span class="pro-badge">PRO</span></p><h3>${nombre}${a && f >= 0 ? ` · ${esc(a.n || "tu carrera")}` : ""}</h3>
+      <p class="dbig">${T[0]}–${T[1]}<small> TSS</small></p>
+      <p><b>${fmt(H[0])}–${fmt(H[1])} h</b> · ${claves ? claves + (claves > 1 ? " sesiones clave" : " sesión clave") : "sin sesiones duras"} · ~80 % suave</p>
+      <p class="mute small">${idea}</p>${aviso ? `<p class="sem-warn">⚠ ${aviso}</p>` : ""}
+      <p class="mute small">Calculado con tu forma (${fmt(x.ctl, 0)}) de tu último informe. Es una guía orientativa, no un plan.</p></article>`;
   }
 
   function pro() { pintarHistPro(); pintarPlan(); pintarUpsell(); }
@@ -517,20 +545,20 @@
   function pdf() { const b = $("#d-pdf"); if (b) b.addEventListener("click", () => { tab("historial"); document.body.classList.add("print-hist"); setTimeout(() => { print(); document.body.classList.remove("print-hist"); }, 60); }); }
 
   /* Ajustes: tu plan */
-  const VENTAJAS = ["Historial ilimitado de informes", "Comparador de periodos", "Tu estado de hoy: semáforo de carga", "Informe en PDF", "Lo que vaya llegando: alertas, objetivos de temporada…"];
+  const VENTAJAS = ["Tu semana ideal: carga y horas según tu carrera", "Tu estado de hoy: semáforo de carga", "Historial ilimitado de informes", "Comparador de periodos", "Informe en PDF", "Lo que vaya llegando: correo semanal, predicción de tu carrera…"];
   function pintarPlan() {
     const el = $("#d-planbox");
     el.innerHTML = estado.pro
       ? `<h3>Tu plan: <span class="pro-badge">PRO</span></h3><ul class="pro-list">${VENTAJAS.map(v => `<li>✓ ${v}</li>`).join("")}</ul>`
-      : `<h3>Tu plan: Gratis</h3><p>Con <b>ENDURACE LAB Pro</b> (próximamente) tendrás:</p><ul class="pro-list">${VENTAJAS.map(v => `<li>${v}</li>`).join("")}</ul>
-         <button class="button button-orange" type="button" data-interes>${estado.d.interesPro ? "¡Apuntado! Te avisaré ✓" : "Me interesa Pro: avísame"}</button><p class="acc-msg" data-interes-msg aria-live="polite"></p>`;
+      : `<h3>Tu plan: Gratis</h3><p>Con <b>LAB PRO</b> (próximamente) tendrás:</p><ul class="pro-list">${VENTAJAS.map(v => `<li>${v}</li>`).join("")}</ul>
+         <div class="save-actions"><a class="button button-orange" href="pro">Ver LAB PRO <span>↗</span></a><button class="text-link" type="button" data-interes>${estado.d.interesPro ? "¡Apuntado! Te avisaré ✓" : "Avísame cuando esté"}</button></div><p class="acc-msg" data-interes-msg aria-live="polite"></p>`;
     enganchaInteres(el);
   }
   function pintarUpsell() {
     const el = $("#d-upsell");
     if (estado.pro) { el.innerHTML = ""; return; }
-    el.innerHTML = `<div class="upsell"><div><p class="eyebrow">ENDURACE LAB <span class="pro-badge">PRO</span> · PRÓXIMAMENTE</p><h3>Saca más de tus datos</h3>
-      <p>${VENTAJAS.slice(0, 4).join(" · ")}.</p></div><div class="upsell-a"><button class="button button-orange" type="button" data-interes>${estado.d.interesPro ? "¡Apuntado! ✓" : "Me interesa: avísame"}</button><p class="acc-msg" data-interes-msg aria-live="polite"></p></div></div>`;
+    el.innerHTML = `<div class="upsell"><div><p class="eyebrow">LAB <span class="pro-badge">PRO</span> · PRÓXIMAMENTE</p><h3>Saca más de tus datos</h3>
+      <p>${VENTAJAS.slice(0, 4).join(" · ")}.</p></div><div class="upsell-a"><a class="button button-orange" href="pro">Ver LAB PRO <span>↗</span></a><button class="text-link" type="button" data-interes>${estado.d.interesPro ? "¡Apuntado! Te avisaré ✓" : "Avísame cuando esté"}</button><p class="acc-msg" data-interes-msg aria-live="polite"></p></div></div>`;
     enganchaInteres(el);
   }
   /* «Me interesa Pro»: queda apuntado en tu perfil para saber cuánta gente lo quiere */

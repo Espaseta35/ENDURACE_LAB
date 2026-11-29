@@ -61,7 +61,7 @@ def head(title, desc, path, pre="", jsonld=None, og_type="website"):
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{pre}style.css?v=6">
-  <link rel="stylesheet" href="{pre}lab.css?v=17">{ld}
+  <link rel="stylesheet" href="{pre}lab.css?v=19">{ld}
 </head>
 <body>
 """
@@ -92,7 +92,7 @@ def footer(pre="", scripts=()):
     return f"""  <footer class="footer">
     <div class="container footer-top">
       <a class="brand" href="{pre}index.html"><img src="{pre}logo.svg" alt="" width="40" height="40"><span>ENDURACE<span class="orange">_LAB</span></span></a>
-      <div class="footer-links"><a href="{pre}index.html#planes">Planes</a><a href="{pre}running.html">Running</a><a href="{pre}laboratorio.html">Laboratorio</a><a href="{pre}blog.html">Blog</a><a href="{pre}inscripcion.html">Inscripción</a><a href="{pre}mi-cuenta">Mi cuenta</a><a href="mailto:{MAIL}">Contacto</a></div>
+      <div class="footer-links"><a href="{pre}index.html#planes">Planes</a><a href="{pre}running.html">Running</a><a href="{pre}laboratorio.html">Laboratorio</a><a href="{pre}blog.html">Blog</a><a href="{pre}inscripcion.html">Inscripción</a><a href="{pre}pro">LAB PRO</a><a href="{pre}mi-cuenta">Mi cuenta</a><a href="mailto:{MAIL}">Contacto</a></div>
     </div>
     <div class="container footer-bottom">
       <p>© <span id="year"></span> ENDURACE LAB. Todos los derechos reservados.</p>
@@ -406,7 +406,7 @@ json.dump([{k: a[k] for k in ("slug", "date", "title", "summary")} | {"url": f"b
 print("ok blog.html + posts.json")
 
 # ---------------------------------------------------------------- sitemap
-urls = ["", "running.html", "laboratorio.html"] + [c["file"] for c in CALCS] + ["test.html", "blog.html"] + [f"blog/{a['slug']}.html" for a in ARTICULOS] + ["inscripcion.html", "condiciones.html"]
+urls = ["", "running.html", "laboratorio.html", "pro.html"] + [c["file"] for c in CALCS] + ["test.html", "blog.html"] + [f"blog/{a['slug']}.html" for a in ARTICULOS] + ["inscripcion.html", "condiciones.html"]
 lastmod = {f"blog/{a['slug']}.html": a["date"] for a in ARTICULOS}
 sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(
     f"  <url><loc>{SITE}{u}</loc><lastmod>{lastmod.get(u, '2026-11-27')}</lastmod></url>\n" for u in urls) + "</urlset>\n"

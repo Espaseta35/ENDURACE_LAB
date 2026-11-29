@@ -95,3 +95,18 @@ URLs SIN .html
 - Los enlaces internos no llevan .html (GitHub Pages sirve /laboratorio → laboratorio.html).
   Los archivos siguen llamándose .html. Si escribes una página a mano, pasa después:
   python3 _build/urls.py   (el generador ya lo aplica solo).
+
+LAB PRO (suscripción del laboratorio) · cómo activarla el día que cobres
+1. Stripe → Productos: crea «LAB PRO» con 3 precios recurrentes: 3,99 €/mes, 29 €/año y 19 €/año (Fundadores).
+2. Crea un Payment Link para cada precio. En «Después del pago» → redirigir a
+   https://www.endurace-lab.com/pro?pago=ok   Pega los 3 enlaces en pagos.js
+   (labpro-mensual, labpro-anual, labpro-fundador), pon activo: true y publica.
+3. Supabase → Edge Functions → New function «stripe-webhook»: pega _build/supabase/functions/stripe-webhook/index.ts
+   y desactiva «Verify JWT». En Secrets añade STRIPE_SECRET_KEY.
+4. Stripe → Developers → Webhooks → Add endpoint:
+   https://jhkbfdeswjebuuqfevue.supabase.co/functions/v1/stripe-webhook
+   Eventos: checkout.session.completed, customer.subscription.updated, customer.subscription.deleted.
+   Copia el «Signing secret» (whsec_…) a Supabase Secrets como STRIPE_WEBHOOK_SECRET.
+5. Stripe → Settings → Billing → Customer portal: actívalo y pega su enlace en pagos.js (portal).
+6. Prueba primero en modo test (sk_test_ y enlaces de test) con una tarjeta 4242 4242 4242 4242.
+Dar o quitar PRO a mano: _build/supabase.sql (última línea). Interesados: consulta en el mismo archivo.
