@@ -38,9 +38,9 @@
       </a>
       <button class="menu-toggle" aria-label="Abrir menú" aria-expanded="false">☰</button>
       <nav class="main-nav" aria-label="Navegación principal">
-        <a href="/#planes">Planes</a><a href="laboratorio" aria-current="page">Laboratorio</a><a href="blog">Blog</a><a href="/#sobre-mi">Sobre mí</a>
+        <a href="laboratorio" aria-current="page">Laboratorio</a><a href="pro">LAB PRO</a><a href="blog">Blog</a><a href="/#sobre-mi">Sobre mí</a>
         <a class="nav-login" href="mi-cuenta" data-nav-cuenta><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Entrar</span></a>
-        <a class="nav-cta" href="inscripcion">Empieza <span>↗</span></a>
+        <a class="nav-cta" href="laboratorio#informe">Analiza tus datos <span>↗</span></a>
       </nav>
     </div>
   </header>
@@ -323,7 +323,7 @@
   <footer class="footer">
     <div class="container footer-top">
       <a class="brand" href="/"><img src="logo.svg" alt="" width="40" height="40"><span>ENDURACE<span class="orange">_LAB</span></span></a>
-      <div class="footer-links"><a href="/#planes">Planes</a><a href="running">Running</a><a href="laboratorio">Laboratorio</a><a href="blog">Blog</a><a href="inscripcion">Inscripción</a><a href="pro">LAB PRO</a><a href="mi-cuenta">Mi cuenta</a><a href="mailto:info@endurace-lab.com">Contacto</a><span class="footer-social"><a href="https://www.instagram.com/endurace_lab/" target="_blank" rel="noopener" aria-label="Instagram de ENDURACE LAB"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg></a><a href="https://www.tiktok.com/@endurace_lab" target="_blank" rel="noopener" aria-label="TikTok de ENDURACE LAB"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M16.6 3c.3 2.2 1.6 3.6 3.9 3.8v3.1c-1.4.1-2.6-.3-3.9-1.1v5.9c0 3.4-2.3 5.8-5.7 5.8S5 17.9 5.2 14.6c.2-3 2.8-5.2 6-4.8v3.2c-1.4-.3-2.8.5-2.9 1.9-.1 1.5 1 2.6 2.4 2.6 1.5 0 2.5-1.1 2.5-2.8V3h3.4z"/></svg></a></span></div>
+      <div class="footer-links"><a href="laboratorio">Laboratorio</a><a href="blog">Blog</a><a href="pro">LAB PRO</a><a href="mi-cuenta">Mi cuenta</a><a href="mailto:info@endurace-lab.com">Contacto</a><span class="footer-social"><a href="https://www.instagram.com/endurace_lab/" target="_blank" rel="noopener" aria-label="Instagram de ENDURACE LAB"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg></a><a href="https://www.tiktok.com/@endurace_lab" target="_blank" rel="noopener" aria-label="TikTok de ENDURACE LAB"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M16.6 3c.3 2.2 1.6 3.6 3.9 3.8v3.1c-1.4.1-2.6-.3-3.9-1.1v5.9c0 3.4-2.3 5.8-5.7 5.8S5 17.9 5.2 14.6c.2-3 2.8-5.2 6-4.8v3.2c-1.4-.3-2.8.5-2.9 1.9-.1 1.5 1 2.6 2.4 2.6 1.5 0 2.5-1.1 2.5-2.8V3h3.4z"/></svg></a></span></div>
     </div>
     <div class="container footer-bottom">
       <p>© <span id="year"></span> ENDURACE LAB. Todos los derechos reservados.</p>
@@ -457,11 +457,9 @@ P0=PROF[key];END=P0.end;
 $("#detected").hidden=false;$("#detected").innerHTML=sel=="auto"?`Perfil detectado: <b>${P0.name}</b> (${det.txt}). Puedes cambiarlo arriba.`:`Perfil elegido: <b>${P0.name}</b>. Tu archivo: ${det.txt}.`;
 $("#profile-tag").textContent=`Perfil ${P0.name} · ${S.length} entrenos del ${ddm(S[0].d)}/${S[0].d.getFullYear()} al ${ddm(S[S.length-1].d)}/${S[S.length-1].d.getFullYear()}`;
 $("#int-intro").textContent=`Cuánto de tu tiempo de ${END.join(", ").toLowerCase().replace(/, ([^,]*)$/," y $1")} entrenas suave, a ritmo medio o fuerte.`;
-const CTA={tri:["¿PREPARAS UN TRIATLÓN?","Con tus datos reales planificamos cada semana de natación, ciclismo, carrera y fuerza en TrainingPeaks.","/#planes","Ver planes"],
-run:["¿PREPARAS UN 10K, UNA MEDIA O UN MARATÓN?","Ritmos, volumen y descanso ajustados a tu objetivo y a tu semana real, con tus datos en TrainingPeaks.","running","Ver planes de running"],
-bike:["¿QUIERES RENDIR MÁS SOBRE LA BICI?","Trabajo por zonas y potencia, organizado en tu calendario de TrainingPeaks.","/#planes","Ver planes"],
-otro:["¿TIENES UN OBJETIVO DE RESISTENCIA?","Lo analizamos juntos y te propongo una planificación con sentido para tu deporte.","inscripcion?deporte=otro","Cuéntame tu objetivo"]}[key];
-$("#cta").innerHTML=`<div><p class="eyebrow">SIGUIENTE PASO</p><h2>${CTA[0]}</h2><p>${CTA[1]}</p></div><div class="lab-cta-actions"><a class="button button-orange" href="${CTA[2]}">${CTA[3]} <span>↗</span></a><a class="text-link" href="inscripcion?deporte=${key}">Hablemos <span>↗</span></a></div>`;
+/* Siguiente paso: guardar el informe (cuenta gratis) y LAB PRO. Los planes de entrenamiento están ocultos. */
+const conSesion=!!(window.Cuenta&&Object.keys(localStorage).some(k=>/^sb-.+-auth-token$/.test(k)));
+$("#cta").innerHTML=conSesion?`<div><p class="eyebrow">SIGUIENTE PASO</p><h2>¿QUÉ TE TOCA ESTA SEMANA?</h2><p>LAB PRO te dice cuánta carga y cuántas horas te tocan según tu forma y tu carrera, y tu estado de cada día.</p></div><div class="lab-cta-actions"><a class="button button-orange" href="pro">Conoce LAB PRO <span>↗</span></a><a class="text-link" href="mi-cuenta">Ir a mi panel <span>↗</span></a></div>`:`<div><p class="eyebrow">SIGUIENTE PASO</p><h2>QUE TU INFORME TE ESPERE.</h2><p>Crea tu cuenta gratis: tus entrenos se guardan y tu informe sale directo cada vez que entras, con tu calendario de carreras.</p></div><div class="lab-cta-actions"><a class="button button-orange" href="mi-cuenta?modo=crear">Crear cuenta gratis <span>↗</span></a><a class="text-link" href="pro">Conoce LAB PRO <span>↗</span></a></div>`;
 const kg=num($("#kg").value),first=monday(S[0].d),last=monday(S[S.length-1].d);
 const W=[];for(let d=new Date(first);d<=last;d.setDate(d.getDate()+7))W.push({d:new Date(d),h:0});
 const idx=d=>Math.round((monday(d)-first)/6048e5);const days={},by={};
@@ -547,8 +545,8 @@ window.addEventListener("hashchange",()=>showPanel(location.hash.slice(1)));
 
 showPanel(location.hash.slice(1));
 </script>
-  <script src="calc.js?v=2"></script>
-  <script src="temporada.js?v=1"></script>
+  <script src="calc.js?v=3"></script>
+  <script src="temporada.js?v=2"></script>
   <script src="cuenta-config.js?v=1"></script>
   <script src="cuenta.js?v=10"></script>
   <script src="pro-informe.js?v=1"></script>

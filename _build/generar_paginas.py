@@ -72,7 +72,7 @@ def head(title, desc, path, pre="", jsonld=None, og_type="website"):
 
 
 def nav(pre="", current=""):
-    items = [(f"{pre}index.html#planes", "Planes"), (f"{pre}laboratorio.html", "Laboratorio"), (f"{pre}blog.html", "Blog"), (f"{pre}index.html#sobre-mi", "Sobre mí")]
+    items = [(f"{pre}laboratorio.html", "Laboratorio"), (f"{pre}pro", "LAB PRO"), (f"{pre}blog.html", "Blog"), (f"{pre}index.html#sobre-mi", "Sobre mí")]
     links = "".join(f'<a href="{u}"' + (' aria-current="page"' if t == current else "") + f">{t}</a>" for u, t in items)
     return f"""  <header class="site-header">
     <div class="container nav">
@@ -84,7 +84,7 @@ def nav(pre="", current=""):
       <nav class="main-nav" aria-label="Navegación principal">
         {links}
         <a class="nav-login" href="{pre}mi-cuenta" data-nav-cuenta><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Entrar</span></a>
-        <a class="nav-cta" href="{pre}inscripcion.html">Empieza <span>↗</span></a>
+        <a class="nav-cta" href="{pre}laboratorio.html#informe">Analiza tus datos <span>↗</span></a>
       </nav>
     </div>
   </header>
@@ -96,7 +96,7 @@ def footer(pre="", scripts=()):
     return f"""  <footer class="footer">
     <div class="container footer-top">
       <a class="brand" href="{pre}index.html"><img src="{pre}logo.svg" alt="" width="40" height="40"><span>ENDURACE<span class="orange">_LAB</span></span></a>
-      <div class="footer-links"><a href="{pre}index.html#planes">Planes</a><a href="{pre}running.html">Running</a><a href="{pre}laboratorio.html">Laboratorio</a><a href="{pre}blog.html">Blog</a><a href="{pre}inscripcion.html">Inscripción</a><a href="{pre}pro">LAB PRO</a><a href="{pre}mi-cuenta">Mi cuenta</a><a href="mailto:{MAIL}">Contacto</a><span class="footer-social"><a href="https://www.instagram.com/endurace_lab/" target="_blank" rel="noopener" aria-label="Instagram de ENDURACE LAB"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg></a><a href="https://www.tiktok.com/@endurace_lab" target="_blank" rel="noopener" aria-label="TikTok de ENDURACE LAB"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M16.6 3c.3 2.2 1.6 3.6 3.9 3.8v3.1c-1.4.1-2.6-.3-3.9-1.1v5.9c0 3.4-2.3 5.8-5.7 5.8S5 17.9 5.2 14.6c.2-3 2.8-5.2 6-4.8v3.2c-1.4-.3-2.8.5-2.9 1.9-.1 1.5 1 2.6 2.4 2.6 1.5 0 2.5-1.1 2.5-2.8V3h3.4z"/></svg></a></span></div>
+      <div class="footer-links"><a href="{pre}laboratorio.html">Laboratorio</a><a href="{pre}blog.html">Blog</a><a href="{pre}pro">LAB PRO</a><a href="{pre}mi-cuenta">Mi cuenta</a><a href="mailto:{MAIL}">Contacto</a><span class="footer-social"><a href="https://www.instagram.com/endurace_lab/" target="_blank" rel="noopener" aria-label="Instagram de ENDURACE LAB"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg></a><a href="https://www.tiktok.com/@endurace_lab" target="_blank" rel="noopener" aria-label="TikTok de ENDURACE LAB"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M16.6 3c.3 2.2 1.6 3.6 3.9 3.8v3.1c-1.4.1-2.6-.3-3.9-1.1v5.9c0 3.4-2.3 5.8-5.7 5.8S5 17.9 5.2 14.6c.2-3 2.8-5.2 6-4.8v3.2c-1.4-.3-2.8.5-2.9 1.9-.1 1.5 1 2.6 2.4 2.6 1.5 0 2.5-1.1 2.5-2.8V3h3.4z"/></svg></a></span></div>
     </div>
     <div class="container footer-bottom">
       <p>© <span id="year"></span> ENDURACE LAB. Todos los derechos reservados.</p>
@@ -295,7 +295,7 @@ for c in CALCS:
       <aside class="seo-aside">
         <p class="eyebrow">MÁS HERRAMIENTAS</p>
         {more_tools(c['file'])}
-        <a class="quiz-mini" href="test.html"><b>¿Qué plan es para ti?</b><span>5 preguntas · 60 segundos ↗</span></a>
+        <a class="quiz-mini" href="laboratorio.html#informe"><b>Analiza tus entrenos</b><span>Garmin, Strava o TrainingPeaks · gratis ↗</span></a>
       </aside>
     </div></section>
 
@@ -304,9 +304,9 @@ for c in CALCS:
       <div class="faq-list">{faq_html(T['faqs'])}</div>
     </div></section>
 
-    <section class="final-cta"><div class="container final-cta-inner"><p class="eyebrow">DEL DATO AL PLAN</p><h2>¿QUIERES UN PLAN<br>QUE USE <span>TODO ESTO?</span></h2><p>Lo llevamos a tu calendario de TrainingPeaks, semana a semana, con tus zonas y tu objetivo.</p><div class="hero-actions" style="justify-content:center"><a class="button button-orange" href="index.html#planes">Ver planes ↗</a><a class="text-link" href="test.html">Haz el test de 60 s <span>↗</span></a></div></div></section>
+    <section class="final-cta"><div class="container final-cta-inner"><p class="eyebrow">DEL DATO A LA DECISIÓN</p><h2>¿Y SI MIRAS<br>TUS <span>DATOS REALES?</span></h2><p>Sube tus entrenos de Garmin, Strava, Intervals.icu o TrainingPeaks y descubre tu forma, tu fatiga y si tu motor mejora. Gratis y en tu navegador.</p><div class="hero-actions" style="justify-content:center"><a class="button button-orange" href="laboratorio.html#informe">Analiza tus entrenos ↗</a><a class="text-link" href="pro">Conoce LAB PRO <span>↗</span></a></div></div></section>
   </main>
-""" + footer(scripts=["calc.js?v=2"])
+""" + footer(scripts=["calc.js?v=3"])
     open(c["file"], "w", encoding="utf-8").write(limpia(page))
     print("ok", c["file"])
 
@@ -391,7 +391,7 @@ for i, a in enumerate(ARTICULOS):
       <h1>{html.escape(a['title'])}</h1>
       <p class="post-lead">{html.escape(a['summary'])}</p>
       <article class="seo-text">{a['body']}</article>
-      <div class="lab-cta"><div><p class="eyebrow">PRUÉBALO GRATIS</p><h2>TUS DATOS, TRADUCIDOS.</h2><p>Sube tus entrenamientos de Garmin, Strava, Intervals.icu o TrainingPeaks y descubre tu forma, tu intensidad y si tu motor mejora.</p></div><div class="lab-cta-actions"><a class="button button-orange" href="../laboratorio.html">Abrir el laboratorio <span>↗</span></a><a class="text-link" href="../test.html">¿Qué plan es para ti? <span>↗</span></a></div></div>
+      <div class="lab-cta"><div><p class="eyebrow">PRUÉBALO GRATIS</p><h2>TUS DATOS, TRADUCIDOS.</h2><p>Sube tus entrenamientos de Garmin, Strava, Intervals.icu o TrainingPeaks y descubre tu forma, tu intensidad y si tu motor mejora.</p></div><div class="lab-cta-actions"><a class="button button-orange" href="../laboratorio.html">Abrir el laboratorio <span>↗</span></a><a class="text-link" href="../pro">Conoce LAB PRO <span>↗</span></a></div></div>
       <div class="more-posts"><p class="eyebrow">SIGUE LEYENDO</p>{more}</div>
     </div></section>
   </main>
@@ -416,7 +416,7 @@ json.dump([{k: a[k] for k in ("slug", "date", "title", "summary")} | {"url": f"b
 print("ok blog.html + posts.json")
 
 # ---------------------------------------------------------------- sitemap
-urls = ["", "running.html", "laboratorio.html", "pro.html"] + [c["file"] for c in CALCS] + ["test.html", "blog.html"] + [f"blog/{a['slug']}.html" for a in ARTICULOS] + ["inscripcion.html", "condiciones.html"]
+urls = ["", "laboratorio.html", "pro.html"] + [c["file"] for c in CALCS] + ["blog.html"] + [f"blog/{a['slug']}.html" for a in ARTICULOS] + ["condiciones.html"]
 lastmod = {f"blog/{a['slug']}.html": a["date"] for a in ARTICULOS}
 sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(
     f"  <url><loc>{SITE}{u}</loc><lastmod>{lastmod.get(u, '2026-11-27')}</lastmod></url>\n" for u in urls) + "</urlset>\n"

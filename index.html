@@ -3,20 +3,20 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ENDURACE LAB | Entrenamiento de resistencia basado en datos</title>
-  <meta name="description" content="ENDURACE LAB: planificación y análisis para triatlón, running y deportes de resistencia. Entrena con estructura, datos y criterio.">
+  <title>ENDURACE LAB | Analiza tus entrenos de Garmin, Strava y TrainingPeaks gratis</title>
+  <meta name="description" content="Sube tus entrenos de Garmin, Strava, Intervals.icu o TrainingPeaks y descubre tu forma, tu fatiga, cómo repartes la intensidad y si tu motor mejora. Gratis, para running, triatlón y ciclismo.">
   <link rel="canonical" href="https://www.endurace-lab.com/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="ENDURACE LAB">
   <meta property="og:locale" content="es_ES">
-  <meta property="og:title" content="ENDURACE LAB | Entrenamiento de resistencia basado en datos">
-  <meta property="og:description" content="ENDURACE LAB: planificación y análisis para triatlón, running y deportes de resistencia. Entrena con estructura, datos y criterio.">
+  <meta property="og:title" content="ENDURACE LAB | Analiza tus entrenos de Garmin, Strava y TrainingPeaks gratis">
+  <meta property="og:description" content="Sube tus entrenos de Garmin, Strava, Intervals.icu o TrainingPeaks y descubre tu forma, tu fatiga, cómo repartes la intensidad y si tu motor mejora. Gratis, para running, triatlón y ciclismo.">
   <meta property="og:url" content="https://www.endurace-lab.com/">
   <meta property="og:image" content="https://www.endurace-lab.com/og-image.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
-  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.endurace-lab.com/#org","name":"ENDURACE LAB","url":"https://www.endurace-lab.com/","logo":"https://www.endurace-lab.com/logo.svg","description":"Planificación y análisis para triatlón, running y deportes de resistencia.","sameAs":["https://www.instagram.com/endurace_lab/","https://www.tiktok.com/@endurace_lab"]},{"@type":"WebSite","name":"ENDURACE LAB","url":"https://www.endurace-lab.com/","inLanguage":"es-ES","publisher":{"@id":"https://www.endurace-lab.com/#org"}}]}</script>
+  <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.endurace-lab.com/#org","name":"ENDURACE LAB","url":"https://www.endurace-lab.com/","logo":"https://www.endurace-lab.com/logo.svg","description":"Análisis gratuito de datos de entrenamiento para running, triatlón y ciclismo.","sameAs":["https://www.instagram.com/endurace_lab/","https://www.tiktok.com/@endurace_lab"]},{"@type":"WebSite","name":"ENDURACE LAB","url":"https://www.endurace-lab.com/","inLanguage":"es-ES","publisher":{"@id":"https://www.endurace-lab.com/#org"}}]}</script>
   <meta name="theme-color" content="#090b0e">
   <link rel="icon" type="image/svg+xml" href="logo.svg">
   <link rel="manifest" href="manifest.webmanifest">
@@ -27,6 +27,8 @@
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=7">
   <style>
+    .pro-home{grid-template-columns:repeat(2,minmax(0,1fr));max-width:900px}
+    @media(max-width:900px){.pro-home{grid-template-columns:1fr}}
     /* Tarjetas del método: número a la izquierda, icono pequeño a la derecha */
     .method-top{display:flex;justify-content:space-between;align-items:center}
     .method-icon{font-size:1.05rem;line-height:1;margin:0}
@@ -85,9 +87,9 @@
       </a>
       <button class="menu-toggle" aria-label="Abrir menú" aria-expanded="false">☰</button>
       <nav class="main-nav" aria-label="Navegación principal">
-        <a href="#planes">Planes</a><a href="laboratorio">Laboratorio</a><a href="blog">Blog</a><a href="#sobre-mi">Sobre mí</a>
+        <a href="laboratorio">Laboratorio</a><a href="pro">LAB PRO</a><a href="blog">Blog</a><a href="#sobre-mi">Sobre mí</a>
         <a class="nav-login" href="mi-cuenta" data-nav-cuenta><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Entrar</span></a>
-        <a class="nav-cta" href="inscripcion">Empieza <span>↗</span></a>
+        <a class="nav-cta" href="laboratorio#informe">Analiza tus datos <span>↗</span></a>
       </nav>
     </div>
   </header>
@@ -99,15 +101,15 @@
       <div class="container hero-content">
         <p class="eyebrow"><span class="dot"></span> DATA-DRIVEN ENDURANCE</p>
         <h1>NO ENTRENES<br><span class="outline">A CIEGAS.</span></h1>
-        <p class="hero-lead">Planificación de triatlón, running y ciclismo con estructura, datos y sentido. Para quienes quieren llegar más lejos sin dejar de lado su vida.</p>
+        <p class="hero-lead">Sube tus entrenos de Garmin, Strava, Intervals.icu o TrainingPeaks y descubre en un minuto si estás en forma o solo cansado, cómo repartes la intensidad y si tu motor mejora. Gratis y en tu navegador.</p>
         <div class="hero-actions">
-          <a class="button button-orange" href="inscripcion">Diseña tu plan <span>↗</span></a>
-          <a class="text-link" href="laboratorio">Prueba el laboratorio gratis <span>↗</span></a>
+          <a class="button button-orange" href="laboratorio#informe">Analiza tus entrenos <span>↗</span></a>
+          <a class="text-link" href="laboratorio">Calculadoras gratis <span>↗</span></a>
         </div>
         <div class="hero-stats">
-          <div><strong>3:12</strong><span>mi maratón</span></div>
-          <div><strong>&lt;5 h</strong><span>medio triatlón</span></div>
-          <div><strong>100%</strong><span>adaptado a tu semana</span></div>
+          <div><strong>1 min</strong><span>y tienes tu informe</span></div>
+          <div><strong>9</strong><span>plataformas compatibles</span></div>
+          <div><strong>0 €</strong><span>para empezar</span></div>
         </div>
       </div>
       <div class="hero-label">SWIM / BIKE / RUN</div>
@@ -117,6 +119,7 @@
       <div class="container ticker-inner"><span>SWIM</span><i>✳</i><span>BIKE</span><i>✳</i><span>RUN</span><i>✳</i><span>REPEAT</span><i>✳</i><span>IMPROVE</span></div>
     </section>
 
+    <!-- PLANES DE ENTRENAMIENTO OCULTOS (para recuperarlos, quita este comentario)
     <section class="section section-light" id="deportes">
       <div class="container">
         <div class="section-heading">
@@ -132,18 +135,20 @@
       </div>
     </section>
 
+    -->
+
     <section class="section section-dark" id="metodo">
       <div class="container">
         <div class="section-heading">
-          <p class="eyebrow">02 / CÓMO FUNCIONA</p>
+          <p class="eyebrow">01 / CÓMO FUNCIONA</p>
           <h2>ENTRENAR MÁS NO SIEMPRE<br><span class="orange">ES ENTRENAR MEJOR.</span></h2>
-          <p class="section-intro">Cuatro pasos, de tu solicitud a un plan que se adapta a ti semana a semana.</p>
+          <p class="section-intro">Tus datos ya dicen cómo estás. El laboratorio te lo traduce en cuatro pasos.</p>
         </div>
         <div class="method-grid">
-          <article class="method-card"><div class="method-top"><span class="card-index">01</span><span class="method-icon">◉</span></div><h3>CONOCER</h3><p>Me cuentas tu objetivo, tu experiencia y tu disponibilidad. Revisamos tu punto de partida y te invito a TrainingPeaks.</p></article>
-          <article class="method-card"><div class="method-top"><span class="card-index">02</span><span class="method-icon">⌁</span></div><h3>PLANIFICAR</h3><p>En un máximo de 5 días laborables tienes tu primer bloque en el calendario, con cada sesión y su propósito.</p></article>
-          <article class="method-card"><div class="method-top"><span class="card-index">03</span><span class="method-icon">▥</span></div><h3>MEDIR</h3><p>Entrenas con tu reloj y analizamos ritmo, pulso, potencia y carga. Los datos ayudan; tus sensaciones también cuentan.</p></article>
-          <article class="method-card"><div class="method-top"><span class="card-index">04</span><span class="method-icon">↗</span></div><h3>AJUSTAR</h3><p>Adaptamos el plan cuando cambian tu agenda, tu recuperación o tus prioridades.</p></article>
+          <article class="method-card"><div class="method-top"><span class="card-index">01</span><span class="method-icon">◉</span></div><h3>SUBE</h3><p>Tu archivo de Garmin, Strava, TrainingPeaks o tus archivos FIT. O conecta Intervals.icu y carga tus entrenos con un clic.</p></article>
+          <article class="method-card"><div class="method-top"><span class="card-index">02</span><span class="method-icon">⌁</span></div><h3>ENTIENDE</h3><p>Tu forma, tu fatiga y tu frescura; cómo repartes la intensidad; si tu motor aeróbico mejora y cuánto comes en tus sesiones largas.</p></article>
+          <article class="method-card"><div class="method-top"><span class="card-index">03</span><span class="method-icon">▥</span></div><h3>DECIDE</h3><p>Si toca apretar, mantener o descansar, y cómo llegas a tu carrera. Con avisos si algo no cuadra, como umbrales desactualizados.</p></article>
+          <article class="method-card"><div class="method-top"><span class="card-index">04</span><span class="method-icon">↗</span></div><h3>SIGUE</h3><p>Crea tu cuenta gratis y tu informe sale directo cada vez que entras, con tus entrenos guardados y tu calendario de carreras.</p></article>
         </div>
       </div>
     </section>
@@ -151,9 +156,9 @@
     <section class="section lab-teaser" id="laboratorio">
       <div class="container teaser-grid">
         <div class="section-heading">
-          <p class="eyebrow">03 / LABORATORIO GRATIS</p>
+          <p class="eyebrow">02 / LABORATORIO GRATIS</p>
           <h2>PRUÉBALO.<br><span class="orange">AHORA MISMO.</span></h2>
-          <p class="section-intro">Mueve la barra con tu marca de 10K y mira tu predicción. En el laboratorio tienes además tus zonas, tu nutrición en carrera, un informe completo de tus datos de TrainingPeaks y tu temporada en historias para compartir.</p>
+          <p class="section-intro">Mueve la barra con tu marca de 10K y mira tu predicción. En el laboratorio tienes además tus zonas, tu nutrición en carrera, un informe completo de tus entrenos de Garmin, Strava o TrainingPeaks y tu temporada en historias para compartir.</p>
           <div class="hero-actions teaser-actions">
             <a class="button button-orange" href="laboratorio">Abrir el laboratorio <span>↗</span></a>
             <a class="text-link" href="blog">Leer el blog <span>↗</span></a>
@@ -172,6 +177,29 @@
       </div>
     </section>
 
+    <section class="section section-dark section-line" id="pro">
+      <div class="container">
+        <div class="section-heading">
+          <p class="eyebrow">03 / GRATIS O PRO</p>
+          <h2>EMPIEZA GRATIS.<br><span class="orange">VE MÁS LEJOS CON PRO.</span></h2>
+          <p class="section-intro">Todo lo esencial es gratis y sin registrarte. LAB PRO añade lo que hace falta para decidir cada semana.</p>
+        </div>
+        <div class="pricing-grid pro-home">
+          <article class="price-card">
+            <p class="plan-kicker">PARA PROBAR</p><h3>GRATIS</h3><p class="price"><span class="amount">0 €</span></p><p class="price-sub">Siempre</p>
+            <ul><li>Informe completo: forma, intensidad, eficiencia y nutrición</li><li>Garmin, Strava, Intervals.icu, TrainingPeaks y archivos FIT</li><li>Predictor, zonas, nutrición y cuenta atrás</li><li>Tu informe al entrar, con tus últimos 6 meses</li></ul>
+            <a class="button button-outline" href="laboratorio#informe">Analiza tus entrenos ↗</a>
+          </article>
+          <article class="price-card featured">
+            <span class="popular">PRÓXIMAMENTE</span><p class="plan-kicker">PARA ENTRENAR CON CABEZA</p><h3>LAB PRO</h3><p class="price"><span class="amount">3,99 €</span><small>/ mes</small></p><p class="price-sub">O 29 € al año · sin permanencia</p>
+            <ul><li><b>Tu semana ideal</b> según tu forma y tu carrera</li><li><b>Tu estado de hoy</b> con avisos de sobrecarga</li><li>Récords, mapa de constancia, riesgo de lesión y previsión de tu carrera</li><li>2 años de entrenos e historial ilimitado</li><li>Comparador de periodos e informes en PDF</li></ul>
+            <a class="button button-orange" href="pro">Conoce LAB PRO ↗</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- PLANES DE ENTRENAMIENTO OCULTOS (para recuperarlos, quita este comentario)
     <section class="section section-dark section-line" id="planes">
       <div class="container">
         <div class="section-heading">
@@ -210,42 +238,44 @@
       </div>
     </section>
 
+    -->
+
     <section class="section section-light" id="sobre-mi">
       <div class="container about-grid">
         <figure class="about-photo"><img src="sobre-mi.jpg" alt="Joan corriendo por un puente con Toledo al fondo" width="960" height="1200" loading="lazy"><figcaption>BUILT ON DATA.<br>DRIVEN BY ENDURANCE.</figcaption></figure>
         <div class="about-copy">
-          <p class="eyebrow">05 / QUIÉN ESTÁ DETRÁS</p>
+          <p class="eyebrow">04 / QUIÉN ESTÁ DETRÁS</p>
           <h2>SOY JOAN.<br><span class="orange">ME MUEVEN LOS DATOS Y EL DEPORTE.</span></h2>
           <p>Soy triatleta aficionado y científico de datos, con un grado en Estadística Empresarial y un máster en Inteligencia Artificial. He corrido maratones, con una mejor marca de 3:12, y he terminado un triatlón de media distancia en menos de cinco horas.</p>
           <p>ENDURACE LAB nace de unir esos dos mundos: usar los datos para tomar mejores decisiones, sin olvidar que detrás de cada métrica hay una persona, una agenda y unas sensaciones.</p>
           <div class="about-facts"><div><strong>3:12</strong><span>Mejor marca personal en maratón</span></div><div><strong>&lt;5 h</strong><span>Triatlón de media distancia</span></div><div><strong>117+</strong><span>Sesiones analizadas en mi preparación</span></div></div>
-          <p class="small-note">ENDURACE LAB ofrece planificación y análisis de datos de entrenamiento. La experiencia deportiva y la formación en análisis de datos no equivalen a una titulación oficial de entrenador.</p>
+          <p class="small-note">ENDURACE LAB ofrece herramientas de análisis de datos de entrenamiento. La experiencia deportiva y la formación en análisis de datos no equivalen a una titulación oficial de entrenador.</p>
         </div>
       </div>
     </section>
 
     <section class="section section-dark section-line faq-dark" id="faq">
       <div class="container faq-wrap">
-        <div class="section-heading"><p class="eyebrow">06 / PREGUNTAS FRECUENTES</p><h2>ANTES DE<br><span class="orange">EMPEZAR.</span></h2></div>
+        <div class="section-heading"><p class="eyebrow">05 / PREGUNTAS FRECUENTES</p><h2>ANTES DE<br><span class="orange">EMPEZAR.</span></h2></div>
         <div class="faq-list">
-          <details><summary>Solo corro (o solo voy en bici). ¿Es para mí?</summary><p>Sí. Los planes funcionan igual para running, ciclismo y otros deportes de resistencia: el plan se centra en tu disciplina y en tu objetivo. Tienes más detalles en la <a href="running">página para corredores</a>.</p></details>
-          <details><summary>¿Necesito experiencia o entrenar muchas horas?</summary><p>No. El plan parte de tu nivel actual y de tu disponibilidad real. Si el tiempo que tienes no encaja con la prueba que quieres, lo hablaremos antes de empezar.</p></details>
-          <details><summary>¿Qué necesito: reloj, TrainingPeaks…?</summary><p>Recibes el plan en TrainingPeaks (web y app). Puedes empezar con la cuenta gratuita, aunque el plan Pro requiere la Premium, que se contrata aparte, y en el plan Premium va incluida. Un reloj con GPS y pulso (Garmin, Polar, Coros, Wahoo, Suunto…) ayuda mucho, pero no es imprescindible.</p></details>
-          <details><summary>¿El plan incluye nutrición?</summary><p>Incluye pautas generales de estrategia de carrera e hidratación. No sustituye una consulta con un dietista-nutricionista ni incluye tratamiento dietético clínico.</p></details>
-          <details><summary>¿Puedo cancelar?</summary><p>Sí, cuando quieras y sin permanencia. La suscripción deja de renovarse al final del periodo ya pagado (mes, trimestre o semestre). Tienes todos los detalles, incluido el derecho de desistimiento, en las <a href="condiciones">condiciones de contratación</a>.</p></details>
+          <details><summary>¿Es gratis?</summary><p>Sí. El informe y las calculadoras son gratis y no hace falta registrarse. Si creas una cuenta, también gratis, tu informe sale directo cada vez que entras. <a href="pro">LAB PRO</a> añade análisis avanzados para quien quiera ir más allá.</p></details>
+          <details><summary>¿Qué plataformas puedo usar?</summary><p>Garmin Connect, Strava, Intervals.icu y TrainingPeaks, y archivos FIT, GPX o TCX de Coros, Polar, Suunto, Wahoo o MyWhoosh. En el <a href="laboratorio#informe">laboratorio</a> tienes los pasos para exportar de cada una.</p></details>
+          <details><summary>Solo corro (o solo voy en bici). ¿Es para mí?</summary><p>Sí. Al empezar eliges tu deporte (triatlón, running, ciclismo u otro de resistencia) y el informe se adapta a él.</p></details>
+          <details><summary>¿Qué pasa con mis datos?</summary><p>El análisis se hace en tu navegador: tu archivo no se sube a ningún servidor. Solo si creas una cuenta se guardan tus entrenos y tus informes, que solo ves tú y puedes borrar cuando quieras. Más detalles en la <a href="privacidad">política de privacidad</a>.</p></details>
+          <details><summary>¿Sustituye a un entrenador o a un médico?</summary><p>No. Es una herramienta para entender tus datos y tomar mejores decisiones. Si tienes dolor, una lesión o una condición médica, consulta con un profesional sanitario.</p></details>
         </div>
       </div>
     </section>
 
     <section class="final-cta">
-      <div class="container final-cta-inner"><p class="eyebrow">YOUR NEXT STARTS HERE</p><h2>EL SIGUIENTE OBJETIVO<br>EMPIEZA <span>HOY.</span></h2><p>Cuéntame qué quieres preparar. Empezamos por conocer tu punto de partida.</p><div class="hero-actions" style="justify-content:center"><a class="button button-orange" href="inscripcion">Hablemos de tu objetivo ↗</a><a class="text-link" href="test">¿Qué plan es para ti? Haz el test <span>↗</span></a></div></div>
+      <div class="container final-cta-inner"><p class="eyebrow">YOUR NEXT STARTS HERE</p><h2>EL SIGUIENTE OBJETIVO<br>EMPIEZA <span>HOY.</span></h2><p>Sube tus entrenos y descubre dónde estás en un minuto. Gratis y sin registrarte.</p><div class="hero-actions" style="justify-content:center"><a class="button button-orange" href="laboratorio#informe">Analiza tus entrenos ↗</a><a class="text-link" href="laboratorio">Calculadoras gratis <span>↗</span></a></div></div>
     </section>
   </main>
 
   <footer class="footer">
     <div class="container footer-top">
       <a class="brand" href="#"><img src="logo.svg" alt="" width="40" height="40"><span>ENDURACE<span class="orange">_LAB</span></span></a>
-      <div class="footer-links"><a href="#planes">Planes</a><a href="running">Running</a><a href="laboratorio">Laboratorio</a><a href="blog">Blog</a><a href="inscripcion">Inscripción</a><a href="pro">LAB PRO</a><a href="mi-cuenta">Mi cuenta</a><a href="mailto:info@endurace-lab.com">Contacto</a><span class="footer-social"><a href="https://www.instagram.com/endurace_lab/" target="_blank" rel="noopener" aria-label="Instagram de ENDURACE LAB"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg></a><a href="https://www.tiktok.com/@endurace_lab" target="_blank" rel="noopener" aria-label="TikTok de ENDURACE LAB"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M16.6 3c.3 2.2 1.6 3.6 3.9 3.8v3.1c-1.4.1-2.6-.3-3.9-1.1v5.9c0 3.4-2.3 5.8-5.7 5.8S5 17.9 5.2 14.6c.2-3 2.8-5.2 6-4.8v3.2c-1.4-.3-2.8.5-2.9 1.9-.1 1.5 1 2.6 2.4 2.6 1.5 0 2.5-1.1 2.5-2.8V3h3.4z"/></svg></a></span></div>
+      <div class="footer-links"><a href="laboratorio">Laboratorio</a><a href="blog">Blog</a><a href="pro">LAB PRO</a><a href="mi-cuenta">Mi cuenta</a><a href="mailto:info@endurace-lab.com">Contacto</a><span class="footer-social"><a href="https://www.instagram.com/endurace_lab/" target="_blank" rel="noopener" aria-label="Instagram de ENDURACE LAB"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg></a><a href="https://www.tiktok.com/@endurace_lab" target="_blank" rel="noopener" aria-label="TikTok de ENDURACE LAB"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M16.6 3c.3 2.2 1.6 3.6 3.9 3.8v3.1c-1.4.1-2.6-.3-3.9-1.1v5.9c0 3.4-2.3 5.8-5.7 5.8S5 17.9 5.2 14.6c.2-3 2.8-5.2 6-4.8v3.2c-1.4-.3-2.8.5-2.9 1.9-.1 1.5 1 2.6 2.4 2.6 1.5 0 2.5-1.1 2.5-2.8V3h3.4z"/></svg></a></span></div>
     </div>
     <div class="container footer-bottom">
       <p>© <span id="year"></span> ENDURACE LAB. Todos los derechos reservados.</p>
