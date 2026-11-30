@@ -592,3 +592,36 @@ table.cmp .up{color:#5fd38d;font-weight:700}table.cmp .down{color:#ff8a80;font-w
 .ent-card{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px 24px;padding:18px 22px;margin-bottom:18px;border:1px solid var(--line);background:var(--panel)}
 .ent-card b{display:block}.ent-card span{font-size:.88rem;color:var(--muted)}
 .ent-del{color:#ff8a80!important}.ent-del:hover{text-decoration:underline}
+/* Cómo funciona y Sobre ENDURACE LAB */
+.cf-page .method-top{display:flex;justify-content:space-between;align-items:center}
+.cf-page .method-icon{font-size:1.05rem;line-height:1;margin:0}
+.cf-page .method-card h3{margin:52px 0 13px}
+.cf-page .lab-top .method-grid{margin-top:10px}
+.cf-feats{display:grid;gap:14px}
+.cf-feat{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);gap:40px;padding:30px;border:1px solid var(--line);background:var(--panel)}
+.cf-feat-h .plan-kicker{margin:10px 0 8px}
+.cf-feat h3{font-size:clamp(1.8rem,3vw,2.4rem);text-transform:none}
+.cf-feat-b>p{color:#c9ced2;margin:0 0 16px;line-height:1.7}
+.cf-feat-b b{color:var(--white)}
+.cf-mira{border-left:3px solid var(--orange);padding:4px 0 4px 16px}
+.cf-mira b{font-size:.72rem;letter-spacing:.16em;text-transform:uppercase;color:var(--orange)}
+.cf-mira p{margin:6px 0 0;color:var(--muted);font-size:.94rem;line-height:1.65}
+.cf-note{margin:26px 0 0;color:var(--muted)}.cf-note b{color:var(--white)}
+.cf-tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.cf-tools a,.cf-contact a{display:flex;flex-direction:column;gap:8px;padding:24px;border:1px solid var(--line);background:var(--panel);text-decoration:none;color:var(--white);transition:border-color .2s}
+.cf-tools a:hover,.cf-contact a:hover{border-color:var(--orange)}
+.cf-tools b,.cf-contact b{font:700 1.5rem var(--font-head);text-transform:uppercase}
+.cf-tools span,.cf-contact span{color:var(--muted);font-size:.9rem}
+.cf-plans{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+.cf-plans article{padding:28px;border:1px solid var(--line);background:var(--panel)}
+.cf-plans article.on{border-color:var(--orange)}
+.cf-plans h3{font-size:2.2rem;margin:6px 0 14px}
+.cf-plans ul{padding-left:18px;color:#c9ced2;margin:0 0 18px}.cf-plans li{margin:7px 0}
+.cf-two{display:grid;grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);gap:60px;align-items:start}
+.cf-two h2{font-size:clamp(2.6rem,5vw,4.2rem)}
+.cf-contact{display:grid;gap:12px}
+.cf-page .about-photo{margin:0;background:#0c1014}
+.cf-page .about-photo img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover}
+.cf-page .about-photo figcaption{padding:16px 20px;font:700 .95rem/1.35 var(--font-head);letter-spacing:.12em;color:#f4f4f1}
+@media(max-width:900px){.cf-feat,.cf-two{grid-template-columns:1fr;gap:20px}.cf-tools{grid-template-columns:1fr 1fr}.cf-plans{grid-template-columns:1fr}.cf-page .method-card h3{margin:28px 0 10px}}
+@media(max-width:560px){.cf-tools{grid-template-columns:1fr}.cf-feat{padding:22px}}
