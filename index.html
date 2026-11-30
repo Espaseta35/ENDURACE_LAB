@@ -78,6 +78,10 @@
     @media(min-width:901px){.about-photo{position:sticky;top:96px}}
   </style>
   <style>
+    #sobre-mi .text-link{display:inline-flex}
+    #sobre-mi .small-note{display:block;margin:22px 0 0;padding-top:16px;border-top:1px solid #d0d3d2;max-width:none;text-align:left}
+    .final-cta .hero-actions{margin-top:40px}
+    .about-hook{font-size:1.15rem;font-weight:600;border-left:3px solid var(--orange);padding-left:14px}
     .hero-compat{margin-top:28px;color:rgba(255,255,255,.6);font-size:.85rem;letter-spacing:.04em}
   </style>
 </head>
@@ -232,12 +236,15 @@
 
     <section class="section section-light" id="sobre-mi">
       <div class="container about-grid">
-        <figure class="about-photo"><img src="sobre-mi.jpg" alt="Joan corriendo por un puente con Toledo al fondo" width="960" height="1200" loading="lazy"></figure>
+        <figure class="about-photo"><img src="sobre-mi.jpg" alt="Joan corriendo por un puente con Toledo al fondo" width="960" height="1200" loading="lazy"><figcaption>BUILT ON DATA.<br>DRIVEN BY ENDURANCE.</figcaption></figure>
         <div class="about-copy">
           <p class="eyebrow">QUIÉN ESTÁ DETRÁS</p>
-          <h2>SOY JOAN.</h2>
-          <p>Triatleta aficionado y científico de datos. Maratón en 3:12 y media distancia en menos de cinco horas. ENDURACE LAB nace de unir los dos mundos: usar los datos para entrenar con cabeza.</p>
-          <a class="text-link" href="sobre">Conoce el proyecto <span>↗</span></a>
+          <h2>SOY JOAN.<br><span class="orange">MIS DATOS ME MENTÍAN.</span></h2>
+          <p class="about-hook">Durante semanas, mis rodajes suaves marcaban una carga imposible. Tenía el umbral desactualizado y todos mis números estaban inflados. Nadie me avisó.</p>
+          <p>Soy triatleta aficionado y científico de datos, con un máster en Inteligencia Artificial. Así que hice lo que sé hacer: analizar cada sesión. Encontré el error, ordené mi intensidad y mi motor aeróbico mejoró un 17 %. ENDURACE LAB es esa herramienta, abierta para ti.</p>
+          <div class="about-facts"><div><strong>3:12</strong><span>Mi mejor maratón</span></div><div><strong>&lt;5 h</strong><span>Triatlón de media distancia</span></div><div><strong>4.351 km</strong><span>En una temporada</span></div></div>
+          <a class="text-link" href="sobre">Mi historia completa <span>↗</span></a>
+          <p class="small-note">Herramientas de análisis de datos; no sustituyen a un entrenador titulado ni a un profesional sanitario.</p>
         </div>
       </div>
     </section>
