@@ -53,7 +53,8 @@ PROGRAMADOS = [
 <p>El intestino se adapta: cuanto más practicas comer corriendo, mejor lo toleras. Usa en tus tiradas largas <strong>los mismos geles</strong> que llevarás en la carrera y ve subiendo la cantidad poco a poco. El día del maratón no es momento de probar una marca nueva.</p>
 <h2>Antes de la salida</h2>
 <p>Los dos días previos, come más hidratos de lo normal (arroz, pasta, pan, patata) y menos fibra. El día de la carrera, desayuna lo de siempre unas 3 horas antes.</p>
-<p>Calcula tus hidratos, líquido y sodio según tu tiempo y el calor con la <a href="../calculadora-nutricion-carrera.html">calculadora de nutrición en carrera</a>. Son orientaciones generales: si tienes alguna condición médica o digestiva, consúltalo con un profesional.</p>"""),
+<p>Calcula tus hidratos, líquido y sodio según tu tiempo y el calor con la <a href="../calculadora-nutricion-carrera.html">calculadora de nutrición en carrera</a>. Son orientaciones generales: si tienes alguna condición médica o digestiva, consúltalo con un profesional.</p>
+<aside class="promo" aria-label="Publicidad"><p class="promo-k">PUBLICIDAD · CÓDIGO DE DESCUENTO</p><p class="promo-t">¿Necesitas geles o electrolitos? En <a href="https://www.zumub.com/ES" target="_blank" rel="sponsored noopener">Zumub</a> tienes un <b>10 % de descuento</b> con el código <code class="promo-code">ENDURACE</code>.</p></aside>"""),
 
     dict(slug="semana-antes-del-maraton", date="2026-12-04",
          title="La semana del maratón, día a día: qué hacer y qué evitar",
