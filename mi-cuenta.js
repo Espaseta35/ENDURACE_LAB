@@ -38,6 +38,7 @@
     $("#acc-pass").autocomplete = m === "entrar" ? "current-password" : "new-password";
     $("#acc-pass").placeholder = m === "entrar" ? "Tu contraseña" : "Elige una contraseña";
     $("#acc-hint").hidden = m === "entrar";
+    $("#acc-news").hidden = m === "entrar";
     $("#acc-forgot").hidden = m !== "entrar";
     $("#acc-login-msg").textContent = "";
   }
@@ -64,7 +65,7 @@
     btn.disabled = true; msg.textContent = modo === "entrar" ? "Entrando…" : "Creando tu cuenta…";
     try {
       if (modo === "entrar") { await C.entrarPassword(email, pass); msg.textContent = ""; return await iniciar(); }
-      const r = await C.registrar(email, pass, volver);
+      const r = await C.registrar(email, pass, volver, $("#acc-novedades").checked);
       if (r.sesion) { msg.textContent = ""; return await iniciar(); }
       msg.innerHTML = `<b>¡Cuenta creada!</b> Te he enviado un correo a ${esc(email)} para confirmarla. Ábrelo y ya podrás entrar con tu contraseña.`;
     } catch (err) { fallo(err, msg); }
@@ -83,7 +84,7 @@
     const email = $("#acc-email").value.trim(), msg = $("#acc-login-msg");
     if (!correoOk(email)) { msg.textContent = "Escribe arriba tu correo y vuelve a pulsar el botón."; $("#acc-email").focus(); return; }
     msg.textContent = "Enviando…";
-    try { await C.entrarEmail(email, volver); msg.innerHTML = `<b>Revisa tu correo.</b> Te he enviado un enlace a ${esc(email)} para entrar. Si no lo ves en un par de minutos, mira en spam.`; }
+    try { await C.entrarEmail(email, volver, modo === "crear" ? $("#acc-novedades").checked : undefined); msg.innerHTML = `<b>Revisa tu correo.</b> Te he enviado un enlace a ${esc(email)} para entrar. Si no lo ves en un par de minutos, mira en spam.`; }
     catch (err) { fallo(err, msg); }
   });
 

@@ -89,9 +89,13 @@
     if (error) throw error;
     await c.auth.signOut();
   }
-  async function entrarEmail(email, volver) {
+  /* Consentimiento para recibir novedades: se guarda al crear la cuenta, con la fecha */
+  const novedadesDatos = si => ({ novedades: !!si, novedades_at: si ? new Date().toISOString() : null });
+  async function entrarEmail(email, volver, novedades) {
+    const options = { emailRedirectTo: location.origin + PAGINA + (volver ? "?volver=" + encodeURIComponent(volver) : ""), shouldCreateUser: true };
+    if (novedades !== undefined) options.data = novedadesDatos(novedades);   // solo se aplica si la cuenta es nueva
     const { error } = await (await sb()).auth.signInWithOtp({
-      email, options: { emailRedirectTo: location.origin + PAGINA + (volver ? "?volver=" + encodeURIComponent(volver) : ""), shouldCreateUser: true }
+      email, options
     });
     if (error) throw error;
   }
@@ -115,8 +119,8 @@
     return data.user;
   }
   /* Devuelve {sesion:true} si entra al momento, {confirmar:true} si hay que confirmar el correo */
-  async function registrar(email, password, volver) {
-    const { data, error } = await conTiempo((await sb()).auth.signUp({ email, password, options: { emailRedirectTo: destino(volver) } }));
+  async function registrar(email, password, volver, novedades) {
+    const { data, error } = await conTiempo((await sb()).auth.signUp({ email, password, options: { emailRedirectTo: destino(volver), data: novedadesDatos(novedades) } }));
     if (error) throw error;
     if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) throw new Error("User already registered");
     return data.session ? { sesion: true } : { confirmar: true };

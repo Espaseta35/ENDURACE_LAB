@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=7">
-  <link rel="stylesheet" href="lab.css?v=22">
+  <link rel="stylesheet" href="lab.css?v=23">
 </head>
 <body>
   <header class="site-header">
@@ -60,6 +60,7 @@
             <button type="button" class="acc-eye" id="acc-eye" aria-label="Mostrar contraseña" aria-pressed="false">Ver</button>
           </div>
           <p class="acc-hint" id="acc-hint" hidden>Mínimo 8 caracteres.</p>
+          <label class="consent acc-news" id="acc-news" hidden><input type="checkbox" id="acc-novedades"> Quiero recibir por correo novedades, consejos de entrenamiento y ofertas de ENDURACE LAB y de marcas con las que colaboro. Máximo 2 correos al mes; me doy de baja cuando quiera.</label>
           <button class="button button-orange acc-submit" type="submit" id="acc-submit">Entrar <span>↗</span></button>
         </form>
         <p class="acc-msg" id="acc-login-msg" aria-live="polite"></p>
@@ -252,9 +253,9 @@ const tg = document.querySelector(".menu-toggle"), nv = document.querySelector("
 tg.addEventListener("click", () => { const o = tg.getAttribute("aria-expanded") === "true"; tg.setAttribute("aria-expanded", String(!o)); nv.classList.toggle("open", !o); });
   </script>
   <script src="cuenta-config.js?v=1"></script>
-  <script src="cuenta.js?v=10"></script>
+  <script src="cuenta.js?v=11"></script>
   <script src="importar.js?v=2"></script>
-  <script src="mi-cuenta.js?v=16"></script>
+  <script src="mi-cuenta.js?v=17"></script>
   <script src="fx.js" defer></script>
 </body>
 </html>
