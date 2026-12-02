@@ -38,6 +38,7 @@ h1,h2,h3{font-family:var(--font-head);line-height:.96;margin:0;text-transform:up
 .button-outline:hover{border-color:var(--orange);color:var(--orange)}
 .text-link{font-size:.9rem;text-decoration:none;color:var(--white)}
 .text-link span{color:var(--orange);padding-left:7px}
+.section-light .text-link{color:#11161a;font-weight:600}
 .hero-stats{display:flex;gap:48px;margin-top:65px}
 .hero-stats div{display:grid;gap:1px}
 .hero-stats strong{font:700 2.1rem var(--font-head);color:var(--orange)}
