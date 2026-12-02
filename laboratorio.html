@@ -27,7 +27,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=7">
-  <link rel="stylesheet" href="lab.css?v=24">
+  <link rel="stylesheet" href="lab.css?v=25">
 </head>
 <body>
   <header class="site-header">
@@ -85,6 +85,12 @@
           <span class="tile-k">FECHA · FASE · QUÉ TOCA</span>
           <span class="tile-t">Cuenta atrás</span>
           <span class="tile-d">Cuánto falta para tu carrera y en qué fase deberías estar.</span>
+        </button>
+        <button class="tile tile-wide" role="tab" id="t-ritmo" data-panel="ritmo" aria-controls="p-ritmo" aria-selected="false">
+          <span class="tile-top"><span class="tile-n">06</span><span class="tile-go" aria-hidden="true">↗</span></span>
+          <span class="tile-k">RITMO ⇄ TIEMPO · PASOS INTERMEDIOS</span>
+          <span class="tile-t">Ritmo y tiempo</span>
+          <span class="tile-d">Pon tu ritmo y mira tu tiempo final, o pon tu objetivo y mira a qué ritmo tienes que ir.</span>
         </button>
       </div>
 
@@ -260,6 +266,34 @@
           </div>
           <div class="cd-out" id="co" aria-live="polite"></div>
         </div>
+      </div>
+      <!-- 06 · RITMO -->
+      <div class="panel tool-panel" id="p-ritmo" role="tabpanel" aria-labelledby="t-ritmo" hidden>
+        <div class="tool-head"><p class="eyebrow">06 / RITMO Y TIEMPO</p><h2>TU RITMO.<br><span class="orange">TU TIEMPO.</span></h2><a class="text-link tool-guide" href="calculadora-ritmo-tiempo">Guía completa y preguntas frecuentes <span>↗</span></a></div>
+        <div class="tool-grid">
+          <div class="tool-controls">
+            <p class="ctl-label">Distancia</p>
+            <div class="chips" id="rd" role="radiogroup" aria-label="Distancia">
+              <button type="button" role="radio" data-d="5" aria-checked="false">5K</button><button type="button" role="radio" data-d="10" aria-checked="true">10K</button><button type="button" role="radio" data-d="21.0975" aria-checked="false">Media</button><button type="button" role="radio" data-d="42.195" aria-checked="false">Maratón</button><button type="button" role="radio" data-d="otra" aria-checked="false">Otra</button>
+            </div>
+            <div id="rd-otra" hidden><label class="ctl-label" for="rkm">Distancia</label><div class="r-otra"><input class="line-input" id="rkm" type="number" min="0.1" max="300" step="any" value="15" inputmode="decimal"><div class="chips r-unit" id="ru" role="radiogroup" aria-label="Unidad"><button type="button" role="radio" data-u="km" aria-checked="true">km</button><button type="button" role="radio" data-u="m" aria-checked="false">metros</button></div></div></div>
+            <label class="ctl-label" for="rp">Ritmo por kilómetro</label>
+            <div class="big-value"><input id="rp" type="text" inputmode="numeric" value="5:00" aria-describedby="r-help"><span>/km</span></div>
+            <input type="range" class="slider" id="rpr" min="150" max="600" step="1" value="300" aria-label="Ajusta tu ritmo">
+            <label class="ctl-label" for="rt">Tiempo total</label>
+            <div class="big-value"><input id="rt" type="text" inputmode="numeric" value="50:00" aria-describedby="r-help"></div>
+            <p class="ctl-help" id="r-help">Cambia el ritmo y verás tu tiempo final, o escribe el tiempo que quieres hacer y verás el ritmo que necesitas (m:ss o h:mm:ss).</p>
+            <p class="ctl-label">Cómo repartes el ritmo</p>
+            <div class="chips" id="rs" role="radiogroup" aria-label="Estrategia de ritmo">
+              <button type="button" role="radio" data-s="0" aria-checked="true">Constante</button><button type="button" role="radio" data-s="1" aria-checked="false">2.ª mitad más rápida</button>
+            </div>
+          </div>
+          <div>
+            <div class="result-cards three" id="rr" aria-live="polite"></div>
+            <div class="splits-wrap"><p class="ctl-label">Tus pasos intermedios</p><div class="splits" id="rsp"></div></div>
+          </div>
+        </div>
+        <p class="tool-note">«2.ª mitad más rápida» reparte el mismo tiempo final con la primera mitad un 1,5 % más lenta y la segunda un 1,5 % más rápida: salir un poco conservador suele dar mejores marcas que salir fuerte. Los tiempos no cuentan el desnivel ni el viento.</p>
       </div>
     </div></section>
 
@@ -534,7 +568,7 @@ $("#demo").addEventListener("click",()=>{$("#fname").textContent="Datos de ejemp
 $("#kg").addEventListener("change",()=>{if(lastText)run(lastText)});
 
 /* ===== Pestañas del laboratorio ===== */
-const TABS=["informe","predictor","zonas","nutricion","cuenta"];
+const TABS=["informe","predictor","zonas","nutricion","cuenta","ritmo"];
 function showPanel(k,focus){if(!TABS.includes(k))k="informe";
 TABS.forEach(t=>{const on=t==k;$("#t-"+t).setAttribute("aria-selected",String(on));$("#p-"+t).hidden=!on});
 $("#out").hidden=k!="informe"||!lastText;
@@ -546,7 +580,7 @@ window.addEventListener("hashchange",()=>showPanel(location.hash.slice(1)));
 
 showPanel(location.hash.slice(1));
 </script>
-  <script src="calc.js?v=3"></script>
+  <script src="calc.js?v=4"></script>
   <script src="temporada.js?v=2"></script>
   <script src="cuenta-config.js?v=1"></script>
   <script src="cuenta.js?v=11"></script>

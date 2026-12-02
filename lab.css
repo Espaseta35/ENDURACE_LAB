@@ -637,3 +637,15 @@ table.cmp .up{color:#5fd38d;font-weight:700}table.cmp .down{color:#ff8a80;font-w
 .promo-t{margin:0;line-height:1.5}
 .promo-t a{color:var(--orange,#ff6b2c)}
 .promo-code{font:700 .95em "IBM Plex Mono",ui-monospace,monospace;background:#1a2027;color:#fff;padding:2px 8px;border-radius:6px;letter-spacing:.06em}
+
+/* Ritmo ⇄ tiempo */
+@media(min-width:901px){.bento .tile-wide{grid-column:1/-1;min-height:0}}
+.splits-wrap{margin-top:22px}
+.splits{max-height:320px;overflow:auto;border:1px solid #3a4148}
+.splits table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.splits th,.splits td{padding:9px 14px;text-align:left;border-bottom:1px solid #22282e}
+.splits th{font-size:.72rem;letter-spacing:.12em;color:var(--muted);font-weight:700;position:sticky;top:0;background:#101419}
+.splits td:nth-child(2){font-weight:700}
+.splits tr.fin td{color:var(--orange);font-weight:700}
+.r-otra{display:flex;gap:14px;align-items:end}.r-otra .line-input{flex:1;min-width:0}.r-unit{flex:none;margin:0}
+@media(max-width:650px){.r-unit{display:flex;flex:none}}

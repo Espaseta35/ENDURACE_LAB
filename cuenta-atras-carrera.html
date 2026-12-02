@@ -24,7 +24,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=7">
-  <link rel="stylesheet" href="lab.css?v=24">
+  <link rel="stylesheet" href="lab.css?v=25">
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "¿Cuántas semanas hacen falta para preparar un maratón?", "acceptedAnswer": {"@type": "Answer", "text": "Con una base de rodajes regulares, entre 12 y 20 semanas de preparación específica. Si es tu primer maratón o partes de poco volumen, mejor apurar hacia la parte alta."}}, {"@type": "Question", "name": "¿Qué es el tapering?", "acceptedAnswer": {"@type": "Answer", "text": "Es la reducción de carga de las últimas semanas antes de la carrera para eliminar fatiga y llegar en tu mejor forma. Se baja sobre todo el volumen, manteniendo algo de intensidad."}}, {"@type": "Question", "name": "¿Qué hago la semana de la carrera?", "acceptedAnswer": {"@type": "Answer", "text": "Sesiones cortas con algún cambio de ritmo, dormir bien, cuidar la hidratación y no probar nada nuevo. Ten tu plan de ritmos y de nutrición claro."}}, {"@type": "Question", "name": "¿Dónde se guarda mi carrera?", "acceptedAnswer": {"@type": "Answer", "text": "Solo en tu navegador, en este dispositivo. No se envía a ningún servidor."}}]}</script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Inicio", "item": "https://www.endurace-lab.com/"}, {"@type": "ListItem", "position": 2, "name": "Laboratorio", "item": "https://www.endurace-lab.com/laboratorio"}, {"@type": "ListItem", "position": 3, "name": "Cuenta atrás para tu carrera", "item": "https://www.endurace-lab.com/cuenta-atras-carrera"}]}</script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "WebApplication", "name": "Cuenta atrás para tu carrera", "url": "https://www.endurace-lab.com/cuenta-atras-carrera", "applicationCategory": "HealthApplication", "operatingSystem": "Web", "inLanguage": "es", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}}</script>
@@ -84,7 +84,7 @@
 <p>Suele durar 1 semana en 5K y 10K, unas 2 en media maratón y medio Ironman, y alrededor de 3 en maratón e Ironman. Se reduce el volumen entre un 30 y un 50 %, pero no la frecuencia ni del todo la intensidad: así llegas descansado sin perder chispa.</p></article>
       <aside class="seo-aside">
         <p class="eyebrow">MÁS HERRAMIENTAS</p>
-        <a class="more-tool" href="calculadora-ritmo-maraton"><span class="tile-k">5K · 10K · MEDIA · MARATÓN</span><b>Tiempos y ritmos</b><span class="tile-go" aria-hidden="true">↗</span></a><a class="more-tool" href="calculadora-zonas-entrenamiento"><span class="tile-k">PULSO · RITMO · POTENCIA</span><b>Zonas de entrenamiento</b><span class="tile-go" aria-hidden="true">↗</span></a><a class="more-tool" href="calculadora-nutricion-carrera"><span class="tile-k">HIDRATOS · LÍQUIDO · SODIO</span><b>Nutrición en carrera</b><span class="tile-go" aria-hidden="true">↗</span></a><a class="more-tool" href="laboratorio"><span class="tile-k">TRAININGPEAKS · GARMIN · STRAVA</span><b>Informe de tus datos</b><span class="tile-go" aria-hidden="true">↗</span></a>
+        <a class="more-tool" href="calculadora-ritmo-maraton"><span class="tile-k">5K · 10K · MEDIA · MARATÓN</span><b>Tiempos y ritmos</b><span class="tile-go" aria-hidden="true">↗</span></a><a class="more-tool" href="calculadora-ritmo-tiempo"><span class="tile-k">RITMO ⇄ TIEMPO · PARCIALES</span><b>Ritmo y tiempo</b><span class="tile-go" aria-hidden="true">↗</span></a><a class="more-tool" href="calculadora-zonas-entrenamiento"><span class="tile-k">PULSO · RITMO · POTENCIA</span><b>Zonas de entrenamiento</b><span class="tile-go" aria-hidden="true">↗</span></a><a class="more-tool" href="calculadora-nutricion-carrera"><span class="tile-k">HIDRATOS · LÍQUIDO · SODIO</span><b>Nutrición en carrera</b><span class="tile-go" aria-hidden="true">↗</span></a><a class="more-tool" href="laboratorio"><span class="tile-k">TRAININGPEAKS · GARMIN · STRAVA</span><b>Informe de tus datos</b><span class="tile-go" aria-hidden="true">↗</span></a>
         <a class="quiz-mini" href="laboratorio#informe"><b>Analiza tus entrenos</b><span>Garmin, Strava o TrainingPeaks · gratis ↗</span></a>
       </aside>
     </div></section>
@@ -112,7 +112,7 @@
     const tg = document.querySelector(".menu-toggle"), nv = document.querySelector(".main-nav");
     tg.addEventListener("click", () => { const o = tg.getAttribute("aria-expanded") === "true"; tg.setAttribute("aria-expanded", String(!o)); nv.classList.toggle("open", !o); });
   </script>
-  <script src="calc.js?v=3"></script>
+  <script src="calc.js?v=4"></script>
   <script src="fx.js" defer></script>
 </body>
 </html>

@@ -66,7 +66,7 @@ def head(title, desc, path, pre="", jsonld=None, og_type="website"):
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{pre}style.css?v=7">
-  <link rel="stylesheet" href="{pre}lab.css?v=24">{ld}
+  <link rel="stylesheet" href="{pre}lab.css?v=25">{ld}
 </head>
 <body>
 """
@@ -180,7 +180,16 @@ CALCS = [
         crumb="Cuenta atrás para tu carrera",
         h1='CUENTA ATRÁS<br><span class="orange">PARA TU CARRERA.</span>',
         intro="Pon la fecha de tu carrera y descubre cuántas semanas faltan, en qué fase deberías estar y qué toca entrenar ahora. Se guarda en tu navegador para cuando vuelvas.",
-        panel=("<!-- 05 · CUENTA ATRÁS -->", "    </div></section>"),
+        panel=("<!-- 05 · CUENTA ATRÁS -->", "<!-- 06 · RITMO -->"),
+    ),
+    dict(
+        file="calculadora-ritmo-tiempo.html", key="ritmo",
+        title="Calculadora de ritmo de carrera: tiempo final y ritmo por km, con parciales | ENDURACE LAB",
+        desc="Pon tu ritmo por kilómetro y mira tu tiempo final, o pon el tiempo que quieres hacer y mira a qué ritmo ir. 5K, 10K, media, maratón o cualquier distancia, con pasos intermedios.",
+        crumb="Calculadora de ritmo y tiempo",
+        h1='CALCULADORA DE<br><span class="orange">RITMO Y TIEMPO.</span>',
+        intro="Mueve tu ritmo por kilómetro y verás tu tiempo final al momento. O escribe el tiempo que quieres hacer y te dice a qué ritmo tienes que ir, con tus pasos por cada punto de la carrera.",
+        panel=("<!-- 06 · RITMO -->", "    </div></section>"),
     ),
 ]
 
@@ -245,6 +254,23 @@ TEXTOS = {
             ("¿Agua o bebida isotónica?", "La isotónica aporta hidratos y sodio a la vez, lo que es útil en pruebas largas y con calor. Puedes combinarla con agua para tomar los geles."),
             ("¿Esto sustituye a un nutricionista?", "No. Son pautas generales para deportistas sanos. Si tienes alguna condición médica o problemas digestivos, consulta con un dietista-nutricionista."),
         ]),
+    "ritmo": dict(
+        body=f"""<h2>Ritmo, tiempo y distancia</h2>
+<p>Las tres cosas van unidas: <em>tiempo = ritmo × distancia</em>. Si sabes a qué ritmo puedes ir, sabes en cuánto acabarás; y si tienes un tiempo objetivo, sabes el ritmo que te exige. Esta calculadora lo hace en los dos sentidos y además te da tus pasos intermedios para controlar la carrera.</p>
+<h2>Ritmos para objetivos habituales</h2>
+<div class="scroll"><table><tr><th>Objetivo</th><th>Ritmo medio</th></tr>{{TABLA_OBJ}}</table></div>
+<h2>Constante o segunda mitad más rápida</h2>
+<p>Salir demasiado rápido es el error más común: se paga con creces al final. La mayoría de las mejores marcas se consiguen con un ritmo constante o con la <strong>segunda mitad algo más rápida</strong> (lo que en inglés llaman <em>negative split</em>). Elige esa opción y verás cómo repartir el mismo tiempo final con una salida un poco más conservadora.</p>
+<h2>Cómo usar tus pasos intermedios</h2>
+<ul><li><strong>Apúntalos</strong> en el brazo o en una pulsera, o configúralos en tu reloj.</li>
+<li><strong>No te obsesiones con cada kilómetro:</strong> la subida de un puente o un avituallamiento te harán perder unos segundos. Fíjate en los pasos cada 5 km.</li>
+<li><strong>Si no sabes qué ritmo puedes llevar</strong>, usa antes el <a href="calculadora-ritmo-maraton.html">predictor de tiempos</a> con una marca reciente.</li></ul>""".replace("{{TABLA_OBJ}}", TABLA_OBJ),
+        faqs=[
+            ("¿A qué ritmo tengo que ir para bajar de 4 horas en maratón?", f"A {ft(4 * 3600 / 42.195)} por kilómetro de media, sin contar que en carrera siempre corres algo más de 42,195 km por las curvas. Por eso conviene apuntar a 2 o 3 segundos por kilómetro más rápido."),
+            ("¿Por qué mi reloj marca más distancia que la carrera?", "Las carreras se miden por la trazada más corta y casi nadie la sigue al milímetro, además del margen de error del GPS. Lo normal es que tu reloj marque entre un 0,5 % y un 1 % más."),
+            ("¿Cómo convierto un ritmo en velocidad?", "Divide 60 entre el ritmo en minutos: a 5:00 /km vas a 12 km/h y a 4:00 /km, a 15 km/h. La calculadora te lo da directamente."),
+            ("¿Sirve para trail o con desnivel?", "Solo como referencia. Con desnivel el ritmo cambia mucho según el tramo; en montaña es mejor planificar por tiempos entre puntos de control."),
+        ]),
     "cuenta": dict(
         body="""<h2>Las fases de una buena preparación</h2>
 <ul><li><strong>Base:</strong> mucho trabajo suave y fuerza para construir el motor aeróbico.</li>
@@ -264,6 +290,7 @@ TEXTOS = {
 }
 
 LINKS = [("calculadora-ritmo-maraton.html", "Tiempos y ritmos", "5K · 10K · MEDIA · MARATÓN"),
+         ("calculadora-ritmo-tiempo.html", "Ritmo y tiempo", "RITMO ⇄ TIEMPO · PARCIALES"),
          ("calculadora-zonas-entrenamiento.html", "Zonas de entrenamiento", "PULSO · RITMO · POTENCIA"),
          ("calculadora-nutricion-carrera.html", "Nutrición en carrera", "HIDRATOS · LÍQUIDO · SODIO"),
          ("cuenta-atras-carrera.html", "Cuenta atrás", "FECHA · FASE · QUÉ TOCA"),
@@ -307,7 +334,7 @@ for c in CALCS:
 
     <section class="final-cta"><div class="container final-cta-inner"><p class="eyebrow">DEL DATO A LA DECISIÓN</p><h2>¿Y SI MIRAS<br>TUS <span>DATOS REALES?</span></h2><p>Sube tus entrenos de Garmin, Strava, Intervals.icu o TrainingPeaks y descubre tu forma, tu fatiga y si tu motor mejora. Gratis y en tu navegador.</p><div class="hero-actions" style="justify-content:center"><a class="button button-orange" href="laboratorio.html#informe">Analiza tus entrenos ↗</a><a class="text-link" href="pro">Conoce LAB PRO <span>↗</span></a></div></div></section>
   </main>
-""" + footer(scripts=["calc.js?v=3"])
+""" + footer(scripts=["calc.js?v=4"])
     open(c["file"], "w", encoding="utf-8").write(limpia(page))
     print("ok", c["file"])
 
@@ -369,6 +396,7 @@ ARTICULOS = [
 <ul><li><a href="../calculadora-ritmo-maraton.html"><strong>Calculadora de tiempos y ritmos</strong></a>: parte de una marca reciente y estima tus tiempos en 5K, 10K, media maratón y maratón.</li>
 <li><a href="../calculadora-zonas-entrenamiento.html"><strong>Zonas de entrenamiento</strong></a>: pulso, ritmo de carrera y potencia en bici a partir de tus valores.</li>
 <li><a href="../calculadora-nutricion-carrera.html"><strong>Nutrición en carrera</strong></a>: hidratos, líquido y sodio orientativos según la duración de la prueba y el calor.</li>
+<li><a href="../calculadora-ritmo-tiempo.html"><strong>Ritmo y tiempo</strong></a>: pon tu ritmo y mira tu tiempo final, o al revés, con tus pasos intermedios.</li>
 <li><a href="../cuenta-atras-carrera.html"><strong>Cuenta atrás</strong></a>: cuántas semanas faltan para tu carrera y en qué fase deberías estar.</li></ul>
 <p>Recuerda que son estimaciones. Úsalas como punto de partida, contrástalas con tus sensaciones y pruébalas en entrenamientos antes de aplicarlas el día de la carrera.</p>"""),
     dict(slug="bienvenida-al-laboratorio", date="2026-11-26",

@@ -90,4 +90,31 @@ $("#co").innerHTML=`<div class="cd-big"><span class="rk">${title.toUpperCase()} 
 $("#cn").addEventListener("input",()=>cdRender());$("#cd").addEventListener("input",()=>cdRender());chips("#ck",()=>cdRender());
 cdInit();
 }
+
+if($("#rpr")){
+/* ===== Ritmo ⇄ tiempo, con pasos intermedios ===== */
+let rdist=10, rneg=0, runi="km";
+const km=()=>{if(rdist!=="otra")return rdist;const v=+String($("#rkm").value).replace(",",".")||0;return Math.max(.1,runi==="m"?v/1000:v)};
+const NEG=.015;
+function paso(D,p){/* tiempo acumulado en el punto d, con salida negativa opcional */
+  const p1=p*(1+NEG*rneg),p2=p*(1-NEG*rneg);return d=>d<=D/2?d*p1:D/2*p1+(d-D/2)*p2}
+function puntos(D){let st=D<=10?1:D<=21.1?5:D<=42.2?5:10;const a=[];for(let d=st;d<D-.05;d+=st)a.push(d);if(D>21.2&&D<42.3&&!a.includes(21.0975))a.push(21.0975);a.sort((x,y)=>x-y);a.push(D);return a}
+const kmTxt=d=>Math.abs(d-21.0975)<.001?"Media (21,1)":Math.abs(d-42.195)<.001?"Meta (42,2)":d<1||(runi==="m"&&rdist==="otra"&&d%1)?Math.round(d*1000).toLocaleString("es-ES")+" m":(Math.round(d*100)/100).toString().replace(".",",")+" km";
+function pintar(p){const D=km(),T=p*D,t=paso(D,p);
+  $("#rr").innerHTML=`<div class="rcard me"><span class="rk">TIEMPO FINAL</span><b>${ft(T)}</b></div><div class="rcard"><span class="rk">RITMO MEDIO</span><b>${ft(p)}<small> /km</small></b></div><div class="rcard"><span class="rk">VELOCIDAD</span><b>${(3600/p).toFixed(1).replace(".",",")}<small> km/h</small></b></div>`;
+  const pts=puntos(D);
+  $("#rsp").innerHTML=`<table><thead><tr><th>Punto</th><th>Paso</th>${rneg?"<th>Ritmo</th>":""}</tr></thead><tbody>${pts.map(d=>`<tr${d===D?' class="fin"':""}><td>${kmTxt(d)}</td><td>${ft(t(d))}</td>${rneg?`<td>${ft(d<=D/2?p*(1+NEG):p*(1-NEG))} /km</td>`:""}</tr>`).join("")}</tbody></table>`}
+function desdeRitmo(){const p=ps($("#rp").value);if(!p||p<120||p>1200){$("#rr").innerHTML='<p class="ctl-help">Escribe un ritmo válido, por ejemplo 5:00.</p>';return}
+  const s=$("#rpr");s.value=Math.min(s.max,Math.max(s.min,p));fill(s);$("#rt").value=ft(p*km());pintar(p)}
+function desdeTiempo(){const T=ps($("#rt").value);if(!T){$("#rr").innerHTML='<p class="ctl-help">Escribe un tiempo válido, por ejemplo 50:00 o 3:30:00.</p>';return}
+  const p=T/km();$("#rp").value=ft(p);const s=$("#rpr");s.value=Math.min(s.max,Math.max(s.min,p));fill(s);pintar(p)}
+$("#rp").addEventListener("input",desdeRitmo);
+$("#rt").addEventListener("input",desdeTiempo);
+$("#rpr").addEventListener("input",e=>{fill(e.target);$("#rp").value=ft(+e.target.value);desdeRitmo()});
+$("#rkm").addEventListener("input",desdeRitmo);
+chips("#rd",b=>{rdist=b.dataset.d==="otra"?"otra":+b.dataset.d;$("#rd-otra").hidden=rdist!=="otra";desdeRitmo()});
+chips("#rs",b=>{rneg=+b.dataset.s;desdeRitmo()});
+chips("#ru",b=>{const v=+String($("#rkm").value).replace(",",".")||0,nu=b.dataset.u;if(nu!==runi&&v)$("#rkm").value=nu==="m"?Math.round(v*1000):+(v/1000).toFixed(3);runi=nu;desdeRitmo()});
+desdeRitmo();
+}
 })();
