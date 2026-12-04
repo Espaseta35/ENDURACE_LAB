@@ -28,6 +28,11 @@ COMO_FUNCIONA = f'''
     <section class="section section-dark section-line"><div class="container">
       <div class="section-heading"><p class="eyebrow">TU INFORME</p><h2>CINCO PREGUNTAS.<br><span class="orange">CINCO RESPUESTAS.</span></h2>
       <p class="section-intro">El informe se adapta a tu deporte: triatlón, running, ciclismo u otro de resistencia. Lo ideal es subir de 3 a 6 meses de entrenos.</p></div>
+      <figure class="cf-ejemplo" style="margin:0 0 48px;max-width:960px">
+        <p class="eyebrow" style="margin-bottom:14px">ASÍ ES TU INFORME</p>
+        <img src="informe-ejemplo.webp" alt="Ejemplo de informe del laboratorio: resumen de 72 entrenos, forma 82, fatiga 95 y frescura -13, con la gráfica de forma y fatiga" width="960" height="1204" loading="lazy" style="display:block;width:100%;height:auto;border:1px solid var(--line)">
+        <figcaption style="margin-top:12px;font-size:.88rem;color:var(--muted)">Datos de ejemplo. <a class="text-link" href="laboratorio.html#informe">Pruébalo tú con datos de ejemplo o con los tuyos <span>↗</span></a></figcaption>
+      </figure>
       <div class="cf-feats">
         {_feat("01", "FORMA Y FATIGA", "¿Estoy en forma o solo cansado?", "Cada entreno suma una carga (TSS) según su duración e intensidad. Con ella se calculan tres líneas: tu <b>forma</b> (la carga de las últimas 6 semanas, que sube despacio), tu <b>fatiga</b> (la de los últimos 7 días, que sube y baja rápido) y tu <b>frescura</b>, que es la diferencia entre las dos.", "Una frescura entre −10 y −30 es la zona en la que se construye forma; por debajo de −30, te estás pasando. Para competir, lo ideal es llegar entre +5 y +25. Si tu archivo no trae TSS, lo estimo con tu pulso.")}
         {_feat("02", "INTENSIDAD", "¿Entreno demasiado fuerte?", "Cuánto de tu tiempo pasas suave, a ritmo medio y fuerte, y qué tipo de reparto tienes: polarizado, piramidal, con mucha zona media o con mucha intensidad.", "Los deportistas de resistencia que mejor progresan hacen la mayor parte de su tiempo suave. Si tienes mucha «zona gris», prueba a hacer los rodajes más suaves y las series más duras.")}
@@ -101,6 +106,7 @@ SOBRE = '''
       </div>
     </div></section>
 
+<!--CALELLA-->
     <section class="section section-dark"><div class="container">
       <div class="section-heading"><p class="eyebrow">EN QUÉ CREEMOS</p><h2>CUATRO<br><span class="orange">PRINCIPIOS.</span></h2></div>
       <div class="method-grid">

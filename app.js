@@ -16,7 +16,10 @@
   else if (pagina === "blog") tab = "blog";
   else if (/\/blog\//.test(ruta)) { tab = "blog"; titulo = "Blog"; vuelve = "/blog"; }
   else if (pagina === "mi-cuenta") { tab = "cuenta"; titulo = "Mi cuenta"; }
-  else { titulo = (document.title.split("|")[0] || "").trim().slice(0, 28); vuelve = "/laboratorio"; }
+  else {
+    const NOM = { sobre: "Sobre mí", "como-funciona": "Cómo funciona", pro: "LAB PRO", privacidad: "Privacidad", "aviso-legal": "Aviso legal", condiciones: "Condiciones" };
+    titulo = NOM[pagina] || (document.title.split("|")[0] || "").trim().slice(0, 22); vuelve = "/laboratorio";
+  }
 
   // barras
   document.body.insertAdjacentHTML("afterbegin", `<header class="app-bar">
@@ -35,7 +38,7 @@
   <div class="sheet-bg" hidden></div>
   <div class="sheet" role="dialog" aria-modal="true" aria-label="Más" hidden>
     <span class="sheet-grip" aria-hidden="true"></span>
-    <a href="/">Web de ENDURACE LAB</a><a href="/pro">LAB PRO</a><a href="/como-funciona">Cómo funciona</a><a href="/sobre">Sobre mí</a>
+    <a href="/">Web de ENDURACE LAB</a><a href="/pro">LAB PRO</a><a href="/como-funciona">Cómo funciona</a><a href="/sobre#calella">Proyecto Calella</a><a href="/sobre">Sobre mí</a>
     <a href="https://www.instagram.com/endurace_lab/" target="_blank" rel="noopener">Instagram</a><a href="mailto:info@endurace-lab.com">Contacto</a>
     <p class="sheet-legal"><a href="/privacidad">Privacidad</a> · <a href="/aviso-legal">Aviso legal</a> · <a href="/condiciones">Condiciones</a><br>La información de esta web no sustituye una valoración médica ni nutricional.</p>
   </div>`);
@@ -53,6 +56,8 @@
   // páginas normales: flecha a la sección de la que cuelgan (o atrás si venías de ella)
   if (pagina !== "laboratorio") {
     cabecera(titulo, !!vuelve);
+    const ancla = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (ancla) { requestAnimationFrame(() => ancla.scrollIntoView({ behavior: "instant" })); addEventListener("load", () => setTimeout(() => ancla.scrollIntoView({ behavior: "instant" }), 50), { once: true }); }
     back.addEventListener("click", () => {
       let ref = ""; try { ref = new URL(document.referrer).origin === location.origin ? document.referrer : ""; } catch (e) {}
       if (ref && history.length > 1) history.back(); else location.href = vuelve;
