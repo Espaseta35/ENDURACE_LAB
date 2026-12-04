@@ -26,20 +26,23 @@
     .bio-logo{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:var(--white);font:800 1.5rem var(--font-head);letter-spacing:.06em}
     .bio h1{font-size:clamp(2.4rem,11vw,3.2rem);margin:22px 0 10px}
     .bio-intro{color:var(--muted);margin:0 0 26px;font-size:.98rem}
-    .bio-hoy{display:block;text-align:left;text-decoration:none;color:var(--white);border:1px solid var(--orange);border-radius:14px;padding:14px 16px;margin:0 0 18px;background:rgba(255,107,44,.08)}
+    .bio-hoy{display:block;text-align:left;text-decoration:none;color:var(--white);border:1px solid var(--orange);border-radius:18px;padding:14px 16px;margin:0 0 18px;background:rgba(255,107,44,.08)}
     .bio-hoy[hidden]{display:none}
     .bio-hoy small{display:block;font-size:.7rem;font-weight:700;letter-spacing:.18em;color:var(--orange);margin-bottom:4px}
     .bio-hoy b{display:block;font-weight:600;line-height:1.35}
     .bio-links{display:grid;gap:10px;margin:0;padding:0;list-style:none}
-    .bio-links a,.bio-links button{display:flex;align-items:center;gap:14px;width:100%;box-sizing:border-box;text-align:left;text-decoration:none;color:var(--white);background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;font:inherit;cursor:pointer;transition:border-color .2s,transform .2s}
-    .bio-links a:hover,.bio-links button:hover,.bio-links a:focus-visible,.bio-links button:focus-visible{border-color:var(--orange);transform:translateY(-1px)}
-    .bio-links .ico{flex:none;width:40px;height:40px;border-radius:10px;display:grid;place-items:center;font-size:1.25rem;background:#1a2027}
+    .bio-links a,.bio-links button{display:flex;align-items:center;gap:14px;width:100%;box-sizing:border-box;text-align:left;text-decoration:none;color:var(--white);background:#12171c;border:1px solid #232a31;border-radius:18px;padding:14px 16px;font:inherit;cursor:pointer;transition:border-color .2s,transform .12s}
+    .bio-links a:hover,.bio-links button:hover,.bio-links a:focus-visible,.bio-links button:focus-visible{border-color:var(--orange)}
+    .bio-links a:active,.bio-links button:active{transform:scale(.98)}
+    .bio-links .ico{flex:none;width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:rgba(255,107,44,.13);color:var(--orange)}
+    .bio-links .ico svg{width:23px;height:23px}
     .bio-links span.t{flex:1;min-width:0}
     .bio-links b{display:block;font-weight:600;line-height:1.3}
     .bio-links small{display:block;color:var(--muted);font-size:.82rem;line-height:1.35;margin-top:2px}
     .bio-links .go{color:var(--orange);flex:none}
-    .bio-links .main a{background:var(--orange);border-color:var(--orange);color:#111}
-    .bio-links .main small{color:#2b1608}.bio-links .main .ico{background:rgba(0,0,0,.12)}.bio-links .main .go{color:#111}
+    .bio-links .main a{padding:18px 16px;background:linear-gradient(150deg,#2a1a0f,#12171c 75%);border-color:var(--orange)}
+    .bio-links .main b{font:700 1.45rem/1.05 var(--font-head);text-transform:uppercase;letter-spacing:.01em}
+    .bio-links .main .ico{width:48px;height:48px;background:var(--orange);color:#111}
     .bio-links li[hidden]{display:none}
     .bio .install-help{text-align:left}
     .bio-sec{font-size:.7rem;font-weight:700;letter-spacing:.18em;color:var(--muted);margin:24px 0 10px;text-align:left}
@@ -58,19 +61,20 @@
     <a class="bio-hoy" id="bio-hoy" href="blog" hidden><small>NUEVO EN EL BLOG</small><b id="bio-hoy-t"></b></a>
 
     <ul class="bio-links">
-      <li class="main"><a href="calculadora-ritmo-maraton?ref=ig"><span class="ico" aria-hidden="true">⏱️</span><span class="t"><b>¿Cuánto harías en maratón?</b><small>Pon tu 10K o tu media y mira tu tiempo</small></span><span class="go" aria-hidden="true">↗</span></a></li>
-      <li><a href="calculadora-zonas-entrenamiento?ref=ig"><span class="ico" aria-hidden="true">🫀</span><span class="t"><b>Tus zonas de pulso</b><small>Y de ritmo y potencia, para que tus rodajes sean suaves de verdad</small></span><span class="go" aria-hidden="true">↗</span></a></li>
-      <li><a href="calculadora-nutricion-carrera?ref=ig"><span class="ico" aria-hidden="true">🍯</span><span class="t"><b>Cuántos geles necesitas</b><small>Hidratos, agua y sodio para tu carrera</small></span><span class="go" aria-hidden="true">↗</span></a></li>
-      <li><a href="laboratorio?ref=ig#informe"><span class="ico" aria-hidden="true">📊</span><span class="t"><b>Analiza tus entrenos</b><small>Garmin, Strava, Intervals.icu o TrainingPeaks: tu forma, tu fatiga y si tu motor mejora</small></span><span class="go" aria-hidden="true">↗</span></a></li>
-      <li><a href="cuenta-atras-carrera?ref=ig"><span class="ico" aria-hidden="true">⏳</span><span class="t"><b>Cuenta atrás para tu carrera</b><small>Cuántas semanas quedan y qué toca en cada fase</small></span><span class="go" aria-hidden="true">↗</span></a></li>
-      <li hidden data-install-li><button type="button" data-install><span class="ico" aria-hidden="true">📱</span><span class="t"><b>Instala la app en tu móvil</b><small>Gratis, sin pasar por la tienda de apps</small></span><span class="go" aria-hidden="true">↓</span></button></li>
+      <li class="main"><a href="laboratorio?ref=ig#predictor"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg></span><span class="t"><b>¿Cuánto harías en maratón?</b><small>Pon tu 10K o tu media y mira tu tiempo</small></span><span class="go" aria-hidden="true">↗</span></a></li>
+      <li><a href="laboratorio?ref=ig#ritmo"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/></svg></span><span class="t"><b>Ritmo y tiempo</b><small>Pon tu ritmo y mira tu tiempo final, o al revés</small></span><span class="go" aria-hidden="true">↗</span></a></li>
+      <li><a href="laboratorio?ref=ig#zonas"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.8 8.6a5 5 0 0 0-8.8-3.2 5 5 0 0 0-8.8 3.2c0 5.4 8.8 11 8.8 11s8.8-5.6 8.8-11z"/><path d="M6 12h3l1.5-3 3 6 1.5-3h3"/></svg></span><span class="t"><b>Tus zonas de pulso</b><small>Y de ritmo y potencia, para que tus rodajes sean suaves de verdad</small></span><span class="go" aria-hidden="true">↗</span></a></li>
+      <li><a href="laboratorio?ref=ig#nutricion"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/></svg></span><span class="t"><b>Cuántos geles necesitas</b><small>Hidratos, agua y sodio para tu carrera</small></span><span class="go" aria-hidden="true">↗</span></a></li>
+      <li><a href="laboratorio?ref=ig#informe"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-5 4 3 8-8"/><path d="M15 7h5v5"/></svg></span><span class="t"><b>Analiza tus entrenos</b><small>Garmin, Strava, Intervals.icu o TrainingPeaks: tu forma, tu fatiga y si tu motor mejora</small></span><span class="go" aria-hidden="true">↗</span></a></li>
+      <li><a href="laboratorio?ref=ig#cuenta"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></span><span class="t"><b>Cuenta atrás para tu carrera</b><small>Cuántas semanas quedan y qué toca en cada fase</small></span><span class="go" aria-hidden="true">↗</span></a></li>
+      <li hidden data-install-li><button type="button" data-install><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/></svg></span><span class="t"><b>Instala la app en tu móvil</b><small>Gratis, sin pasar por la tienda de apps</small></span><span class="go" aria-hidden="true">↓</span></button></li>
     </ul>
 
     <p class="bio-sec">MÁS</p>
     <ul class="bio-links">
-      <li><a href="blog?ref=ig"><span class="ico" aria-hidden="true">📰</span><span class="t"><b>Blog</b><small>Entrenamiento y nutrición explicados con datos</small></span><span class="go" aria-hidden="true">↗</span></a></li>
-      <li><a href="https://www.zumub.com/ES" target="_blank" rel="sponsored noopener"><span class="ico" aria-hidden="true">🧡</span><span class="t"><b>-10 % en Zumub</b><small>Publicidad · código ENDURACE en geles y nutrición</small></span><span class="go" aria-hidden="true">↗</span></a></li>
-      <li><a href="pro?ref=ig"><span class="ico" aria-hidden="true">⚡</span><span class="t"><b>LAB PRO</b><small>Tu semana ideal y tu estado de cada día</small></span><span class="go" aria-hidden="true">↗</span></a></li>
+      <li><a href="blog?ref=ig"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/></svg></span><span class="t"><b>Blog</b><small>Entrenamiento y nutrición explicados con datos</small></span><span class="go" aria-hidden="true">↗</span></a></li>
+      <li><a href="https://www.zumub.com/ES" target="_blank" rel="sponsored noopener"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="8.5" r="1.5"/></svg></span><span class="t"><b>-10 % en Zumub</b><small>Publicidad · código ENDURACE en geles y nutrición</small></span><span class="go" aria-hidden="true">↗</span></a></li>
+      <li><a href="pro?ref=ig"><span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg></span><span class="t"><b>LAB PRO</b><small>Tu semana ideal y tu estado de cada día</small></span><span class="go" aria-hidden="true">↗</span></a></li>
     </ul>
 
     <div class="bio-social">

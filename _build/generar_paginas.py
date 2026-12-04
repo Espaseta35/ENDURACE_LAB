@@ -66,7 +66,9 @@ def head(title, desc, path, pre="", jsonld=None, og_type="website"):
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{pre}style.css?v=8">
-  <link rel="stylesheet" href="{pre}lab.css?v=25">{ld}
+  <link rel="stylesheet" href="{pre}lab.css?v=25">
+  <link rel="stylesheet" href="{pre}app.css?v=3">
+  <script>window.__h0=location.hash.slice(1);if(matchMedia("(max-width:820px)").matches)document.documentElement.classList.add("app")</script>{ld}
 </head>
 <body>
 """
@@ -111,6 +113,7 @@ def footer(pre="", scripts=()):
     tg.addEventListener("click", () => {{ const o = tg.getAttribute("aria-expanded") === "true"; tg.setAttribute("aria-expanded", String(!o)); nv.classList.toggle("open", !o); }});
   </script>{sc}
   <script src="{pre}fx.js" defer></script>
+  <script src="{pre}app.js?v=3"></script>
 </body>
 </html>
 """

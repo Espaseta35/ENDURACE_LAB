@@ -1,6 +1,6 @@
 /* Versión app del laboratorio: solo en móvil (≤820 px) o app instalada; html.app lo pone el <head>. */
 .app-bar,.app-hello,.tabbar{display:none}
-.app .site-header,.app .footer,.app .lab-top .section-heading{display:none}
+.app .site-header,.app .footer,.app .lab-top .section-heading:has(~ .app-hello){display:none}
 .app .app-bar{display:flex}.app .app-hello{display:block}.app .tabbar{display:grid}
 .app body{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
 .app .container{width:min(760px,calc(100% - 32px))}

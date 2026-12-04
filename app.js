@@ -1,8 +1,66 @@
-/* Versión app del laboratorio (solo móvil): pantalla de herramientas, cada una a pantalla completa
-   con botón de volver, secciones plegables, barra inferior y hoja «Más». */
+/* Formato app en el móvil (≤820 px) y en la app instalada. El <head> de cada página pone html.app.
+   Monta la barra de arriba, la barra de abajo y la hoja «Más» en cualquier página;
+   en el laboratorio, además, cada herramienta se abre a pantalla completa. */
 (() => {
   if (!document.documentElement.classList.contains("app")) return;
   const q = s => document.querySelector(s), qa = s => document.querySelectorAll(s);
+  const ruta = location.pathname.replace(/\.html$/, "").replace(/\/index$/, "/");
+  const pagina = ruta.split("/").pop();
+  const svg = (p, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"${extra}>${p}</svg>`;
+
+  // dónde estamos: pestaña marcada, título y adónde vuelve la flecha
+  const CALC = { "calculadora-ritmo-maraton": "Predictor", "calculadora-zonas-entrenamiento": "Zonas", "calculadora-nutricion-carrera": "Nutrición", "cuenta-atras-carrera": "Cuenta atrás", "calculadora-ritmo-tiempo": "Ritmo y tiempo" };
+  let tab = "", titulo = "", vuelve = "";
+  if (pagina === "laboratorio") tab = "lab";
+  else if (CALC[pagina]) { tab = "lab"; titulo = CALC[pagina]; vuelve = "/laboratorio"; }
+  else if (pagina === "blog") tab = "blog";
+  else if (/\/blog\//.test(ruta)) { tab = "blog"; titulo = "Blog"; vuelve = "/blog"; }
+  else if (pagina === "mi-cuenta") { tab = "cuenta"; titulo = "Mi cuenta"; }
+  else { titulo = (document.title.split("|")[0] || "").trim().slice(0, 28); vuelve = "/laboratorio"; }
+
+  // barras
+  document.body.insertAdjacentHTML("afterbegin", `<header class="app-bar">
+    <a class="app-brand" href="/" aria-label="ENDURACE LAB, web"><img src="/logo.svg" alt="" width="30" height="30"><span>ENDURACE<span class="orange">_LAB</span></span></a>
+    <button class="app-back" type="button" aria-label="Volver" hidden>${svg('<path d="M15 5l-7 7 7 7"/>', ' width="22" height="22" stroke-width="2.2"')}<span>Volver</span></button>
+    <p class="app-title" aria-live="polite"></p>
+    ${tab === "cuenta" ? "" : `<a class="app-user" href="/mi-cuenta" aria-label="Mi cuenta">${svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>', ' width="22" height="22"')}</a>`}
+  </header>`);
+  const cur = t => t === tab ? ' aria-current="page"' : "";
+  document.body.insertAdjacentHTML("beforeend", `<nav class="tabbar" aria-label="Navegación de la app">
+    <a href="/laboratorio" data-tab="lab"${cur("lab")}>${svg('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>')}<span>Lab</span></a>
+    <a href="/blog" data-tab="blog"${cur("blog")}>${svg('<path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/>')}<span>Blog</span></a>
+    <a href="/mi-cuenta" data-tab="cuenta"${cur("cuenta")}>${svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>')}<span>Cuenta</span></a>
+    <button type="button" data-tab="mas" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span>Más</span></button>
+  </nav>
+  <div class="sheet-bg" hidden></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="Más" hidden>
+    <span class="sheet-grip" aria-hidden="true"></span>
+    <a href="/">Web de ENDURACE LAB</a><a href="/pro">LAB PRO</a><a href="/como-funciona">Cómo funciona</a><a href="/sobre">Sobre mí</a>
+    <a href="https://www.instagram.com/endurace_lab/" target="_blank" rel="noopener">Instagram</a><a href="mailto:info@endurace-lab.com">Contacto</a>
+    <p class="sheet-legal"><a href="/privacidad">Privacidad</a> · <a href="/aviso-legal">Aviso legal</a> · <a href="/condiciones">Condiciones</a><br>La información de esta web no sustituye una valoración médica ni nutricional.</p>
+  </div>`);
+
+  const body = document.body, back = q(".app-back"), tit = q(".app-title"), marca = q(".app-brand");
+  const cabecera = (t, conVuelta) => { tit.textContent = t; back.hidden = !conVuelta; marca.hidden = conVuelta || !!t; };
+
+  // hoja «Más»
+  const hoja = q(".sheet"), fondo = q(".sheet-bg"), mas = q('.tabbar [data-tab="mas"]');
+  const cierra = () => { hoja.hidden = fondo.hidden = true; mas.setAttribute("aria-expanded", "false"); mas.focus(); };
+  mas.addEventListener("click", () => { hoja.hidden = fondo.hidden = false; mas.setAttribute("aria-expanded", "true"); hoja.querySelector("a").focus(); });
+  fondo.addEventListener("click", cierra);
+  addEventListener("keydown", e => { if (e.key === "Escape" && !hoja.hidden) cierra(); });
+
+  // páginas normales: flecha a la sección de la que cuelgan (o atrás si venías de ella)
+  if (pagina !== "laboratorio") {
+    cabecera(titulo, !!vuelve);
+    back.addEventListener("click", () => {
+      let ref = ""; try { ref = new URL(document.referrer).origin === location.origin ? document.referrer : ""; } catch (e) {}
+      if (ref && history.length > 1) history.back(); else location.href = vuelve;
+    });
+    return;
+  }
+
+  /* ===== Laboratorio ===== */
   const TABS = ["informe", "predictor", "zonas", "nutricion", "cuenta", "ritmo"];
   const NOMBRE = { informe: "Informe", predictor: "Predictor", zonas: "Zonas", nutricion: "Nutrición", cuenta: "Cuenta atrás", ritmo: "Ritmo y tiempo" };
   const ICONO = {
@@ -13,9 +71,6 @@
     cuenta: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
     ritmo: '<path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/>'
   };
-  const svg = p => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${p}</svg>`;
-
-  // iconos en las fichas
   qa(".tile").forEach(t => t.insertAdjacentHTML("afterbegin", `<span class="tile-ic" aria-hidden="true">${svg(ICONO[t.dataset.panel] || "")}</span>`));
 
   // lo secundario, recogido
@@ -39,13 +94,10 @@
     sw.before(d); d.append(sw);
   }
 
-  // navegación
-  const body = document.body, back = q(".app-back"), titulo = q(".app-title"), marca = q(".app-brand");
   function pinta(k) {
     const abierta = TABS.includes(k);
     body.classList.toggle("app-open", abierta);
-    back.hidden = !abierta; marca.hidden = abierta;
-    titulo.textContent = abierta ? NOMBRE[k] : "";
+    cabecera(abierta ? NOMBRE[k] : "", abierta);
     if (abierta) showPanel(k);
     else {
       TABS.forEach(t => { q("#p-" + t).hidden = true; q("#t-" + t).setAttribute("aria-selected", "false"); });
@@ -56,7 +108,7 @@
   function abre(k) { history.pushState({ app: 1 }, "", "#" + k); pinta(k); }
   function inicio() {
     if (history.state && history.state.app) history.back();
-    else { history.replaceState(null, "", location.pathname); pinta(""); }
+    else { history.replaceState(null, "", location.pathname + location.search); pinta(""); }
   }
   document.addEventListener("click", e => {
     const t = e.target.closest(".tile");
@@ -70,13 +122,6 @@
   q('.tabbar [data-tab="lab"]').addEventListener("click", e => { e.preventDefault(); if (body.classList.contains("app-open")) inicio(); else scrollTo({ top: 0, behavior: "smooth" }); });
 
   const k0 = window.__h0 || "";
-  if (TABS.includes(k0)) { history.replaceState(null, "", "#" + k0); pinta(k0); }
-  else { history.replaceState(null, "", location.pathname); pinta(""); }
-
-  // hoja «Más»
-  const hoja = q(".sheet"), fondo = q(".sheet-bg"), mas = q('.tabbar [data-tab="mas"]');
-  const cierra = () => { hoja.hidden = fondo.hidden = true; mas.setAttribute("aria-expanded", "false"); mas.focus(); };
-  mas.addEventListener("click", () => { hoja.hidden = fondo.hidden = false; mas.setAttribute("aria-expanded", "true"); hoja.querySelector("a").focus(); });
-  fondo.addEventListener("click", cierra);
-  addEventListener("keydown", e => { if (e.key === "Escape" && !hoja.hidden) cierra(); });
+  if (TABS.includes(k0)) { history.replaceState(null, "", location.pathname + location.search + "#" + k0); pinta(k0); }
+  else { history.replaceState(null, "", location.pathname + location.search); pinta(""); }
 })();
