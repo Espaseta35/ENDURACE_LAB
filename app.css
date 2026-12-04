@@ -1,9 +1,12 @@
-/* Versión app (prueba-app.html) */
-body.app{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+/* Versión app del laboratorio: solo en móvil (≤820 px) o app instalada; html.app lo pone el <head>. */
+.app-bar,.app-hello,.tabbar{display:none}
+.app .site-header,.app .footer,.app .lab-top .section-heading{display:none}
+.app .app-bar{display:flex}.app .app-hello{display:block}.app .tabbar{display:grid}
+.app body{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
 .app .container{width:min(760px,calc(100% - 32px))}
 
 /* barra superior */
-.app-bar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;min-height:58px;padding:env(safe-area-inset-top) 16px 0;background:rgba(9,11,14,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.07)}
+.app .app-bar{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;min-height:58px;padding:env(safe-area-inset-top) 16px 0;background:rgba(9,11,14,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid rgba(255,255,255,.07)}
 .app-brand{display:flex;align-items:center;gap:8px;text-decoration:none;font:800 1.1rem var(--font-head);letter-spacing:.06em}
 .app-back{display:flex;align-items:center;gap:2px;margin-left:-6px;padding:8px 6px;background:none;border:0;color:var(--orange);font:600 .92rem var(--font-body);cursor:pointer}
 .app-brand[hidden],.app-back[hidden]{display:none}
@@ -59,7 +62,7 @@ body.app{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
 .app-fold .splits{border-radius:10px}
 
 /* barra inferior */
-.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(4,1fr);padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:rgba(12,15,19,.95);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid rgba(255,255,255,.08)}
+.app .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:grid;grid-template-columns:repeat(4,1fr);padding:6px 8px calc(6px + env(safe-area-inset-bottom));background:rgba(12,15,19,.95);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid rgba(255,255,255,.08)}
 .tabbar a,.tabbar button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;background:none;border:0;color:#8d959b;font:600 .68rem var(--font-body);letter-spacing:.03em;text-decoration:none;cursor:pointer}
 .tabbar svg{width:24px;height:24px}
 .tabbar [aria-current="page"]{color:var(--orange)}

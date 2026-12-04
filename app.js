@@ -1,6 +1,7 @@
-/* Versión app (prueba-app.html): pantalla de herramientas, cada una a pantalla completa
+/* Versión app del laboratorio (solo móvil): pantalla de herramientas, cada una a pantalla completa
    con botón de volver, secciones plegables, barra inferior y hoja «Más». */
 (() => {
+  if (!document.documentElement.classList.contains("app")) return;
   const q = s => document.querySelector(s), qa = s => document.querySelectorAll(s);
   const TABS = ["informe", "predictor", "zonas", "nutricion", "cuenta", "ritmo"];
   const NOMBRE = { informe: "Informe", predictor: "Predictor", zonas: "Zonas", nutricion: "Nutrición", cuenta: "Cuenta atrás", ritmo: "Ritmo y tiempo" };
