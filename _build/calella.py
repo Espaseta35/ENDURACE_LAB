@@ -15,8 +15,9 @@ HITOS = [
     # (cuándo, título, texto, estado: hecho | proximo | decidir | objetivo)
     ("Septiembre 2026", "Primer triatlón · Trijúcar-Ovimancha (olímpico)", "El primero de todos. Aguas abiertas, nervios y ganas de más.", "hecho"),
     ("Octubre 2026", "Primer half · 4:52", "Media distancia terminada. Aquí empezó a tomar forma la idea del Ironman.", "hecho"),
-    ("Marzo 2027 · por confirmar", "Medio maratón de Illescas", "En casa. Test de carrera a pie en pleno bloque de base.", "proximo"),
-    ("Marzo – junio 2027", "Dos halves", "Por decidir. Ensayos generales de nutrición, ritmos y material.", "decidir"),
+    ("7 de marzo de 2027", "Medio maratón de Illescas", "En casa. Test de carrera a pie en pleno bloque de base.", "proximo"),
+    ("2 de mayo de 2027", "Half Triatlón de Sevilla", "Primer ensayo general: nutrición, ritmos y material sobre media distancia.", "proximo"),
+    ("5 de junio de 2027", "Half de Burriana · Infinitri", "Segundo ensayo, ya con el bloque largo de verano por delante.", "proximo"),
     ("3 de octubre de 2027", "IRONMAN Calella · distancia completa", "3,8 km nadando, 180 km en bici y 42,2 km corriendo.", "objetivo"),
 ]
 
