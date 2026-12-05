@@ -165,12 +165,34 @@
       </div>
     </div></section>
 
-    <section class="section section-dark section-line"><div class="container cf-two">
-      <div><p class="eyebrow">CONTACTO</p><h2>HABLEMOS.</h2></div>
-      <div class="cf-contact">
-        <a href="mailto:info@endurace-lab.com"><b>Correo</b><span>info@endurace-lab.com</span></a>
-        <a href="https://www.instagram.com/endurace_lab/" target="_blank" rel="noopener"><b>Instagram</b><span>@endurace_lab</span></a>
-        <a href="https://www.tiktok.com/@endurace_lab" target="_blank" rel="noopener"><b>TikTok</b><span>@endurace_lab</span></a>
+    <section class="section section-dark section-line" id="contacto"><div class="container">
+      <style>
+        .ct-head{display:flex;justify-content:space-between;align-items:end;gap:30px;flex-wrap:wrap;margin-bottom:34px}
+        .ct-head h2{font-size:clamp(2.8rem,6vw,4.6rem)}
+        .ct-head p:not(.eyebrow){max-width:420px;margin:0;color:var(--muted)}
+        .ct-grid{display:grid;grid-template-columns:1.25fr 1fr 1fr;gap:14px}
+        .ct{position:relative;display:flex;flex-direction:column;gap:6px;min-height:230px;padding:26px;border:1px solid var(--line);background:#101419;color:var(--white);text-decoration:none;overflow:hidden;transition:border-color .2s,transform .2s}
+        .ct:hover{border-color:var(--orange);transform:translateY(-2px)}
+        .ct-i{display:grid;place-items:center;width:52px;height:52px;border-radius:14px;background:rgba(255,107,44,.13);color:var(--orange)}
+        .ct-i svg{width:26px;height:26px}
+        .ct b{margin-top:26px;font:700 1.9rem/1 var(--font-head);text-transform:uppercase}
+        .ct .ct-h{color:var(--orange);font-weight:600;font-size:.92rem;word-break:break-all}
+        .ct .ct-d{flex:1;color:var(--muted);font-size:.88rem;line-height:1.45}
+        .ct .ct-go{margin-top:14px;font-size:.78rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase}
+        .ct .ct-go span{color:var(--orange);padding-left:6px}
+        .ct-ig{background:linear-gradient(150deg,#2a1a0f,#101419 70%);border-color:#4a3020}
+        .ct-ig .ct-i{background:var(--orange);color:#111}
+        @media(max-width:900px){.ct-grid{grid-template-columns:1fr}.ct{min-height:0;padding:22px}.ct b{margin-top:18px}}
+        .app .ct{border-radius:18px}
+      </style>
+      <div class="ct-head">
+        <div><p class="eyebrow">CONTACTO</p><h2>HABLEMOS<span class="orange">.</span></h2></div>
+        <p>¿Una duda con tu informe, una idea para el laboratorio o una colaboración? Escríbeme: contesto yo, sin bots.</p>
+      </div>
+      <div class="ct-grid">
+        <a class="ct ct-ig" href="https://www.instagram.com/endurace_lab/" target="_blank" rel="noopener"><span class="ct-i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg></span><b>Instagram</b><span class="ct-h">@endurace_lab</span><span class="ct-d">Reels con datos cada semana y el diario del camino a Calella. Si me escribes por privado, también contesto.</span><span class="ct-go">Sígueme<span aria-hidden="true">↗</span></span></a>
+        <a class="ct" href="https://www.tiktok.com/@endurace_lab" target="_blank" rel="noopener"><span class="ct-i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M16.6 3c.3 2.2 1.6 3.6 3.9 3.8v3.1c-1.4.1-2.6-.3-3.9-1.1v5.9c0 3.4-2.3 5.8-5.7 5.8S5 17.9 5.2 14.6c.2-3 2.8-5.2 6-4.8v3.2c-1.4-.3-2.8.5-2.9 1.9-.1 1.5 1 2.6 2.4 2.6 1.5 0 2.5-1.1 2.5-2.8V3h3.4z"/></svg></span><b>TikTok</b><span class="ct-h">@endurace_lab</span><span class="ct-d">Vídeos cortos: mitos, errores y trucos de entrenamiento con números.</span><span class="ct-go">Sígueme<span aria-hidden="true">↗</span></span></a>
+        <a class="ct" href="mailto:info@endurace-lab.com"><span class="ct-i" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span><b>Correo</b><span class="ct-h">info@endurace-lab.com</span><span class="ct-d">Para dudas largas, colaboraciones o marcas.</span><span class="ct-go">Escríbeme<span aria-hidden="true">↗</span></span></a>
       </div>
     </div></section>
 
