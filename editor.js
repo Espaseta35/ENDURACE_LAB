@@ -116,7 +116,7 @@
       const k = out.find(p => p.k === "paso" && p.tipo === "calma");
       if (k) { const otros = out.filter(p => p !== k).reduce((a, b) => a + (b.k === "rep" ? b.n * b.pasos.reduce((x, p) => x + segs(p), 0) : segs(b)), 0); k.dv = Math.max(300, Math.round((T - otros) / 60) * 60); }
     }
-    W.pasos = out; W.nombre = nombre; W.propio = false;
+    W.pasos = out; W.nombre = nombre; W.propio = false; ab = null;
   }
 
   /* ---------- Modelo y borrador ---------- */
@@ -210,9 +210,6 @@
     $("#ed-nombre").value = W.nombre; $("#ed-fecha").value = W.fecha;
     $("#ed-rit-wrap").hidden = W.dep === "Ride";
     $("#ed-ref-k").textContent = d.ref || ""; $("#ed-ref").placeholder = d.ph || "";
-    $("#ed-pasos").innerHTML = W.pasos.length ? W.pasos.map((b, i) => b.k === "rep"
-      ? `<div class="ed-rep"><div class="ed-rep-h"><span>Repetir</span><input data-rep="${i}" value="${b.n}" inputmode="numeric" aria-label="Repeticiones"><span>veces</span><button type="button" class="ed-x" data-del="${i}" aria-label="Quitar bloque">×</button></div>${b.pasos.map((p, j) => ctlPaso(p, i + "." + j)).join("")}<button type="button" class="ed-add-in" data-addin="${i}">+ Paso dentro del bloque</button></div>`
-      : ctlPaso(b, String(i))).join("") : '<p class="mute">Elige una plantilla de arriba o añade pasos.</p>';
     const r = resumen();
     $("#ed-txt").textContent = texto() || "—";
     const dist = W.dep === "Swim" ? `${Math.round(r.m).toLocaleString("es-ES")} m` : `${(r.m / 1000).toFixed(1).replace(".", ",")} km`;
@@ -248,8 +245,63 @@
     const planos = []; W.pasos.forEach(b => b.k === "rep" ? Array.from({ length: b.n }, () => planos.push(...b.pasos)) : planos.push(b));
     const tot = planos.reduce((a, p) => a + segs(p), 0) || 1;
     $("#ed-bar").innerHTML = planos.map(p => { const x = intensidad(p); return `<i style="flex:${segs(p) / tot};height:${Math.round(20 + x * 80)}%;background:${color(x)}"></i>`; }).join("");
-    const li = p => `<li><b>${durH(p)}</b><span>${NOMBRES[p.tipo]}${objH(p) ? " · " + objH(p) : ""}</span></li>`;
-    $("#ed-list").innerHTML = W.pasos.map(b => b.k === "rep" ? `<li class="rep">${b.n} veces:</li>${b.pasos.map(p => li(p).replace("<li>", '<li class="sub">')).join("")}` : li(b)).join("");
+    $("#ed-list").innerHTML = W.pasos.length ? W.pasos.map((b, i) => b.k === "rep"
+      ? `<li class="ed-repb"><div class="ed-rep-h2"><span>Repetir</span><button type="button" class="ed-rd" data-act="rep-" data-i="${i}" aria-label="Una vez menos">−</button><b>${b.n}</b><button type="button" class="ed-rd" data-act="rep+" data-i="${i}" aria-label="Una vez más">+</button><span>veces</span><span class="ed-sp"></span><button type="button" class="ed-mini" data-act="delrep" data-i="${i}">Quitar bloque</button></div><ol>${b.pasos.map((p, j) => item(p, i + "." + j)).join("")}</ol><button type="button" class="ed-mini ed-addin" data-act="addin" data-i="${i}">+ Paso en el bloque</button></li>`
+      : item(b, String(i))).join("") : '<li class="mute">Elige un tipo de entreno arriba o añade un paso.</li>';
+  }
+
+
+  /* ---------- Edición táctil ---------- */
+  let ab = null;   /* paso desplegado */
+  const INTS = {
+    Run: [["E", "Suave"], ["M", "Maratón"], ["T", "Umbral"], ["I", "Series largas"], ["R", "Series cortas"]].map(([k, n]) => [k, n, { tt: "rit", ta: k, tb: "" }]),
+    Swim: [["S", "Suave"], ["A", "Aeróbico"], ["C", "Umbral"], ["F", "Rápido"], ["V", "Sprint"]].map(([k, n]) => [k, n, { tt: "rit", ta: k, tb: "" }]).concat([["d", "Descanso", { tt: "zr", ta: "1", tb: "" }]]),
+    Ride: [["z1", "Recuperación", { tt: "zw", ta: "1", tb: "" }], ["z2", "Resistencia", { tt: "zw", ta: "2", tb: "" }], ["tp", "Tempo", { tt: "ftp", ta: "76", tb: "85" }], ["ss", "Sweet spot", { tt: "ftp", ta: "88", tb: "93" }], ["um", "Umbral", { tt: "ftp", ta: "95", tb: "100" }], ["vo", "VO2máx", { tt: "ftp", ta: "110", tb: "120" }], ["sp", "Sprint", { tt: "ftp", ta: "150", tb: "" }]],
+  };
+  const igual = (p, o) => p.tt === o.tt && String(p.ta) === String(o.ta) && String(p.tb || "") === String(o.tb || "");
+  function paso(dv, dt, mas) {
+    if (dt === "time") { const st = dv < 120 ? 15 : dv < 600 ? 60 : dv < 3600 ? 300 : 600; return Math.max(15, dv + (mas ? st : -st)); }
+    const st = W.dep === "Swim" ? (dv < 100 ? 25 : dv < 400 ? 50 : 100) : (dv < 1000 ? 100 : dv < 5000 ? 500 : 1000);
+    return Math.max(W.dep === "Swim" ? 25 : 100, dv + (mas ? st : -st));
+  }
+  function item(p, ruta) {
+    const x = intensidad(p), abierto = ab === ruta;
+    const durIn = p.dt === "time" ? `<input data-r="${ruta}" data-f="dv" data-u="time" value="${ft(p.dv)}" inputmode="numeric" aria-label="Duración">`
+      : W.dep === "Swim" || p.dv < 1000 ? `<input data-r="${ruta}" data-f="dv" data-u="m" value="${p.dv}" inputmode="numeric" aria-label="Metros"><small>m</small>`
+      : `<input data-r="${ruta}" data-f="dv" data-u="km" value="${String(p.dv / 1000).replace(".", ",")}" inputmode="decimal" aria-label="Kilómetros"><small>km</small>`;
+    return `<li class="ed-it${abierto ? " open" : ""}" style="--c:${color(x)}">
+      <button type="button" class="ed-it-h" data-act="open" data-p="${ruta}" aria-expanded="${abierto}"><i class="ed-dot"></i><b>${durH(p)}</b><span>${NOMBRES[p.tipo]}${objH(p) ? " · " + objH(p) : ""}</span><em aria-hidden="true">${abierto ? "✓" : "✎"}</em></button>
+      ${abierto ? `<div class="ed-it-b">
+        <p class="ed-lbl">${p.dt === "time" ? "Duración" : "Distancia"}</p>
+        <div class="ed-stp"><button type="button" class="ed-rd" data-act="dur-" data-p="${ruta}" aria-label="Menos">−</button><span class="ed-val">${durIn}</span><button type="button" class="ed-rd" data-act="dur+" data-p="${ruta}" aria-label="Más">+</button><button type="button" class="ed-mini" data-act="dt" data-p="${ruta}">${p.dt === "time" ? "Cambiar a distancia" : "Cambiar a tiempo"}</button></div>
+        <p class="ed-lbl">Intensidad</p>
+        <div class="ed-cs">${INTS[W.dep].map(([k, n, o]) => `<button type="button" data-act="int" data-p="${ruta}" data-v="${k}" aria-pressed="${igual(p, o)}">${n}</button>`).join("")}</div>
+        <p class="ed-lbl">Tipo de paso</p>
+        <div class="ed-cs">${Object.entries(NOMBRES).filter(([v]) => v !== "tec" || W.dep === "Swim").map(([v, n]) => `<button type="button" data-act="tipo" data-p="${ruta}" data-v="${v}" aria-pressed="${p.tipo === v}">${n}</button>`).join("")}</div>
+        <div class="ed-ops"><button type="button" class="ed-mini" data-act="up" data-p="${ruta}">↑ Subir</button><button type="button" class="ed-mini" data-act="down" data-p="${ruta}">↓ Bajar</button><button type="button" class="ed-mini" data-act="dup" data-p="${ruta}">Duplicar</button><button type="button" class="ed-mini ed-del" data-act="del" data-p="${ruta}">Quitar</button></div>
+        <details class="ed-more"><summary>Más opciones: zonas o ritmo exacto</summary><div class="ed-row">${ctlObjetivo(p, ruta)}</div></details>
+      </div>` : ""}
+    </li>`;
+  }
+  const lista = ruta => { const [i, j] = String(ruta).split(".").map(Number); return j === undefined || isNaN(j) ? [W.pasos, i, ""] : [W.pasos[i].pasos, j, i + "."]; };
+  function accion(b) {
+    const a = b.dataset.act, r = b.dataset.p, i = +b.dataset.i;
+    if (a === "open") { ab = ab === r ? null : r; pintar(); return; }
+    if (a === "rep+" || a === "rep-") { W.pasos[i].n = Math.max(1, Math.min(50, W.pasos[i].n + (a === "rep+" ? 1 : -1))); }
+    else if (a === "delrep") { W.pasos.splice(i, 1); ab = null; }
+    else if (a === "addin") { W.pasos[i].pasos.push(nuevoPaso("trab")); ab = i + "." + (W.pasos[i].pasos.length - 1); }
+    else {
+      const p = en(r), [L, k, pre] = lista(r);
+      if (a === "dur+" || a === "dur-") p.dv = paso(p.dv, p.dt, a === "dur+");
+      else if (a === "dt") { p.dt = p.dt === "time" ? "dist" : "time"; p.dv = p.dt === "time" ? (W.dep === "Swim" ? 20 : 300) : (W.dep === "Swim" ? 100 : 1000); }
+      else if (a === "int") Object.assign(p, INTS[W.dep].find(x => x[0] === b.dataset.v)[2]);
+      else if (a === "tipo") p.tipo = b.dataset.v;
+      else if (a === "up" && k > 0) { [L[k - 1], L[k]] = [L[k], L[k - 1]]; ab = pre + (k - 1); }
+      else if (a === "down" && k < L.length - 1) { [L[k + 1], L[k]] = [L[k], L[k + 1]]; ab = pre + (k + 1); }
+      else if (a === "dup") { L.splice(k + 1, 0, JSON.parse(JSON.stringify(p))); ab = pre + (k + 1); }
+      else if (a === "del") { L.splice(k, 1); if (pre && !L.length) W.pasos.splice(+pre.slice(0, -1), 1); ab = null; }
+    }
+    W.propio = true; pintar();
   }
 
   /* ---------- Eventos ---------- */
@@ -271,6 +323,7 @@
   });
   document.addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.act) { accion(b); return; }
     if (b.dataset.del !== undefined) { const [i, j] = b.dataset.del.split(".").map(Number); if (j === undefined || isNaN(j)) W.pasos.splice(i, 1); else { W.pasos[i].pasos.splice(j, 1); if (!W.pasos[i].pasos.length) W.pasos.splice(i, 1); } pintar(); }
     else if (b.dataset.addin !== undefined) { W.pasos[+b.dataset.addin].pasos.push(nuevoPaso("trab")); pintar(); }
     else if (b.dataset.tipo) { W.tipo = b.dataset.tipo; construir(); pintar(); }
@@ -278,8 +331,8 @@
     else if (b.dataset.d && b.closest("#ed-dep")) { if (W.dep !== b.dataset.d) { W.dep = b.dataset.d; W.tipo = TIPOS[W.dep][W.dep === "Swim" ? 1 : 0][0]; if (W.dep === "Swim") W.min = Math.min(W.min, 60); refInicial(); calcRitmos(); construir(); } pintar(); }
   });
   $("#ed-min").addEventListener("input", e => { W.min = +e.target.value; construir(); pintar(); });
-  $("#ed-add").addEventListener("click", () => { W.propio = true; W.pasos.push(nuevoPaso(W.pasos.length ? "trab" : "cal")); pintar(); });
-  $("#ed-add-rep").addEventListener("click", () => { W.pasos.push({ k: "rep", n: 4, pasos: [nuevoPaso("trab"), Object.assign(nuevoPaso("rec"), W.dep === "Swim" ? { dt: "time", dv: 20, tt: "zr", ta: "1" } : {})] }); pintar(); });
+  $("#ed-add").addEventListener("click", () => { W.propio = true; W.pasos.push(nuevoPaso(W.pasos.length ? "trab" : "cal")); ab = String(W.pasos.length - 1); pintar(); });
+  $("#ed-add-rep").addEventListener("click", () => { W.pasos.push({ k: "rep", n: 4, pasos: [nuevoPaso("trab"), Object.assign(nuevoPaso("rec"), W.dep === "Swim" ? { dt: "time", dv: 20, tt: "zr", ta: "1" } : {})] }); W.propio = true; ab = null; pintar(); });
   $("#ed-nombre").addEventListener("input", e => { W.nombre = e.target.value; store.set("endurace-editor-borrador", W); });
   $("#ed-fecha").addEventListener("input", e => { W.fecha = e.target.value; store.set("endurace-editor-borrador", W); });
   $("#ed-ref").addEventListener("input", () => { store.set("endurace-editor-ref-" + W.dep, $("#ed-ref").value); calcRitmos(); if (!W.propio) construir(); pintar(); });

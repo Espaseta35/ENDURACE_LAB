@@ -18,18 +18,42 @@ EDITOR = '''
       .ed-para{color:var(--muted);font-size:.92rem;margin:14px 0}
       .ed-bar{display:flex;align-items:flex-end;gap:2px;height:70px;margin:6px 0 16px}
       .ed-bar i{display:block;min-width:3px;border-radius:3px 3px 0 0}
-      .ed-list{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:6px}
-      .ed-list li{display:flex;gap:10px;align-items:baseline;font-size:.93rem}
-      .ed-list li b{min-width:92px}
-      .ed-list .rep{color:var(--orange);font-weight:700}
-      .ed-list .sub{padding-left:16px;color:#d4d6d8}
+      .ed-list{list-style:none;margin:0 0 6px;padding:0;display:grid;gap:8px}
+      .ed-list ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+      .ed-it{border:1px solid #2a3138;background:#0d1115;border-left:4px solid var(--c)}
+      .ed-it.open{border-color:var(--c);box-shadow:0 0 0 1px var(--c)}
+      .ed-it-h{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;background:none;border:0;color:var(--white);font:inherit;font-size:.93rem;text-align:left;cursor:pointer}
+      .ed-it-h b{min-width:70px;font:700 1.15rem var(--font-head)}
+      .ed-it-h span{flex:1;color:#d4d6d8}
+      .ed-it-h em{font-style:normal;color:var(--orange)}
+      .ed-dot{display:none}
+      .ed-it-b{padding:2px 14px 14px;border-top:1px solid #2a3138}
+      .ed-lbl{font-size:.68rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:12px 0 6px}
+      .ed-stp{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+      .ed-val{display:inline-flex;align-items:center;gap:6px}.ed-val input{width:96px;text-align:center;font-weight:700}
+      .ed-rd{width:40px;height:40px;border-radius:50%;border:1px solid #4a525a;background:#0b0e12;color:var(--white);font-size:1.3rem;line-height:1;cursor:pointer}
+      .ed-rd:hover{border-color:var(--orange);color:var(--orange)}
+      .ed-cs{display:flex;flex-wrap:wrap;gap:6px}
+      .ed-cs button{padding:8px 12px;border:1px solid #3a4148;background:#0b0e12;color:var(--white);font:600 .82rem var(--font-body);cursor:pointer;border-radius:999px}
+      .ed-cs button[aria-pressed="true"]{background:var(--orange);border-color:var(--orange);color:#111}
+      .ed-mini{padding:7px 11px;border:1px solid #3a4148;background:none;color:var(--white);font:600 .8rem var(--font-body);cursor:pointer}
+      .ed-mini:hover{border-color:var(--orange);color:var(--orange)}
+      .ed-del:hover{border-color:#e5484d;color:#e5484d}
+      .ed-ops{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+      .ed-more{margin-top:12px}.ed-more summary{cursor:pointer;font-size:.82rem;color:var(--muted)}.ed-more .ed-row{margin-top:8px}
+      .ed-repb{border:1px dashed #4a525a;padding:10px}
+      .ed-rep-h2{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:10px;font-weight:700;font-size:.85rem;text-transform:uppercase;letter-spacing:.1em}
+      .ed-rep-h2 b{font:700 1.5rem var(--font-head);min-width:28px;text-align:center;color:var(--orange)}
+      .ed-sp{flex:1}
+      .ed-addin{margin-top:8px}
+      .ed-tip{font-size:.8rem;color:var(--muted);margin:10px 0 0}
       .ed-edit{margin-top:14px;border-top:1px solid var(--line);padding-top:12px}
       .ed-edit summary{cursor:pointer;font-weight:700;color:var(--orange);margin-bottom:12px}
       .ed-card{border:1px solid var(--line);background:#101419;padding:22px;margin-bottom:16px}
       .ed-card h2{font-size:1.5rem;margin:0 0 14px}
-      .ed-top{display:grid;grid-template-columns:1fr 160px;gap:12px;margin-top:16px}
+      .ed-top{display:grid;grid-template-columns:minmax(0,1fr) 160px;gap:12px;margin-top:16px}
       .ed-top label,.ed-k{display:flex;flex-direction:column;gap:6px;font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
-      .ed-page input:not([type=range]),.ed-page select{font:inherit;font-size:.95rem;color:var(--white);background:#0b0e12;border:1px solid #3a4148;padding:9px 10px;min-width:0}
+      .ed-page input:not([type=range]),.ed-page select{max-width:100%;font:inherit;font-size:.95rem;color:var(--white);background:#0b0e12;border:1px solid #3a4148;padding:9px 10px;min-width:0}
       .ed-page input:not([type=range]):focus,.ed-page select:focus{outline:none;border-color:var(--orange)}
       .ed-tpl{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 12px}
       .ed-tpl-g{font-size:.68rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--orange);margin:10px 0 0}
@@ -57,7 +81,7 @@ EDITOR = '''
       .ed-help{font-size:.84rem;color:var(--muted);margin:10px 0 0}.ed-help a{color:var(--orange)}
       .ed-help ol{padding-left:18px;margin:8px 0 0}
       .ed-side{position:sticky;top:96px}
-      @media(max-width:900px){.ed-wrap{grid-template-columns:1fr}.ed-side{position:static}.ed-top{grid-template-columns:1fr}}
+      @media(max-width:900px){.ed-wrap{grid-template-columns:minmax(0,1fr)}.ed-side{position:static}.ed-top{grid-template-columns:1fr}}
       .app .ed-card,.app .ed-step,.app .ed-rep{border-radius:14px}
       .ed-page button.button-orange{background:var(--orange);color:#111}
       .ed-page button.button-orange:hover{background:#ff8755}
@@ -94,10 +118,8 @@ EDITOR = '''
             <p class="ed-para" id="ed-para"></p>
             <div class="ed-bar" id="ed-bar" aria-hidden="true"></div>
             <ol class="ed-list" id="ed-list"></ol>
-            <details class="ed-edit"><summary>Editar pasos</summary>
-              <div id="ed-pasos"></div>
-              <div class="ed-actions"><button type="button" class="button button-outline" id="ed-add">+ Paso</button><button type="button" class="button button-outline" id="ed-add-rep">+ Bloque que se repite</button></div>
-            </details>
+            <p class="ed-tip">Toca un paso para cambiarlo.</p>
+            <div class="ed-actions"><button type="button" class="button button-outline" id="ed-add">+ Paso</button><button type="button" class="button button-outline" id="ed-add-rep">+ Bloque que se repite</button></div>
           </div>
         </div>
         <div class="ed-side">
