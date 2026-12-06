@@ -17,7 +17,7 @@
   else if (/\/blog\//.test(ruta)) { tab = "blog"; titulo = "Blog"; vuelve = "/blog"; }
   else if (pagina === "mi-cuenta") { tab = "cuenta"; titulo = "Mi cuenta"; }
   else {
-    const NOM = { sobre: "Sobre mí", "como-funciona": "Cómo funciona", pro: "LAB PRO", privacidad: "Privacidad", "aviso-legal": "Aviso legal", condiciones: "Condiciones" };
+    const NOM = { sobre: "Sobre mí", "como-funciona": "Cómo funciona", pro: "LAB PRO", privacidad: "Privacidad", "aviso-legal": "Aviso legal", condiciones: "Condiciones", entrenos: "Editor" };
     titulo = NOM[pagina] || (document.title.split("|")[0] || "").trim().slice(0, 22); vuelve = "/laboratorio";
   }
 

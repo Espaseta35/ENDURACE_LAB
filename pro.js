@@ -5,7 +5,7 @@
 (() => {
   const $ = s => document.querySelector(s);
   const P = window.ENDURACE_PAGOS || {}, E = P.enlaces || {}, C = window.Cuenta;
-  const PRECIO = { mensual: ["3,99 €", "/ mes", "Sin permanencia · cancela cuando quieras"], anual: ["29 €", "/ año", "Equivale a 2,42 € al mes"] };
+  const PRECIO = { mensual: ["6,99 €", "/ mes", "Sin permanencia · cancela cuando quieras"], anual: ["49 €", "/ año", "Equivale a 4,08 € al mes"] };
   let per = "mensual";
 
   /* Sesión leída del navegador, sin cargar nada: id, correo y plan */

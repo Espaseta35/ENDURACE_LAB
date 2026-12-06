@@ -1,0 +1,333 @@
+/* ENDURACE LAB · Editor de entrenamientos (natación, bici y carrera).
+   Construyes el entreno por pasos, se traduce al formato de texto de Intervals.icu y se envía a tu calendario
+   con tu clave de API (se guarda solo en este navegador). Desde Intervals llega a Garmin, Coros, Suunto o Wahoo. */
+(() => {
+  const $ = s => document.querySelector(s), esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const ps = s => { s = String(s).trim().replace(/[.,']/g, ":"); const p = s.split(":").map(Number); return s && p.every(x => !isNaN(x)) ? p.reduce((a, v) => a * 60 + v, 0) : 0; };
+  const ft = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); };
+  const mmss = s => { s = Math.round(s); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+  const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+  const MIS = (() => { try { const k = Object.keys(localStorage).find(k => /^sb-.+-auth-token$/.test(k)); const v = k && JSON.parse(localStorage.getItem(k)); return (v && v.user && v.user.user_metadata && v.user.user_metadata.perfil) || {}; } catch (e) { return {}; } })();
+
+  /* ---------- Deportes ---------- */
+  const DEP = {
+    Run: { ref: "Tu 10K, para calcular tus ritmos", ph: "45:00", def: MIS.m10k || "",
+      RIT: { E: "Suave", M: "Maratón", T: "Umbral", I: "Series largas", R: "Series cortas" },
+      OPC: [["rit", "Mi ritmo"], ["ritx", "Ritmo exacto"], ["zr", "Zona de ritmo"], ["zhr", "Zona de pulso"]], unidad: "/km" },
+    Swim: { ref: "Tu ritmo umbral por 100 m (CSS)", ph: "1:55", def: MIS.nado || "",
+      RIT: { S: "Suave", A: "Aeróbico", C: "Umbral (CSS)", F: "Rápido", V: "Sprint" },
+      OPC: [["rit", "Mi ritmo"], ["ritx", "Ritmo exacto"], ["zr", "Zona de ritmo"]], unidad: "/100m" },
+    Ride: { ref: "", RIT: {}, OPC: [["zw", "Zona de potencia"], ["ftp", "% de FTP"], ["zhr", "Zona de pulso"]] },
+  };
+  /* Ritmos de carrera: VDOT de Daniels a partir del 10K */
+  const O2 = v => -4.6 + .182258 * v + .000104 * v * v;
+  const PCT = t => .8 + .1894393 * Math.exp(-.012778 * t) + .2989558 * Math.exp(-.1932605 * t);
+  const PACE = o => 60000 / ((-.182258 + Math.sqrt(.182258 ** 2 + 4 * .000104 * (4.6 + o))) / (2 * .000104));
+  let ritmos = {};
+  function calcRitmos() {
+    ritmos = {}; const d = DEP[W.dep], t = ps($("#ed-ref").value);
+    if (W.dep === "Ride") return;
+    if (!t) { $("#ed-rit").innerHTML = `<span class="mute">Pon ${W.dep === "Run" ? "tu 10K" : "tu ritmo por 100 m"} para calcular tus ritmos.</span>`; return; }
+    if (W.dep === "Run") {
+      const tm = t / 60, V = O2(10000 / tm) / PCT(tm);
+      ritmos = { E: PACE(.66 * V), T: PACE(.88 * V), I: PACE(.975 * V), R: PACE(1.044 * V) };
+      let lo = 7000, hi = 30000; for (let i = 0; i < 50; i++) { const md = (lo + hi) / 2, mm = md / 60; O2(42195 / mm) / PCT(mm) > V ? lo = md : hi = md; } ritmos.M = lo / 42.195;
+    } else ritmos = { S: t + 15, A: t + 7, C: t, F: t - 4, V: t - 9 };
+    $("#ed-rit").innerHTML = Object.keys(d.RIT).map(k => `<span><b>${d.RIT[k]}</b> ${mmss(ritmos[k])}${d.unidad === "/100m" ? "/100" : ""}</span>`).join("");
+  }
+
+  /* ---------- Plantillas ---------- */
+  const NOMBRES = { cal: "Calentamiento", tec: "Técnica", trab: "Serie", rec: "Recuperación", rodaje: "Continuo", calma: "Calma" };
+  const P = (tipo, dt, dv, tt, ta, tb = "") => ({ k: "paso", tipo, dt, dv, tt, ta, tb });
+  const R = (n, ...pasos) => ({ k: "rep", n, pasos });
+  /* carrera */
+  const rC = (dt, dv, ta, tipo = "trab") => P(tipo, dt, dv, "rit", ta);
+  const calC = () => rC("time", 900, "E", "cal"), calmaC = () => rC("time", 600, "E", "calma"), recC = s => rC("time", s, "E", "rec");
+  /* natación */
+  const rN = (m, ta, tipo = "trab") => P(tipo, "dist", m, "rit", ta);
+  const descN = s => P("rec", "time", s, "zr", "1");
+  const calN = () => rN(300, "S", "cal"), calmaN = () => rN(200, "S", "calma");
+  /* bici */
+  const W_ = (s, a, b = "", tipo = "trab") => P(tipo, "time", s, "ftp", a, b);
+  const Z = (s, z, tipo = "rodaje") => P(tipo, "time", s, "zw", z);
+  const calB = () => Z(900, "2", "cal"), calmaB = () => Z(600, "1", "calma");
+
+  /* ---------- Entrenos dinámicos: tipo + tiempo disponible + nivel ---------- */
+  const TIPOS = {
+    Run: [["suave", "Suave", "Rodar tranquilo y recuperar"], ["cortas", "Series cortas", "Velocidad: 200 a 400 m rápidos"], ["largas", "Series largas", "Subir tu VO2máx"], ["umbral", "Umbral", "Aguantar más rápido más tiempo"], ["largo", "Largo", "Resistencia para tu carrera"]],
+    Swim: [["tecnica", "Técnica", "Nadar mejor con menos esfuerzo"], ["aerob", "Aeróbico", "Base y resistencia en el agua"], ["css", "Umbral", "Tu ritmo de competición"], ["veloc", "Velocidad", "Series cortas y rápidas"], ["abiertas", "Aguas abiertas", "Ritmo continuo como en carrera"]],
+    Ride: [["suave", "Suave", "Piernas sueltas, recuperar"], ["resist", "Resistencia", "Horas en Z2, el motor aeróbico"], ["tempo", "Tempo", "Ritmo de half e Ironman"], ["umbral", "Umbral", "Subir tu FTP"], ["vo2", "VO2máx", "Series duras de 2 a 4 min"]],
+  };
+  const DEF_R = { Run: { E: 360, M: 300, T: 285, I: 265, R: 250 }, Swim: { S: 150, A: 142, C: 135, F: 131, V: 126 } };
+  const rit = k => ritmos[k] || (DEF_R[W.dep] || {})[k] || 300;
+  const lim = (x, a, b) => Math.max(a, Math.min(b, Math.round(x)));
+  const PARA = {
+    Run: { suave: "Rodaje cómodo: deberías poder hablar todo el rato. Es la base de casi todo lo que entrenas.", cortas: "Series cortas y rápidas con recuperación completa: mejoran tu velocidad y tu técnica de carrera.", largas: "Series de 3 a 5 minutos a ritmo de 5K: suben tu VO2máx. Exigentes pero sostenibles.", umbral: "Bloques «cómodamente duros»: te enseñan a aguantar un ritmo alto durante más tiempo.", largo: "Tirada larga a ritmo suave: construye la resistencia que necesitas para la media o el maratón." },
+    Swim: { tecnica: "Ejercicios cortos de técnica y nado suave: nadar mejor gasta menos energía.", aerob: "Series aeróbicas con poco descanso: construyen tu base en el agua.", css: "Series a tu ritmo umbral (CSS) con descansos cortos: el ritmo que podrás aguantar en carrera.", veloc: "Series cortas y rápidas con descanso amplio: velocidad y potencia de brazada.", abiertas: "Nado continuo y bloques a ritmo de carrera: lo más parecido a un triatlón." },
+    Ride: { suave: "Pedaleo muy suave para recuperar las piernas.", resist: "Rodaje en Z2: la base aeróbica que sostiene todo lo demás.", tempo: "Bloques a ritmo de medio Ironman o Ironman: aprender a sostener vatios durante mucho tiempo.", umbral: "Bloques cerca de tu FTP: la sesión clave para subir tu umbral.", vo2: "Series de 2 a 4 minutos muy duras con la misma recuperación: suben tu techo aeróbico." },
+  };
+  function construir() {
+    const T = W.min * 60, n = W.nivel, d = W.dep, out = [];
+    let nombre = "";
+    if (d === "Run") {
+      const cal = lim(T * .18, 480, 1200), calma = lim(T * .12, 300, 900), main = T - cal - calma;
+      const C = () => P("cal", "time", cal, "rit", "E"), K = () => P("calma", "time", calma, "rit", "E"), rec = s => P("rec", "time", s, "rit", "E");
+      if (W.tipo === "suave") {
+        if (n === 2 && W.min >= 35) { out.push(P("rodaje", "time", T - 300, "rit", "E"), R(6, P("trab", "time", 20, "rit", "R"), rec(30))); nombre = `Rodaje suave ${W.min} min + rectas`; }
+        else { out.push(P("rodaje", "time", T, "rit", "E")); nombre = `Rodaje suave ${W.min} min`; }
+      } else if (W.tipo === "cortas") {
+        const m = [200, 400, 400][n], r = [90, 90, 75][n], u = m / 1000 * rit("R") + r, k = lim(main / u, 4, 20);
+        out.push(C(), R(k, P("trab", "dist", m, "rit", "R"), rec(r)), K()); nombre = `Series ${k} × ${m} m`;
+      } else if (W.tipo === "largas") {
+        if (n === 0) { const k = lim(main / 300, 3, 8); out.push(C(), R(k, P("trab", "time", 180, "rit", "I"), rec(120)), K()); nombre = `Series ${k} × 3 min`; }
+        else { const m = n === 1 ? 800 : 1000, r = n === 1 ? 120 : 150, u = m / 1000 * rit("I") + r, k = lim(main / u, 3, 10); out.push(C(), R(k, P("trab", "dist", m, "rit", "I"), rec(r)), K()); nombre = `Series ${k} × ${m === 1000 ? "1 km" : m + " m"}`; }
+      } else if (W.tipo === "umbral") {
+        const b = [300, 480, 600][n], r = [120, 120, 90][n], k = lim(main / (b + r), 2, 6);
+        out.push(C(), R(k, P("trab", "time", b, "rit", "T"), rec(r)), K()); nombre = `Umbral ${k} × ${b / 60} min`;
+      } else {
+        const fin = [0, .1, .2][n];
+        out.push(P("rodaje", "time", Math.round(T * (1 - fin) / 60) * 60, "rit", "E"));
+        if (fin) out.push(P("trab", "time", Math.round(T * fin / 60) * 60, "rit", "M"));
+        nombre = `Tirada larga ${W.min >= 60 ? Math.floor(W.min / 60) + " h" + (W.min % 60 ? " " + (W.min % 60) : "") : W.min + " min"}${fin ? " con final a ritmo maratón" : ""}`;
+      }
+    } else if (d === "Swim") {
+      const cal = [200, 300, 400][n], calma = 200, v = m => m / 100 * rit("A"), main = T - v(cal) - v(calma);
+      const C = () => P("cal", "dist", cal, "rit", "S"), K = () => P("calma", "dist", calma, "rit", "S"), desc = s => P("rec", "time", s, "zr", "1");
+      if (W.tipo === "tecnica") { const k = lim((main * .5) / (50 / 100 * rit("S") + 20), 4, 12), j = lim((main * .5) / (rit("A") + 15), 2, 10); out.push(C(), R(k, P("tec", "dist", 50, "rit", "S"), desc(20)), R(j, P("trab", "dist", 100, "rit", "A"), desc(15)), K()); nombre = `Técnica ${k} × 50 + ${j} × 100`; }
+      else if (W.tipo === "aerob") { const m = n === 2 ? 200 : 100, ds = n === 0 ? 20 : 15, k = lim(main / (m / 100 * rit("A") + ds), 3, 20); out.push(C(), R(k, P("trab", "dist", m, "rit", "A"), desc(ds)), K()); nombre = `Aeróbico ${k} × ${m}`; }
+      else if (W.tipo === "css") { const m = [100, 100, 200][n], ds = [25, 15, 20][n], k = lim(main / (m / 100 * rit("C") + ds), 3, 16); out.push(C(), R(k, P("trab", "dist", m, "rit", "C"), desc(ds)), K()); nombre = `${k} × ${m} a ritmo umbral`; }
+      else if (W.tipo === "veloc") { const k = lim((main * .7) / (50 / 100 * rit("F") + 25), 4, 16); out.push(C(), R(k, P("trab", "dist", 50, "rit", "F"), desc(25)), R(4, P("trab", "dist", 25, "rit", "V"), desc(40)), K()); nombre = `Velocidad ${k} × 50 + 4 × 25`; }
+      else { const cont = Math.max(200, Math.round(main * .6 / rit("A") * 100 / 100) * 100), k = lim((main * .4) / (rit("C") + 15), 2, 8); out.push(C(), P("rodaje", "dist", cont, "rit", "A"), R(k, P("trab", "dist", 100, "rit", "C"), desc(15)), K()); nombre = `Aguas abiertas: ${cont.toLocaleString("es-ES")} m + ${k} × 100`; }
+    } else {
+      const cal = lim(T * .15, 600, 1200), calma = lim(T * .1, 300, 900), main = T - cal - calma;
+      const C = () => P("cal", "time", cal, "zw", "2"), K = () => P("calma", "time", calma, "zw", "1"), rec = s => P("rec", "time", s, "zw", "1");
+      const F = (s, a, b) => P("trab", "time", s, "ftp", a, b);
+      if (W.tipo === "suave") { out.push(P("rodaje", "time", T, "zw", "1")); nombre = `Recuperación ${W.min} min`; }
+      else if (W.tipo === "resist") {
+        if (n === 2 && W.min >= 60) { out.push(P("rodaje", "time", T - 1500, "zw", "2"), R(5, F(15, "150", ""), rec(285))); nombre = `Resistencia ${W.min} min + sprints`; }
+        else { out.push(P("rodaje", "time", T, "zw", "2")); nombre = `Resistencia Z2 ${W.min} min`; }
+      } else if (W.tipo === "tempo") { const b = [600, 900, 1200][n], k = lim(main / (b + 300), 1, 4), z = n === 2 ? ["85", "90"] : ["76", "85"]; out.push(C(), R(k, F(b, ...z), rec(300)), K()); nombre = `${n === 2 ? "Sweet spot" : "Tempo"} ${k} × ${b / 60} min`; }
+      else if (W.tipo === "umbral") { const b = [480, 720, 1200][n], k = lim(main / (b + 300), 1, 4); out.push(C(), R(k, F(b, "95", "100"), rec(n === 2 ? 600 : 300)), K()); nombre = `Umbral ${k} × ${b / 60} min`; }
+      else { const b = [120, 180, 240][n], k = lim(main / (b * 2), 3, 8); out.push(C(), R(k, F(b, "110", "120"), rec(b)), K()); nombre = `VO2máx ${k} × ${b / 60} min`; }
+    }
+    /* minutos enteros y la calma rellena lo que sobra, para que el total cuadre con el tiempo elegido */
+    if (d !== "Swim") {
+      out.forEach(p => { if (p.k === "paso" && (p.tipo === "cal" || p.tipo === "calma")) p.dv = Math.max(300, Math.round(p.dv / 60) * 60); });
+      const k = out.find(p => p.k === "paso" && p.tipo === "calma");
+      if (k) { const otros = out.filter(p => p !== k).reduce((a, b) => a + (b.k === "rep" ? b.n * b.pasos.reduce((x, p) => x + segs(p), 0) : segs(b)), 0); k.dv = Math.max(300, Math.round((T - otros) / 60) * 60); }
+    }
+    W.pasos = out; W.nombre = nombre; W.propio = false;
+  }
+
+  /* ---------- Modelo y borrador ---------- */
+  const manana = () => { const d = new Date(); d.setDate(d.getDate() + 1); return d.toISOString().slice(0, 10); };
+  let W = store.get("endurace-editor-borrador", null);
+  if (!W || !DEP[W.dep] || !W.tipo) W = { dep: "Run", tipo: "suave", min: 45, nivel: 1, nombre: "", fecha: manana(), pasos: [] };
+  const DEF_TT = { Run: "rit", Swim: "rit", Ride: "zw" };
+  const DEF_TA = { rit: { Run: "E", Swim: "A" }, ritx: "", zr: "2", zhr: "2", zw: "2", ftp: "75" };
+  const ta0 = tt => tt === "rit" ? DEF_TA.rit[W.dep] : DEF_TA[tt];
+  function nuevoPaso(tipo = "trab") {
+    const tt = DEF_TT[W.dep];
+    const swim = W.dep === "Swim";
+    return { k: "paso", tipo, dt: swim ? "dist" : "time", dv: swim ? (tipo === "cal" ? 300 : 100) : (tipo === "cal" || tipo === "calma" ? 900 : 300), tt, ta: tipo === "trab" && W.dep === "Run" ? "T" : tipo === "trab" && swim ? "C" : ta0(tt), tb: "" };
+  }
+
+  /* ---------- Traducción al texto de Intervals.icu ---------- */
+  const durTxt = p => {
+    if (p.dt === "dist") { const m = Math.round(p.dv); if (W.dep === "Swim" || m < 1000) return m < 1000 || m % 1000 ? (m >= 1000 ? (m / 1000).toString() + "km" : m + "mtr") : m / 1000 + "km"; return m % 1000 === 0 ? m / 1000 + "km" : (m / 1000).toFixed(2).replace(/0+$/, "") + "km"; }
+    const s = Math.round(p.dv), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60;
+    return ((h ? h + "h" : "") + (m ? m + "m" : "") + (x ? x + "s" : "")) || "1m";
+  };
+  function objTxt(p) {
+    const u = DEP[W.dep].unidad || "/km";
+    switch (p.tt) {
+      case "rit": { const r = ritmos[p.ta]; if (!r) return "Z2 Pace"; const m = W.dep === "Swim" ? 2 : p.ta === "E" ? 15 : 5; return `${mmss(r + m)}-${mmss(r - m)}${u} Pace`; }
+      case "ritx": { const a = ps(p.ta), b = ps(p.tb); if (!a) return "Z2 Pace"; return b && b !== a ? `${mmss(Math.max(a, b))}-${mmss(Math.min(a, b))}${u} Pace` : `${mmss(a)}${u} Pace`; }
+      case "zr": return `Z${p.ta} Pace`;
+      case "zhr": return `Z${p.ta} HR`;
+      case "zw": return `Z${p.ta}`;
+      case "ftp": return p.tb && +p.tb !== +p.ta ? `${p.ta}-${p.tb}%` : `${p.ta}%`;
+    }
+    return "Z2 HR";
+  }
+  const linea = p => `- ${NOMBRES[p.tipo] || "Paso"} ${durTxt(p)} ${objTxt(p)}`;
+  function texto() {
+    const out = [];
+    W.pasos.forEach(b => { if (b.k === "rep") out.push("", `${b.n}x`, ...b.pasos.map(linea), ""); else out.push(linea(b)); });
+    return out.join("\n").replace(/\n{3,}/g, "\n\n").trim();
+  }
+  /* Estimación de tiempo y distancia */
+  function resumen() {
+    let s = 0, m = 0, exacto = true;
+    const ritmoDe = p => p.tt === "rit" ? ritmos[p.ta] : p.tt === "ritx" ? (ps(p.ta) + (ps(p.tb) || ps(p.ta))) / 2 : null;
+    const por = W.dep === "Swim" ? 100 : 1000;
+    const sumar = (p, n = 1) => {
+      const r = W.dep !== "Ride" ? ritmoDe(p) : null;
+      if (p.dt === "time") { s += p.dv * n; if (W.dep === "Swim" && p.tipo === "rec") return; if (r) m += p.dv / r * por * n; else if (W.dep !== "Ride") exacto = false; }
+      else { m += p.dv * n; if (r) s += p.dv / por * r * n; else exacto = false; }
+    };
+    W.pasos.forEach(b => b.k === "rep" ? b.pasos.forEach(p => sumar(p, b.n)) : sumar(b));
+    return { s, m, exacto };
+  }
+
+  /* ---------- Pintar ---------- */
+  function ctlObjetivo(p, ruta) {
+    const d = DEP[W.dep];
+    const sel = `<select data-r="${ruta}" data-f="tt" aria-label="Tipo de objetivo">${d.OPC.map(([v, n]) => `<option value="${v}"${p.tt === v ? " selected" : ""}>${n}</option>`).join("")}</select>`;
+    let val = "";
+    if (p.tt === "rit") val = `<select data-r="${ruta}" data-f="ta" aria-label="Ritmo">${Object.keys(d.RIT).map(k => `<option value="${k}"${p.ta === k ? " selected" : ""}>${d.RIT[k]}${ritmos[k] ? " · " + mmss(ritmos[k]) : ""}</option>`).join("")}</select>`;
+    else if (p.tt === "ritx") val = `<span class="ed-pair"><input data-r="${ruta}" data-f="ta" value="${esc(p.ta || "")}" placeholder="${W.dep === "Swim" ? "1:50" : "4:10"}" inputmode="numeric" aria-label="Ritmo"> – <input data-r="${ruta}" data-f="tb" value="${esc(p.tb || "")}" placeholder="opcional" inputmode="numeric" aria-label="Hasta"> ${W.dep === "Swim" ? "/100 m" : "/km"}</span>`;
+    else if (p.tt === "ftp") val = `<span class="ed-pair"><input data-r="${ruta}" data-f="ta" value="${esc(p.ta || "")}" placeholder="75" inputmode="numeric" aria-label="% FTP"> – <input data-r="${ruta}" data-f="tb" value="${esc(p.tb || "")}" placeholder="opcional" inputmode="numeric" aria-label="Hasta"> %${MIS.ftp && p.ta ? ` <small>(${Math.round(MIS.ftp * p.ta / 100)}${p.tb ? "–" + Math.round(MIS.ftp * p.tb / 100) : ""} W)</small>` : ""}</span>`;
+    else { const max = p.tt === "zw" ? 7 : 5; val = `<select data-r="${ruta}" data-f="ta" aria-label="Zona">${Array.from({ length: max }, (_, i) => `<option value="${i + 1}"${+p.ta === i + 1 ? " selected" : ""}>Z${i + 1}</option>`).join("")}</select>`; }
+    return sel + val;
+  }
+  function ctlPaso(p, ruta) {
+    const swim = W.dep === "Swim";
+    const dur = p.dt === "time" ? `<input data-r="${ruta}" data-f="dv" data-u="time" value="${ft(p.dv)}" inputmode="numeric" aria-label="Duración">`
+      : swim || p.dv < 1000 ? `<input data-r="${ruta}" data-f="dv" data-u="m" value="${p.dv}" inputmode="numeric" aria-label="Distancia en metros"><span class="ed-u">m</span>`
+      : `<input data-r="${ruta}" data-f="dv" data-u="km" value="${(p.dv / 1000).toString().replace(".", ",")}" inputmode="decimal" aria-label="Distancia en km"><span class="ed-u">km</span>`;
+    return `<div class="ed-step t-${p.tipo}">
+      <div class="ed-row">
+        <select data-r="${ruta}" data-f="tipo" aria-label="Tipo de paso">${Object.entries(NOMBRES).filter(([v]) => v !== "tec" || swim).map(([v, n]) => `<option value="${v}"${p.tipo === v ? " selected" : ""}>${n}</option>`).join("")}</select>
+        <button type="button" class="ed-x" data-del="${ruta}" aria-label="Quitar paso">×</button>
+      </div>
+      <div class="ed-row">
+        <select data-r="${ruta}" data-f="dt" aria-label="Por tiempo o distancia"><option value="time"${p.dt === "time" ? " selected" : ""}>${swim ? "Tiempo (descanso)" : "Tiempo"}</option><option value="dist"${p.dt === "dist" ? " selected" : ""}>Distancia</option></select>
+        <span class="ed-dur">${dur}</span>
+      </div>
+      <div class="ed-row">${ctlObjetivo(p, ruta)}</div>
+    </div>`;
+  }
+  function pintar() {
+    const d = DEP[W.dep];
+    $("#ed-dep").querySelectorAll("button").forEach(b => b.setAttribute("aria-checked", String(b.dataset.d === W.dep)));
+    $("#ed-tipos").innerHTML = TIPOS[W.dep].map(([k, n, dsc]) => `<button type="button" role="radio" data-tipo="${k}" aria-checked="${W.tipo === k}"><b>${n}</b><small>${dsc}</small></button>`).join("");
+    const sl = $("#ed-min"); sl.max = W.dep === "Swim" ? 90 : W.dep === "Ride" ? 240 : 180; sl.value = Math.min(W.min, +sl.max); sl.style.setProperty("--p", ((sl.value - sl.min) / (sl.max - sl.min) * 100) + "%");
+    $("#ed-min-o").textContent = W.min >= 60 ? `${Math.floor(W.min / 60)} h${W.min % 60 ? " " + W.min % 60 + " min" : ""}` : `${W.min} min`;
+    $("#ed-nivel").querySelectorAll("button").forEach(b => b.setAttribute("aria-checked", String(+b.dataset.n === W.nivel)));
+    $("#ed-para").textContent = W.propio ? "Entreno editado a tu manera." : (PARA[W.dep][W.tipo] || "");
+    pintarVista();
+    $("#ed-nombre").value = W.nombre; $("#ed-fecha").value = W.fecha;
+    $("#ed-rit-wrap").hidden = W.dep === "Ride";
+    $("#ed-ref-k").textContent = d.ref || ""; $("#ed-ref").placeholder = d.ph || "";
+    $("#ed-pasos").innerHTML = W.pasos.length ? W.pasos.map((b, i) => b.k === "rep"
+      ? `<div class="ed-rep"><div class="ed-rep-h"><span>Repetir</span><input data-rep="${i}" value="${b.n}" inputmode="numeric" aria-label="Repeticiones"><span>veces</span><button type="button" class="ed-x" data-del="${i}" aria-label="Quitar bloque">×</button></div>${b.pasos.map((p, j) => ctlPaso(p, i + "." + j)).join("")}<button type="button" class="ed-add-in" data-addin="${i}">+ Paso dentro del bloque</button></div>`
+      : ctlPaso(b, String(i))).join("") : '<p class="mute">Elige una plantilla de arriba o añade pasos.</p>';
+    const r = resumen();
+    $("#ed-txt").textContent = texto() || "—";
+    const dist = W.dep === "Swim" ? `${Math.round(r.m).toLocaleString("es-ES")} m` : `${(r.m / 1000).toFixed(1).replace(".", ",")} km`;
+    $("#ed-sum").innerHTML = W.pasos.length ? `<span><b>${ft(r.s)}</b>${r.exacto ? "" : " aprox."}</span>${r.m ? `<span><b>${dist}</b>${r.exacto ? "" : " aprox."}</span>` : ""}` : "";
+    store.set("endurace-editor-borrador", W);
+  }
+  const en = ruta => { const [i, j] = String(ruta).split(".").map(Number); return j === undefined || isNaN(j) ? W.pasos[i] : W.pasos[i].pasos[j]; };
+
+
+  /* ---------- Vista sencilla: barra de intensidad y lista ---------- */
+  const INT_R = { E: .28, S: .28, A: .45, M: .55, T: .75, C: .75, I: .9, F: .88, R: 1, V: 1 };
+  function intensidad(p) {
+    if (p.tt === "rit") return INT_R[p.ta] || .4;
+    if (p.tt === "ritx") { const a = ps(p.ta); const ref = W.dep === "Swim" ? rit("C") : rit("T"); return a ? Math.max(.25, Math.min(1, .75 * ref / a)) : .5; }
+    if (p.tt === "zw") return Math.min(1, +p.ta / 6);
+    if (p.tt === "ftp") return Math.min(1, ((+p.ta + (+p.tb || +p.ta)) / 2) / 125);
+    return Math.min(1, +p.ta / 5);
+  }
+  const segs = p => p.dt === "time" ? p.dv : W.dep === "Swim" ? p.dv / 100 * (p.tt === "rit" ? rit(p.ta) : rit("A")) : W.dep === "Run" ? p.dv / 1000 * (p.tt === "rit" ? rit(p.ta) : rit("E")) : p.dv / 8;
+  const color = x => { const a = [91, 124, 153], b = [255, 107, 44], t = Math.max(0, Math.min(1, (x - .25) / .75)); return `rgb(${a.map((v, i) => Math.round(v + (b[i] - v) * t)).join(",")})`; };
+  const durH = p => { if (p.dt === "dist") return p.dv >= 1000 && W.dep !== "Swim" ? (p.dv / 1000).toString().replace(".", ",") + " km" : p.dv + " m"; const s = p.dv; return s < 60 ? s + " s" : s % 60 ? ft(s) : s >= 3600 ? `${Math.floor(s / 3600)} h${s % 3600 ? " " + (s % 3600) / 60 + " min" : ""}` : s / 60 + " min"; };
+  function objH(p) {
+    const d = DEP[W.dep];
+    if (p.tt === "rit") return `${(d.RIT[p.ta] || "").toLowerCase()}${ritmos[p.ta] ? " · " + mmss(ritmos[p.ta]) + (W.dep === "Swim" ? "/100 m" : "/km") : ""}`;
+    if (p.tt === "ritx") return `a ${p.ta}${p.tb ? "–" + p.tb : ""}${W.dep === "Swim" ? "/100 m" : "/km"}`;
+    if (p.tt === "zr") return p.tipo === "rec" && W.dep === "Swim" ? "descanso" : `zona ${p.ta} de ritmo`;
+    if (p.tt === "zhr") return `zona ${p.ta} de pulso`;
+    if (p.tt === "zw") return `zona ${p.ta}`;
+    if (p.tt === "ftp") return `${p.ta}${p.tb ? "–" + p.tb : ""} % FTP${MIS.ftp ? ` · ${Math.round(MIS.ftp * p.ta / 100)}${p.tb ? "–" + Math.round(MIS.ftp * p.tb / 100) : ""} W` : ""}`;
+    return "";
+  }
+  function pintarVista() {
+    const planos = []; W.pasos.forEach(b => b.k === "rep" ? Array.from({ length: b.n }, () => planos.push(...b.pasos)) : planos.push(b));
+    const tot = planos.reduce((a, p) => a + segs(p), 0) || 1;
+    $("#ed-bar").innerHTML = planos.map(p => { const x = intensidad(p); return `<i style="flex:${segs(p) / tot};height:${Math.round(20 + x * 80)}%;background:${color(x)}"></i>`; }).join("");
+    const li = p => `<li><b>${durH(p)}</b><span>${NOMBRES[p.tipo]}${objH(p) ? " · " + objH(p) : ""}</span></li>`;
+    $("#ed-list").innerHTML = W.pasos.map(b => b.k === "rep" ? `<li class="rep">${b.n} veces:</li>${b.pasos.map(p => li(p).replace("<li>", '<li class="sub">')).join("")}` : li(b)).join("");
+  }
+
+  /* ---------- Eventos ---------- */
+  document.addEventListener("change", e => {
+    const el = e.target, r = el.dataset.r;
+    if (el.dataset.rep !== undefined) { W.pasos[+el.dataset.rep].n = Math.max(1, Math.min(50, parseInt(el.value) || 1)); pintar(); return; }
+    if (r === undefined) return;
+    const p = en(r), f = el.dataset.f;
+    if (f === "dv") {
+      const u = el.dataset.u, v = parseFloat(String(el.value).replace(",", "."));
+      if (u === "time") { const s = ps(el.value); if (s) p.dv = s; }
+      else if (v) p.dv = u === "km" ? Math.round(v * 1000) : (W.dep !== "Swim" && v < 50 ? Math.round(v * 1000) : Math.round(v));
+    }
+    else if (f === "dt") { p.dt = el.value; p.dv = p.dt === "time" ? (W.dep === "Swim" ? 20 : 300) : (W.dep === "Swim" ? 100 : 1000); }
+    else if (f === "tt") { p.tt = el.value; p.ta = ta0(el.value); p.tb = ""; }
+    else p[f] = el.value;
+    W.propio = true;
+    pintar();
+  });
+  document.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return;
+    if (b.dataset.del !== undefined) { const [i, j] = b.dataset.del.split(".").map(Number); if (j === undefined || isNaN(j)) W.pasos.splice(i, 1); else { W.pasos[i].pasos.splice(j, 1); if (!W.pasos[i].pasos.length) W.pasos.splice(i, 1); } pintar(); }
+    else if (b.dataset.addin !== undefined) { W.pasos[+b.dataset.addin].pasos.push(nuevoPaso("trab")); pintar(); }
+    else if (b.dataset.tipo) { W.tipo = b.dataset.tipo; construir(); pintar(); }
+    else if (b.dataset.n !== undefined && b.closest("#ed-nivel")) { W.nivel = +b.dataset.n; construir(); pintar(); }
+    else if (b.dataset.d && b.closest("#ed-dep")) { if (W.dep !== b.dataset.d) { W.dep = b.dataset.d; W.tipo = TIPOS[W.dep][W.dep === "Swim" ? 1 : 0][0]; if (W.dep === "Swim") W.min = Math.min(W.min, 60); refInicial(); calcRitmos(); construir(); } pintar(); }
+  });
+  $("#ed-min").addEventListener("input", e => { W.min = +e.target.value; construir(); pintar(); });
+  $("#ed-add").addEventListener("click", () => { W.propio = true; W.pasos.push(nuevoPaso(W.pasos.length ? "trab" : "cal")); pintar(); });
+  $("#ed-add-rep").addEventListener("click", () => { W.pasos.push({ k: "rep", n: 4, pasos: [nuevoPaso("trab"), Object.assign(nuevoPaso("rec"), W.dep === "Swim" ? { dt: "time", dv: 20, tt: "zr", ta: "1" } : {})] }); pintar(); });
+  $("#ed-nombre").addEventListener("input", e => { W.nombre = e.target.value; store.set("endurace-editor-borrador", W); });
+  $("#ed-fecha").addEventListener("input", e => { W.fecha = e.target.value; store.set("endurace-editor-borrador", W); });
+  $("#ed-ref").addEventListener("input", () => { store.set("endurace-editor-ref-" + W.dep, $("#ed-ref").value); calcRitmos(); if (!W.propio) construir(); pintar(); });
+  const refInicial = () => { $("#ed-ref").value = store.get("endurace-editor-ref-" + W.dep, "") || DEP[W.dep].def || ""; };
+  $("#ed-copiar").addEventListener("click", async () => { try { await navigator.clipboard.writeText(texto()); $("#ed-copiar").textContent = "Copiado ✓"; setTimeout(() => $("#ed-copiar").textContent = "Copiar texto", 1500); } catch (e) {} });
+
+  /* ---------- Intervals.icu ---------- */
+  const IV = "https://intervals.icu/api/v1", LSK = "endurace-intervals";
+  const clave = () => { try { return localStorage.getItem(LSK) || ""; } catch (e) { return ""; } };
+  const auth = k => ({ Authorization: "Basic " + btoa("API_KEY:" + k) });
+  const pintarConexion = () => { const k = clave(); $("#ed-conectado").hidden = !k; $("#ed-conectar").hidden = !!k; };
+  $("#ed-guardar-clave").addEventListener("click", async () => {
+    const k = $("#ed-clave").value.trim(), msg = $("#ed-clave-msg");
+    if (k.length < 10) { msg.textContent = "Esa clave es demasiado corta. Cópiala entera desde Intervals.icu."; return; }
+    msg.textContent = "Comprobando…";
+    try {
+      const r = await fetch(IV + "/athlete/0", { headers: auth(k) });
+      if (r.status === 401 || r.status === 403) throw "Intervals.icu no acepta esa clave.";
+      if (!r.ok) throw `Intervals.icu ha respondido con un error (${r.status}).`;
+      const a = await r.json(); localStorage.setItem(LSK, k); $("#ed-clave").value = "";
+      msg.textContent = ""; $("#ed-quien").textContent = a.name || a.firstname || "tu cuenta"; pintarConexion();
+    } catch (e) { msg.textContent = typeof e === "string" ? e : "No he podido conectar con Intervals.icu. Revisa tu conexión."; }
+  });
+  $("#ed-desconectar").addEventListener("click", () => { try { localStorage.removeItem(LSK); } catch (e) {} pintarConexion(); });
+  $("#ed-enviar").addEventListener("click", async () => {
+    const msg = $("#ed-msg"), k = clave();
+    if (!W.pasos.length) { msg.textContent = "Añade al menos un paso."; return; }
+    if (!W.fecha) { msg.textContent = "Elige el día del entreno."; return; }
+    if (!k) { msg.textContent = "Primero conecta tu cuenta de Intervals.icu (abajo)."; $("#ed-clave").focus(); return; }
+    const r = resumen();
+    const cuerpo = { category: "WORKOUT", start_date_local: W.fecha + "T00:00:00", type: W.dep, name: W.nombre.trim() || "Entreno ENDURACE LAB", description: texto() + "\n\nCreado con ENDURACE LAB · endurace-lab.com" };
+    if (r.exacto && r.s) cuerpo.moving_time = Math.round(r.s);
+    msg.textContent = "Enviando…"; $("#ed-enviar").disabled = true;
+    try {
+      const res = await fetch(IV + "/athlete/0/events", { method: "POST", headers: { ...auth(k), "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) });
+      if (res.status === 401 || res.status === 403) throw "Intervals.icu no acepta tu clave. Vuelve a conectarla.";
+      if (!res.ok) throw `Intervals.icu ha respondido con un error (${res.status}).`;
+      const ev = await res.json();
+      msg.innerHTML = `Enviado a tu calendario de Intervals.icu para el ${new Date(W.fecha + "T00:00:00").toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" })} ✓ <a href="https://intervals.icu/calendar" target="_blank" rel="noopener">Ver en Intervals</a>`;
+      const hist = store.get("endurace-editor-enviados", []); hist.unshift({ id: ev.id, n: cuerpo.name, f: W.fecha, d: W.dep }); store.set("endurace-editor-enviados", hist.slice(0, 20));
+    } catch (e) { msg.textContent = typeof e === "string" ? e : "No he podido enviarlo. Revisa tu conexión e inténtalo de nuevo."; }
+    $("#ed-enviar").disabled = false;
+  });
+
+  /* ---------- Arranque ---------- */
+  refInicial();
+  calcRitmos();
+  if (!W.pasos.length) construir();
+  pintarConexion();
+  pintar();
+})();
