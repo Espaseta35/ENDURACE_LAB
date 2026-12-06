@@ -25,7 +25,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=8">
   <link rel="stylesheet" href="lab.css?v=25">
-  <link rel="stylesheet" href="app.css?v=4">
+  <link rel="stylesheet" href="app.css?v=5">
   <script>window.__h0=location.hash.slice(1);if(matchMedia("(max-width:820px)").matches)document.documentElement.classList.add("app")</script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "¿A qué ritmo tengo que ir para bajar de 4 horas en maratón?", "acceptedAnswer": {"@type": "Answer", "text": "A 5:41 por kilómetro de media, sin contar que en carrera siempre corres algo más de 42,195 km por las curvas. Por eso conviene apuntar a 2 o 3 segundos por kilómetro más rápido."}}, {"@type": "Question", "name": "¿Por qué mi reloj marca más distancia que la carrera?", "acceptedAnswer": {"@type": "Answer", "text": "Las carreras se miden por la trazada más corta y casi nadie la sigue al milímetro, además del margen de error del GPS. Lo normal es que tu reloj marque entre un 0,5 % y un 1 % más."}}, {"@type": "Question", "name": "¿Cómo convierto un ritmo en velocidad?", "acceptedAnswer": {"@type": "Answer", "text": "Divide 60 entre el ritmo en minutos: a 5:00 /km vas a 12 km/h y a 4:00 /km, a 15 km/h. La calculadora te lo da directamente."}}, {"@type": "Question", "name": "¿Sirve para trail o con desnivel?", "acceptedAnswer": {"@type": "Answer", "text": "Solo como referencia. Con desnivel el ritmo cambia mucho según el tramo; en montaña es mejor planificar por tiempos entre puntos de control."}}]}</script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Inicio", "item": "https://www.endurace-lab.com/"}, {"@type": "ListItem", "position": 2, "name": "Laboratorio", "item": "https://www.endurace-lab.com/laboratorio"}, {"@type": "ListItem", "position": 3, "name": "Calculadora de ritmo y tiempo", "item": "https://www.endurace-lab.com/calculadora-ritmo-tiempo"}]}</script>
@@ -67,8 +67,8 @@
             <label class="ctl-label" for="rp">Ritmo por kilómetro</label>
             <div class="big-value"><input id="rp" type="text" inputmode="numeric" value="5:00" aria-describedby="r-help"><span>/km</span></div>
             <input type="range" class="slider" id="rpr" min="150" max="600" step="1" value="300" aria-label="Ajusta tu ritmo">
-            <label class="ctl-label" for="rt">Tiempo total</label>
-            <div class="big-value"><input id="rt" type="text" inputmode="numeric" value="50:00" aria-describedby="r-help"></div>
+            <label class="ctl-label" for="rtt">Tiempo total</label>
+            <div class="big-value"><input id="rtt" type="text" inputmode="numeric" value="50:00" aria-describedby="r-help"></div>
             <p class="ctl-help" id="r-help">Cambia el ritmo y verás tu tiempo final, o escribe el tiempo que quieres hacer y verás el ritmo que necesitas (m:ss o h:mm:ss).</p>
             <p class="ctl-label">Cómo repartes el ritmo</p>
             <div class="chips" id="rs" role="radiogroup" aria-label="Estrategia de ritmo">
@@ -97,7 +97,7 @@
 <li><strong>Si no sabes qué ritmo puedes llevar</strong>, usa antes el <a href="calculadora-ritmo-maraton">predictor de tiempos</a> con una marca reciente.</li></ul></article>
       <aside class="seo-aside">
         <p class="eyebrow">MÁS HERRAMIENTAS</p>
-        <a class="more-tool" href="calculadora-ritmo-maraton"><span class="tile-k">5K · 10K · MEDIA · MARATÓN</span><b>Tiempos y ritmos</b><span class="tile-go" aria-hidden="true">↗</span></a><a class="more-tool" href="calculadora-zonas-entrenamiento"><span class="tile-k">PULSO · RITMO · POTENCIA</span><b>Zonas de entrenamiento</b><span class="tile-go" aria-hidden="true">↗</span></a><a class="more-tool" href="calculadora-nutricion-carrera"><span class="tile-k">HIDRATOS · LÍQUIDO · SODIO</span><b>Nutrición en carrera</b><span class="tile-go" aria-hidden="true">↗</span></a><a class="more-tool" href="cuenta-atras-carrera"><span class="tile-k">FECHA · FASE · QUÉ TOCA</span><b>Cuenta atrás</b><span class="tile-go" aria-hidden="true">↗</span></a><a class="more-tool" href="laboratorio"><span class="tile-k">TRAININGPEAKS · GARMIN · STRAVA</span><b>Informe de tus datos</b><span class="tile-go" aria-hidden="true">↗</span></a>
+        <a class="more-tool" href="calculadora-ritmo-maraton"><span class="tile-k">5K · 10K · MEDIA · MARATÓN</span><b>Tiempos y ritmos</b><span class="tile-go" aria-hidden="true">↗</span></a><a class="more-tool" href="calculadora-zonas-entrenamiento"><span class="tile-k">PULSO · RITMO · POTENCIA</span><b>Zonas de entrenamiento</b><span class="tile-go" aria-hidden="true">↗</span></a><a class="more-tool" href="calculadora-nutricion-carrera"><span class="tile-k">HIDRATOS · LÍQUIDO · SODIO</span><b>Nutrición en carrera</b><span class="tile-go" aria-hidden="true">↗</span></a><a class="more-tool" href="cuenta-atras-carrera"><span class="tile-k">FECHA · FASE · QUÉ TOCA</span><b>Cuenta atrás</b><span class="tile-go" aria-hidden="true">↗</span></a><a class="more-tool" href="calculadora-vo2max"><span class="tile-k">VDOT · RITMOS DE ENTRENO</span><b>Tu VO2máx</b><span class="tile-go" aria-hidden="true">↗</span></a><a class="more-tool" href="calculadora-tiempo-triatlon"><span class="tile-k">SPRINT · OLÍMPICO · HALF · IRONMAN</span><b>Tiempo en triatlón</b><span class="tile-go" aria-hidden="true">↗</span></a><a class="more-tool" href="laboratorio"><span class="tile-k">TRAININGPEAKS · GARMIN · STRAVA</span><b>Informe de tus datos</b><span class="tile-go" aria-hidden="true">↗</span></a>
         <a class="quiz-mini" href="laboratorio#informe"><b>Analiza tus entrenos</b><span>Garmin, Strava o TrainingPeaks · gratis ↗</span></a>
       </aside>
     </div></section>
@@ -125,8 +125,8 @@
     const tg = document.querySelector(".menu-toggle"), nv = document.querySelector(".main-nav");
     tg.addEventListener("click", () => { const o = tg.getAttribute("aria-expanded") === "true"; tg.setAttribute("aria-expanded", String(!o)); nv.classList.toggle("open", !o); });
   </script>
-  <script src="calc.js?v=4"></script>
+  <script src="calc.js?v=5"></script>
   <script src="fx.js" defer></script>
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

@@ -68,7 +68,7 @@ def head(title, desc, path, pre="", jsonld=None, og_type="website"):
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{pre}style.css?v=8">
   <link rel="stylesheet" href="{pre}lab.css?v=25">
-  <link rel="stylesheet" href="{pre}app.css?v=4">
+  <link rel="stylesheet" href="{pre}app.css?v=5">
   <script>window.__h0=location.hash.slice(1);if(matchMedia("(max-width:820px)").matches)document.documentElement.classList.add("app")</script>{ld}
 </head>
 <body>
@@ -114,7 +114,7 @@ def footer(pre="", scripts=()):
     tg.addEventListener("click", () => {{ const o = tg.getAttribute("aria-expanded") === "true"; tg.setAttribute("aria-expanded", String(!o)); nv.classList.toggle("open", !o); }});
   </script>{sc}
   <script src="{pre}fx.js" defer></script>
-  <script src="{pre}app.js?v=5"></script>
+  <script src="{pre}app.js?v=6"></script>
 </body>
 </html>
 """
@@ -193,7 +193,25 @@ CALCS = [
         crumb="Calculadora de ritmo y tiempo",
         h1='CALCULADORA DE<br><span class="orange">RITMO Y TIEMPO.</span>',
         intro="Mueve tu ritmo por kilómetro y verás tu tiempo final al momento. O escribe el tiempo que quieres hacer y te dice a qué ritmo tienes que ir, con tus pasos por cada punto de la carrera.",
-        panel=("<!-- 06 · RITMO -->", "    </div></section>"),
+        panel=("<!-- 06 · RITMO -->", "<!-- 07 · VO2 -->"),
+    ),
+    dict(
+        file="calculadora-vo2max.html", key="vo2",
+        title="Calculadora de VO2máx con tu 5K, 10K, media o maratón (VDOT) | ENDURACE LAB",
+        desc="Calcula gratis tu VO2máx estimado a partir de una marca de 5K, 10K, media maratón o maratón con la fórmula VDOT de Jack Daniels, y tus ritmos de rodaje, umbral y series.",
+        crumb="Calculadora de VO2máx",
+        h1='CALCULADORA DE<br><span class="orange">VO2MÁX.</span>',
+        intro="Mete una marca reciente y descubre tu VO2máx estimado, tu nivel y a qué ritmo deberías hacer cada tipo de entreno: rodajes, umbral y series. Gratis y sin registrarte.",
+        panel=("<!-- 07 · VO2 -->", "<!-- 08 · TRIATLON -->"),
+    ),
+    dict(
+        file="calculadora-tiempo-triatlon.html", key="tri",
+        title="Calculadora de tiempo en triatlón: sprint, olímpico, half e Ironman | ENDURACE LAB",
+        desc="Calcula cuánto harías en un triatlón sprint, olímpico, medio Ironman o Ironman a partir de tu ritmo nadando, tu velocidad en bici y tu marca de 10K. Gratis y al momento.",
+        crumb="Calculadora de tiempo en triatlón",
+        h1='CALCULADORA DE<br><span class="orange">TIEMPO EN TRIATLÓN.</span>',
+        intro="Pon tu ritmo por 100 m nadando, tu velocidad media en bici y tu marca de 10K, y te dice cuánto harías en un sprint, un olímpico, un half o un Ironman, con el tiempo de cada segmento.",
+        panel=("<!-- 08 · TRIATLON -->", "    </div></section>"),
     ),
 ]
 
@@ -275,6 +293,40 @@ TEXTOS = {
             ("¿Cómo convierto un ritmo en velocidad?", "Divide 60 entre el ritmo en minutos: a 5:00 /km vas a 12 km/h y a 4:00 /km, a 15 km/h. La calculadora te lo da directamente."),
             ("¿Sirve para trail o con desnivel?", "Solo como referencia. Con desnivel el ritmo cambia mucho según el tramo; en montaña es mejor planificar por tiempos entre puntos de control."),
         ]),
+    "vo2": dict(
+        body="""<h2>Qué es el VO2máx</h2>
+<p>El VO2máx es la cantidad máxima de oxígeno que tu cuerpo puede usar por minuto y por kilo de peso. Cuanto más alto, más «motor» tienes. Se mide en un laboratorio con una prueba de esfuerzo y una máscara, pero se puede <strong>estimar muy bien a partir de una marca de carrera</strong>.</p>
+<h2>Cómo se calcula aquí</h2>
+<p>Usamos la fórmula <strong>VDOT</strong> de Jack Daniels y Jimmy Gilbert, la misma de su libro <em>Fórmula de running</em>. Calcula cuánto oxígeno cuesta correr a tu velocidad y qué porcentaje de tu máximo puedes mantener durante el tiempo de tu carrera. El resultado es tu VDOT: tu VO2máx «efectivo» para correr.</p>
+<h2>Tus ritmos de entrenamiento</h2>
+<ul><li><strong>Rodaje suave (E):</strong> la base de todo. Si vas más rápido, no mejoras más: solo te cansas más.</li>
+<li><strong>Ritmo maratón (M):</strong> para bloques dentro de las tiradas largas.</li>
+<li><strong>Umbral (T):</strong> un ritmo «cómodamente duro» que podrías aguantar alrededor de una hora en carrera.</li>
+<li><strong>Intervalos (I) y repeticiones (R):</strong> series para subir tu VO2máx y tu velocidad.</li></ul>
+<h2>Por qué tu reloj da otro número</h2>
+<p>Garmin, Coros o Polar estiman el VO2máx con tu pulso y tu ritmo en cada salida, no con una carrera a tope. Suelen dar números parecidos, pero pueden variar unos puntos. Para comparar tu evolución, usa siempre el mismo método.</p>""",
+        faqs=[
+            ("¿Qué VO2máx es bueno para un corredor popular?", "Entre 40 y 50 es un buen nivel de corredor aficionado; por encima de 55 ya es muy alto. Depende mucho de la edad y el sexo: a partir de los 30 años baja poco a poco, aunque entrenar frena mucho esa caída."),
+            ("¿Es fiable calcular el VO2máx con un 10K?", "Es una estimación muy usada y bastante precisa si la marca es reciente y corriste a tope en un recorrido llano. Con calor, cuestas o una carrera hecha a medio gas, saldrá más bajo que el real."),
+            ("¿Qué distancia es mejor para calcularlo?", "Un 5K o un 10K reciente suelen ser lo más fiable. En maratón influyen mucho la nutrición y la resistencia, así que puede salir un poco más bajo."),
+            ("¿Se puede subir el VO2máx?", "Sí, sobre todo los primeros años: con constancia, mucho rodaje suave y una o dos sesiones de series a la semana. Con los años la mejora se frena, pero puedes seguir mejorando tus marcas por eficiencia y umbral."),
+        ]),
+    "tri": dict(
+        body="""<h2>Cómo se calcula tu tiempo</h2>
+<ul><li><strong>Natación:</strong> tu ritmo por 100 m en piscina por la distancia. En aguas abiertas el neopreno ayuda, pero orientarte y la salida en grupo suelen compensarlo.</li>
+<li><strong>Bici:</strong> tu velocidad media en una salida en llano, ajustada por el perfil del recorrido y por la distancia: en un Ironman no puedes ir al mismo ritmo que en una salida de dos horas.</li>
+<li><strong>Carrera:</strong> tu marca de 10K llevada a la distancia con la fórmula de Riegel, y un margen por correr con las piernas cansadas de la bici.</li>
+<li><strong>Transiciones:</strong> de 3 minutos en un sprint a unos 10 en un Ironman, sumando T1 y T2.</li></ul>
+<h2>Las distancias del triatlón</h2>
+<div class="scroll"><table><tr><th>Distancia</th><th>Natación</th><th>Bici</th><th>Carrera</th></tr><tr><td>Sprint</td><td>750 m</td><td>20 km</td><td>5 km</td></tr><tr><td>Olímpico</td><td>1,5 km</td><td>40 km</td><td>10 km</td></tr><tr><td>Half (medio Ironman, 70.3)</td><td>1,9 km</td><td>90 km</td><td>21,1 km</td></tr><tr><td>Ironman</td><td>3,8 km</td><td>180 km</td><td>42,2 km</td></tr></table></div>
+<h2>Lo que más cambia el resultado</h2>
+<p>En las distancias largas manda la <strong>nutrición</strong>: si te quedas sin energía en la bici, la carrera a pie se hace eterna. Calcula cuánto comer con la <a href="calculadora-nutricion-carrera.html">calculadora de nutrición en carrera</a>. El calor y el viento también pueden sumar muchos minutos.</p>""",
+        faqs=[
+            ("¿Cuánto se tarda en hacer un medio Ironman?", "La mayoría de participantes acaba entre 5 y 7 horas. Los primeros bajan de 4 horas y el tiempo límite suele estar en torno a 8 horas y media."),
+            ("¿Cuánto se tarda en hacer un Ironman?", "La mayoría acaba entre 10 y 14 horas. El tiempo límite habitual es de 16 a 17 horas, y los profesionales bajan de 8."),
+            ("¿Cuánto más lento se corre después de la bici?", "Depende de la distancia y de cómo hayas ido en la bici. Como referencia, en un half se corre la media maratón alrededor de un 10 % más lenta que suelta, y en un Ironman el maratón puede ir un 20 o 25 % más lento."),
+            ("¿Qué velocidad de bici pongo?", "La media de una salida tuya en llano de una a dos horas, a un ritmo exigente pero sostenible. Si entrenas con potencia, puedes usar la velocidad de tus salidas a ritmo de carrera."),
+        ]),
     "cuenta": dict(
         body="""<h2>Las fases de una buena preparación</h2>
 <ul><li><strong>Base:</strong> mucho trabajo suave y fuerza para construir el motor aeróbico.</li>
@@ -298,6 +350,8 @@ LINKS = [("calculadora-ritmo-maraton.html", "Tiempos y ritmos", "5K · 10K · ME
          ("calculadora-zonas-entrenamiento.html", "Zonas de entrenamiento", "PULSO · RITMO · POTENCIA"),
          ("calculadora-nutricion-carrera.html", "Nutrición en carrera", "HIDRATOS · LÍQUIDO · SODIO"),
          ("cuenta-atras-carrera.html", "Cuenta atrás", "FECHA · FASE · QUÉ TOCA"),
+         ("calculadora-vo2max.html", "Tu VO2máx", "VDOT · RITMOS DE ENTRENO"),
+         ("calculadora-tiempo-triatlon.html", "Tiempo en triatlón", "SPRINT · OLÍMPICO · HALF · IRONMAN"),
          ("laboratorio.html", "Informe de tus datos", "TRAININGPEAKS · GARMIN · STRAVA")]
 
 
@@ -338,7 +392,7 @@ for c in CALCS:
 
     <section class="final-cta"><div class="container final-cta-inner"><p class="eyebrow">DEL DATO A LA DECISIÓN</p><h2>¿Y SI MIRAS<br>TUS <span>DATOS REALES?</span></h2><p>Sube tus entrenos de Garmin, Strava, Intervals.icu o TrainingPeaks y descubre tu forma, tu fatiga y si tu motor mejora. Gratis y en tu navegador.</p><div class="hero-actions" style="justify-content:center"><a class="button button-orange" href="laboratorio.html#informe">Analiza tus entrenos ↗</a><a class="text-link" href="pro">Conoce LAB PRO <span>↗</span></a></div></div></section>
   </main>
-""" + footer(scripts=["calc.js?v=4"])
+""" + footer(scripts=["calc.js?v=5"])
     open(c["file"], "w", encoding="utf-8").write(limpia(page))
     print("ok", c["file"])
 
@@ -401,6 +455,8 @@ ARTICULOS = [
 <li><a href="../calculadora-zonas-entrenamiento.html"><strong>Zonas de entrenamiento</strong></a>: pulso, ritmo de carrera y potencia en bici a partir de tus valores.</li>
 <li><a href="../calculadora-nutricion-carrera.html"><strong>Nutrición en carrera</strong></a>: hidratos, líquido y sodio orientativos según la duración de la prueba y el calor.</li>
 <li><a href="../calculadora-ritmo-tiempo.html"><strong>Ritmo y tiempo</strong></a>: pon tu ritmo y mira tu tiempo final, o al revés, con tus pasos intermedios.</li>
+<li><a href="../calculadora-vo2max.html"><strong>Tu VO2máx</strong></a>: tu VO2máx estimado con una marca reciente y tus ritmos de entrenamiento.</li>
+<li><a href="../calculadora-tiempo-triatlon.html"><strong>Tiempo en triatlón</strong></a>: cuánto harías en un sprint, un olímpico, un half o un Ironman.</li>
 <li><a href="../cuenta-atras-carrera.html"><strong>Cuenta atrás</strong></a>: cuántas semanas faltan para tu carrera y en qué fase deberías estar.</li></ul>
 <p>Recuerda que son estimaciones. Úsalas como punto de partida, contrástalas con tus sensaciones y pruébalas en entrenamientos antes de aplicarlas el día de la carrera.</p>"""),
     dict(slug="bienvenida-al-laboratorio", date="2026-11-26",

@@ -30,7 +30,7 @@
 .app .tile:active{transform:scale(.97)}
 .app .tile[aria-selected="true"]{background:#12171c;border-color:#232a31;box-shadow:none}
 .app .tile-big{grid-row:auto;grid-column:1/-1;min-height:0;background:linear-gradient(150deg,#22170f,#12171c 70%);border-color:#3a2a1e}
-.app .tile-wide{grid-column:1/-1}
+.app .tile-wide,.app .bento .tile:last-child:nth-child(even){grid-column:1/-1}
 .app .tile-top,.app .tile-k,.app .tile-art{display:none}
 .app .tile-t{font-size:1.4rem}
 .app .tile-big .tile-t{font-size:1.9rem}

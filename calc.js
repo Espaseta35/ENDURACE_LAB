@@ -13,6 +13,8 @@ const chosen=id=>$(id).querySelector('[aria-checked="true"]');
 const MIS=(()=>{try{const k=Object.keys(localStorage).find(k=>/^sb-.+-auth-token$/.test(k));const v=k&&JSON.parse(localStorage.getItem(k));return(v&&v.user&&v.user.user_metadata&&v.user.user_metadata.perfil)||{}}catch(e){return{}}})();
 const poner=(id,v)=>{const el=$(id);if(!el||v==null||v==="")return false;const n=+v;if(el.type=="range"&&(n<+el.min||n>+el.max))return false;el.value=v;return true};
 poner("#kg",MIS.peso);
+/* Aviso discreto cuando una calculadora se rellena con los datos de «Mi cuenta» */
+const deCuenta=sel=>{const c=$(sel+" .tool-controls")||$(sel);if(!c||c.querySelector(".mis-note"))return;c.insertAdjacentHTML("afterbegin",'<p class="ctl-help mis-note" style="margin:0 0 14px;color:var(--orange)">Con tus datos de <a href="mi-cuenta">Mi cuenta</a>. Puedes cambiarlos aquí.</p>')};
 
 
 if($("#ptr")){
@@ -32,7 +34,7 @@ $("#ptr").addEventListener("input",e=>{fill(e.target);$("#pt").value=ft(+e.targe
 $("#pt").addEventListener("input",()=>{const t=ps($("#pt").value);if(t)setPredRange(t);pred()});
 
 setPredRange(2700);
-if(MIS.m10k&&ps(MIS.m10k)&&$("#pd [data-d='10']")){$("#pd [data-d='10']").click();$("#pt").value=MIS.m10k;setPredRange(ps(MIS.m10k))}
+if(MIS.m10k&&ps(MIS.m10k)&&$("#pd [data-d='10']")){$("#pd [data-d='10']").click();$("#pt").value=MIS.m10k;setPredRange(ps(MIS.m10k));deCuenta("#p-predictor")}
 pred();
 }
 if($("#zl")){
@@ -49,7 +51,7 @@ else{h=[[0,55,"Z1 · Recuperación"],[56,75,"Z2 · Resistencia"],[76,90,"Z3 · T
 $("#zl").innerHTML=h}
 chips("#zk",b=>{zk=b.dataset.k;document.querySelectorAll("#p-zonas .tool-controls>[data-k]").forEach(d=>d.hidden=d.dataset.k!=zk);zones()});
 ["fm","fr","rt","ftp"].forEach(id=>$("#"+id).addEventListener("input",()=>{if(+$("#fr").value>=+$("#fm").value-40)$("#fr").value=+$("#fm").value-40;zones()}));
-poner("#fm",MIS.fcmax);poner("#fr",MIS.fcrep);poner("#ftp",MIS.ftp);if(MIS.umbral)poner("#rt",ps(MIS.umbral));
+if([poner("#fm",MIS.fcmax),poner("#fr",MIS.fcrep),poner("#ftp",MIS.ftp),MIS.umbral&&poner("#rt",ps(MIS.umbral))].some(Boolean))deCuenta("#p-zonas");
 
 zones();
 }
@@ -105,16 +107,72 @@ function pintar(p){const D=km(),T=p*D,t=paso(D,p);
   const pts=puntos(D);
   $("#rsp").innerHTML=`<table><thead><tr><th>Punto</th><th>Paso</th>${rneg?"<th>Ritmo</th>":""}</tr></thead><tbody>${pts.map(d=>`<tr${d===D?' class="fin"':""}><td>${kmTxt(d)}</td><td>${ft(t(d))}</td>${rneg?`<td>${ft(d<=D/2?p*(1+NEG):p*(1-NEG))} /km</td>`:""}</tr>`).join("")}</tbody></table>`}
 function desdeRitmo(){const p=ps($("#rp").value);if(!p||p<120||p>1200){$("#rr").innerHTML='<p class="ctl-help">Escribe un ritmo válido, por ejemplo 5:00.</p>';return}
-  const s=$("#rpr");s.value=Math.min(s.max,Math.max(s.min,p));fill(s);$("#rt").value=ft(p*km());pintar(p)}
-function desdeTiempo(){const T=ps($("#rt").value);if(!T){$("#rr").innerHTML='<p class="ctl-help">Escribe un tiempo válido, por ejemplo 50:00 o 3:30:00.</p>';return}
+  const s=$("#rpr");s.value=Math.min(s.max,Math.max(s.min,p));fill(s);$("#rtt").value=ft(p*km());pintar(p)}
+function desdeTiempo(){const T=ps($("#rtt").value);if(!T){$("#rr").innerHTML='<p class="ctl-help">Escribe un tiempo válido, por ejemplo 50:00 o 3:30:00.</p>';return}
   const p=T/km();$("#rp").value=ft(p);const s=$("#rpr");s.value=Math.min(s.max,Math.max(s.min,p));fill(s);pintar(p)}
 $("#rp").addEventListener("input",desdeRitmo);
-$("#rt").addEventListener("input",desdeTiempo);
+$("#rtt").addEventListener("input",desdeTiempo);
 $("#rpr").addEventListener("input",e=>{fill(e.target);$("#rp").value=ft(+e.target.value);desdeRitmo()});
 $("#rkm").addEventListener("input",desdeRitmo);
 chips("#rd",b=>{rdist=b.dataset.d==="otra"?"otra":+b.dataset.d;$("#rd-otra").hidden=rdist!=="otra";desdeRitmo()});
 chips("#rs",b=>{rneg=+b.dataset.s;desdeRitmo()});
 chips("#ru",b=>{const v=+String($("#rkm").value).replace(",",".")||0,nu=b.dataset.u;if(nu!==runi&&v)$("#rkm").value=nu==="m"?Math.round(v*1000):+(v/1000).toFixed(3);runi=nu;desdeRitmo()});
 desdeRitmo();
+}
+if($("#vtr")){
+/* ===== VO2máx (VDOT de Daniels y Gilbert) y ritmos de entrenamiento ===== */
+const O2=v=>-4.6+.182258*v+.000104*v*v;                                   /* coste de O2 a v m/min */
+const PCT=t=>.8+.1894393*Math.exp(-.012778*t)+.2989558*Math.exp(-.1932605*t); /* % del VO2máx sostenible t min */
+const VD=(m,s)=>{const t=s/60;return O2(m/t)/PCT(t)};
+const VEL=o=>(-.182258+Math.sqrt(.182258**2+4*.000104*(4.6+o)))/(2*.000104);
+const PACE=o=>60000/VEL(o);                                                  /* s/km */
+const TIEMPO=(m,V)=>{let lo=60,hi=36000;for(let i=0;i<60;i++){const md=(lo+hi)/2;VD(m,md)>V?lo=md:hi=md}return lo};
+const VR={5:[840,3000],10:[1800,6300],21.0975:[3900,12600],42.195:[8100,25200]};
+const NIVEL=[[32,"Empezando","Cada semana que entrenes lo notarás."],[40,"Popular","El nivel de mucha gente que corre carreras populares."],[47,"En forma","Mejor que la mayoría de corredores populares."],[54,"Avanzado","Un nivel muy bueno de corredor aficionado."],[61,"Muy alto","Nivel de los primeros puestos de carreras populares."],[68,"Élite amateur","Marcas de podio en carreras locales."],[999,"Élite","Nivel de corredores de élite."]];
+let vdist=10;
+function vRange(t){const r=VR[vdist],e=$("#vtr");e.min=r[0];e.max=r[1];e.value=Math.min(r[1],Math.max(r[0],t));fill(e)}
+function vo2(){const t=ps($("#vt").value);
+if(!t){$("#vr").innerHTML='<p class="ctl-help">Escribe un tiempo válido, por ejemplo 45:00 o 1:39:30.</p>';$("#vp").innerHTML="";$("#vt-pace").textContent="";return}
+$("#vt-pace").textContent=ft(t/vdist)+" /km";
+const V=VD(vdist*1000,t),n=NIVEL.find(x=>V<x[0]);
+const v1=Math.round(V*10)/10;
+$("#vr").innerHTML=`<div class="rcard me"><span class="rk">TU VO2MÁX ESTIMADO</span><b>${v1.toFixed(1).replace(".",",")}<small> ml/kg/min</small></b><span class="rs">VDOT de Jack Daniels</span></div><div class="rcard"><span class="rk">TU NIVEL</span><b>${n[1].toUpperCase()}</b><span class="rs">${n[2]}</span></div>`+
+[[21.0975,"MEDIA MARATÓN"],[42.195,"MARATÓN"]].filter(([k])=>k!=vdist).map(([k,nm])=>{const T=TIEMPO(k*1000,V);return`<div class="rcard"><span class="rk">${nm} CON ESTE VO2MÁX</span><b>${ft(T)}</b><span class="rs">${ft(T/k)} /km</span></div>`}).join("");
+const M=TIEMPO(42195,V)/42.195;
+const R=[["Rodaje suave","Fácil (E)",`${ft(PACE(.70*V))} – ${ft(PACE(.62*V))}`,"La mayor parte de tu semana. Debes poder hablar."],["Ritmo maratón","Maratón (M)",ft(M),"Tiradas largas con bloques a ritmo de carrera."],["Umbral","Umbral (T)",ft(PACE(.88*V)),"Series de 5 a 20 min o un tempo de 20 a 30 min."],["Series largas","Intervalos (I)",ft(PACE(.975*V)),"Series de 3 a 5 min, con recuperación parecida."],["Series cortas","Repeticiones (R)",ft(PACE(1.044*V)),"Series de 200 a 400 m, con recuperación completa."]];
+$("#vp").innerHTML=`<table><thead><tr><th>Entreno</th><th>Ritmo</th><th>Para qué</th></tr></thead><tbody>${R.map(r=>`<tr><td><b>${r[0]}</b><br><small>${r[1]}</small></td><td>${r[2]} /km</td><td>${r[3]}</td></tr>`).join("")}</tbody></table>`}
+chips("#vd",b=>{const old=vdist,t=ps($("#vt").value);vdist=+b.dataset.d;const nt=t?Math.round(t*Math.pow(vdist/old,1.06)/5)*5:VR[vdist][0]*1.5;$("#vt").value=ft(nt);vRange(nt);vo2()});
+$("#vtr").addEventListener("input",e=>{fill(e.target);$("#vt").value=ft(+e.target.value);vo2()});
+$("#vt").addEventListener("input",()=>{const t=ps($("#vt").value);if(t)vRange(t);vo2()});
+vRange(2700);
+if(MIS.m10k&&ps(MIS.m10k)){$("#vt").value=MIS.m10k;vRange(ps(MIS.m10k));deCuenta("#p-vo2")}
+vo2();
+}
+
+if($("#trr")){
+/* ===== Tiempo en triatlón ===== */
+const TRI={sprint:{n:"Sprint",s:.75,b:20,r:5,bf:1.03,rf:1.04,tr:180},ol:{n:"Olímpico",s:1.5,b:40,r:10,bf:1,rf:1.06,tr:240},half:{n:"Half",s:1.9,b:90,r:21.0975,bf:.95,rf:1.10,tr:360},im:{n:"Ironman",s:3.8,b:180,r:42.195,bf:.90,rf:1.22,tr:600}};
+let tk="half";
+function tri(){const c=TRI[tk],sw=ps($("#tsw").value),bk=+$("#tbk").value,pf=+chosen("#tp").dataset.p,r10=ps($("#trn").value);
+fill($("#tbk"));$("#tbk-o").textContent=String(bk).replace(".",",");
+if(!sw||!r10){$("#trr").innerHTML='<p class="ctl-help">Escribe tu ritmo de natación (por ejemplo 2:00) y tu 10K (por ejemplo 45:00).</p>';return}
+$("#trn-pace").textContent=ft(r10/10)+" /km";
+const S=sw*c.s*10,V=bk*c.bf*pf,B=c.b/V*3600,RP=r10*Math.pow(c.r/10,1.06)*c.rf/c.r,Rn=RP*c.r,T=S+B+Rn+c.tr;
+const card=(k,v,sub,cls="")=>`<div class="rcard${cls}"><span class="rk">${k}</span><b>${v}</b><span class="rs">${sub}</span></div>`;
+$("#trr").innerHTML=`<div class="rcard me" style="grid-column:1/-1"><span class="rk">TU TIEMPO EN UN ${c.n.toUpperCase()}</span><b>${ft(T)}</b><span class="rs">${String(c.s).replace(".",",")} km nadando · ${c.b} km en bici · ${String(Math.round(c.r*10)/10).replace(".",",")} km corriendo</span></div>`+
+card("NATACIÓN",ft(S),ft(sw)+" /100 m")+card("BICI",ft(B),V.toFixed(1).replace(".",",")+" km/h de media")+card("CARRERA",ft(Rn),ft(RP)+" /km")+card("TRANSICIONES",ft(c.tr),"T1 + T2, aproximado")}
+chips("#td",b=>{tk=b.dataset.t;tri()});chips("#tp",tri);
+$("#tswr").addEventListener("input",e=>{fill(e.target);$("#tsw").value=ft(+e.target.value);tri()});
+$("#tsw").addEventListener("input",()=>{const t=ps($("#tsw").value);if(t){const e=$("#tswr");e.value=Math.min(e.max,Math.max(e.min,t));fill(e)}tri()});
+$("#tbk").addEventListener("input",tri);
+$("#trnr").addEventListener("input",e=>{fill(e.target);$("#trn").value=ft(+e.target.value);tri()});
+$("#trn").addEventListener("input",()=>{const t=ps($("#trn").value);if(t){const e=$("#trnr");e.value=Math.min(e.max,Math.max(e.min,t));fill(e)}tri()});
+fill($("#tswr"));fill($("#trnr"));
+let usa=false;
+if(MIS.m10k&&ps(MIS.m10k)){$("#trn").value=MIS.m10k;const e=$("#trnr");e.value=Math.min(e.max,Math.max(e.min,ps(MIS.m10k)));fill(e);usa=true}
+if(MIS.nado&&ps(MIS.nado)){$("#tsw").value=MIS.nado;const e=$("#tswr");e.value=Math.min(e.max,Math.max(e.min,ps(MIS.nado)));fill(e);usa=true}
+if(poner("#tbk",MIS.vbici))usa=true;
+if(usa)deCuenta("#p-tri");
+tri();
 }
 })();

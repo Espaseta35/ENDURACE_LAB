@@ -25,7 +25,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=8">
   <link rel="stylesheet" href="lab.css?v=25">
-  <link rel="stylesheet" href="app.css?v=4">
+  <link rel="stylesheet" href="app.css?v=5">
   <script>window.__h0=location.hash.slice(1);if(matchMedia("(max-width:820px)").matches)document.documentElement.classList.add("app")</script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "¿Cuántos geles necesito para un maratón?", "acceptedAnswer": {"@type": "Answer", "text": "Depende de tu tiempo y de cuántos hidratos tomes por hora. Por ejemplo, en 3 h 30 min a 60 g por hora necesitarías unos 210 g: entre 8 y 10 geles de 20 a 25 g, o menos si combinas con bebida isotónica."}}, {"@type": "Question", "name": "¿Cuándo tomo el primer gel?", "acceptedAnswer": {"@type": "Answer", "text": "Lo habitual es empezar entre los minutos 30 y 45 y seguir cada 20 o 30 minutos. Esperar a tener hambre o sensación de cansancio suele ser tarde."}}, {"@type": "Question", "name": "¿Agua o bebida isotónica?", "acceptedAnswer": {"@type": "Answer", "text": "La isotónica aporta hidratos y sodio a la vez, lo que es útil en pruebas largas y con calor. Puedes combinarla con agua para tomar los geles."}}, {"@type": "Question", "name": "¿Esto sustituye a un nutricionista?", "acceptedAnswer": {"@type": "Answer", "text": "No. Son pautas generales para deportistas sanos. Si tienes alguna condición médica o problemas digestivos, consulta con un dietista-nutricionista."}}]}</script>
   <script type="application/ld+json">{"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Inicio", "item": "https://www.endurace-lab.com/"}, {"@type": "ListItem", "position": 2, "name": "Laboratorio", "item": "https://www.endurace-lab.com/laboratorio"}, {"@type": "ListItem", "position": 3, "name": "Calculadora de nutrición en carrera", "item": "https://www.endurace-lab.com/calculadora-nutricion-carrera"}]}</script>
@@ -90,7 +90,7 @@
 <p>El intestino también se entrena. Prueba exactamente lo que vas a tomar —marca, cantidad y frecuencia— en tus tiradas largas. Y la regla de oro: <strong>nada nuevo el día de la carrera</strong>.</p></article>
       <aside class="seo-aside">
         <p class="eyebrow">MÁS HERRAMIENTAS</p>
-        <a class="more-tool" href="calculadora-ritmo-maraton"><span class="tile-k">5K · 10K · MEDIA · MARATÓN</span><b>Tiempos y ritmos</b><span class="tile-go" aria-hidden="true">↗</span></a><a class="more-tool" href="calculadora-ritmo-tiempo"><span class="tile-k">RITMO ⇄ TIEMPO · PARCIALES</span><b>Ritmo y tiempo</b><span class="tile-go" aria-hidden="true">↗</span></a><a class="more-tool" href="calculadora-zonas-entrenamiento"><span class="tile-k">PULSO · RITMO · POTENCIA</span><b>Zonas de entrenamiento</b><span class="tile-go" aria-hidden="true">↗</span></a><a class="more-tool" href="cuenta-atras-carrera"><span class="tile-k">FECHA · FASE · QUÉ TOCA</span><b>Cuenta atrás</b><span class="tile-go" aria-hidden="true">↗</span></a><a class="more-tool" href="laboratorio"><span class="tile-k">TRAININGPEAKS · GARMIN · STRAVA</span><b>Informe de tus datos</b><span class="tile-go" aria-hidden="true">↗</span></a>
+        <a class="more-tool" href="calculadora-ritmo-maraton"><span class="tile-k">5K · 10K · MEDIA · MARATÓN</span><b>Tiempos y ritmos</b><span class="tile-go" aria-hidden="true">↗</span></a><a class="more-tool" href="calculadora-ritmo-tiempo"><span class="tile-k">RITMO ⇄ TIEMPO · PARCIALES</span><b>Ritmo y tiempo</b><span class="tile-go" aria-hidden="true">↗</span></a><a class="more-tool" href="calculadora-zonas-entrenamiento"><span class="tile-k">PULSO · RITMO · POTENCIA</span><b>Zonas de entrenamiento</b><span class="tile-go" aria-hidden="true">↗</span></a><a class="more-tool" href="cuenta-atras-carrera"><span class="tile-k">FECHA · FASE · QUÉ TOCA</span><b>Cuenta atrás</b><span class="tile-go" aria-hidden="true">↗</span></a><a class="more-tool" href="calculadora-vo2max"><span class="tile-k">VDOT · RITMOS DE ENTRENO</span><b>Tu VO2máx</b><span class="tile-go" aria-hidden="true">↗</span></a><a class="more-tool" href="calculadora-tiempo-triatlon"><span class="tile-k">SPRINT · OLÍMPICO · HALF · IRONMAN</span><b>Tiempo en triatlón</b><span class="tile-go" aria-hidden="true">↗</span></a><a class="more-tool" href="laboratorio"><span class="tile-k">TRAININGPEAKS · GARMIN · STRAVA</span><b>Informe de tus datos</b><span class="tile-go" aria-hidden="true">↗</span></a>
         <a class="quiz-mini" href="laboratorio#informe"><b>Analiza tus entrenos</b><span>Garmin, Strava o TrainingPeaks · gratis ↗</span></a>
       </aside>
     </div></section>
@@ -118,8 +118,8 @@
     const tg = document.querySelector(".menu-toggle"), nv = document.querySelector(".main-nav");
     tg.addEventListener("click", () => { const o = tg.getAttribute("aria-expanded") === "true"; tg.setAttribute("aria-expanded", String(!o)); nv.classList.toggle("open", !o); });
   </script>
-  <script src="calc.js?v=4"></script>
+  <script src="calc.js?v=5"></script>
   <script src="fx.js" defer></script>
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

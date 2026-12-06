@@ -249,7 +249,9 @@
     const rt = seg(d.umbral); if (rt) z.push(["Ritmo Z2", `${mmss(rt * 1.29)}–${mmss(rt * 1.14)}`, "/km"]);
     if (+d.ftp) z.push(["Bici Z2", `${Math.round(d.ftp * .56)}–${Math.round(d.ftp * .75)}`, "W"]);
     const t10 = seg(d.m10k); if (t10) z.push(["Maratón estimado", mmss(t10 * Math.pow(4.2195, 1.06)), ""]);
-    C1.push(z.length ? `<article class="dcard"><p class="eyebrow">TUS ZONAS</p><h3>Tu rodaje suave</h3><ul class="dzones">${z.map(r => `<li><span>${r[0]}</span><b>${r[1]}<small> ${r[2]}</small></b></li>`).join("")}</ul><a class="text-link" href="laboratorio#zonas">Ver todas tus zonas <span>↗</span></a></article>`
+    if (t10) { const t = t10 / 60, v = 10000 / t, vd = (-4.6 + .182258 * v + .000104 * v * v) / (.8 + .1894393 * Math.exp(-.012778 * t) + .2989558 * Math.exp(-.1932605 * t)); z.push(["VO2máx estimado", vd.toFixed(1).replace(".", ","), "ml/kg/min"]); }
+    const tn = seg(d.nado); if (t10 && tn && +d.vbici) z.push(["Half estimado", mmss(tn * 19 + 90 / (d.vbici * .95) * 3600 + t10 * Math.pow(2.10975, 1.06) * 1.10 + 360), ""]);
+    C1.push(z.length ? `<article class="dcard"><p class="eyebrow">TUS NÚMEROS</p><h3>Tu rodaje y tus marcas</h3><ul class="dzones">${z.map(r => `<li><span>${r[0]}</span><b>${r[1]}<small> ${r[2]}</small></b></li>`).join("")}</ul><a class="text-link" href="laboratorio#zonas">Ver todas tus zonas <span>↗</span></a></article>`
       : `<article class="dcard dcard-cta"><p class="eyebrow">TUS ZONAS</p><h3>Tus zonas, siempre a mano</h3><p>Pon tu pulso máximo y en reposo, tu ritmo umbral o tu FTP y te las calculo aquí.</p><a class="button button-orange" href="#datos" data-goto="datos">Poner mis valores</a></article>`);
     /* Perfil completado */
     const campos = ["nombre", "deporte", "objetivo", "peso", "fcmax", "fcrep", "umbral", "ftp", "m10k"], hechos = campos.filter(k => d[k]).length + (carreras().length ? 1 : 0), pct = Math.round(hechos / (campos.length + 1) * 100);
@@ -372,7 +374,7 @@
 
   function rellenarFormulario() {
     const f = $("#d-form"), d = estado.d;
-    ["nombre", "deporte", "objetivo", "peso", "fcmax", "fcrep", "umbral", "ftp", "m10k"].forEach(k => { if (f[k]) f[k].value = d[k] ?? ""; });
+    ["nombre", "deporte", "objetivo", "peso", "fcmax", "fcrep", "umbral", "ftp", "m10k", "nado", "vbici"].forEach(k => { if (f[k]) f[k].value = d[k] ?? ""; });
   }
 
   $("#d-form").addEventListener("submit", async e => {
@@ -387,12 +389,13 @@
       const p = x.split(":"); if (p.length > 1) p[p.length - 1] = p[p.length - 1].padEnd(2, "0").slice(0, 2);
       return p.join(":");
     };
-    f.umbral.value = tiempo("umbral"); f.m10k.value = tiempo("m10k", true);
-    const d = { ...estado.d, nombre: v("nombre"), deporte: v("deporte"), objetivo: v("objetivo"), peso: num("peso", 30, 150), fcmax: num("fcmax", 140, 220), fcrep: num("fcrep", 30, 90), umbral: v("umbral"), ftp: num("ftp", 80, 500), m10k: v("m10k") };
-    const mal = [["peso", "el peso (30–150 kg)"], ["fcmax", "el pulso máximo (140–220)"], ["fcrep", "el pulso en reposo (30–90)"], ["ftp", "el FTP (80–500 W)"]].find(([k]) => d[k] === null);
+    f.umbral.value = tiempo("umbral"); f.m10k.value = tiempo("m10k", true); f.nado.value = tiempo("nado");
+    const d = { ...estado.d, nombre: v("nombre"), deporte: v("deporte"), objetivo: v("objetivo"), peso: num("peso", 30, 150), fcmax: num("fcmax", 140, 220), fcrep: num("fcrep", 30, 90), umbral: v("umbral"), ftp: num("ftp", 80, 500), m10k: v("m10k"), nado: v("nado"), vbici: num("vbici", 15, 50) };
+    const mal = [["peso", "el peso (30–150 kg)"], ["fcmax", "el pulso máximo (140–220)"], ["fcrep", "el pulso en reposo (30–90)"], ["ftp", "el FTP (80–500 W)"], ["vbici", "la velocidad en bici (15–50 km/h)"]].find(([k]) => d[k] === null);
     if (mal) { msg.textContent = `Revisa ${mal[1]}.`; f[mal[0]].focus(); return; }
     if (d.umbral && !(seg(d.umbral) >= 120 && seg(d.umbral) <= 600)) { msg.textContent = "El ritmo umbral no parece correcto: escríbelo en minutos y segundos por km, por ejemplo 4:10."; f.umbral.focus(); return; }
     if (d.m10k && !(seg(d.m10k) >= 1500 && seg(d.m10k) <= 6000)) { msg.textContent = "La marca de 10K no parece correcta: escríbela como 45:00 (entre 25 y 100 minutos)."; f.m10k.focus(); return; }
+    if (d.nado && !(seg(d.nado) >= 60 && seg(d.nado) <= 240)) { msg.textContent = "El ritmo de natación no parece correcto: escríbelo en minutos y segundos por 100 m, por ejemplo 1:55."; f.nado.focus(); return; }
     if (d.fcmax && d.fcrep && d.fcmax - d.fcrep < 40) { msg.textContent = "El pulso máximo tiene que ser bastante mayor que el de reposo."; f.fcmax.focus(); return; }
     Object.keys(d).forEach(k => { if (d[k] === "" || d[k] === undefined) delete d[k]; });
     btn.disabled = true; msg.textContent = "Guardando…";

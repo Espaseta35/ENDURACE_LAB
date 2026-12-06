@@ -28,7 +28,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=8">
   <link rel="stylesheet" href="lab.css?v=25">
-  <link rel="stylesheet" href="app.css?v=4">
+  <link rel="stylesheet" href="app.css?v=5">
   <script>window.__h0=location.hash.slice(1);if(matchMedia("(max-width:820px)").matches)document.documentElement.classList.add("app")</script>
 </head>
 <body>
@@ -52,7 +52,7 @@
       <div class="section-heading">
         <p class="eyebrow"><span class="dot"></span> LABORATORIO / GRATIS</p>
         <h1>TUS DATOS.<br><span class="orange">TU VENTAJA.</span></h1>
-        <p class="section-intro">Cinco herramientas para entender y preparar tu entrenamiento, en triatlón, running, ciclismo y otros deportes de resistencia. Todo se calcula en tu navegador y no se guarda nada, salvo que tú decidas guardarlo en <a href="mi-cuenta">tu cuenta</a>.</p>
+        <p class="section-intro">Ocho herramientas para entender y preparar tu entrenamiento, en triatlón, running, ciclismo y otros deportes de resistencia. Todo se calcula en tu navegador y no se guarda nada, salvo que tú decidas guardarlo en <a href="mi-cuenta">tu cuenta</a>.</p>
         <button class="text-link install-btn" type="button" data-install hidden>Instala la app en tu móvil <span>↓</span></button>
       </div>
 
@@ -94,11 +94,23 @@
           <span class="tile-t">Cuenta atrás</span>
           <span class="tile-d">Cuánto falta para tu carrera y en qué fase deberías estar.</span>
         </button>
-        <button class="tile tile-wide" role="tab" id="t-ritmo" data-panel="ritmo" aria-controls="p-ritmo" aria-selected="false">
+        <button class="tile" role="tab" id="t-ritmo" data-panel="ritmo" aria-controls="p-ritmo" aria-selected="false">
           <span class="tile-top"><span class="tile-n">06</span><span class="tile-go" aria-hidden="true">↗</span></span>
           <span class="tile-k">RITMO ⇄ TIEMPO · PASOS INTERMEDIOS</span>
           <span class="tile-t">Ritmo y tiempo</span>
           <span class="tile-d">Pon tu ritmo y mira tu tiempo final, o pon tu objetivo y mira a qué ritmo tienes que ir.</span>
+        </button>
+        <button class="tile" role="tab" id="t-vo2" data-panel="vo2" aria-controls="p-vo2" aria-selected="false">
+          <span class="tile-top"><span class="tile-n">07</span><span class="tile-go" aria-hidden="true">↗</span></span>
+          <span class="tile-k">5K · 10K · MEDIA · MARATÓN</span>
+          <span class="tile-t">Tu VO2máx</span>
+          <span class="tile-d">Tu VO2máx estimado con una marca reciente, y tus ritmos para cada tipo de entreno.</span>
+        </button>
+        <button class="tile" role="tab" id="t-tri" data-panel="tri" aria-controls="p-tri" aria-selected="false">
+          <span class="tile-top"><span class="tile-n">08</span><span class="tile-go" aria-hidden="true">↗</span></span>
+          <span class="tile-k">SPRINT · OLÍMPICO · HALF · IRONMAN</span>
+          <span class="tile-t">Tiempo en triatlón</span>
+          <span class="tile-d">¿Cuánto harías en un half o en un Ironman con tu ritmo nadando, tu bici y tu 10K?</span>
         </button>
       </div>
 
@@ -288,8 +300,8 @@
             <label class="ctl-label" for="rp">Ritmo por kilómetro</label>
             <div class="big-value"><input id="rp" type="text" inputmode="numeric" value="5:00" aria-describedby="r-help"><span>/km</span></div>
             <input type="range" class="slider" id="rpr" min="150" max="600" step="1" value="300" aria-label="Ajusta tu ritmo">
-            <label class="ctl-label" for="rt">Tiempo total</label>
-            <div class="big-value"><input id="rt" type="text" inputmode="numeric" value="50:00" aria-describedby="r-help"></div>
+            <label class="ctl-label" for="rtt">Tiempo total</label>
+            <div class="big-value"><input id="rtt" type="text" inputmode="numeric" value="50:00" aria-describedby="r-help"></div>
             <p class="ctl-help" id="r-help">Cambia el ritmo y verás tu tiempo final, o escribe el tiempo que quieres hacer y verás el ritmo que necesitas (m:ss o h:mm:ss).</p>
             <p class="ctl-label">Cómo repartes el ritmo</p>
             <div class="chips" id="rs" role="radiogroup" aria-label="Estrategia de ritmo">
@@ -302,6 +314,55 @@
           </div>
         </div>
         <p class="tool-note">«2.ª mitad más rápida» reparte el mismo tiempo final con la primera mitad un 1,5 % más lenta y la segunda un 1,5 % más rápida: salir un poco conservador suele dar mejores marcas que salir fuerte. Los tiempos no cuentan el desnivel ni el viento.</p>
+      </div>
+      <!-- 07 · VO2 -->
+      <div class="panel tool-panel" id="p-vo2" role="tabpanel" aria-labelledby="t-vo2" hidden>
+        <div class="tool-head"><p class="eyebrow">07 / VO2MÁX</p><h2>TU VO2MÁX<br><span class="orange">CON UNA MARCA.</span></h2><a class="text-link tool-guide" href="calculadora-vo2max">Guía completa y preguntas frecuentes <span>↗</span></a></div>
+        <div class="tool-grid">
+          <div class="tool-controls">
+            <p class="ctl-label">Distancia de tu marca</p>
+            <div class="chips" id="vd" role="radiogroup" aria-label="Distancia de tu marca">
+              <button type="button" role="radio" data-d="5" aria-checked="false">5K</button><button type="button" role="radio" data-d="10" aria-checked="true">10K</button><button type="button" role="radio" data-d="21.0975" aria-checked="false">Media</button><button type="button" role="radio" data-d="42.195" aria-checked="false">Maratón</button>
+            </div>
+            <label class="ctl-label" for="vt">Tu tiempo</label>
+            <div class="big-value"><input id="vt" type="text" inputmode="numeric" value="45:00" aria-describedby="vt-help"><span id="vt-pace"></span></div>
+            <input type="range" class="slider" id="vtr" aria-label="Ajusta tu tiempo" step="5">
+            <p class="ctl-help" id="vt-help">Usa una carrera reciente en la que fueras a tope (m:ss o h:mm:ss).</p>
+          </div>
+          <div>
+            <div class="result-cards" id="vr" aria-live="polite"></div>
+            <div class="splits-wrap vo2-paces"><p class="ctl-label">Tus ritmos de entrenamiento</p><div class="splits" id="vp" style="max-height:none"></div></div>
+          </div>
+        </div>
+        <p class="tool-note">VO2máx estimado con la fórmula VDOT de Jack Daniels y Jimmy Gilbert, a partir de tu marca. No es una prueba de esfuerzo: si la carrera tenía cuestas o calor, o no ibas a tope, saldrá algo más bajo que el real. El nivel es orientativo y no tiene en cuenta tu edad ni tu sexo.</p>
+      </div>
+
+      <!-- 08 · TRIATLON -->
+      <div class="panel tool-panel" id="p-tri" role="tabpanel" aria-labelledby="t-tri" hidden>
+        <div class="tool-head"><p class="eyebrow">08 / TRIATLÓN</p><h2>¿CUÁNTO HARÍAS<br><span class="orange">EN UN TRIATLÓN?</span></h2><a class="text-link tool-guide" href="calculadora-tiempo-triatlon">Guía completa y preguntas frecuentes <span>↗</span></a></div>
+        <div class="tool-grid">
+          <div class="tool-controls">
+            <p class="ctl-label">Distancia</p>
+            <div class="chips" id="td" role="radiogroup" aria-label="Distancia del triatlón">
+              <button type="button" role="radio" data-t="sprint" aria-checked="false">Sprint</button><button type="button" role="radio" data-t="ol" aria-checked="false">Olímpico</button><button type="button" role="radio" data-t="half" aria-checked="true">Half</button><button type="button" role="radio" data-t="im" aria-checked="false">Ironman</button>
+            </div>
+            <label class="ctl-label" for="tsw">Natación · tu ritmo por 100 m en piscina</label>
+            <div class="big-value small"><input id="tsw" type="text" inputmode="numeric" value="2:00"><span>/100 m</span></div>
+            <input type="range" class="slider" id="tswr" min="70" max="210" step="1" value="120" aria-label="Ajusta tu ritmo de natación">
+            <label class="ctl-label" for="tbk">Bici · tu velocidad media en una salida en llano</label>
+            <div class="big-value small"><output id="tbk-o">30</output><span>km/h</span></div>
+            <input type="range" class="slider" id="tbk" min="18" max="42" step="0.5" value="30">
+            <p class="ctl-label">Perfil del recorrido en bici</p>
+            <div class="chips" id="tp" role="radiogroup" aria-label="Perfil del recorrido en bici">
+              <button type="button" role="radio" data-p="1" aria-checked="true">Llano</button><button type="button" role="radio" data-p="0.94" aria-checked="false">Ondulado</button><button type="button" role="radio" data-p="0.86" aria-checked="false">Montaña</button>
+            </div>
+            <label class="ctl-label" for="trn">Carrera · tu marca en 10K</label>
+            <div class="big-value small"><input id="trn" type="text" inputmode="numeric" value="45:00"><span id="trn-pace"></span></div>
+            <input type="range" class="slider" id="trnr" min="1800" max="4500" step="15" value="2700" aria-label="Ajusta tu marca de 10K">
+          </div>
+          <div class="result-cards" id="trr" aria-live="polite"></div>
+        </div>
+        <p class="tool-note">Estimación orientativa. La bici en carrera va algo más lenta que en una salida corta cuanto más larga es la prueba, y la carrera a pie después de la bici, más lenta que en un 10K suelto: un 4 % en sprint, un 6 % en olímpico, un 10 % en half y un 22 % en Ironman. Las transiciones suman de 3 a 10 minutos según la distancia. El calor, el viento y la nutrición pueden cambiar mucho el resultado.</p>
       </div>
     </div></section>
 
@@ -576,7 +637,7 @@ $("#demo").addEventListener("click",()=>{$("#fname").textContent="Datos de ejemp
 $("#kg").addEventListener("change",()=>{if(lastText)run(lastText)});
 
 /* ===== Pestañas del laboratorio ===== */
-const TABS=["informe","predictor","zonas","nutricion","cuenta","ritmo"];
+const TABS=["informe","predictor","zonas","nutricion","cuenta","ritmo","vo2","tri"];
 function showPanel(k,focus){if(!TABS.includes(k))k="informe";
 TABS.forEach(t=>{const on=t==k;$("#t-"+t).setAttribute("aria-selected",String(on));$("#p-"+t).hidden=!on});
 $("#out").hidden=k!="informe"||!lastText;
@@ -588,12 +649,12 @@ window.addEventListener("hashchange",()=>showPanel(location.hash.slice(1)));
 
 showPanel(location.hash.slice(1));
 </script>
-  <script src="calc.js?v=4"></script>
+  <script src="calc.js?v=5"></script>
   <script src="temporada.js?v=2"></script>
   <script src="cuenta-config.js?v=1"></script>
   <script src="cuenta.js?v=11"></script>
   <script src="pro-informe.js?v=1"></script>
   <script src="fx.js" defer></script>
-  <script src="app.js?v=5"></script>
+  <script src="app.js?v=6"></script>
 </body>
 </html>

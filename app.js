@@ -9,7 +9,7 @@
   const svg = (p, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"${extra}>${p}</svg>`;
 
   // dónde estamos: pestaña marcada, título y adónde vuelve la flecha
-  const CALC = { "calculadora-ritmo-maraton": "Predictor", "calculadora-zonas-entrenamiento": "Zonas", "calculadora-nutricion-carrera": "Nutrición", "cuenta-atras-carrera": "Cuenta atrás", "calculadora-ritmo-tiempo": "Ritmo y tiempo" };
+  const CALC = { "calculadora-ritmo-maraton": "Predictor", "calculadora-zonas-entrenamiento": "Zonas", "calculadora-nutricion-carrera": "Nutrición", "cuenta-atras-carrera": "Cuenta atrás", "calculadora-ritmo-tiempo": "Ritmo y tiempo", "calculadora-vo2max": "VO2máx", "calculadora-tiempo-triatlon": "Triatlón" };
   let tab = "", titulo = "", vuelve = "";
   if (pagina === "laboratorio") tab = "lab";
   else if (CALC[pagina]) { tab = "lab"; titulo = CALC[pagina]; vuelve = "/laboratorio"; }
@@ -66,15 +66,17 @@
   }
 
   /* ===== Laboratorio ===== */
-  const TABS = ["informe", "predictor", "zonas", "nutricion", "cuenta", "ritmo"];
-  const NOMBRE = { informe: "Informe", predictor: "Predictor", zonas: "Zonas", nutricion: "Nutrición", cuenta: "Cuenta atrás", ritmo: "Ritmo y tiempo" };
+  const TABS = ["informe", "predictor", "zonas", "nutricion", "cuenta", "ritmo", "vo2", "tri"];
+  const NOMBRE = { informe: "Informe", predictor: "Predictor", zonas: "Zonas", nutricion: "Nutrición", cuenta: "Cuenta atrás", ritmo: "Ritmo y tiempo", vo2: "VO2máx", tri: "Triatlón" };
   const ICONO = {
     informe: '<path d="M3 17l5-5 4 3 8-8"/><path d="M15 7h5v5"/>',
     predictor: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>',
     zonas: '<path d="M20.8 8.6a5 5 0 0 0-8.8-3.2 5 5 0 0 0-8.8 3.2c0 5.4 8.8 11 8.8 11s8.8-5.6 8.8-11z"/><path d="M6 12h3l1.5-3 3 6 1.5-3h3"/>',
     nutricion: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
     cuenta: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
-    ritmo: '<path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/>'
+    ritmo: '<path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/>',
+    vo2: '<path d="M12 3c-4 4-6 7-6 10a6 6 0 0 0 12 0c0-3-2-6-6-10z"/><path d="M9 14h6M12 11v6"/>',
+    tri: '<circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M6 17l4-7h5l3 7M10 10l2 7M14 6h3"/>'
   };
   qa(".tile").forEach(t => t.insertAdjacentHTML("afterbegin", `<span class="tile-ic" aria-hidden="true">${svg(ICONO[t.dataset.panel] || "")}</span>`));
 
