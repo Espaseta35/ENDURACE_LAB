@@ -114,7 +114,7 @@ Dar o quitar PRO a mano: _build/supabase.sql (última línea). Interesados: cons
 GARMIN CONNECT (envío directo de entrenos al reloj) · montado el 7-dic-2026
 Documentación de Garmin: ~/Desktop/garmin-docs (confidencial, no subir al repo).
 1. Supabase → SQL Editor: ejecuta el bloque «garmin_conexiones» del final de _build/supabase.sql.
-2. Supabase → Edge Functions → New function «garmin»: pega _build/supabase/functions/garmin/index.ts
+2. Supabase → Edge Functions → función «garmin» (su slug real es «rapid-endpoint»; está en cuenta-config.js → garmin): pega _build/supabase/functions/garmin/index.ts
    y DESACTIVA «Verify JWT» (Garmin también llama para avisar de desconexiones).
 3. Secrets: GARMIN_CLIENT_ID y GARMIN_CLIENT_SECRET (los da Garmin al crear la app).
 4. App de Garmin → OAuth redirect URL: https://www.endurace-lab.com/garmin

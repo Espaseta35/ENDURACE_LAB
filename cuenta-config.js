@@ -4,5 +4,7 @@
 window.ENDURACE_CUENTA = {
   url: "https://jhkbfdeswjebuuqfevue.supabase.co",
   key: "sb_publishable_fxWTP19aTHJ8LGzUWJLqWA_ZCAfJbjg",
-  google: false
+  google: false,
+  /* Nombre interno (slug) de la función de Garmin en Supabase → Edge Functions */
+  garmin: "rapid-endpoint"
 };

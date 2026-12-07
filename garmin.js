@@ -11,7 +11,7 @@
   async function llamar(body) {
     if (!window.Cuenta || !Cuenta.activo) throw "El servicio de cuentas no está disponible.";
     const sb = await Cuenta.sb();
-    const { data, error } = await sb.functions.invoke("garmin", { body });
+    const { data, error } = await sb.functions.invoke((window.ENDURACE_CUENTA || {}).garmin || "garmin", { body });
     if (error) {
       let m = ""; try { m = (await error.context.json()).error; } catch (e) {}
       throw m || "No he podido hablar con Garmin. Revisa tu conexión e inténtalo de nuevo.";
