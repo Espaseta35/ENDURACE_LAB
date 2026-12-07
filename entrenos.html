@@ -128,6 +128,16 @@
       .app .ed-card,.app .ed-step,.app .ed-rep{border-radius:14px}
       .ed-page button.button-orange{background:var(--orange);color:#111}
       .ed-page button.button-orange:hover{background:#ff8755}
+      .ed-plan{border-color:var(--orange)}
+      .ed-plan .eyebrow{margin:0 0 6px}
+      .ed-plan h2{margin-bottom:6px}
+      .ed-sem{list-style:none;margin:16px 0 14px;padding:0;display:grid;gap:8px}
+      .ed-sem li{display:flex;align-items:center;gap:12px;border:1px solid #2a3138;background:#0d1115;padding:10px 12px}
+      .ed-sem-d{min-width:44px;display:flex;flex-direction:column;align-items:center;font:700 1rem var(--font-head);text-transform:uppercase;color:var(--orange)}
+      .ed-sem-d small{font-size:1.3rem;color:var(--white)}
+      .ed-sem li div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+      .ed-sem li div small{color:var(--muted);font-size:.8rem}
+      .app .ed-sem li{border-radius:12px}
     </style>
     <section class="section section-dark lab-top"><div class="container">
       <div class="section-heading">
@@ -137,7 +147,21 @@
       </div>
       <div class="ed-wrap">
         <div>
+          <div class="ed-card ed-plan">
+            <p class="eyebrow"><span class="dot"></span> ¿NO SABES QUÉ ENTRENAR?</p>
+            <h2>ELIGE UN PLAN DE SEMANA</h2>
+            <p class="ed-para" style="margin-top:0">Elige tu objetivo y te preparamos la semana con tus ritmos. Envíala entera a tu reloj o abre cada día para cambiarlo.</p>
+            <div class="ed-tipos" id="ed-planes" role="radiogroup" aria-label="Plan de semana"></div>
+            <div id="ed-semana" hidden>
+              <div class="ed-top"><label>Empieza el<input type="date" id="ed-sem-ini"></label></div>
+              <p class="ed-para" id="ed-sem-para"></p>
+              <ol class="ed-sem" id="ed-sem-list"></ol>
+              <button type="button" class="button button-orange" id="ed-sem-enviar" style="width:100%">Enviar la semana a mi reloj ↗</button>
+              <p class="ed-msg" id="ed-sem-msg" aria-live="polite"></p>
+            </div>
+          </div>
           <div class="ed-card">
+            <h2>O CREA UN ENTRENO</h2>
             <p class="ed-q"><span>1</span> ¿Qué deporte?</p>
             <div class="ed-sports" id="ed-dep" role="radiogroup" aria-label="Deporte">
               <button type="button" role="radio" data-d="Swim" aria-checked="false"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="6" r="2"/><path d="M4 12l5-3 3 3 3-2"/><path d="M2 17c2 0 2-1.5 4-1.5S8 17 10 17s2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5"/><path d="M2 21c2 0 2-1.5 4-1.5S8 21 10 21s2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5"/></svg></i>Natación</button><button type="button" role="radio" data-d="Ride" aria-checked="false"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17" r="3.5"/><circle cx="18.5" cy="17" r="3.5"/><path d="M5.5 17l4-8h6l3 8M9.5 9L12 17M14 5h3"/></svg></i>Bici</button><button type="button" role="radio" data-d="Run" aria-checked="true"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="4" r="2"/><path d="M8 21l3-6 3 2v5M6 12l3-4 4 1 3 4 3 1"/><path d="M11 15l-1-4"/></svg></i>Carrera</button>
@@ -204,7 +228,7 @@
     const tg = document.querySelector(".menu-toggle"), nv = document.querySelector(".main-nav");
     tg.addEventListener("click", () => { const o = tg.getAttribute("aria-expanded") === "true"; tg.setAttribute("aria-expanded", String(!o)); nv.classList.toggle("open", !o); });
   </script>
-  <script src="editor.js?v=3"></script>
+  <script src="editor.js?v=4"></script>
   <script src="fx.js" defer></script>
   <script src="app.js?v=7"></script>
 </body>

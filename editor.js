@@ -24,20 +24,24 @@
   const PCT = t => .8 + .1894393 * Math.exp(-.012778 * t) + .2989558 * Math.exp(-.1932605 * t);
   const PACE = o => 60000 / ((-.182258 + Math.sqrt(.182258 ** 2 + 4 * .000104 * (4.6 + o))) / (2 * .000104));
   let ritmos = {};
+  function ritmosDe(dep, t) {
+    if (dep === "Ride" || !t) return {};
+    if (dep === "Swim") return { S: t + 15, A: t + 7, C: t, F: t - 4, V: t - 9 };
+    const tm = t / 60, V = O2(10000 / tm) / PCT(tm), r = { E: PACE(.66 * V), T: PACE(.88 * V), I: PACE(.975 * V), R: PACE(1.044 * V) };
+    let lo = 7000, hi = 30000; for (let i = 0; i < 50; i++) { const md = (lo + hi) / 2, mm = md / 60; O2(42195 / mm) / PCT(mm) > V ? lo = md : hi = md; } r.M = lo / 42.195;
+    return r;
+  }
   function calcRitmos() {
-    ritmos = {}; const d = DEP[W.dep], t = ps($("#ed-ref").value);
+    const d = DEP[W.dep], t = ps($("#ed-ref").value);
+    ritmos = ritmosDe(W.dep, t);
     if (W.dep === "Ride") return;
     if (!t) { $("#ed-rit").innerHTML = `<span class="mute">Pon ${W.dep === "Run" ? "tu 10K" : "tu ritmo por 100 m"} para calcular tus ritmos.</span>`; return; }
-    if (W.dep === "Run") {
-      const tm = t / 60, V = O2(10000 / tm) / PCT(tm);
-      ritmos = { E: PACE(.66 * V), T: PACE(.88 * V), I: PACE(.975 * V), R: PACE(1.044 * V) };
-      let lo = 7000, hi = 30000; for (let i = 0; i < 50; i++) { const md = (lo + hi) / 2, mm = md / 60; O2(42195 / mm) / PCT(mm) > V ? lo = md : hi = md; } ritmos.M = lo / 42.195;
-    } else ritmos = { S: t + 15, A: t + 7, C: t, F: t - 4, V: t - 9 };
     $("#ed-rit").innerHTML = Object.keys(d.RIT).map(k => `<span><b>${d.RIT[k]}</b> ${mmss(ritmos[k])}${d.unidad === "/100m" ? "/100" : ""}</span>`).join("");
   }
 
   /* ---------- Plantillas ---------- */
-  const NOMBRES = { cal: "Calentamiento", tec: "Técnica", trab: "Serie", rec: "Recuperación", rodaje: "Continuo", calma: "Calma" };
+  const NOMBRES = { cal: "Calentamiento", tec: "Técnica", trab: "Serie", rec: "Recuperación", rodaje: "Continuo", calma: "Calma", correr: "Correr", andar: "Caminar" };
+  const tipoOk = v => (v !== "tec" || W.dep === "Swim") && ((v !== "correr" && v !== "andar") || W.dep === "Run");
   const P = (tipo, dt, dv, tt, ta, tb = "") => ({ k: "paso", tipo, dt, dv, tt, ta, tb });
   const R = (n, ...pasos) => ({ k: "rep", n, pasos });
   /* carrera */
@@ -54,7 +58,7 @@
 
   /* ---------- Entrenos dinámicos: tipo + tiempo disponible + nivel ---------- */
   const TIPOS = {
-    Run: [["suave", "Suave", "Rodar tranquilo y recuperar"], ["cortas", "Series cortas", "Velocidad: 200 a 400 m rápidos"], ["largas", "Series largas", "Subir tu VO2máx"], ["umbral", "Umbral", "Aguantar más rápido más tiempo"], ["largo", "Largo", "Resistencia para tu carrera"]],
+    Run: [["empezar", "Correr y caminar", "Si estás empezando a correr"], ["suave", "Suave", "Rodar tranquilo y recuperar"], ["cortas", "Series cortas", "Velocidad: 200 a 400 m rápidos"], ["largas", "Series largas", "Subir tu VO2máx"], ["umbral", "Umbral", "Aguantar más rápido más tiempo"], ["largo", "Largo", "Resistencia para tu carrera"]],
     Swim: [["tecnica", "Técnica", "Nadar mejor con menos esfuerzo"], ["aerob", "Aeróbico", "Base y resistencia en el agua"], ["css", "Umbral", "Tu ritmo de competición"], ["veloc", "Velocidad", "Series cortas y rápidas"], ["abiertas", "Aguas abiertas", "Ritmo continuo como en carrera"]],
     Ride: [["suave", "Suave", "Piernas sueltas, recuperar"], ["resist", "Resistencia", "Horas en Z2, el motor aeróbico"], ["tempo", "Tempo", "Ritmo de half e Ironman"], ["umbral", "Umbral", "Subir tu FTP"], ["vo2", "VO2máx", "Series duras de 2 a 4 min"]],
   };
@@ -62,7 +66,7 @@
   const rit = k => ritmos[k] || (DEF_R[W.dep] || {})[k] || 300;
   const lim = (x, a, b) => Math.max(a, Math.min(b, Math.round(x)));
   const PARA = {
-    Run: { suave: "Rodaje cómodo: deberías poder hablar todo el rato. Es la base de casi todo lo que entrenas.", cortas: "Series cortas y rápidas con recuperación completa: mejoran tu velocidad y tu técnica de carrera.", largas: "Series de 3 a 5 minutos a ritmo de 5K: suben tu VO2máx. Exigentes pero sostenibles.", umbral: "Bloques «cómodamente duros»: te enseñan a aguantar un ritmo alto durante más tiempo.", largo: "Tirada larga a ritmo suave: construye la resistencia que necesitas para la media o el maratón." },
+    Run: { empezar: "Alternas minutos corriendo muy suave con minutos caminando. Así empieza casi todo el mundo: cuando te resulte fácil, sube de nivel.", suave: "Rodaje cómodo: deberías poder hablar todo el rato. Es la base de casi todo lo que entrenas.", cortas: "Series cortas y rápidas con recuperación completa: mejoran tu velocidad y tu técnica de carrera.", largas: "Series de 3 a 5 minutos a ritmo de 5K: suben tu VO2máx. Exigentes pero sostenibles.", umbral: "Bloques «cómodamente duros»: te enseñan a aguantar un ritmo alto durante más tiempo.", largo: "Tirada larga a ritmo suave: construye la resistencia que necesitas para la media o el maratón." },
     Swim: { tecnica: "Ejercicios cortos de técnica y nado suave: nadar mejor gasta menos energía.", aerob: "Series aeróbicas con poco descanso: construyen tu base en el agua.", css: "Series a tu ritmo umbral (CSS) con descansos cortos: el ritmo que podrás aguantar en carrera.", veloc: "Series cortas y rápidas con descanso amplio: velocidad y potencia de brazada.", abiertas: "Nado continuo y bloques a ritmo de carrera: lo más parecido a un triatlón." },
     Ride: { suave: "Pedaleo muy suave para recuperar las piernas.", resist: "Rodaje en Z2: la base aeróbica que sostiene todo lo demás.", tempo: "Bloques a ritmo de medio Ironman o Ironman: aprender a sostener vatios durante mucho tiempo.", umbral: "Bloques cerca de tu FTP: la sesión clave para subir tu umbral.", vo2: "Series de 2 a 4 minutos muy duras con la misma recuperación: suben tu techo aeróbico." },
   };
@@ -72,7 +76,11 @@
     if (d === "Run") {
       const cal = lim(T * .18, 480, 1200), calma = lim(T * .12, 300, 900), main = T - cal - calma;
       const C = () => P("cal", "time", cal, "rit", "E"), K = () => P("calma", "time", calma, "rit", "E"), rec = s => P("rec", "time", s, "rit", "E");
-      if (W.tipo === "suave") {
+      if (W.tipo === "empezar") {
+        const run = [60, 120, 240][n], walk = [120, 60, 60][n], k = lim((T - 600) / (run + walk), 3, 20);
+        out.push(P("andar", "time", 300, "zhr", "1"), R(k, P("correr", "time", run, "zhr", "2"), P("andar", "time", walk, "zhr", "1")), P("andar", "time", 300, "zhr", "1"));
+        nombre = `Correr y caminar ${k} × ${run / 60} min`;
+      } else if (W.tipo === "suave") {
         if (n === 2 && W.min >= 35) { out.push(P("rodaje", "time", T - 300, "rit", "E"), R(6, P("trab", "time", 20, "rit", "R"), rec(30))); nombre = `Rodaje suave ${W.min} min + rectas`; }
         else { out.push(P("rodaje", "time", T, "rit", "E")); nombre = `Rodaje suave ${W.min} min`; }
       } else if (W.tipo === "cortas") {
@@ -188,7 +196,7 @@
       : `<input data-r="${ruta}" data-f="dv" data-u="km" value="${(p.dv / 1000).toString().replace(".", ",")}" inputmode="decimal" aria-label="Distancia en km"><span class="ed-u">km</span>`;
     return `<div class="ed-step t-${p.tipo}">
       <div class="ed-row">
-        <select data-r="${ruta}" data-f="tipo" aria-label="Tipo de paso">${Object.entries(NOMBRES).filter(([v]) => v !== "tec" || swim).map(([v, n]) => `<option value="${v}"${p.tipo === v ? " selected" : ""}>${n}</option>`).join("")}</select>
+        <select data-r="${ruta}" data-f="tipo" aria-label="Tipo de paso">${Object.entries(NOMBRES).filter(([v]) => tipoOk(v)).map(([v, n]) => `<option value="${v}"${p.tipo === v ? " selected" : ""}>${n}</option>`).join("")}</select>
         <button type="button" class="ed-x" data-del="${ruta}" aria-label="Quitar paso">×</button>
       </div>
       <div class="ed-row">
@@ -277,7 +285,7 @@
         <p class="ed-lbl">Intensidad</p>
         <div class="ed-cs">${INTS[W.dep].map(([k, n, o]) => `<button type="button" data-act="int" data-p="${ruta}" data-v="${k}" aria-pressed="${igual(p, o)}">${n}</button>`).join("")}</div>
         <p class="ed-lbl">Tipo de paso</p>
-        <div class="ed-cs">${Object.entries(NOMBRES).filter(([v]) => v !== "tec" || W.dep === "Swim").map(([v, n]) => `<button type="button" data-act="tipo" data-p="${ruta}" data-v="${v}" aria-pressed="${p.tipo === v}">${n}</button>`).join("")}</div>
+        <div class="ed-cs">${Object.entries(NOMBRES).filter(([v]) => tipoOk(v)).map(([v, n]) => `<button type="button" data-act="tipo" data-p="${ruta}" data-v="${v}" aria-pressed="${p.tipo === v}">${n}</button>`).join("")}</div>
         <div class="ed-ops"><button type="button" class="ed-mini" data-act="up" data-p="${ruta}">↑ Subir</button><button type="button" class="ed-mini" data-act="down" data-p="${ruta}">↓ Bajar</button><button type="button" class="ed-mini" data-act="dup" data-p="${ruta}">Duplicar</button><button type="button" class="ed-mini ed-del" data-act="del" data-p="${ruta}">Quitar</button></div>
         <details class="ed-more"><summary>Más opciones: zonas o ritmo exacto</summary><div class="ed-row">${ctlObjetivo(p, ruta)}</div></details>
       </div>` : ""}
@@ -328,7 +336,7 @@
     else if (b.dataset.addin !== undefined) { W.pasos[+b.dataset.addin].pasos.push(nuevoPaso("trab")); pintar(); }
     else if (b.dataset.tipo) { W.tipo = b.dataset.tipo; construir(); pintar(); }
     else if (b.dataset.n !== undefined && b.closest("#ed-nivel")) { W.nivel = +b.dataset.n; construir(); pintar(); }
-    else if (b.dataset.d && b.closest("#ed-dep")) { if (W.dep !== b.dataset.d) { W.dep = b.dataset.d; W.tipo = TIPOS[W.dep][W.dep === "Swim" ? 1 : 0][0]; if (W.dep === "Swim") W.min = Math.min(W.min, 60); refInicial(); calcRitmos(); construir(); } pintar(); }
+    else if (b.dataset.d && b.closest("#ed-dep")) { if (W.dep !== b.dataset.d) { W.dep = b.dataset.d; W.tipo = W.dep === "Swim" ? "aerob" : "suave"; if (W.dep === "Swim") W.min = Math.min(W.min, 60); refInicial(); calcRitmos(); construir(); } pintar(); }
   });
   $("#ed-min").addEventListener("input", e => { W.min = +e.target.value; construir(); pintar(); });
   $("#ed-add").addEventListener("click", () => { W.propio = true; W.pasos.push(nuevoPaso(W.pasos.length ? "trab" : "cal")); ab = String(W.pasos.length - 1); pintar(); });
@@ -377,10 +385,76 @@
     $("#ed-enviar").disabled = false;
   });
 
+  /* ---------- Planes de semana: para quien no sabe qué entrenar ---------- */
+  const S = (d, dep, tipo, min, nivel) => ({ d, dep, tipo, min, nivel });
+  const PLANES = [
+    { k: "empezar", n: "Empezar a correr", dsc: "Desde cero · 3 días", para: "Tres días de correr y caminar. Cuando la semana te resulte fácil, sube el nivel del primer día en el editor o alarga el tiempo.", s: [S(1, "Run", "empezar", 30, 0), S(3, "Run", "empezar", 30, 0), S(5, "Run", "empezar", 35, 0)] },
+    { k: "10k", n: "Mejorar mi 10K", dsc: "Ya corres · 3 días", para: "Una sesión de series, un rodaje suave y una tirada larga: la semana clásica para bajar tu marca en 10K.", s: [S(1, "Run", "largas", 50, 1), S(3, "Run", "suave", 40, 1), S(6, "Run", "largo", 70, 0)] },
+    { k: "half", n: "Media maratón", dsc: "Ya corres · 4 días", para: "Umbral, rodaje, series cortas y tirada larga. Si un día no te encuentras bien, cambia la sesión por un rodaje suave.", s: [S(1, "Run", "umbral", 55, 1), S(2, "Run", "suave", 40, 1), S(4, "Run", "cortas", 45, 1), S(6, "Run", "largo", 100, 1)] },
+    { k: "tri", n: "Empezar en triatlón", dsc: "Nadar, bici y correr · 5 días", para: "Dos días de agua, uno largo de bici y dos de carrera, todo a intensidad baja: primero construyes la base.", s: [S(0, "Swim", "tecnica", 40, 0), S(1, "Run", "suave", 35, 0), S(3, "Swim", "aerob", 40, 0), S(5, "Ride", "resist", 90, 0), S(6, "Run", "largo", 50, 0)] },
+    { k: "bici", n: "Mejorar en bici", dsc: "Rodillo o carretera · 3 días", para: "Umbral y tempo entre semana y una salida larga en Z2 el fin de semana. Pon tu FTP en Mi cuenta para ver los vatios.", s: [S(1, "Ride", "umbral", 60, 1), S(3, "Ride", "tempo", 60, 1), S(5, "Ride", "resist", 120, 1)] },
+    { k: "nado", n: "Nadar mejor", dsc: "Piscina · 3 días", para: "Técnica, base aeróbica y ritmo umbral. Pon tu ritmo por 100 m para que las series vayan a tu ritmo.", s: [S(0, "Swim", "tecnica", 45, 0), S(2, "Swim", "aerob", 45, 1), S(4, "Swim", "css", 45, 1)] },
+  ];
+  const DIAS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"], DEPN = { Run: "Carrera", Swim: "Natación", Ride: "Bici" };
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const lunes = () => { const d = new Date(); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7)); return iso(d); };
+  const masDias = (f, n) => { const d = new Date(f + "T12:00:00"); d.setDate(d.getDate() + n); return iso(d); };
+  let PL = store.get("endurace-editor-plan", null);
+  if (!PL || !PLANES.some(p => p.k === PL.k) || !PL.ini || PL.ini < iso(new Date())) PL = Object.assign({ k: "", ini: lunes() }, PL && PLANES.some(p => p.k === PL.k) ? { k: PL.k } : {});
+  /* Monta una sesión del plan sin tocar el entreno que tienes en el editor */
+  function sesion(x, fecha) {
+    const W0 = W, r0 = ritmos, ab0 = ab;
+    W = { dep: x.dep, tipo: x.tipo, min: x.min, nivel: x.nivel, nombre: "", fecha, pasos: [] };
+    ritmos = ritmosDe(x.dep, ps(store.get("endurace-editor-ref-" + x.dep, "") || DEP[x.dep].def || ""));
+    construir();
+    const out = { ...W, txt: texto(), r: resumen() };
+    W = W0; ritmos = r0; ab = ab0;
+    return out;
+  }
+  const semana = () => { const p = PLANES.find(p => p.k === PL.k); return p ? p.s.map(x => sesion(x, masDias(PL.ini, x.d))) : []; };
+  function pintarPlan() {
+    $("#ed-planes").innerHTML = PLANES.map(p => `<button type="button" role="radio" data-plan="${p.k}" aria-checked="${PL.k === p.k}"><b>${p.n}</b><small>${p.dsc}</small></button>`).join("");
+    const p = PLANES.find(p => p.k === PL.k); $("#ed-semana").hidden = !p;
+    store.set("endurace-editor-plan", PL);
+    if (!p) return;
+    $("#ed-sem-ini").value = PL.ini; $("#ed-sem-para").textContent = p.para;
+    $("#ed-sem-list").innerHTML = semana().map((x, i) => { const f = new Date(x.fecha + "T12:00:00"); return `<li><span class="ed-sem-d">${DIAS[(f.getDay() + 6) % 7]}<small>${f.getDate()}</small></span><div><b>${esc(x.nombre)}</b><small>${DEPN[x.dep]} · ${x.min >= 60 ? Math.floor(x.min / 60) + " h" + (x.min % 60 ? " " + x.min % 60 + " min" : "") : x.min + " min"}</small></div><button type="button" class="ed-mini" data-sem="${i}">Ver y cambiar</button></li>`; }).join("");
+  }
+  $("#ed-planes").addEventListener("click", e => { const b = e.target.closest("[data-plan]"); if (!b) return; PL.k = PL.k === b.dataset.plan ? "" : b.dataset.plan; $("#ed-sem-msg").textContent = ""; pintarPlan(); });
+  $("#ed-sem-ini").addEventListener("input", e => { if (e.target.value) { PL.ini = e.target.value; pintarPlan(); } });
+  $("#ed-sem-list").addEventListener("click", e => {
+    const b = e.target.closest("[data-sem]"); if (!b) return;
+    const p = PLANES.find(p => p.k === PL.k), x = p.s[+b.dataset.sem];
+    W = { dep: x.dep, tipo: x.tipo, min: x.min, nivel: x.nivel, nombre: "", fecha: masDias(PL.ini, x.d), pasos: [] };
+    refInicial(); calcRitmos(); construir(); pintar();
+    $("#ed-dep").closest(".ed-card").scrollIntoView({ behavior: "smooth", block: "start" });
+  });
+  $("#ed-sem-enviar").addEventListener("click", async () => {
+    const msg = $("#ed-sem-msg"), k = clave(), lista = semana();
+    if (!lista.length) return;
+    if (!k) { msg.textContent = "Primero conecta tu cuenta de Intervals.icu (en la tarjeta «Conecta Intervals.icu»)."; $("#ed-clave").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+    const bt = $("#ed-sem-enviar"); bt.disabled = true; let ok = 0;
+    try {
+      for (const x of lista) {
+        msg.textContent = `Enviando ${ok + 1} de ${lista.length}…`;
+        const cuerpo = { category: "WORKOUT", start_date_local: x.fecha + "T00:00:00", type: x.dep, name: x.nombre, description: x.txt + "\n\nCreado con ENDURACE LAB · endurace-lab.com" };
+        if (x.r.exacto && x.r.s) cuerpo.moving_time = Math.round(x.r.s);
+        const res = await fetch(IV + "/athlete/0/events", { method: "POST", headers: { ...auth(k), "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) });
+        if (res.status === 401 || res.status === 403) throw "Intervals.icu no acepta tu clave. Vuelve a conectarla.";
+        if (!res.ok) throw `Intervals.icu ha respondido con un error (${res.status}).`;
+        const ev = await res.json(); ok++;
+        const hist = store.get("endurace-editor-enviados", []); hist.unshift({ id: ev.id, n: x.nombre, f: x.fecha, d: x.dep }); store.set("endurace-editor-enviados", hist.slice(0, 20));
+      }
+      msg.innerHTML = `Semana enviada: ${ok} entrenos en tu calendario de Intervals.icu ✓ <a href="https://intervals.icu/calendar" target="_blank" rel="noopener">Ver en Intervals</a>`;
+    } catch (e) { msg.textContent = (ok ? `Se enviaron ${ok} de ${lista.length}. ` : "") + (typeof e === "string" ? e : "No he podido enviarlo. Revisa tu conexión e inténtalo de nuevo."); }
+    bt.disabled = false;
+  });
+
   /* ---------- Arranque ---------- */
   refInicial();
   calcRitmos();
   if (!W.pasos.length) construir();
   pintarConexion();
   pintar();
+  pintarPlan();
 })();
