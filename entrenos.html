@@ -194,8 +194,15 @@
             <h2>RESUMEN</h2>
             <div class="ed-sum" id="ed-sum"></div>
             <details><summary class="ed-k" style="cursor:pointer">Ver el entreno en formato Intervals.icu</summary><pre class="ed-txt" id="ed-txt"></pre><button type="button" class="text-link" id="ed-copiar" style="background:none;border:0;padding:0;cursor:pointer">Copiar texto</button></details>
-            <button type="button" class="button button-orange" id="ed-enviar" style="width:100%;margin-top:16px">Enviar a mi reloj ↗</button>
+            <button type="button" class="button button-orange" id="ed-enviar-garmin" style="width:100%;margin-top:16px" hidden>Enviar a mi Garmin ↗</button>
+            <button type="button" class="button button-orange" id="ed-enviar" style="width:100%;margin-top:10px">Enviar a mi reloj ↗</button>
             <p class="ed-msg" id="ed-msg" aria-live="polite"></p>
+          </div>
+          <div class="ed-card" id="ed-garmin" hidden>
+            <h2>GARMIN CONNECT</h2>
+            <div id="ed-g-on" hidden><p style="margin:0">Tu cuenta de Garmin está conectada. Los entrenos llegan directos a tu calendario de Garmin Connect y de ahí al reloj.</p><button type="button" class="text-link" id="ed-g-desconectar" style="background:none;border:0;padding:0;margin-top:8px;cursor:pointer">Desconectar Garmin</button></div>
+            <div id="ed-g-off"><p style="margin:0 0 10px">Conecta tu cuenta de Garmin y envía los entrenos directos a tu reloj, sin pasar por Intervals.icu.</p><button type="button" class="button button-orange" id="ed-g-conectar">Conectar Garmin</button><p class="ed-help" id="ed-g-sin" hidden>Necesitas una cuenta de ENDURACE LAB (gratis): te llevamos a crearla y vuelves aquí.</p></div>
+            <p class="ed-msg" id="ed-g-msg" aria-live="polite"></p>
           </div>
           <div class="ed-card">
             <div id="ed-conectado" hidden><p style="margin:0">Conectado a Intervals.icu como <b id="ed-quien">tu cuenta</b>.</p><button type="button" class="text-link" id="ed-desconectar" style="background:none;border:0;padding:0;margin-top:8px;cursor:pointer">Desconectar</button></div>
@@ -228,7 +235,10 @@
     const tg = document.querySelector(".menu-toggle"), nv = document.querySelector(".main-nav");
     tg.addEventListener("click", () => { const o = tg.getAttribute("aria-expanded") === "true"; tg.setAttribute("aria-expanded", String(!o)); nv.classList.toggle("open", !o); });
   </script>
-  <script src="editor.js?v=4"></script>
+  <script src="cuenta-config.js?v=1"></script>
+  <script src="cuenta.js?v=11"></script>
+  <script src="garmin.js?v=1"></script>
+  <script src="editor.js?v=5"></script>
   <script src="fx.js" defer></script>
   <script src="app.js?v=7"></script>
 </body>

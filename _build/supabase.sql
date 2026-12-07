@@ -101,3 +101,19 @@ create policy "entrenos propios" on public.entrenos
   for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
 revoke all on public.entrenos from anon;
 grant select, insert, update, delete on public.entrenos to authenticated;
+
+-- ============================================================
+-- Garmin Connect (función «garmin»). Sin políticas: el navegador no puede leer los tokens;
+-- solo la función, con la clave de servicio. Se borra sola si se borra la cuenta.
+create table if not exists public.garmin_conexiones (
+  user_id uuid primary key references auth.users(id) on delete cascade,
+  garmin_user_id text unique,
+  access_token text not null,
+  refresh_token text not null,
+  expira timestamptz not null,
+  refresh_expira timestamptz,
+  permisos text[] default '{}',
+  creado timestamptz default now(),
+  actualizado timestamptz default now()
+);
+alter table public.garmin_conexiones enable row level security;

@@ -24,6 +24,7 @@
     if (u && esRecuperacion) { $("#acc-recover").hidden = false; $("#acc-newpass").focus(); return; }
     if (u && volver === "laboratorio") { location.replace("laboratorio#informe"); return; }
     if (u && volver === "pro") { location.replace("pro"); return; }
+    if (u && volver === "entrenos") { location.replace("entrenos"); return; }
     u ? dentro(u) : fuera();
   }
 

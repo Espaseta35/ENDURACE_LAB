@@ -347,6 +347,83 @@
   const refInicial = () => { $("#ed-ref").value = store.get("endurace-editor-ref-" + W.dep, "") || DEP[W.dep].def || ""; };
   $("#ed-copiar").addEventListener("click", async () => { try { await navigator.clipboard.writeText(texto()); $("#ed-copiar").textContent = "Copiado ✓"; setTimeout(() => $("#ed-copiar").textContent = "Copiar texto", 1500); } catch (e) {} });
 
+  /* ---------- Formato de Garmin (Training API) ---------- */
+  const G_DEP = { Run: "RUNNING", Ride: "CYCLING", Swim: "LAP_SWIMMING" };
+  const G_INT = { cal: "WARMUP", calma: "COOLDOWN", rec: "RECOVERY", trab: "INTERVAL", rodaje: "ACTIVE", tec: "ACTIVE", correr: "ACTIVE", andar: "RECOVERY" };
+  const ZR_RUN = { 1: ["E", 30], 2: ["E", 0], 3: ["M", 0], 4: ["T", 0], 5: ["I", 0] };
+  const vel = (seg, por) => +(por / seg).toFixed(4);   /* ritmo (s por km o por 100 m) → m/s */
+  function gObjetivo(p, o) {
+    const swim = W.dep === "Swim", por = swim ? 100 : 1000;
+    let r = null, m = 0;
+    if (p.tt === "rit" && ritmos[p.ta]) { r = ritmos[p.ta]; m = swim ? 2 : p.ta === "E" ? 15 : 5; }
+    else if (p.tt === "ritx" && ps(p.ta)) { const a = ps(p.ta), b = ps(p.tb) || a; r = (a + b) / 2; m = Math.max(swim ? 2 : 3, Math.abs(a - b) / 2); }
+    else if (p.tt === "zr" && !swim && ritmos[(ZR_RUN[p.ta] || [])[0]]) { r = ritmos[ZR_RUN[p.ta][0]] + ZR_RUN[p.ta][1]; m = 10; }
+    if (swim) {
+      if (r) Object.assign(o, { secondaryTargetType: "PACE_ZONE", secondaryTargetValueLow: vel(r + m, 100), secondaryTargetValueHigh: vel(r - m, 100) });
+      else if (p.tt === "zr") Object.assign(o, { secondaryTargetType: "SWIM_INSTRUCTION", secondaryTargetValueLow: [3, 3, 4, 5, 6][(+p.ta || 2) - 1] });
+      return o;
+    }
+    if (r) return Object.assign(o, { targetType: "PACE", targetValueLow: vel(r + m, por), targetValueHigh: vel(r - m, por) });
+    if (p.tt === "zhr") return Object.assign(o, { targetType: "HEART_RATE", targetValue: +p.ta });
+    if (p.tt === "zw") return Object.assign(o, { targetType: "POWER", targetValue: +p.ta });
+    if (p.tt === "ftp" && +p.ta) { const a = +p.ta, b = +p.tb || a + 5; return Object.assign(o, { targetType: "POWER", targetValueLow: Math.min(a, b), targetValueHigh: Math.max(a, b), targetValueType: "PERCENT" }); }
+    return Object.assign(o, { targetType: "OPEN" });
+  }
+  function aGarmin() {
+    const swim = W.dep === "Swim"; let n = 0;
+    const paso = p => {
+      const descanso = swim && p.tipo === "rec" && p.dt === "time";
+      const o = { type: "WorkoutStep", stepOrder: ++n, intensity: descanso ? "REST" : G_INT[p.tipo] || "ACTIVE", description: NOMBRES[p.tipo] || "",
+        durationType: descanso ? "FIXED_REST" : p.dt === "time" ? "TIME" : "DISTANCE", durationValue: Math.round(p.dv), durationValueType: p.dt === "dist" ? "METER" : null,
+        targetType: null, targetValue: null, targetValueLow: null, targetValueHigh: null, targetValueType: null,
+        secondaryTargetType: null, secondaryTargetValue: null, secondaryTargetValueLow: null, secondaryTargetValueHigh: null, secondaryTargetValueType: null,
+        strokeType: swim && !descanso ? "FREESTYLE" : null, drillType: null, equipmentType: swim ? "NONE" : null,
+        exerciseCategory: null, exerciseName: null, weightValue: null, weightDisplayUnit: null };
+      return descanso ? o : gObjetivo(p, o);
+    };
+    const pasos = [];
+    W.pasos.forEach(b => {
+      if (b.k !== "rep") { pasos.push(paso(b)); return; }
+      const rep = { type: "WorkoutRepeatStep", stepOrder: ++n, repeatType: "REPEAT_UNTIL_STEPS_CMPLT", repeatValue: b.n, skipLastRestStep: swim, steps: [] };
+      rep.steps = b.pasos.map(paso); pasos.push(rep);
+      /* En natación el reloj se salta el último descanso del bloque: se añade aparte (lo pide Garmin) */
+      const ult = b.pasos[b.pasos.length - 1];
+      if (swim && ult && ult.tipo === "rec" && ult.dt === "time") pasos.push(paso(ult));
+    });
+    const pool = swim ? { poolLength: 25, poolLengthUnit: "METER" } : { poolLength: null, poolLengthUnit: null };
+    return { workoutName: (W.nombre || "").trim() || "Entreno ENDURACE LAB", description: (texto() + "\n\nCreado con ENDURACE LAB · endurace-lab.com").slice(0, 1024),
+      sport: G_DEP[W.dep], ...pool, isSessionTransitionEnabled: false,
+      segments: [{ segmentOrder: 1, sport: G_DEP[W.dep], ...pool, steps: pasos }] };
+  }
+
+  /* ---------- Garmin: conexión y envío ---------- */
+  const GA = window.Garmin, G = { ok: false };
+  async function pintarGarmin() {
+    const caja = $("#ed-garmin"); if (!caja) return;
+    if (!GA || !GA.beta) { caja.hidden = true; $("#ed-enviar-garmin").hidden = true; return; }
+    caja.hidden = false;
+    const e = await GA.estado(); G.ok = !!e.conectado;
+    $("#ed-g-on").hidden = !G.ok; $("#ed-g-off").hidden = G.ok;
+    $("#ed-g-sin").hidden = !e.sinCuenta;
+    $("#ed-enviar-garmin").hidden = !G.ok;
+    $("#ed-enviar").className = G.ok ? "button button-outline" : "button button-orange";
+    $("#ed-enviar").textContent = G.ok ? "Enviar a Intervals.icu" : "Enviar a mi reloj ↗";
+    pintarPlan();
+  }
+  $("#ed-g-conectar") && $("#ed-g-conectar").addEventListener("click", async () => { const m = $("#ed-g-msg"); m.textContent = "Abriendo Garmin…"; try { await GA.conectar("/entrenos"); } catch (e) { m.textContent = String(e); } });
+  $("#ed-g-desconectar") && $("#ed-g-desconectar").addEventListener("click", async () => { if (!confirm("¿Desconectar tu cuenta de Garmin? Dejaremos de poder enviarle entrenos.")) return; try { await GA.desconectar(); } catch (e) { $("#ed-g-msg").textContent = String(e); } pintarGarmin(); });
+  $("#ed-enviar-garmin") && $("#ed-enviar-garmin").addEventListener("click", async () => {
+    const msg = $("#ed-msg"), bt = $("#ed-enviar-garmin");
+    if (!W.pasos.length) { msg.textContent = "Añade al menos un paso."; return; }
+    if (!W.fecha) { msg.textContent = "Elige el día del entreno."; return; }
+    msg.textContent = "Enviando a Garmin…"; bt.disabled = true;
+    try {
+      await GA.enviar(aGarmin(), W.fecha);
+      msg.innerHTML = `Enviado a tu calendario de Garmin Connect para el ${new Date(W.fecha + "T12:00:00").toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" })} ✓ Sincroniza el reloj y lo verás en el calendario del día.`;
+    } catch (e) { msg.textContent = String(e); }
+    bt.disabled = false;
+  });
+
   /* ---------- Intervals.icu ---------- */
   const IV = "https://intervals.icu/api/v1", LSK = "endurace-intervals";
   const clave = () => { try { return localStorage.getItem(LSK) || ""; } catch (e) { return ""; } };
@@ -407,7 +484,7 @@
     W = { dep: x.dep, tipo: x.tipo, min: x.min, nivel: x.nivel, nombre: "", fecha, pasos: [] };
     ritmos = ritmosDe(x.dep, ps(store.get("endurace-editor-ref-" + x.dep, "") || DEP[x.dep].def || ""));
     construir();
-    const out = { ...W, txt: texto(), r: resumen() };
+    const out = { ...W, txt: texto(), r: resumen(), garmin: aGarmin() };
     W = W0; ritmos = r0; ab = ab0;
     return out;
   }
@@ -418,6 +495,7 @@
     store.set("endurace-editor-plan", PL);
     if (!p) return;
     $("#ed-sem-ini").value = PL.ini; $("#ed-sem-para").textContent = p.para;
+    $("#ed-sem-enviar").textContent = G.ok ? "Enviar la semana a mi Garmin ↗" : "Enviar la semana a mi reloj ↗";
     $("#ed-sem-list").innerHTML = semana().map((x, i) => { const f = new Date(x.fecha + "T12:00:00"); return `<li><span class="ed-sem-d">${DIAS[(f.getDay() + 6) % 7]}<small>${f.getDate()}</small></span><div><b>${esc(x.nombre)}</b><small>${DEPN[x.dep]} · ${x.min >= 60 ? Math.floor(x.min / 60) + " h" + (x.min % 60 ? " " + x.min % 60 + " min" : "") : x.min + " min"}</small></div><button type="button" class="ed-mini" data-sem="${i}">Ver y cambiar</button></li>`; }).join("");
   }
   $("#ed-planes").addEventListener("click", e => { const b = e.target.closest("[data-plan]"); if (!b) return; PL.k = PL.k === b.dataset.plan ? "" : b.dataset.plan; $("#ed-sem-msg").textContent = ""; pintarPlan(); });
@@ -432,6 +510,13 @@
   $("#ed-sem-enviar").addEventListener("click", async () => {
     const msg = $("#ed-sem-msg"), k = clave(), lista = semana();
     if (!lista.length) return;
+    if (G.ok) {
+      const bt = $("#ed-sem-enviar"); bt.disabled = true; let ok = 0;
+      try { for (const x of lista) { msg.textContent = `Enviando a Garmin ${ok + 1} de ${lista.length}…`; await GA.enviar(x.garmin, x.fecha); ok++; }
+        msg.textContent = `Semana enviada: ${ok} entrenos en tu calendario de Garmin Connect ✓ Sincroniza el reloj.`; }
+      catch (e) { msg.textContent = (ok ? `Se enviaron ${ok} de ${lista.length}. ` : "") + String(e); }
+      bt.disabled = false; return;
+    }
     if (!k) { msg.textContent = "Primero conecta tu cuenta de Intervals.icu (en la tarjeta «Conecta Intervals.icu»)."; $("#ed-clave").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
     const bt = $("#ed-sem-enviar"); bt.disabled = true; let ok = 0;
     try {
@@ -457,4 +542,5 @@
   pintarConexion();
   pintar();
   pintarPlan();
+  pintarGarmin();
 })();

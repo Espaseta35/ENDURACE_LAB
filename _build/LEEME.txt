@@ -110,3 +110,15 @@ LAB PRO (suscripción del laboratorio) · cómo activarla el día que cobres
 5. Stripe → Settings → Billing → Customer portal: actívalo y pega su enlace en pagos.js (portal).
 6. Prueba primero en modo test (sk_test_ y enlaces de test) con una tarjeta 4242 4242 4242 4242.
 Dar o quitar PRO a mano: _build/supabase.sql (última línea). Interesados: consulta en el mismo archivo.
+
+GARMIN CONNECT (envío directo de entrenos al reloj) · montado el 7-dic-2026
+Documentación de Garmin: ~/Desktop/garmin-docs (confidencial, no subir al repo).
+1. Supabase → SQL Editor: ejecuta el bloque «garmin_conexiones» del final de _build/supabase.sql.
+2. Supabase → Edge Functions → New function «garmin»: pega _build/supabase/functions/garmin/index.ts
+   y DESACTIVA «Verify JWT» (Garmin también llama para avisar de desconexiones).
+3. Secrets: GARMIN_CLIENT_ID y GARMIN_CLIENT_SECRET (los da Garmin al crear la app).
+4. App de Garmin → OAuth redirect URL: https://www.endurace-lab.com/garmin
+5. (Opcional) https://apis.garmin.com/tools/login → Deregistration y User Permission:
+   https://jhkbfdeswjebuuqfevue.supabase.co/functions/v1/garmin
+6. Mientras Garmin no apruebe la app en producción, el botón solo sale entrando una vez en
+   /entrenos?garmin=1 (se quita con ?garmin=0). Código: garmin.js, editor.js (aGarmin), garmin.html.

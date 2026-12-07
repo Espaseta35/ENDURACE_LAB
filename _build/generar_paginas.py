@@ -398,10 +398,44 @@ for c in CALCS:
 
 # ---------------------------------------------------------------- editor de entrenamientos (oculto mientras se prueba)
 from editor_page import EDITOR  # noqa: E402
-_ed = head("Editor de entrenamientos | ENDURACE LAB", "Crea tus entrenamientos y envíalos a tu reloj a través de Intervals.icu.", "entrenos.html") + nav(current="Laboratorio") + EDITOR + footer(scripts=["editor.js?v=4"])
+_ed = head("Editor de entrenamientos | ENDURACE LAB", "Crea tus entrenamientos y envíalos a tu reloj a través de Intervals.icu.", "entrenos.html") + nav(current="Laboratorio") + EDITOR + footer(scripts=["cuenta-config.js?v=1", "cuenta.js?v=11", "garmin.js?v=1", "editor.js?v=5"])
 _ed = re.sub(r'<link rel="canonical"[^>]*>', '<meta name="robots" content="noindex,nofollow">', _ed, count=1)
 open("entrenos.html", "w", encoding="utf-8").write(limpia(_ed))
 print("ok entrenos.html")
+
+# Vuelta de Garmin tras dar permiso (OAuth). Oculta a buscadores.
+_GV = """
+  <main class="lab-page">
+    <section class="section section-dark lab-top"><div class="container" style="max-width:640px">
+      <div class="section-heading">
+        <p class="eyebrow"><span class="dot"></span> GARMIN CONNECT</p>
+        <h1 id="gv-t">CONECTANDO<br><span class="orange">CON GARMIN…</span></h1>
+        <p class="section-intro" id="gv-m" aria-live="polite">Un momento: estamos guardando la conexión con tu cuenta de Garmin.</p>
+        <p><a class="button button-orange" id="gv-b" href="/entrenos" hidden>Ir al editor</a></p>
+      </div>
+    </div></section>
+  </main>
+  <script>
+  window.addEventListener("load", async () => {
+    const t = document.getElementById("gv-t"), m = document.getElementById("gv-m"), b = document.getElementById("gv-b");
+    try {
+      const r = await Garmin.canjear();
+      t.innerHTML = 'GARMIN<br><span class="orange">CONECTADO ✓</span>';
+      const imp = (r.permisos || []).includes("WORKOUT_IMPORT");
+      m.textContent = imp ? "Listo: ya puedes enviar entrenos directos a tu Garmin. Te llevamos al editor…" : "Conectado, pero no has dado permiso para importar entrenos. Actívalo en Garmin Connect → Ajustes → Aplicaciones conectadas → ENDURACE LAB.";
+      b.href = r.volver; b.hidden = false;
+      if (imp) setTimeout(() => location.replace(r.volver), 2500);
+    } catch (e) {
+      t.innerHTML = 'NO SE HA<br><span class="orange">PODIDO CONECTAR</span>';
+      m.textContent = String(e); b.hidden = false;
+    }
+  });
+  </script>
+"""
+_g = head("Conectar Garmin | ENDURACE LAB", "Conexión con Garmin Connect.", "garmin.html") + nav(current="Laboratorio") + _GV + footer(scripts=["cuenta-config.js?v=1", "cuenta.js?v=11", "garmin.js?v=1"])
+_g = re.sub(r'<link rel="canonical"[^>]*>', '<meta name="robots" content="noindex,nofollow">', _g, count=1)
+open("garmin.html", "w", encoding="utf-8").write(limpia(_g))
+print("ok garmin.html")
 
 # ---------------------------------------------------------------- cómo funciona y sobre
 for file, title, desc, crumb, body, cur in [
