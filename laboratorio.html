@@ -30,6 +30,7 @@
   <link rel="stylesheet" href="lab.css?v=25">
   <link rel="stylesheet" href="app.css?v=5">
   <script>window.__h0=location.hash.slice(1);if(matchMedia("(max-width:820px)").matches)document.documentElement.classList.add("app")</script>
+  <style>.tile-ed{text-decoration:none}@media(min-width:821px){.tile-ed{grid-column:1/-1}}</style>
 </head>
 <body>
   <header class="site-header">
@@ -52,7 +53,7 @@
       <div class="section-heading">
         <p class="eyebrow"><span class="dot"></span> LABORATORIO / GRATIS</p>
         <h1>TUS DATOS.<br><span class="orange">TU VENTAJA.</span></h1>
-        <p class="section-intro">Ocho herramientas para entender y preparar tu entrenamiento, en triatlón, running, ciclismo y otros deportes de resistencia. Todo se calcula en tu navegador y no se guarda nada, salvo que tú decidas guardarlo en <a href="mi-cuenta">tu cuenta</a>.</p>
+        <p class="section-intro">Nueve herramientas para entender y preparar tu entrenamiento, en triatlón, running, ciclismo y otros deportes de resistencia. Todo se calcula en tu navegador y no se guarda nada, salvo que tú decidas guardarlo en <a href="mi-cuenta">tu cuenta</a>.</p>
         <button class="text-link install-btn" type="button" data-install hidden>Instala la app en tu móvil <span>↓</span></button>
       </div>
 
@@ -112,6 +113,12 @@
           <span class="tile-t">Tiempo en triatlón</span>
           <span class="tile-d">¿Cuánto harías en un half o en un Ironman con tu ritmo nadando, tu bici y tu 10K?</span>
         </button>
+        <a class="tile tile-ed" href="entrenos" data-ic="editor">
+          <span class="tile-top"><span class="tile-n">09 · NUEVO</span><span class="tile-go" aria-hidden="true">↗</span></span>
+          <span class="tile-k">NATACIÓN · BICI · CARRERA · PLANES DE SEMANA</span>
+          <span class="tile-t">Editor de entrenos</span>
+          <span class="tile-d">Crea tu entreno o elige un plan de semana y envíalo a tu reloj. ¿No sabes qué entrenar? Empieza aquí.</span>
+        </a>
       </div>
 
       <!-- 01 · INFORME -->
@@ -643,7 +650,7 @@ TABS.forEach(t=>{const on=t==k;$("#t-"+t).setAttribute("aria-selected",String(on
 $("#out").hidden=k!="informe"||!lastText;
 if(location.hash.slice(1)!==k)history.replaceState(null,"","#"+k);
 if(focus){const p=$("#p-"+k);p.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"})}}
-document.querySelectorAll(".tile").forEach(b=>b.addEventListener("click",()=>showPanel(b.dataset.panel,true)));
+document.querySelectorAll(".tile[data-panel]").forEach(b=>b.addEventListener("click",()=>showPanel(b.dataset.panel,true)));
 window.addEventListener("hashchange",()=>showPanel(location.hash.slice(1)));
 
 
@@ -652,9 +659,9 @@ showPanel(location.hash.slice(1));
   <script src="calc.js?v=5"></script>
   <script src="temporada.js?v=2"></script>
   <script src="cuenta-config.js?v=1"></script>
-  <script src="cuenta.js?v=11"></script>
+  <script src="cuenta.js?v=12"></script>
   <script src="pro-informe.js?v=1"></script>
   <script src="fx.js" defer></script>
-  <script src="app.js?v=7"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>

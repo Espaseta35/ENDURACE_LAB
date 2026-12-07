@@ -85,6 +85,7 @@
   }
   async function borrarCuenta() {
     const c = await sb();
+    try { await c.functions.invoke("garmin", { body: { accion: "desconectar" } }); } catch (e) { /* sin Garmin conectado */ }
     const { error } = await c.rpc("borrar_mi_cuenta");
     if (error) throw error;
     await c.auth.signOut();

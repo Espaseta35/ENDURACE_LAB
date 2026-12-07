@@ -46,4 +46,16 @@
   const enviar = (workout, fecha) => llamar({ accion: "enviar", workout, fecha });
 
   window.Garmin = { beta, conectar, canjear, estado, desconectar, enviar };
+
+  /* Bloque de Mi cuenta → Ajustes → Conexiones */
+  async function montarCuenta() {
+    const box = document.getElementById("dg"); if (!box || !beta) return;
+    box.hidden = false;
+    const $ = id => document.getElementById(id), msg = $("dg-msg");
+    const pinta = async () => { const e = await estado(); $("dg-ok").hidden = !e.conectado; $("dg-off").hidden = !e.conectado; $("dg-ed").hidden = !e.conectado; $("dg-on").hidden = !!e.conectado; if (e.error) msg.textContent = e.error; };
+    $("dg-on").addEventListener("click", async () => { msg.textContent = "Abriendo Garmin…"; try { await conectar("/mi-cuenta"); } catch (e) { msg.textContent = String(e); } });
+    $("dg-off").addEventListener("click", async () => { if (!confirm("¿Desconectar tu cuenta de Garmin?")) return; msg.textContent = ""; try { await desconectar(); } catch (e) { msg.textContent = String(e); } pinta(); });
+    pinta();
+  }
+  document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", montarCuenta) : montarCuenta();
 })();

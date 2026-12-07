@@ -114,7 +114,7 @@ def footer(pre="", scripts=()):
     tg.addEventListener("click", () => {{ const o = tg.getAttribute("aria-expanded") === "true"; tg.setAttribute("aria-expanded", String(!o)); nv.classList.toggle("open", !o); }});
   </script>{sc}
   <script src="{pre}fx.js" defer></script>
-  <script src="{pre}app.js?v=7"></script>
+  <script src="{pre}app.js?v=8"></script>
 </body>
 </html>
 """
@@ -398,7 +398,7 @@ for c in CALCS:
 
 # ---------------------------------------------------------------- editor de entrenamientos (oculto mientras se prueba)
 from editor_page import EDITOR  # noqa: E402
-_ed = head("Editor de entrenamientos | ENDURACE LAB", "Crea tus entrenamientos y envíalos a tu reloj a través de Intervals.icu.", "entrenos.html") + nav(current="Laboratorio") + EDITOR + footer(scripts=["cuenta-config.js?v=1", "cuenta.js?v=11", "garmin.js?v=1", "editor.js?v=5"])
+_ed = head("Editor de entrenamientos | ENDURACE LAB", "Crea tus entrenamientos y envíalos a tu reloj a través de Intervals.icu.", "entrenos.html") + nav(current="Laboratorio") + EDITOR + footer(scripts=["cuenta-config.js?v=1", "cuenta.js?v=12", "garmin.js?v=2", "editor.js?v=6"])
 _ed = re.sub(r'<link rel="canonical"[^>]*>', '<meta name="robots" content="noindex,nofollow">', _ed, count=1)
 open("entrenos.html", "w", encoding="utf-8").write(limpia(_ed))
 print("ok entrenos.html")
@@ -432,7 +432,7 @@ _GV = """
   });
   </script>
 """
-_g = head("Conectar Garmin | ENDURACE LAB", "Conexión con Garmin Connect.", "garmin.html") + nav(current="Laboratorio") + _GV + footer(scripts=["cuenta-config.js?v=1", "cuenta.js?v=11", "garmin.js?v=1"])
+_g = head("Conectar Garmin | ENDURACE LAB", "Conexión con Garmin Connect.", "garmin.html") + nav(current="Laboratorio") + _GV + footer(scripts=["cuenta-config.js?v=1", "cuenta.js?v=12", "garmin.js?v=2"])
 _g = re.sub(r'<link rel="canonical"[^>]*>', '<meta name="robots" content="noindex,nofollow">', _g, count=1)
 open("garmin.html", "w", encoding="utf-8").write(limpia(_g))
 print("ok garmin.html")

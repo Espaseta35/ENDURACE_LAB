@@ -95,6 +95,11 @@ EDITOR = '''
       .ed-sem li div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
       .ed-sem li div small{color:var(--muted);font-size:.8rem}
       .app .ed-sem li{border-radius:12px}
+      .ed-sem li.on{border-color:var(--orange);box-shadow:inset 0 0 0 1px var(--orange)}
+      .ed-sem em{font-style:normal;color:var(--orange)}
+      .ed-enplan{display:flex;flex-direction:column;gap:10px;border:1px solid var(--orange);background:#1c140e;padding:12px 14px;margin-bottom:16px;font-size:.9rem}
+      .ed-enplan-b{display:flex;flex-wrap:wrap;gap:8px}
+      .app .ed-enplan{border-radius:12px}
     </style>
     <section class="section section-dark lab-top"><div class="container">
       <div class="section-heading">
@@ -135,6 +140,7 @@ EDITOR = '''
             </div>
           </div>
           <div class="ed-card">
+            <div class="ed-enplan" id="ed-enplan" hidden></div>
             <div class="ed-top" style="margin-top:0">
               <label>Nombre<input id="ed-nombre" maxlength="60" placeholder="Ej.: Series 5 × 1 km"></label>
               <label>Día<input id="ed-fecha" type="date"></label>

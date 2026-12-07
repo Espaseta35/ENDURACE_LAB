@@ -38,7 +38,7 @@
   <div class="sheet-bg" hidden></div>
   <div class="sheet" role="dialog" aria-modal="true" aria-label="Más" hidden>
     <span class="sheet-grip" aria-hidden="true"></span>
-    <a href="/">Web de ENDURACE LAB</a><a href="/pro">LAB PRO</a><a href="/como-funciona">Cómo funciona</a><a href="/sobre#calella">Proyecto Calella</a><a href="/sobre">Sobre mí</a>
+    <a href="/entrenos">Editor de entrenos</a><a href="/">Web de ENDURACE LAB</a><a href="/pro">LAB PRO</a><a href="/como-funciona">Cómo funciona</a><a href="/sobre#calella">Proyecto Calella</a><a href="/sobre">Sobre mí</a>
     <a href="https://www.instagram.com/endurace_lab/" target="_blank" rel="noopener">Instagram</a><a href="mailto:info@endurace-lab.com">Contacto</a>
     <p class="sheet-legal"><a href="/privacidad">Privacidad</a> · <a href="/aviso-legal">Aviso legal</a> · <a href="/condiciones">Condiciones</a><br>La información de esta web no sustituye una valoración médica ni nutricional.</p>
   </div>`);
@@ -76,9 +76,10 @@
     cuenta: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
     ritmo: '<path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/>',
     vo2: '<path d="M12 3c-4 4-6 7-6 10a6 6 0 0 0 12 0c0-3-2-6-6-10z"/><path d="M9 14h6M12 11v6"/>',
-    tri: '<circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M6 17l4-7h5l3 7M10 10l2 7M14 6h3"/>'
+    tri: '<circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M6 17l4-7h5l3 7M10 10l2 7M14 6h3"/>',
+    editor: '<rect x="7" y="2" width="10" height="20" rx="3"/><path d="M10 9h4M10 12h4M10 15h2"/>'
   };
-  qa(".tile").forEach(t => t.insertAdjacentHTML("afterbegin", `<span class="tile-ic" aria-hidden="true">${svg(ICONO[t.dataset.panel] || "")}</span>`));
+  qa(".tile").forEach(t => t.insertAdjacentHTML("afterbegin", `<span class="tile-ic" aria-hidden="true">${svg(ICONO[t.dataset.panel || t.dataset.ic] || "")}</span>`));
 
   // lo secundario, recogido
   qa(".tool-panel").forEach(p => {
@@ -119,7 +120,7 @@
   }
   document.addEventListener("click", e => {
     const t = e.target.closest(".tile");
-    if (!t) return;
+    if (!t || !t.dataset.panel) return;
     e.stopPropagation();
     abre(t.dataset.panel);
   }, true);

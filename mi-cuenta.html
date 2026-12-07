@@ -223,6 +223,12 @@
             </form>
             <div class="save-actions" id="dc-on" hidden><a class="button button-orange" href="laboratorio#informe">Cargar mis entrenos ↗</a><button class="text-link" type="button" id="dc-off">Desconectar</button></div>
             <p class="acc-msg" id="dc-msg" aria-live="polite"></p>
+            <div id="dg" hidden style="margin-top:18px;padding-top:16px;border-top:1px solid var(--line)">
+              <p><b>Garmin Connect</b> · envía los entrenos del editor y tus planes de semana directos al calendario de tu Garmin.</p>
+              <p class="iv-ok" id="dg-ok" hidden>Conectado a Garmin ✓</p>
+              <div class="save-actions"><button class="button button-orange" type="button" id="dg-on">Conectar Garmin</button><a class="button dash-ghost" href="entrenos" id="dg-ed" hidden>Ir al editor ↗</a><button class="text-link" type="button" id="dg-off" hidden>Desconectar Garmin</button></div>
+              <p class="acc-msg" id="dg-msg" aria-live="polite"></p>
+            </div>
           </article>
           <article><h3>Contraseña</h3>
             <form id="acc-setpass-form" class="acc-form" novalidate>
@@ -257,10 +263,11 @@ const tg = document.querySelector(".menu-toggle"), nv = document.querySelector("
 tg.addEventListener("click", () => { const o = tg.getAttribute("aria-expanded") === "true"; tg.setAttribute("aria-expanded", String(!o)); nv.classList.toggle("open", !o); });
   </script>
   <script src="cuenta-config.js?v=1"></script>
-  <script src="cuenta.js?v=11"></script>
+  <script src="cuenta.js?v=12"></script>
   <script src="importar.js?v=2"></script>
+  <script src="garmin.js?v=2"></script>
   <script src="mi-cuenta.js?v=19"></script>
   <script src="fx.js" defer></script>
-  <script src="app.js?v=7"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>
