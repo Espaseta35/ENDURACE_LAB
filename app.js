@@ -16,8 +16,10 @@
   else if (pagina === "blog") tab = "blog";
   else if (/\/blog\//.test(ruta)) { tab = "blog"; titulo = "Blog"; vuelve = "/blog"; }
   else if (pagina === "mi-cuenta") { tab = "cuenta"; titulo = "Mi cuenta"; }
+  else if (pagina === "entrenos") { tab = "entrenos"; titulo = "Entrenos"; }
+  else if (pagina === "garmin") { tab = "entrenos"; titulo = "Garmin"; vuelve = "/entrenos"; }
   else {
-    const NOM = { sobre: "Sobre mí", "como-funciona": "Cómo funciona", pro: "LAB PRO", privacidad: "Privacidad", "aviso-legal": "Aviso legal", condiciones: "Condiciones", entrenos: "Editor" };
+    const NOM = { sobre: "Sobre mí", "como-funciona": "Cómo funciona", pro: "LAB PRO", privacidad: "Privacidad", "aviso-legal": "Aviso legal", condiciones: "Condiciones" };
     titulo = NOM[pagina] || (document.title.split("|")[0] || "").trim().slice(0, 22); vuelve = "/laboratorio";
   }
 
@@ -31,6 +33,7 @@
   const cur = t => t === tab ? ' aria-current="page"' : "";
   document.body.insertAdjacentHTML("beforeend", `<nav class="tabbar" aria-label="Navegación de la app">
     <a href="/laboratorio" data-tab="lab"${cur("lab")}>${svg('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>')}<span>Lab</span></a>
+    <a href="/entrenos" data-tab="entrenos"${cur("entrenos")}>${svg('<rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 6l1-4h4l1 4M9 18l1 4h4l1-4M12 10v2l1.5 1.5"/>')}<span>Entrenos</span></a>
     <a href="/blog" data-tab="blog"${cur("blog")}>${svg('<path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/>')}<span>Blog</span></a>
     <a href="/mi-cuenta" data-tab="cuenta"${cur("cuenta")}>${svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>')}<span>Cuenta</span></a>
     <button type="button" data-tab="mas" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span>Más</span></button>
@@ -38,7 +41,7 @@
   <div class="sheet-bg" hidden></div>
   <div class="sheet" role="dialog" aria-modal="true" aria-label="Más" hidden>
     <span class="sheet-grip" aria-hidden="true"></span>
-    <a href="/entrenos">Editor de entrenos</a><a href="/">Web de ENDURACE LAB</a><a href="/pro">LAB PRO</a><a href="/como-funciona">Cómo funciona</a><a href="/sobre#calella">Proyecto Calella</a><a href="/sobre">Sobre mí</a>
+    <a href="/">Web de ENDURACE LAB</a><a href="/pro">LAB PRO</a><a href="/como-funciona">Cómo funciona</a><a href="/sobre#calella">Proyecto Calella</a><a href="/sobre">Sobre mí</a>
     <a href="https://www.instagram.com/endurace_lab/" target="_blank" rel="noopener">Instagram</a><a href="mailto:info@endurace-lab.com">Contacto</a>
     <p class="sheet-legal"><a href="/privacidad">Privacidad</a> · <a href="/aviso-legal">Aviso legal</a> · <a href="/condiciones">Condiciones</a><br>La información de esta web no sustituye una valoración médica ni nutricional.</p>
   </div>`);
@@ -77,9 +80,14 @@
     ritmo: '<path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/>',
     vo2: '<path d="M12 3c-4 4-6 7-6 10a6 6 0 0 0 12 0c0-3-2-6-6-10z"/><path d="M9 14h6M12 11v6"/>',
     tri: '<circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M6 17l4-7h5l3 7M10 10l2 7M14 6h3"/>',
-    editor: '<rect x="7" y="2" width="10" height="20" rx="3"/><path d="M10 9h4M10 12h4M10 15h2"/>'
+    editor: '<rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 6l1-4h4l1 4M9 18l1 4h4l1-4M12 10v2l1.5 1.5"/>'
   };
   qa(".tile").forEach(t => t.insertAdjacentHTML("afterbegin", `<span class="tile-ic" aria-hidden="true">${svg(ICONO[t.dataset.panel || t.dataset.ic] || "")}</span>`));
+  /* En el móvil, las herramientas por grupos: tus datos · ¿cuánto harías? · prepara tu carrera */
+  const ORDEN = { informe: 1, predictor: 3, ritmo: 4, vo2: 5, tri: 6, zonas: 8, nutricion: 9, cuenta: 10 };
+  qa(".bento .tile").forEach(t => { if (ORDEN[t.dataset.panel]) t.style.order = ORDEN[t.dataset.panel]; });
+  const bento = q(".bento");
+  if (bento) [["Analiza tus datos", 0], ["¿Cuánto harías?", 2], ["Prepara tu carrera", 7]].forEach(([n, o]) => bento.insertAdjacentHTML("beforeend", `<p class="tile-grupo" style="order:${o}">${n}</p>`));
 
   // lo secundario, recogido
   qa(".tool-panel").forEach(p => {

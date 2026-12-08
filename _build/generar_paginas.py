@@ -68,7 +68,7 @@ def head(title, desc, path, pre="", jsonld=None, og_type="website"):
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{pre}style.css?v=8">
   <link rel="stylesheet" href="{pre}lab.css?v=25">
-  <link rel="stylesheet" href="{pre}app.css?v=5">
+  <link rel="stylesheet" href="{pre}app.css?v=6">
   <script>window.__h0=location.hash.slice(1);if(matchMedia("(max-width:820px)").matches)document.documentElement.classList.add("app")</script>{ld}
 </head>
 <body>
@@ -76,7 +76,7 @@ def head(title, desc, path, pre="", jsonld=None, og_type="website"):
 
 
 def nav(pre="", current=""):
-    items = [(f"{pre}laboratorio.html", "Laboratorio"), (f"{pre}como-funciona.html", "Cómo funciona"), (f"{pre}pro", "LAB PRO"), (f"{pre}blog.html", "Blog"), (f"{pre}sobre.html", "Sobre mí")]
+    items = [(f"{pre}laboratorio.html", "Laboratorio"), (f"{pre}entrenos", "Entrenos"), (f"{pre}como-funciona.html", "Cómo funciona"), (f"{pre}pro", "LAB PRO"), (f"{pre}blog.html", "Blog"), (f"{pre}sobre.html", "Sobre mí")]
     links = "".join(f'<a href="{u}"' + (' aria-current="page"' if t == current else "") + f">{t}</a>" for u, t in items)
     return f"""  <header class="site-header">
     <div class="container nav">
@@ -114,7 +114,7 @@ def footer(pre="", scripts=()):
     tg.addEventListener("click", () => {{ const o = tg.getAttribute("aria-expanded") === "true"; tg.setAttribute("aria-expanded", String(!o)); nv.classList.toggle("open", !o); }});
   </script>{sc}
   <script src="{pre}fx.js" defer></script>
-  <script src="{pre}app.js?v=8"></script>
+  <script src="{pre}app.js?v=9"></script>
 </body>
 </html>
 """
@@ -398,7 +398,7 @@ for c in CALCS:
 
 # ---------------------------------------------------------------- editor de entrenamientos (oculto mientras se prueba)
 from editor_page import EDITOR  # noqa: E402
-_ed = head("Editor de entrenamientos | ENDURACE LAB", "Crea tus entrenamientos y envíalos a tu reloj a través de Intervals.icu.", "entrenos.html") + nav(current="Laboratorio") + EDITOR + footer(scripts=["cuenta-config.js?v=2", "cuenta.js?v=13", "garmin.js?v=3", "editor.js?v=7"])
+_ed = head("Entrenos | ENDURACE LAB", "Crea tus entrenamientos y envíalos a tu reloj a través de Intervals.icu.", "entrenos.html") + nav(current="Entrenos") + EDITOR + footer(scripts=["cuenta-config.js?v=2", "cuenta.js?v=13", "garmin.js?v=3", "editor.js?v=8"])
 _ed = re.sub(r'<link rel="canonical"[^>]*>', '<meta name="robots" content="noindex,nofollow">', _ed, count=1)
 open("entrenos.html", "w", encoding="utf-8").write(limpia(_ed))
 print("ok entrenos.html")
@@ -432,7 +432,7 @@ _GV = """
   });
   </script>
 """
-_g = head("Conectar Garmin | ENDURACE LAB", "Conexión con Garmin Connect.", "garmin.html") + nav(current="Laboratorio") + _GV + footer(scripts=["cuenta-config.js?v=2", "cuenta.js?v=13", "garmin.js?v=3"])
+_g = head("Conectar Garmin | ENDURACE LAB", "Conexión con Garmin Connect.", "garmin.html") + nav(current="Entrenos") + _GV + footer(scripts=["cuenta-config.js?v=2", "cuenta.js?v=13", "garmin.js?v=3"])
 _g = re.sub(r'<link rel="canonical"[^>]*>', '<meta name="robots" content="noindex,nofollow">', _g, count=1)
 open("garmin.html", "w", encoding="utf-8").write(limpia(_g))
 print("ok garmin.html")

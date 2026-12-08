@@ -406,7 +406,7 @@
     const e = await GA.estado(); G.ok = !!e.conectado;
     $("#ed-g-on").hidden = !G.ok; $("#ed-g-off").hidden = G.ok;
     $("#ed-g-sin").hidden = !e.sinCuenta;
-    $("#ed-enviar-garmin").hidden = !G.ok;
+    $("#ed-enviar-garmin").hidden = !G.ok; puntoReloj();
     $("#ed-enviar").className = G.ok ? "button button-outline" : "button button-orange";
     $("#ed-enviar").textContent = G.ok ? "Enviar a Intervals.icu" : "Enviar a mi reloj ↗";
     pintarPlan();
@@ -429,7 +429,7 @@
   const IV = "https://intervals.icu/api/v1", LSK = "endurace-intervals";
   const clave = () => { try { return localStorage.getItem(LSK) || ""; } catch (e) { return ""; } };
   const auth = k => ({ Authorization: "Basic " + btoa("API_KEY:" + k) });
-  const pintarConexion = () => { const k = clave(); $("#ed-conectado").hidden = !k; $("#ed-conectar").hidden = !!k; };
+  const pintarConexion = () => { const k = clave(); $("#ed-conectado").hidden = !k; $("#ed-conectar").hidden = !!k; puntoReloj(); };
   $("#ed-guardar-clave").addEventListener("click", async () => {
     const k = $("#ed-clave").value.trim(), msg = $("#ed-clave-msg");
     if (k.length < 10) { msg.textContent = "Esa clave es demasiado corta. Cópiala entera desde Intervals.icu."; return; }
@@ -447,7 +447,7 @@
     const msg = $("#ed-msg"), k = clave();
     if (!W.pasos.length) { msg.textContent = "Añade al menos un paso."; return; }
     if (!W.fecha) { msg.textContent = "Elige el día del entreno."; return; }
-    if (!k) { msg.textContent = "Primero conecta tu cuenta de Intervals.icu (abajo)."; $("#ed-clave").focus(); return; }
+    if (!k) { msg.textContent = "Primero conecta tu reloj en la pestaña «Mi reloj»."; setTimeout(() => verPestana("reloj", true), 1200); return; }
     const r = resumen();
     const cuerpo = { category: "WORKOUT", start_date_local: W.fecha + "T00:00:00", type: W.dep, name: W.nombre.trim() || "Entreno ENDURACE LAB", description: texto() + "\n\nCreado con ENDURACE LAB · endurace-lab.com" };
     if (r.exacto && r.s) cuerpo.moving_time = Math.round(r.s);
@@ -507,7 +507,7 @@
     pintarPlanLista();
   }
   document.addEventListener("click", e => {
-    if (e.target.closest("#ed-enplan-volver")) $("#ed-planes").closest(".ed-card").scrollIntoView({ behavior: "smooth", block: "start" });
+    if (e.target.closest("#ed-enplan-volver")) verPestana("planes", true);
     else if (e.target.closest("#ed-enplan-soltar") && ligado()) {
       const p = PLANES.find(p => p.k === PL.k), i = W.plan.i, x = p.s[i];
       delete PL.cambios[i]; W = { dep: x.dep, tipo: x.tipo, min: x.min, nivel: x.nivel, nombre: "", fecha: W.fecha, pasos: [], plan: W.plan };
@@ -536,6 +536,7 @@
     W = c ? { ...JSON.parse(JSON.stringify(c)), fecha } : { dep: x.dep, tipo: x.tipo, min: x.min, nivel: x.nivel, nombre: "", fecha, pasos: [] };
     W.plan = { k: PL.k, i };
     refInicial(); calcRitmos(); if (!c) construir(); else ab = null; pintar();
+    verPestana("crear");
     $("#ed-enplan").closest(".ed-card").scrollIntoView({ behavior: "smooth", block: "start" });
   });
   $("#ed-sem-enviar").addEventListener("click", async () => {
@@ -548,7 +549,7 @@
       catch (e) { msg.textContent = (ok ? `Se enviaron ${ok} de ${lista.length}. ` : "") + String(e); }
       bt.disabled = false; return;
     }
-    if (!k) { msg.textContent = "Primero conecta tu cuenta de Intervals.icu (en la tarjeta «Conecta Intervals.icu»)."; $("#ed-clave").scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+    if (!k) { msg.textContent = "Primero conecta tu reloj en la pestaña «Mi reloj»."; setTimeout(() => verPestana("reloj", true), 1200); return; }
     const bt = $("#ed-sem-enviar"); bt.disabled = true; let ok = 0;
     try {
       for (const x of lista) {
@@ -566,11 +567,24 @@
     bt.disabled = false;
   });
 
+  /* ---------- Pestañas: planes de semana · crear entreno · mi reloj ---------- */
+  const PEST = ["planes", "crear", "reloj"];
+  function verPestana(k, sube) {
+    if (!PEST.includes(k)) k = "planes";
+    document.querySelectorAll(".ed-tabs [data-pest]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.pest === k)));
+    PEST.forEach(x => { $("#pane-" + x).hidden = x !== k; });
+    store.set("endurace-entrenos-pest", k);
+    if (sube) $(".ed-tabs").scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  $(".ed-tabs").addEventListener("click", e => { const b = e.target.closest("[data-pest]"); if (!b) return; verPestana(b.dataset.pest); history.replaceState(null, "", "#" + b.dataset.pest); });
+  const puntoReloj = () => { const d = $("#ed-tab-dot"); if (d) d.hidden = !(clave() || G.ok); };
+
   /* ---------- Arranque ---------- */
   refInicial();
   calcRitmos();
   if (!W.pasos.length) construir();
   pintarConexion();
+  verPestana(location.hash.slice(1) || store.get("endurace-entrenos-pest", "planes"));
   pintar();
   pintarPlan();
   pintarGarmin();

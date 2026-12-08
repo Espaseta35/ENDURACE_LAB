@@ -100,18 +100,31 @@ EDITOR = '''
       .ed-enplan{display:flex;flex-direction:column;gap:10px;border:1px solid var(--orange);background:#1c140e;padding:12px 14px;margin-bottom:16px;font-size:.9rem}
       .ed-enplan-b{display:flex;flex-wrap:wrap;gap:8px}
       .app .ed-enplan{border-radius:12px}
+      .ed-tabs{display:flex;gap:6px;margin:0 0 24px;padding:5px;background:#0b0e12;border:1px solid #2a3138;width:max-content;max-width:100%;overflow-x:auto}
+      .ed-tabs button{position:relative;flex:0 0 auto;padding:11px 18px;border:0;background:none;color:#c3c7cb;font:600 .92rem var(--font-body);cursor:pointer;white-space:nowrap}
+      .ed-tabs button[aria-selected="true"]{background:var(--orange);color:#111}
+      .ed-tabs i{position:absolute;top:8px;right:8px;width:7px;height:7px;border-radius:50%;background:#3fb950}
+      .ed-reloj{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px;align-items:start}
+      .ed-reloj .ed-card{margin:0}
+      .app .ed-tabs{width:100%;border-radius:14px;position:sticky;top:62px;z-index:5}
+      .app .ed-tabs button{flex:1;padding:10px 6px;border-radius:10px;font-size:.84rem}
     </style>
     <section class="section section-dark lab-top"><div class="container">
       <div class="section-heading">
-        <p class="eyebrow"><span class="dot"></span> EDITOR · PRUEBA</p>
+        <p class="eyebrow"><span class="dot"></span> ENTRENOS</p>
         <h1>TU ENTRENO.<br><span class="orange">EN TU RELOJ.</span></h1>
-        <p class="section-intro">Elige deporte, tipo de entreno, el tiempo que tienes y tu nivel: el entreno se monta solo, con tus ritmos. Envíalo a tu calendario de Intervals.icu. Desde ahí llega a tu Garmin, Coros, Suunto o Wahoo.</p>
+        <p class="section-intro">Elige un plan de semana o crea tu entreno en un minuto, con tus ritmos, y envíalo a tu reloj.</p>
       </div>
-      <div class="ed-wrap">
-        <div>
-          <div class="ed-card ed-plan">
-            <p class="eyebrow"><span class="dot"></span> ¿NO SABES QUÉ ENTRENAR?</p>
-            <h2>ELIGE UN PLAN DE SEMANA</h2>
+      <div class="ed-tabs" role="tablist" aria-label="Entrenos">
+        <button type="button" role="tab" data-pest="planes" aria-selected="true">Planes de semana</button>
+        <button type="button" role="tab" data-pest="crear" aria-selected="false">Crear entreno</button>
+        <button type="button" role="tab" data-pest="reloj" aria-selected="false">Mi reloj<i id="ed-tab-dot" hidden></i></button>
+      </div>
+
+      <!-- PLANES DE SEMANA -->
+      <div class="ed-pane" id="pane-planes" role="tabpanel">
+        <div class="ed-card ed-plan">
+            <h2>¿NO SABES QUÉ ENTRENAR?</h2>
             <p class="ed-para" style="margin-top:0">Elige tu objetivo y te preparamos la semana con tus ritmos. Envíala entera a tu reloj o abre cada día para cambiarlo.</p>
             <div class="ed-tipos" id="ed-planes" role="radiogroup" aria-label="Plan de semana"></div>
             <div id="ed-semana" hidden>
@@ -121,9 +134,14 @@ EDITOR = '''
               <button type="button" class="button button-orange" id="ed-sem-enviar" style="width:100%">Enviar la semana a mi reloj ↗</button>
               <p class="ed-msg" id="ed-sem-msg" aria-live="polite"></p>
             </div>
-          </div>
-          <div class="ed-card">
-            <h2>O CREA UN ENTRENO</h2>
+        </div>
+      </div>
+
+      <!-- CREAR ENTRENO -->
+      <div class="ed-pane" id="pane-crear" role="tabpanel" hidden>
+        <div class="ed-wrap">
+          <div>
+            <div class="ed-card">
             <p class="ed-q"><span>1</span> ¿Qué deporte?</p>
             <div class="ed-sports" id="ed-dep" role="radiogroup" aria-label="Deporte">
               <button type="button" role="radio" data-d="Swim" aria-checked="false"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="6" r="2"/><path d="M4 12l5-3 3 3 3-2"/><path d="M2 17c2 0 2-1.5 4-1.5S8 17 10 17s2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5"/><path d="M2 21c2 0 2-1.5 4-1.5S8 21 10 21s2-1.5 4-1.5 2 1.5 4 1.5 2-1.5 4-1.5"/></svg></i>Natación</button><button type="button" role="radio" data-d="Ride" aria-checked="false"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="5.5" cy="17" r="3.5"/><circle cx="18.5" cy="17" r="3.5"/><path d="M5.5 17l4-8h6l3 8M9.5 9L12 17M14 5h3"/></svg></i>Bici</button><button type="button" role="radio" data-d="Run" aria-checked="true"><i aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="4" r="2"/><path d="M8 21l3-6 3 2v5M6 12l3-4 4 1 3 4 3 1"/><path d="M11 15l-1-4"/></svg></i>Carrera</button>
@@ -138,7 +156,7 @@ EDITOR = '''
               <label class="ed-k"><span id="ed-ref-k">Tu 10K, para calcular tus ritmos</span><input id="ed-ref" inputmode="numeric" placeholder="45:00" style="max-width:140px"></label>
               <div class="ed-rit" id="ed-rit"></div>
             </div>
-          </div>
+            </div>
           <div class="ed-card">
             <div class="ed-enplan" id="ed-enplan" hidden></div>
             <div class="ed-top" style="margin-top:0">
@@ -151,8 +169,9 @@ EDITOR = '''
             <p class="ed-tip">Toca un paso para cambiarlo.</p>
             <div class="ed-actions"><button type="button" class="button button-outline" id="ed-add">+ Paso</button><button type="button" class="button button-outline" id="ed-add-rep">+ Bloque que se repite</button></div>
           </div>
-        </div>
-        <div class="ed-side">
+
+          </div>
+          <div class="ed-side">
           <div class="ed-card">
             <h2>RESUMEN</h2>
             <div class="ed-sum" id="ed-sum"></div>
@@ -161,6 +180,14 @@ EDITOR = '''
             <button type="button" class="button button-orange" id="ed-enviar" style="width:100%;margin-top:10px">Enviar a mi reloj ↗</button>
             <p class="ed-msg" id="ed-msg" aria-live="polite"></p>
           </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- MI RELOJ -->
+      <div class="ed-pane" id="pane-reloj" role="tabpanel" hidden>
+        <p class="ed-para" style="margin-top:0">Conecta tu reloj una vez y envía tus entrenos con un toque. Funciona con Garmin, Coros, Suunto, Wahoo y Apple Watch.</p>
+        <div class="ed-reloj">
           <div class="ed-card" id="ed-garmin" hidden>
             <h2>GARMIN CONNECT</h2>
             <div id="ed-g-on" hidden><p style="margin:0">Tu cuenta de Garmin está conectada. Los entrenos llegan directos a tu calendario de Garmin Connect y de ahí al reloj.</p><button type="button" class="text-link" id="ed-g-desconectar" style="background:none;border:0;padding:0;margin-top:8px;cursor:pointer">Desconectar Garmin</button></div>
