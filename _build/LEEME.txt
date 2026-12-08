@@ -119,6 +119,21 @@ Documentación de Garmin: ~/Desktop/garmin-docs (confidencial, no subir al repo)
 3. Secrets: GARMIN_CLIENT_ID y GARMIN_CLIENT_SECRET (los da Garmin al crear la app).
 4. App de Garmin → OAuth redirect URL: https://www.endurace-lab.com/garmin
 5. (Opcional) https://apis.garmin.com/tools/login → Deregistration y User Permission:
-   https://jhkbfdeswjebuuqfevue.supabase.co/functions/v1/garmin
+   https://jhkbfdeswjebuuqfevue.supabase.co/functions/v1/rapid-endpoint
 6. Mientras Garmin no apruebe la app en producción, el botón solo sale entrando una vez en
    /entrenos?garmin=1 (se quita con ?garmin=0). Código: garmin.js, editor.js (aGarmin), garmin.html.
+
+CALENDARIO Y ACTIVIDADES DE GARMIN · montado el 8-dic-2026
+- Pestaña «Calendario» en /entrenos (día a día). Cada entreno enviado a Garmin se guarda en la tabla «calendario»;
+  desde ahí se mueve, se cambia o se borra (y se cambia también en Garmin). Al abrirlo se compara con el calendario
+  de Garmin (lo que se haya borrado o movido en Garmin Connect o en el reloj se refleja aquí; solo de hoy en adelante).
+- Las actividades llegan de Garmin (Activity API) a la misma función y se guardan en «garmin_actividades»;
+  se enlazan con el entreno de ese día y deporte («✓ Hecho») y se suman al informe del laboratorio.
+Puesta en marcha:
+1. Supabase → SQL Editor: ejecuta el bloque «Calendario de entrenos…» del final de _build/supabase.sql.
+2. Vuelve a pegar _build/supabase/functions/garmin/index.ts en la función (slug rapid-endpoint) y Deploy.
+3. Garmin: añade la Activity API a la app (API Configuration Tool) y en https://apis.garmin.com/tools/login →
+   Endpoint Configuration activa «Activities» y «Manually Updated Activities» con la URL
+   https://jhkbfdeswjebuuqfevue.supabase.co/functions/v1/rapid-endpoint (modo push o ping: valen los dos).
+4. Cada usuario ya conectado tiene que desconectar y volver a conectar Garmin para dar el permiso de actividades.
+   Al conectar se piden a Garmin los últimos 30 días.

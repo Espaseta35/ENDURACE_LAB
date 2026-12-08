@@ -43,9 +43,25 @@
   }
   const estado = async () => { try { if (!(await Cuenta.usuario())) return { conectado: false, sinCuenta: true }; return await llamar({ accion: "estado" }); } catch (e) { return { conectado: false, error: String(e) }; } };
   const desconectar = () => llamar({ accion: "desconectar" });
-  const enviar = (workout, fecha) => llamar({ accion: "enviar", workout, fecha });
+  const enviar = (workout, fecha, extra) => llamar({ accion: "enviar", workout, fecha, ...(extra || {}) });
 
-  window.Garmin = { beta, conectar, canjear, estado, desconectar, enviar };
+  /* Tu calendario (entrenos enviados) y tus actividades de Garmin entre dos fechas (cada uno solo ve lo suyo) */
+  async function calendario(desde, hasta) {
+    if (!window.Cuenta || !Cuenta.activo || !(await Cuenta.usuario())) return { entrenos: [], actividades: [] };
+    const sb = await Cuenta.sb();
+    const [e, a] = await Promise.all([
+      sb.from("calendario").select("id,fecha,deporte,nombre,minutos,desglose,editor,actividad").gte("fecha", desde).lte("fecha", hasta).order("fecha").order("id"),
+      sb.from("garmin_actividades").select("summary_id,fecha,inicio,deporte,nombre,segundos,metros,fc_media,potencia").gte("fecha", desde).lte("fecha", hasta).order("inicio"),
+    ]);
+    if (e.error || a.error) throw "No he podido leer tu calendario.";
+    return { entrenos: e.data || [], actividades: a.data || [] };
+  }
+  const sincronizar = (desde, hasta) => llamar({ accion: "sincronizar", desde, hasta }).catch(() => ({ ok: false }));
+  const mover = (id, fecha) => llamar({ accion: "mover", id, fecha });
+  const borrar = id => llamar({ accion: "borrar", id });
+  const cambiar = (id, workout, extra) => llamar({ accion: "cambiar", id, workout, ...(extra || {}) });
+
+  window.Garmin = { beta, conectar, canjear, estado, desconectar, enviar, calendario, sincronizar, mover, borrar, cambiar };
 
   /* Bloque de Mi cuenta → Ajustes → Conexiones */
   async function montarCuenta() {
@@ -54,7 +70,7 @@
     const $ = id => document.getElementById(id), msg = $("dg-msg");
     const pinta = async () => { const e = await estado(); $("dg-ok").hidden = !e.conectado; $("dg-off").hidden = !e.conectado; $("dg-ed").hidden = !e.conectado; $("dg-on").hidden = !!e.conectado; if (e.error) msg.textContent = e.error; };
     $("dg-on").addEventListener("click", async () => { msg.textContent = "Abriendo Garmin…"; try { await conectar("/mi-cuenta"); } catch (e) { msg.textContent = String(e); } });
-    $("dg-off").addEventListener("click", async () => { if (!confirm("¿Desconectar tu cuenta de Garmin?")) return; msg.textContent = ""; try { await desconectar(); } catch (e) { msg.textContent = String(e); } pinta(); });
+    $("dg-off").addEventListener("click", async () => { if (!confirm("¿Desconectar tu cuenta de Garmin? Se borrarán también los entrenos y actividades de Garmin guardados en tu cuenta.")) return; msg.textContent = ""; try { await desconectar(); } catch (e) { msg.textContent = String(e); } pinta(); });
     pinta();
   }
   document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", montarCuenta) : montarCuenta();

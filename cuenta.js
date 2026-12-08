@@ -253,6 +253,14 @@
     await entrenosGuardar(fila); nube = fila;
   }
 
+  /* Actividades de Garmin guardadas en tu cuenta (si no hay tabla o no tienes Garmin, nada) */
+  async function actividadesGarmin(dias) {
+    try {
+      const d = new Date(); d.setDate(d.getDate() - dias);
+      const { data, error } = await (await sb()).from("garmin_actividades").select("fecha,deporte,nombre,segundos,metros,fc_media,potencia").gte("fecha", iso(d)).order("fecha");
+      return error ? [] : (data || []);
+    } catch (e) { return []; }
+  }
   /* Al abrir el laboratorio con sesión: Intervals.icu si está conectado; si no, tus entrenos guardados */
   let autoHecho = false;
   const enInforme = () => { const h = location.hash.slice(1); return !h || h === "informe"; };
@@ -269,6 +277,22 @@
     if (IVc && IVc.clave()) {
       try { const r = await IVc.cargar(6); mostrar(r.csv, r.nombre, (r.nota || "") + " <b>Cargado automáticamente</b> desde tu Intervals.icu.", "intervals"); return; }
       catch (e) { console.warn("intervals", e); }
+    }
+    /* Actividades que han llegado de tu Garmin: se suman a tus entrenos guardados (sin repetir las que ya estaban) */
+    const ga = await actividadesGarmin(diasGuardar);
+    if (ga.length && typeof disc === "function" && typeof analyze === "function") {
+      let viejo = []; if (nube && nube.csv) { try { viejo = analyze(nube.csv); } catch (e) { viejo = []; } }
+      const nuevos = ga.map(a => { const [y, m, d] = a.fecha.split("-").map(Number);
+          return { d: new Date(y, m - 1, d), h: (a.segundos || 0) / 3600, km: (a.metros || 0) / 1000, n: a.nombre || "", t: disc(a.deporte || "", a.nombre || ""), tss: 0, IF: 0, hr: a.fc_media || 0, v: a.metros && a.segundos ? a.metros / a.segundos : 0, pw: a.potencia || 0, z: null }; })
+        .filter(s => s.h > 0 && !viejo.some(v => iso(v.d) === iso(s.d) && v.t === s.t && Math.abs(v.h - s.h) * 60 <= 3));
+      if (nuevos.length) {
+        const todos = fusionar(nuevos, viejo);
+        if (todos.length >= 5) {
+          if (consentido) guardarEntrenos(todos).catch(e => console.warn("entrenos", e));
+          mostrar(compacto(todos), "Tus entrenos + Garmin", `Tu informe con <b>${todos.length} entrenos</b>: ${nuevos.length === 1 ? "1 ha llegado" : nuevos.length + " han llegado"} solos desde tu Garmin.` + (consentido ? " Guardado en tu cuenta ✓" : ""), "fusion");
+          return;
+        }
+      }
     }
     if (nube && nube.csv) {
       const fd = s => s ? s.split("-").reverse().join("/") : "";

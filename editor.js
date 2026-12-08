@@ -424,19 +424,21 @@
     $("#ed-g-on").hidden = !G.ok; $("#ed-g-off").hidden = G.ok;
     $("#ed-g-sin").hidden = !e.sinCuenta;
     $("#ed-enviar-garmin").hidden = !G.ok; puntoReloj();
+    const sa = $("#ed-g-sinact"); if (sa) sa.hidden = !(G.ok && (e.permisos || []).length && !(e.permisos || []).includes("ACTIVITY_EXPORT"));
+    pintarCal();
     $("#ed-enviar").className = G.ok ? "button button-outline" : "button button-orange";
     $("#ed-enviar").textContent = G.ok ? "Enviar a Intervals.icu" : "Enviar a mi reloj ↗";
     pintarPlan();
   }
   $("#ed-g-conectar") && $("#ed-g-conectar").addEventListener("click", async () => { const m = $("#ed-g-msg"); m.textContent = "Abriendo Garmin…"; try { await GA.conectar("/entrenos"); } catch (e) { m.textContent = String(e); } });
-  $("#ed-g-desconectar") && $("#ed-g-desconectar").addEventListener("click", async () => { if (!confirm("¿Desconectar tu cuenta de Garmin? Dejaremos de poder enviarle entrenos.")) return; try { await GA.desconectar(); } catch (e) { $("#ed-g-msg").textContent = String(e); } pintarGarmin(); });
+  $("#ed-g-desconectar") && $("#ed-g-desconectar").addEventListener("click", async () => { if (!confirm("¿Desconectar tu cuenta de Garmin? Dejaremos de poder enviarle entrenos y se borrarán los entrenos y actividades de Garmin guardados en tu cuenta.")) return; try { await GA.desconectar(); } catch (e) { $("#ed-g-msg").textContent = String(e); } pintarGarmin(); });
   $("#ed-enviar-garmin") && $("#ed-enviar-garmin").addEventListener("click", async () => {
     const msg = $("#ed-msg"), bt = $("#ed-enviar-garmin");
     if (!W.pasos.length) { msg.textContent = "Añade al menos un paso."; return; }
     if (!W.fecha) { msg.textContent = "Elige el día del entreno."; return; }
     msg.textContent = "Enviando a Garmin…"; bt.disabled = true;
     try {
-      await GA.enviar(aGarmin(), W.fecha);
+      await GA.enviar(aGarmin(), W.fecha, paraCal(W)); CAL.datos = null;
       msg.innerHTML = `Enviado a tu calendario de Garmin Connect para el ${new Date(W.fecha + "T12:00:00").toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" })} ✓ Sincroniza el reloj y lo verás en el calendario del día.`;
     } catch (e) { msg.textContent = String(e); }
     bt.disabled = false;
@@ -567,7 +569,7 @@
     if (!lista.length) return;
     if (G.ok) {
       const bt = $("#ed-sem-enviar"); bt.disabled = true; let ok = 0;
-      try { for (const x of lista) { msg.textContent = `Enviando a Garmin ${ok + 1} de ${lista.length}…`; await GA.enviar(x.garmin, x.fecha); ok++; }
+      try { for (const x of lista) { msg.textContent = `Enviando a Garmin ${ok + 1} de ${lista.length}…`; await GA.enviar(x.garmin, x.fecha, paraCal(x)); ok++; } CAL.datos = null;
         msg.textContent = `Semana enviada: ${ok} entrenos en tu calendario de Garmin Connect ✓ Sincroniza el reloj.`; }
       catch (e) { msg.textContent = (ok ? `Se enviaron ${ok} de ${lista.length}. ` : "") + String(e); }
       bt.disabled = false; return;
@@ -604,13 +606,135 @@
     }
   }
 
-  /* ---------- Pestañas: planes de semana · crear entreno · mi reloj ---------- */
-  const PEST = ["planes", "crear", "reloj"];
+
+  /* ---------- Calendario (día a día): lo que te pones y lo que haces, sincronizado con Garmin ---------- */
+  const CAL = { mes: null, dia: iso(new Date()), datos: null, rango: "", edit: null, previo: null };
+  CAL.mes = new Date(); CAL.mes.setDate(1);
+  const snap = x => ({ dep: x.dep, tipo: x.tipo, min: x.min, nivel: x.nivel, nombre: x.nombre || "", pasos: x.pasos, propio: !!x.propio });
+  const paraCal = x => ({ desglose: desglose(x), editor: snap(x) });
+  const famG = t => /SWIM/.test(t) ? "LAP_SWIMMING" : /RUN/.test(t) ? "RUNNING" : /CYCL|BIK|RIDE/.test(t) ? "CYCLING" : t;
+  const DEPG = { RUNNING: "Carrera", CYCLING: "Bici", LAP_SWIMMING: "Natación" };
+  const datosAct = a => { const p = [], m = Math.round((a.segundos || 0) / 60);
+    if (m) p.push(m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min` : `${m} min`);
+    if (a.metros) p.push(famG(a.deporte) === "LAP_SWIMMING" ? `${Math.round(a.metros)} m` : `${(a.metros / 1000).toLocaleString("es-ES", { maximumFractionDigits: 1 })} km`);
+    if (a.fc_media) p.push(`${a.fc_media} ppm`); if (a.potencia) p.push(`${a.potencia} W`);
+    return p.join(" · "); };
+  function rejilla() {
+    const ini = new Date(CAL.mes); ini.setDate(1 - ((ini.getDay() + 6) % 7));
+    return Array.from({ length: 42 }, (_, i) => { const d = new Date(ini); d.setDate(ini.getDate() + i); return iso(d); });
+  }
+  /* Cada día: entrenos del calendario (hecho / pendiente / no hecho) y actividades que no venían de un entreno */
+  function delDia(f) {
+    if (!CAL.datos) return [];
+    const hoy = iso(new Date()), porId = new Map(CAL.datos.actividades.map(a => [a.summary_id, a]));
+    const usadas = new Set(CAL.datos.entrenos.map(x => x.actividad).filter(Boolean));
+    return [
+      ...CAL.datos.entrenos.filter(x => x.fecha === f).map(x => { const a = x.actividad && porId.get(x.actividad);
+        return { x, a, c: a ? "ok" : f < hoy ? "no" : "pen", e: a ? "✓ Hecho" : f < hoy ? "No hecho" : f === hoy ? "Hoy" : "Pendiente", n: x.nombre }; }),
+      ...CAL.datos.actividades.filter(a => a.fecha === f && !usadas.has(a.summary_id)).map(a => ({ a, c: "lib", e: "Hecho", n: a.nombre || DEPG[famG(a.deporte)] || "Actividad" })),
+    ];
+  }
+  async function pintarCal(sincro) {
+    const tab = $("#ed-tab-cal"); if (!tab) return;
+    tab.hidden = !(GA && GA.beta);
+    if ($("#pane-cal").hidden) return;
+    $("#ed-cal-sin").hidden = G.ok; $("#ed-cal-con").hidden = !G.ok;
+    if (!G.ok) return;
+    const dias = rejilla(), rango = dias[0] + "|" + dias[41], msg = $("#ed-cal-msg");
+    $("#ed-cal-mes").textContent = CAL.mes.toLocaleDateString("es-ES", { month: "long", year: "numeric" });
+    if (!CAL.datos || CAL.rango !== rango || sincro) {
+      CAL.rango = rango; dibujarCal(dias);
+      msg.textContent = "Mirando tu calendario de Garmin…";
+      if (sincro || !CAL.datos) await GA.sincronizar(dias[0], dias[41]);
+      try { CAL.datos = await GA.calendario(dias[0], dias[41]); msg.textContent = ""; }
+      catch (e) { msg.textContent = String(e); CAL.datos = { entrenos: [], actividades: [] }; }
+      if (CAL.rango !== rango) return;   /* has cambiado de mes mientras cargaba */
+    }
+    dibujarCal(dias);
+  }
+  function dibujarCal(dias) {
+    const hoy = iso(new Date()), mes = CAL.mes.getMonth();
+    $("#ed-cal").innerHTML = DIAS.map(d => `<span class="dn">${d}</span>`).join("") + dias.map(f => {
+      const d = new Date(f + "T12:00:00"), it = delDia(f);
+      return `<button type="button" data-dia="${f}" class="${d.getMonth() !== mes ? "fuera" : ""}${f === hoy ? " hoy" : ""}" aria-pressed="${f === CAL.dia}" aria-label="${d.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" })}${it.length ? ", " + it.length + " entreno" + (it.length > 1 ? "s" : "") : ""}"><span class="num">${d.getDate()}</span>${it.map(r => `<span class="ev ${r.c}">${esc(r.n)}</span>`).join("")}</button>`;
+    }).join("");
+    pintarDia();
+  }
+  function pintarDia() {
+    const f = CAL.dia, d = new Date(f + "T12:00:00"), it = delDia(f), hoy = iso(new Date());
+    $("#ed-dia").innerHTML = `<h3>${d.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" })}</h3>` +
+      (it.length ? `<ul class="ed-hl">${it.map(r => `<li class="${r.c}"><div class="t"><span class="n">${esc(r.n)}</span><span class="e ${r.c === "lib" ? "ok" : r.c}">${r.e}</span></div>` +
+        (r.a ? `<div class="d">${esc(datosAct(r.a))}</div>` : "") +
+        (r.x && r.x.desglose ? `<div class="d">${r.a ? "Previsto: " : ""}${esc(r.x.desglose)}</div>` : r.x ? `<div class="d">${DEPG[r.x.deporte] || ""}${r.x.minutos ? " · " + r.x.minutos + " min" : ""}</div>` : "") +
+        (r.x ? `<div class="ac">${r.x.editor ? `<button type="button" class="ed-mini" data-cal-ed="${r.x.id}">Cambiar entreno</button>` : ""}<input type="date" value="${r.x.fecha}" data-cal-f="${r.x.id}" aria-label="Nueva fecha"><button type="button" class="ed-mini" data-cal-mv="${r.x.id}">Mover</button><button type="button" class="ed-mini ed-del" data-cal-del="${r.x.id}">Borrar</button></div>` : "") +
+        `</li>`).join("")}</ul>` : `<p class="ed-para" style="margin:0 0 12px">${f < hoy ? "Este día no tienes nada." : "Día libre."}</p>`) +
+      (f >= hoy ? `<button type="button" class="button button-outline" data-cal-nuevo style="margin-top:14px">+ Ponerme un entreno este día</button>` : "") +
+      `<p class="ed-msg" id="ed-dia-msg" aria-live="polite"></p>`;
+  }
+  const filaCal = id => CAL.datos && CAL.datos.entrenos.find(x => String(x.id) === String(id));
+  /* Cambiar un entreno del calendario: se edita aquí mismo y se sustituye en Garmin */
+  function editarEnCal(x) {
+    CAL.previo = W; CAL.edit = x.id;
+    W = { ...JSON.parse(JSON.stringify(x.editor)), fecha: x.fecha };
+    refInicial(); calcRitmos(); ab = null; pintar();
+    const hueco = $("#ed-cal-edit"), f = new Date(x.fecha + "T12:00:00");
+    hueco.innerHTML = `<div class="ed-enplan"><span>Estás cambiando el entreno del <b>${f.toLocaleDateString("es-ES", { weekday: "long", day: "numeric" })}</b>. Cuando acabes, guárdalo y se cambiará también en tu reloj.</span><span class="ed-enplan-b"><button type="button" class="ed-mini" id="ed-cal-guardar">✓ Guardar en mi reloj</button><button type="button" class="ed-mini" id="ed-cal-cancelar">Cancelar</button></span></div><p class="ed-msg" id="ed-cal-emsg" aria-live="polite"></p>`;
+    hueco.appendChild($("#ed-pasos-card")); hueco.hidden = false;
+    hueco.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+  function cerrarEdicionCal() {
+    const crear = $("#pane-crear .ed-wrap > div"), card = $("#ed-pasos-card");
+    if (card.parentNode !== crear) crear.appendChild(card);
+    $("#ed-cal-edit").hidden = true; $("#ed-cal-edit").innerHTML = "";
+    if (CAL.previo) { W = CAL.previo; refInicial(); calcRitmos(); ab = null; pintar(); }
+    CAL.edit = null; CAL.previo = null;
+  }
+  document.addEventListener("click", async e => {
+    const t = e.target;
+    if (t.closest("#ed-cal-ant, #ed-cal-sig")) { CAL.mes.setMonth(CAL.mes.getMonth() + (t.closest("#ed-cal-ant") ? -1 : 1)); pintarCal(); return; }
+    if (t.closest("#ed-cal-hoy")) { CAL.mes = new Date(); CAL.mes.setDate(1); CAL.dia = iso(new Date()); pintarCal(); return; }
+    if (t.closest("[data-ir]")) { verPestana(t.closest("[data-ir]").dataset.ir, true); return; }
+    const dia = t.closest("[data-dia]");
+    if (dia) { CAL.dia = dia.dataset.dia; const d = new Date(CAL.dia + "T12:00:00"); if (d.getMonth() !== CAL.mes.getMonth()) { CAL.mes = new Date(d.getFullYear(), d.getMonth(), 1); pintarCal(); } else { dibujarCal(rejilla()); $("#ed-dia").scrollIntoView({ behavior: "smooth", block: "nearest" }); } return; }
+    if (t.closest("[data-cal-nuevo]")) { W.fecha = CAL.dia; store.set("endurace-editor-borrador", W); pintar(); verPestana("crear", true); history.replaceState(null, "", "#crear"); return; }
+    const msgDia = () => $("#ed-dia-msg");
+    const ed = t.closest("[data-cal-ed]"); if (ed) { const x = filaCal(ed.dataset.calEd); if (x) editarEnCal(x); return; }
+    const mv = t.closest("[data-cal-mv]");
+    if (mv) {
+      const id = mv.dataset.calMv, f = (document.querySelector(`[data-cal-f="${id}"]`) || {}).value, x = filaCal(id);
+      if (!f || !x || f === x.fecha) { msgDia().textContent = "Elige otra fecha."; return; }
+      mv.disabled = true; msgDia().textContent = "Moviéndolo en tu Garmin…";
+      try { await GA.mover(id, f); CAL.dia = f; CAL.datos = null; const d = new Date(f + "T12:00:00"); CAL.mes = new Date(d.getFullYear(), d.getMonth(), 1); await pintarCal(); msgDia().textContent = "Movido ✓ Sincroniza el reloj."; }
+      catch (err) { msgDia().textContent = String(err); mv.disabled = false; }
+      return;
+    }
+    const del = t.closest("[data-cal-del]");
+    if (del) {
+      if (!confirm("¿Borrar este entreno? Se quitará también de tu calendario de Garmin y del reloj.")) return;
+      del.disabled = true; msgDia().textContent = "Borrándolo…";
+      try { await GA.borrar(del.dataset.calDel); CAL.datos = null; await pintarCal(); msgDia().textContent = "Borrado ✓"; }
+      catch (err) { msgDia().textContent = String(err); del.disabled = false; }
+      return;
+    }
+    if (t.closest("#ed-cal-cancelar")) { cerrarEdicionCal(); return; }
+    const gu = t.closest("#ed-cal-guardar");
+    if (gu && CAL.edit) {
+      if (!W.pasos.length) { $("#ed-cal-emsg").textContent = "Añade al menos un paso."; return; }
+      gu.disabled = true; $("#ed-cal-emsg").textContent = "Guardándolo en tu Garmin…";
+      try { await GA.cambiar(CAL.edit, aGarmin(), paraCal(W)); cerrarEdicionCal(); CAL.datos = null; await pintarCal(); $("#ed-dia-msg").textContent = "Cambiado ✓ Sincroniza el reloj."; }
+      catch (err) { $("#ed-cal-emsg").textContent = String(err); gu.disabled = false; }
+    }
+  });
+
+  /* ---------- Pestañas: calendario · planes · crear entreno · mi reloj ---------- */
+  const PEST = ["cal", "planes", "crear", "reloj"];
   function verPestana(k, sube) {
     if (!PEST.includes(k)) k = "planes";
     if (k !== "planes" && !$("#ed-sem-edit").hidden) editarEnPlan(false);
+    if (k !== "cal" && CAL.edit) cerrarEdicionCal();
     document.querySelectorAll(".ed-tabs [data-pest]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.pest === k)));
     PEST.forEach(x => { $("#pane-" + x).hidden = x !== k; });
+    if (k === "cal") pintarCal(true);
     store.set("endurace-entrenos-pest", k);
     if (sube) $(".ed-tabs").scrollIntoView({ behavior: "smooth", block: "start" });
   }

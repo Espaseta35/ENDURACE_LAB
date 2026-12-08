@@ -117,3 +117,60 @@ create table if not exists public.garmin_conexiones (
   actualizado timestamptz default now()
 );
 alter table public.garmin_conexiones enable row level security;
+
+-- ============================================================
+-- Calendario de entrenos (enviados a Garmin) y actividades hechas. Los escribe solo la función «garmin»
+-- (así lo que ves en la web y lo que hay en tu reloj siempre coinciden); cada usuario ve y borra lo suyo.
+-- Se borra todo solo al borrar la cuenta o desconectar Garmin.
+create table if not exists public.calendario (
+  id          bigint generated always as identity primary key,
+  user_id     uuid not null references auth.users (id) on delete cascade,
+  fecha       date not null,
+  deporte     text not null,                -- RUNNING, CYCLING, LAP_SWIMMING
+  nombre      text not null,
+  minutos     int,                          -- duración prevista (si se sabe)
+  desglose    text,                         -- «Calentamiento 15 min · 6 × 800 m · Calma 10 min»
+  editor      jsonb,                        -- el entreno tal como está en el editor, para volver a abrirlo
+  workout_id  bigint,                       -- id del entreno en Garmin
+  schedule_id bigint,                       -- id de su día en el calendario de Garmin
+  actividad   text,                         -- summary_id de la actividad que lo cumplió
+  creado      timestamptz not null default now(),
+  actualizado timestamptz not null default now(),
+  constraint editor_pequeno check (editor is null or octet_length(editor::text) < 30000)
+);
+create index if not exists calendario_user_fecha on public.calendario (user_id, fecha);
+
+create table if not exists public.garmin_actividades (
+  summary_id  text primary key,
+  user_id     uuid not null references auth.users (id) on delete cascade,
+  activity_id text,
+  fecha       date not null,                -- día local de la actividad
+  inicio      timestamptz,
+  deporte     text,                         -- activityType de Garmin
+  nombre      text,
+  segundos    int,
+  metros      real,
+  fc_media    int,
+  fc_max      int,
+  potencia    int,
+  kcal        int,
+  desnivel    real,
+  dispositivo text,
+  creado      timestamptz not null default now()
+);
+create index if not exists garmin_actividades_user_fecha on public.garmin_actividades (user_id, fecha desc);
+
+alter table public.calendario enable row level security;
+alter table public.garmin_actividades enable row level security;
+drop policy if exists "calendario propio" on public.calendario;
+create policy "calendario propio" on public.calendario
+  for select to authenticated using (user_id = auth.uid());
+drop policy if exists "garmin actividades propias" on public.garmin_actividades;
+create policy "garmin actividades propias" on public.garmin_actividades
+  for select to authenticated using (user_id = auth.uid());
+drop policy if exists "garmin actividades borrar" on public.garmin_actividades;
+create policy "garmin actividades borrar" on public.garmin_actividades
+  for delete to authenticated using (user_id = auth.uid());
+revoke all on public.calendario, public.garmin_actividades from anon;
+grant select on public.calendario to authenticated;
+grant select, delete on public.garmin_actividades to authenticated;

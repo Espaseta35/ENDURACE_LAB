@@ -27,6 +27,38 @@ EDITOR = '''
       .ed-it-row{display:flex;align-items:center}
       .ed-x2{flex:0 0 40px;height:40px;margin-right:6px;border:0;border-radius:50%;background:none;color:#7d858c;font-size:1.4rem;line-height:1;cursor:pointer}
       .ed-x2:hover{color:#e5484d;background:#1b1f24}
+      .ed-cal-top{display:flex;align-items:center;gap:8px;margin:0 0 12px}
+      .ed-cal-top h2{flex:1;margin:0;font-size:1.5rem;text-transform:uppercase}
+      .ed-cal-top button{width:40px;height:40px;border:1px solid #3a4148;background:#0b0e12;color:var(--white);font-size:1.2rem;cursor:pointer}
+      .ed-cal-top .hoy{width:auto;padding:0 12px;font:600 .82rem var(--font-body)}
+      .ed-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+      .ed-cal .dn{font-size:.68rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:center;padding:4px 0}
+      .ed-cal button{position:relative;min-height:86px;display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:6px;border:1px solid #2a3138;background:#0d1115;color:var(--white);font:inherit;text-align:left;cursor:pointer;min-width:0}
+      .ed-cal button.fuera{opacity:.38}
+      .ed-cal button.hoy{border-color:var(--orange)}
+      .ed-cal button[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--orange);background:#1c140e}
+      .ed-cal .num{font:700 1rem var(--font-head);color:#c3c7cb}
+      .ed-cal .ev{display:block;font-size:.7rem;line-height:1.25;padding:2px 5px;border-radius:3px;background:#1b2128;border-left:3px solid #6b7480;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+      .ed-cal .ev.ok{border-left-color:#3fb950;background:#12301f}
+      .ed-cal .ev.no{border-left-color:#e5484d}
+      .ed-cal .ev.pen{border-left-color:var(--orange)}
+      .ed-cal .ev.lib{border-left-color:#3fb950;background:#0f1a14;color:#a9d8b8}
+      .ed-dia{margin-top:16px}
+      .ed-dia h3{font:700 1.3rem var(--font-head);text-transform:uppercase;margin:0 0 10px}
+      .ed-hl{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+      .ed-hl li{padding:12px 14px;border:1px solid #2a3138;background:#0d1115;border-left:4px solid #6b7480}
+      .ed-hl li.ok{border-left-color:#3fb950}.ed-hl li.no{border-left-color:#e5484d}.ed-hl li.pen{border-left-color:var(--orange)}
+      .ed-hl .t{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+      .ed-hl .n{flex:1;font-weight:700;min-width:0}
+      .ed-hl .e{font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:999px;border:1px solid #3a4148;color:var(--muted)}
+      .ed-hl .e.ok{background:#12301f;border-color:#2f7d4f;color:#7fd9a0}
+      .ed-hl .e.no{border-color:#6b3a2a;color:#f0a58a}
+      .ed-hl .d{font-size:.86rem;color:var(--muted);margin-top:4px}
+      .ed-hl .ac{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}
+      .ed-hl .ac input[type=date]{padding:6px 8px;font-size:.85rem}
+      #ed-cal-edit{margin:0 0 16px}
+      #ed-cal-edit .ed-card{border-color:var(--orange);margin:0}
+      @media (max-width:600px){.ed-cal-top h2{font-size:1.15rem}.ed-cal{gap:2px}.ed-cal button{min-height:58px;padding:4px 3px}.ed-cal .ev{font-size:0;height:6px;padding:0;border-left-width:0;border-radius:3px;background:#6b7480}.ed-cal .ev.ok,.ed-cal .ev.lib{background:#3fb950}.ed-cal .ev.no{background:#e5484d}.ed-cal .ev.pen{background:var(--orange)}}
       .ed-it-h span{flex:1;color:#d4d6d8}
       .ed-it-h em{font-style:normal;color:var(--orange)}
       .ed-dot{display:none}
@@ -122,12 +154,25 @@ EDITOR = '''
         <p class="section-intro">Elige un plan de semana o crea tu entreno en un minuto, con tus ritmos, y envíalo a tu reloj.</p>
       </div>
       <div class="ed-tabs" role="tablist" aria-label="Entrenos">
-        <button type="button" role="tab" data-pest="planes" aria-selected="true">Planes de semana</button>
+        <button type="button" role="tab" data-pest="cal" aria-selected="false" id="ed-tab-cal" hidden>Calendario</button>
+        <button type="button" role="tab" data-pest="planes" aria-selected="true">Planes</button>
         <button type="button" role="tab" data-pest="crear" aria-selected="false">Crear entreno</button>
         <button type="button" role="tab" data-pest="reloj" aria-selected="false">Mi reloj<i id="ed-tab-dot" hidden></i></button>
       </div>
 
       <!-- PLANES DE SEMANA -->
+      <div class="ed-pane" id="pane-cal" role="tabpanel" hidden>
+        <div id="ed-cal-sin" class="ed-card" hidden><h2>TU CALENDARIO</h2><p class="ed-para" style="margin:0 0 12px">Conecta tu Garmin y aquí verás, día a día, los entrenos que te pones y los que has hecho, con tus datos reales.</p><button type="button" class="button button-orange" data-ir="reloj">Conectar mi reloj</button></div>
+        <div id="ed-cal-con" hidden>
+          <div id="ed-cal-edit" hidden></div>
+          <div class="ed-card">
+            <div class="ed-cal-top"><button type="button" id="ed-cal-ant" aria-label="Mes anterior">‹</button><h2 id="ed-cal-mes">Mes</h2><button type="button" class="hoy" id="ed-cal-hoy">Hoy</button><button type="button" id="ed-cal-sig" aria-label="Mes siguiente">›</button></div>
+            <div class="ed-cal" id="ed-cal" role="grid"></div>
+            <p class="ed-msg" id="ed-cal-msg" aria-live="polite"></p>
+          </div>
+          <div class="ed-card ed-dia" id="ed-dia"></div>
+        </div>
+      </div>
       <div class="ed-pane" id="pane-planes" role="tabpanel">
         <div class="ed-card ed-plan">
             <h2>¿NO SABES QUÉ ENTRENAR?</h2>
@@ -197,8 +242,8 @@ EDITOR = '''
         <div class="ed-reloj">
           <div class="ed-card" id="ed-garmin" hidden>
             <h2>GARMIN CONNECT</h2>
-            <div id="ed-g-on" hidden><p style="margin:0">Tu cuenta de Garmin está conectada. Los entrenos llegan directos a tu calendario de Garmin Connect y de ahí al reloj.</p><button type="button" class="text-link" id="ed-g-desconectar" style="background:none;border:0;padding:0;margin-top:8px;cursor:pointer">Desconectar Garmin</button></div>
-            <div id="ed-g-off"><p style="margin:0 0 10px">Conecta tu cuenta de Garmin y envía los entrenos directos a tu reloj, sin pasar por Intervals.icu.</p><button type="button" class="button button-orange" id="ed-g-conectar">Conectar Garmin</button><p class="ed-help" id="ed-g-sin" hidden>Necesitas una cuenta de ENDURACE LAB (gratis): te llevamos a crearla y vuelves aquí.</p></div>
+            <div id="ed-g-on" hidden><p style="margin:0">Tu cuenta de Garmin está conectada. Los entrenos llegan directos a tu calendario de Garmin Connect y de ahí al reloj. Cuando los haces, la actividad vuelve sola aquí y a tu informe.</p><p class="ed-help" id="ed-g-sinact" hidden>Para que vuelvan tus actividades, desconecta y vuelve a conectar Garmin y deja marcado <b>compartir actividades</b>.</p><button type="button" class="text-link" id="ed-g-desconectar" style="background:none;border:0;padding:0;margin-top:8px;cursor:pointer">Desconectar Garmin</button></div>
+            <div id="ed-g-off"><p style="margin:0 0 10px">Conecta tu cuenta de Garmin: envía los entrenos directos a tu reloj y, cuando los hagas, tus actividades vuelven solas a tu informe.</p><button type="button" class="button button-orange" id="ed-g-conectar">Conectar Garmin</button><p class="ed-help" id="ed-g-sin" hidden>Necesitas una cuenta de ENDURACE LAB (gratis): te llevamos a crearla y vuelves aquí.</p><p class="ed-help">Al conectar, guardamos en tu cuenta los entrenos que envías y tus actividades de Garmin (fecha, deporte, duración, distancia, pulso y potencia) para marcarlos como hechos y mostrarte tu informe. Al desconectar se borran. <a href="privacidad#garmin">Privacidad</a></p></div>
             <p class="ed-msg" id="ed-g-msg" aria-live="polite"></p>
           </div>
           <div class="ed-card">

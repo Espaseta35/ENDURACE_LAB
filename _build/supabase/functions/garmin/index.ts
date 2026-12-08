@@ -84,10 +84,92 @@ function revisar(w: any) {
   };
 }
 
-/* ---------- Avisos de Garmin (desconexión y cambio de permisos) ---------- */
+/* Minutos previstos del entreno (solo los pasos por tiempo; los de distancia no se saben) */
+function minutosPrevistos(w: any): number | null {
+  const seg = (l: any[]): number => l.reduce((t, p) => t + (p.type === "WorkoutRepeatStep" ? (p.repeatValue || 1) * seg(p.steps || []) : (p.durationType === "TIME" || p.durationType === "FIXED_REST" ? (+p.durationValue || 0) : 0)), 0);
+  const s = seg(w.segments?.[0]?.steps || []);
+  return s > 0 ? Math.round(s / 60) : null;
+}
+/* Familia de deporte de una actividad de Garmin (TRAIL_RUNNING → RUNNING, ROAD_BIKING → CYCLING…) */
+const familia = (t: string) => { t = String(t || "").toUpperCase(); return /SWIM/.test(t) ? "LAP_SWIMMING" : /RUN/.test(t) ? "RUNNING" : /CYCL|BIK|RIDE/.test(t) ? "CYCLING" : t; };
+const entero = (v: any): number | null => v !== null && v !== "" && Number.isFinite(+v) ? Math.round(+v) : null;
+const real = (v: any): number | null => v !== null && v !== "" && Number.isFinite(+v) ? +v : null;
+
+/* Guarda una actividad (resumen) y la enlaza con el entreno enviado ese día del mismo deporte */
+async function guardarActividad(userId: string, a: any) {
+  if (!a?.summaryId || !Number.isFinite(+a.startTimeInSeconds)) return;
+  const ini = +a.startTimeInSeconds, local = new Date((ini + (+a.startTimeOffsetInSeconds || 0)) * 1000);
+  const fecha = local.toISOString().slice(0, 10);
+  const fila = {
+    summary_id: String(a.summaryId), user_id: userId, activity_id: a.activityId != null ? String(a.activityId) : null,
+    fecha, inicio: new Date(ini * 1000).toISOString(), deporte: String(a.activityType || "").slice(0, 40),
+    nombre: a.activityName ? String(a.activityName).slice(0, 120) : null,
+    segundos: entero(a.durationInSeconds), metros: real(a.distanceInMeters),
+    fc_media: entero(a.averageHeartRateInBeatsPerMinute), fc_max: entero(a.maxHeartRateInBeatsPerMinute),
+    potencia: entero(a.averagePowerInWatts ?? a.averageBikePowerInWatts), kcal: entero(a.activeKilocalories),
+    desnivel: real(a.totalElevationGainInMeters), dispositivo: a.deviceName ? String(a.deviceName).slice(0, 80) : null,
+  };
+  const { error } = await admin.from("garmin_actividades").upsert(fila, { onConflict: "summary_id" });
+  if (error) { console.error("actividad", error); return; }
+  const { data: ya } = await admin.from("calendario").select("id").eq("actividad", fila.summary_id).limit(1);
+  if (ya?.length) return;
+  const { data: e } = await admin.from("calendario").select("id").eq("user_id", userId).eq("fecha", fecha)
+    .eq("deporte", familia(fila.deporte)).is("actividad", null).order("id").limit(1);
+  if (e?.length) await admin.from("calendario").update({ actividad: fila.summary_id }).eq("id", e[0].id);
+}
+
+/* ---------- Avisos de Garmin (desconexión, permisos y actividades nuevas) ---------- */
 async function aviso(cuerpo: any) {
-  for (const d of cuerpo.deregistrations || []) if (d.userId) await admin.from("garmin_conexiones").delete().eq("garmin_user_id", d.userId);
+  for (const d of cuerpo.deregistrations || []) if (d.userId) {
+    const { data: c } = await admin.from("garmin_conexiones").select("user_id").eq("garmin_user_id", d.userId).maybeSingle();
+    if (c) await borrarDatos(c.user_id);
+  }
   for (const p of cuerpo.userPermissionsChange || []) if (p.userId) await admin.from("garmin_conexiones").update({ permisos: p.permissions || [] }).eq("garmin_user_id", p.userId);
+  /* Actividades: llegan enteras (push) o con un enlace para pedirlas (ping). Solo seguimos enlaces de Garmin. */
+  for (const a of [...(cuerpo.activities || []), ...(cuerpo.manuallyUpdatedActivities || [])]) {
+    if (!a?.userId) continue;
+    const { data: c } = await admin.from("garmin_conexiones").select("user_id").eq("garmin_user_id", a.userId).maybeSingle();
+    if (!c) continue;
+    if (a.callbackURL) {
+      if (!String(a.callbackURL).startsWith(API + "/")) { console.error("callback raro", a.callbackURL); continue; }
+      try {
+        const tk = await tokenDe(c.user_id);
+        const r = await fetch(a.callbackURL, { headers: { Authorization: "Bearer " + tk } });
+        const lista = r.ok ? await r.json() : [];
+        for (const x of Array.isArray(lista) ? lista : []) await guardarActividad(c.user_id, x);
+      } catch (e) { console.error("ping", e); }
+    } else await guardarActividad(c.user_id, a);
+  }
+}
+/* Al desconectar (desde aquí o desde Garmin) se borra todo lo de Garmin de ese usuario */
+async function borrarDatos(userId: string) {
+  await admin.from("garmin_actividades").delete().eq("user_id", userId);
+  await admin.from("calendario").delete().eq("user_id", userId);
+  await admin.from("garmin_conexiones").delete().eq("user_id", userId);
+}
+
+/* ---------- Calendario ---------- */
+const fechaOk = (v: any) => { const f = String(v || ""); if (!/^\d{4}-\d{2}-\d{2}$/.test(f) || isNaN(Date.parse(f))) throw new Aviso("Fecha no válida."); return f; };
+const masDias = (f: string, n: number) => new Date(Date.parse(f) + n * 86400000).toISOString().slice(0, 10);
+const texto = (v: any, n: number) => v ? String(v).slice(0, n) : null;
+const editorOk = (v: any) => v && typeof v === "object" && JSON.stringify(v).length < 30000 ? v : null;
+async function deCalendario(userId: string, id: any) {
+  const { data: c } = await admin.from("calendario").select("*").eq("user_id", userId).eq("id", entero(id) ?? -1).maybeSingle();
+  if (!c) throw new Aviso("Ese entreno ya no está en tu calendario.", 404);
+  return c;
+}
+async function crearEnGarmin(tk: string, w: any, fecha: string) {
+  const cr = await garmin(tk, "POST", "/workoutportal/workout/v2", w);
+  if (!cr.ok) { console.error("crear", cr.status, JSON.stringify(cr.datos).slice(0, 500)); throw new Aviso(mensajeGarmin(cr.status), cr.status === 400 ? 400 : 502); }
+  const workoutId = cr.datos?.workoutId;
+  const pr = await garmin(tk, "POST", "/training-api/schedule/", { workoutId, date: fecha });
+  if (!pr.ok) { console.error("programar", pr.status, JSON.stringify(pr.datos).slice(0, 300)); throw new Aviso("El entreno está en tu biblioteca de Garmin, pero no he podido ponerlo en el calendario. " + mensajeGarmin(pr.status), 502); }
+  return { workoutId, scheduleId: pr.datos?.scheduleId ?? pr.datos };
+}
+/* Quita el día del calendario de Garmin y el entreno de su biblioteca (si ya no estaban, no pasa nada) */
+async function quitarDeGarmin(tk: string, c: any) {
+  if (c.schedule_id) { const r = await garmin(tk, "DELETE", `/training-api/schedule/${c.schedule_id}`); if (!r.ok && r.status !== 404) throw new Aviso(mensajeGarmin(r.status), 502); }
+  if (c.workout_id) { const r = await garmin(tk, "DELETE", `/training-api/workout/v2/${c.workout_id}`); if (!r.ok && r.status !== 404) console.error("borrar workout", r.status); }
 }
 
 Deno.serve(async (req) => {
@@ -96,7 +178,7 @@ Deno.serve(async (req) => {
   let b: any = {};
   try { b = await req.json(); } catch { return json(req, { error: "JSON no válido" }, 400); }
   try {
-    if (b.deregistrations || b.userPermissionsChange) { await aviso(b); return json(req, { ok: true }); }
+    if (b.deregistrations || b.userPermissionsChange || b.activities || b.manuallyUpdatedActivities || b.activityDetails || b.activityFiles) { await aviso(b); return json(req, { ok: true }); }
     if (!CID || !SECRETO) throw new Aviso("Falta configurar GARMIN_CLIENT_ID y GARMIN_CLIENT_SECRET en Supabase.", 500);
     const jwt = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
     const { data: u } = jwt ? await admin.auth.getUser(jwt) : { data: { user: null } };
@@ -117,6 +199,12 @@ Deno.serve(async (req) => {
         const gid = id.datos?.userId || null;
         if (gid) await admin.from("garmin_conexiones").delete().eq("garmin_user_id", gid).neq("user_id", user.id);
         await guardar(user.id, t, { garmin_user_id: gid, permisos: per.datos?.permissions || [] });
+        /* Pide a Garmin las actividades de los últimos 30 días (llegan después, por el aviso de actividades) */
+        if ((per.datos?.permissions || []).includes("ACTIVITY_EXPORT")) {
+          const fin = Math.floor(Date.now() / 1000), ini = fin - 30 * 86400;
+          const bf = await garmin(t.access_token, "GET", `/wellness-api/rest/backfill/activities?summaryStartTimeInSeconds=${ini}&summaryEndTimeInSeconds=${fin}`).catch(() => null);
+          if (bf && !bf.ok && bf.status !== 409) console.error("backfill", bf.status, JSON.stringify(bf.datos).slice(0, 200));
+        }
         return json(req, { ok: true, permisos: per.datos?.permissions || [] });
       }
       case "estado": {
@@ -124,20 +212,63 @@ Deno.serve(async (req) => {
         return json(req, { conectado: !!c, permisos: c?.permisos || [] });
       }
       case "enviar": {
-        const fecha = String(b.fecha || "");
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) throw new Aviso("Fecha no válida.");
+        const fecha = fechaOk(b.fecha);
         const w = revisar(b.workout);
         const tk = await tokenDe(user.id);
-        const cr = await garmin(tk, "POST", "/workoutportal/workout/v2", w);
-        if (!cr.ok) { console.error("crear", cr.status, JSON.stringify(cr.datos).slice(0, 500)); throw new Aviso(mensajeGarmin(cr.status), cr.status === 400 ? 400 : 502); }
-        const workoutId = cr.datos?.workoutId;
-        const pr = await garmin(tk, "POST", "/training-api/schedule/", { workoutId, date: fecha });
-        if (!pr.ok) { console.error("programar", pr.status, JSON.stringify(pr.datos).slice(0, 300)); throw new Aviso("El entreno está en tu biblioteca de Garmin, pero no he podido ponerlo en el calendario. " + mensajeGarmin(pr.status), 502); }
-        return json(req, { ok: true, workoutId, scheduleId: pr.datos?.scheduleId ?? pr.datos });
+        const { workoutId, scheduleId } = await crearEnGarmin(tk, w, fecha);
+        const { data: fila, error: ge } = await admin.from("calendario").insert({ user_id: user.id, fecha, deporte: w.sport, nombre: w.workoutName, minutos: minutosPrevistos(w), desglose: texto(b.desglose, 300), editor: editorOk(b.editor), workout_id: entero(workoutId), schedule_id: entero(scheduleId) }).select("id").single();
+        if (ge) console.error("calendario", ge);
+        return json(req, { ok: true, id: fila?.id ?? null, workoutId, scheduleId });
+      }
+      case "mover": {
+        const fecha = fechaOk(b.fecha), c = await deCalendario(user.id, b.id);
+        if (c.schedule_id) {
+          const tk = await tokenDe(user.id);
+          const r = await garmin(tk, "PUT", `/training-api/schedule/${c.schedule_id}`, { scheduleId: c.schedule_id, workoutId: c.workout_id, date: fecha });
+          if (!r.ok && r.status !== 404) { console.error("mover", r.status, JSON.stringify(r.datos).slice(0, 300)); throw new Aviso(mensajeGarmin(r.status), 502); }
+          if (r.status === 404) {   /* ya no estaba en Garmin: lo volvemos a poner */
+            const p = await garmin(tk, "POST", "/training-api/schedule/", { workoutId: c.workout_id, date: fecha });
+            if (!p.ok) throw new Aviso(mensajeGarmin(p.status), 502);
+            await admin.from("calendario").update({ schedule_id: entero(p.datos?.scheduleId ?? p.datos) }).eq("id", c.id);
+          }
+        }
+        await admin.from("calendario").update({ fecha, actividad: null, actualizado: new Date().toISOString() }).eq("id", c.id);
+        return json(req, { ok: true });
+      }
+      case "cambiar": {   /* entreno editado: se sustituye en Garmin (mismo día) */
+        const c = await deCalendario(user.id, b.id), w = revisar(b.workout), tk = await tokenDe(user.id);
+        await quitarDeGarmin(tk, c);
+        const { workoutId, scheduleId } = await crearEnGarmin(tk, w, c.fecha);
+        await admin.from("calendario").update({ deporte: w.sport, nombre: w.workoutName, minutos: minutosPrevistos(w), desglose: texto(b.desglose, 300), editor: editorOk(b.editor), workout_id: entero(workoutId), schedule_id: entero(scheduleId), actualizado: new Date().toISOString() }).eq("id", c.id);
+        return json(req, { ok: true });
+      }
+      case "borrar": {
+        const c = await deCalendario(user.id, b.id);
+        try { await quitarDeGarmin(await tokenDe(user.id), c); } catch (e) { if (!(e instanceof Aviso) || e.status !== 409) throw e; }
+        await admin.from("calendario").delete().eq("id", c.id);
+        return json(req, { ok: true });
+      }
+      case "sincronizar": {   /* lo que se haya borrado o movido en Garmin Connect o en el reloj */
+        const desde = fechaOk(b.desde), hasta = fechaOk(b.hasta), hoy = new Date().toISOString().slice(0, 10);
+        const ini = desde > hoy ? desde : hoy;   /* el pasado no se toca: allí manda lo que hiciste */
+        if (ini > hasta) return json(req, { ok: true, cambios: 0 });
+        const { data: filas } = await admin.from("calendario").select("id,fecha,schedule_id,actividad").eq("user_id", user.id).gte("fecha", ini).lte("fecha", hasta).not("schedule_id", "is", null);
+        if (!filas?.length) return json(req, { ok: true, cambios: 0 });
+        const tk = await tokenDe(user.id);
+        const r = await garmin(tk, "GET", `/training-api/schedule?startDate=${ini}&endDate=${masDias(hasta, 31)}`);
+        if (!r.ok || !Array.isArray(r.datos)) { console.error("sincronizar", r.status, JSON.stringify(r.datos).slice(0, 200)); return json(req, { ok: false, cambios: 0 }); }
+        const en = new Map(r.datos.map((x: any) => [entero(x.scheduleId), String(x.date || "").slice(0, 10)]));
+        let cambios = 0;
+        for (const f of filas) {
+          const d = en.get(entero(f.schedule_id));
+          if (d === undefined) { if (!f.actividad) { await admin.from("calendario").delete().eq("id", f.id); cambios++; } }
+          else if (d && d !== f.fecha) { await admin.from("calendario").update({ fecha: d, actualizado: new Date().toISOString() }).eq("id", f.id); cambios++; }
+        }
+        return json(req, { ok: true, cambios });
       }
       case "desconectar": {
         try { const tk = await tokenDe(user.id); await garmin(tk, "DELETE", "/partner-gateway/rest/user/registration"); } catch (_) { /* ya estaba desconectado en Garmin */ }
-        await admin.from("garmin_conexiones").delete().eq("user_id", user.id);
+        await borrarDatos(user.id);
         return json(req, { ok: true });
       }
     }
