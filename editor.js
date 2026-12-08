@@ -118,6 +118,23 @@
       else if (W.tipo === "umbral") { const b = [480, 720, 1200][n], k = lim(main / (b + 300), 1, 4); out.push(C(), R(k, F(b, "95", "100"), rec(n === 2 ? 600 : 300)), K()); nombre = `Umbral ${k} × ${b / 60} min`; }
       else { const b = [120, 180, 240][n], k = lim(main / (b * 2), 3, 8); out.push(C(), R(k, F(b, "110", "120"), rec(b)), K()); nombre = `VO2máx ${k} × ${b / 60} min`; }
     }
+    /* Que el entreno quepa en el tiempo elegido: si sobra, se quitan series o se acortan; en natación, si falta, se añade nado aeróbico */
+    const total = () => out.reduce((t, b) => t + (b.k === "rep" ? b.n * b.pasos.reduce((x, p) => x + segs(p), 0) : segs(b)), 0);
+    let ajustado = false, vueltas = 0;
+    while (total() > T * 1.1 && vueltas++ < 60) {
+      const r1 = out.find(b => b.k === "rep" && b.n > 2);
+      if (r1) { r1.n--; ajustado = true; continue; }
+      const cc = out.find(b => b.k === "paso" && (b.tipo === "cal" || b.tipo === "calma") && b.dv > (d === "Swim" ? 100 : 300));
+      if (cc) { cc.dv = d === "Swim" ? cc.dv - 50 : Math.max(300, cc.dv - 60); continue; }
+      const r2 = out.find(b => b.k === "rep" && b.pasos.some(p => p.dt === "time" && p.dv > 60));
+      if (r2) { r2.pasos.forEach(p => { if (p.dt === "time" && p.dv > 60) p.dv = Math.max(60, Math.round(p.dv * .85 / 15) * 15); }); ajustado = true; continue; }
+      break;
+    }
+    if (d === "Swim" && T - total() >= 300) {
+      const m = Math.round((T - total()) / rit("A") * 100 / 100) * 100;
+      if (m >= 200) { out.splice(out.length - 1, 0, P("rodaje", "dist", m, "rit", "A")); nombre += ` + ${m.toLocaleString("es-ES")} m suaves`; }
+    }
+    if (ajustado) { const r = out.find(b => b.k === "rep"), w = r && r.pasos.find(p => p.tipo === "trab" || p.tipo === "correr"); if (r && w) nombre = nombre.replace(/\s\d+ × .*$/, "") + ` ${r.n} × ${durH(w)}`; }
     /* minutos enteros y la calma rellena lo que sobra, para que el total cuadre con el tiempo elegido */
     if (d !== "Swim") {
       out.forEach(p => { if (p.k === "paso" && (p.tipo === "cal" || p.tipo === "calma")) p.dv = Math.max(300, Math.round(p.dv / 60) * 60); });
@@ -279,7 +296,7 @@
       : W.dep === "Swim" || p.dv < 1000 ? `<input data-r="${ruta}" data-f="dv" data-u="m" value="${p.dv}" inputmode="numeric" aria-label="Metros"><small>m</small>`
       : `<input data-r="${ruta}" data-f="dv" data-u="km" value="${String(p.dv / 1000).replace(".", ",")}" inputmode="decimal" aria-label="Kilómetros"><small>km</small>`;
     return `<li class="ed-it${abierto ? " open" : ""}" style="--c:${color(x)}">
-      <button type="button" class="ed-it-h" data-act="open" data-p="${ruta}" aria-expanded="${abierto}"><i class="ed-dot"></i><b>${durH(p)}</b><span>${NOMBRES[p.tipo]}${objH(p) ? " · " + objH(p) : ""}</span><em aria-hidden="true">${abierto ? "✓" : "✎"}</em></button>
+      <div class="ed-it-row"><button type="button" class="ed-it-h" data-act="open" data-p="${ruta}" aria-expanded="${abierto}"><i class="ed-dot"></i><b>${durH(p)}</b><span>${NOMBRES[p.tipo]}${objH(p) ? " · " + objH(p) : ""}</span><em aria-hidden="true">${abierto ? "✓" : "✎"}</em></button><button type="button" class="ed-x2" data-act="del" data-p="${ruta}" aria-label="Quitar este paso" title="Quitar paso">×</button></div>
       ${abierto ? `<div class="ed-it-b">
         <p class="ed-lbl">${p.dt === "time" ? "Duración" : "Distancia"}</p>
         <div class="ed-stp"><button type="button" class="ed-rd" data-act="dur-" data-p="${ruta}" aria-label="Menos">−</button><span class="ed-val">${durIn}</span><button type="button" class="ed-rd" data-act="dur+" data-p="${ruta}" aria-label="Más">+</button><button type="button" class="ed-mini" data-act="dt" data-p="${ruta}">${p.dt === "time" ? "Cambiar a distancia" : "Cambiar a tiempo"}</button></div>

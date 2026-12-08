@@ -398,7 +398,7 @@ for c in CALCS:
 
 # ---------------------------------------------------------------- editor de entrenamientos (oculto mientras se prueba)
 from editor_page import EDITOR  # noqa: E402
-_ed = head("Entrenos | ENDURACE LAB", "Crea tus entrenamientos y envíalos a tu reloj a través de Intervals.icu.", "entrenos.html") + nav(current="Entrenos") + EDITOR + footer(scripts=["cuenta-config.js?v=2", "cuenta.js?v=13", "garmin.js?v=3", "editor.js?v=9"])
+_ed = head("Entrenos | ENDURACE LAB", "Crea tus entrenamientos y envíalos a tu reloj a través de Intervals.icu.", "entrenos.html") + nav(current="Entrenos") + EDITOR + footer(scripts=["cuenta-config.js?v=2", "cuenta.js?v=13", "garmin.js?v=3", "editor.js?v=10"])
 _ed = re.sub(r'<link rel="canonical"[^>]*>', '<meta name="robots" content="noindex,nofollow">', _ed, count=1)
 open("entrenos.html", "w", encoding="utf-8").write(limpia(_ed))
 print("ok entrenos.html")

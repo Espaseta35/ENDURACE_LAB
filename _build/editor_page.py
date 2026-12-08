@@ -24,6 +24,9 @@ EDITOR = '''
       .ed-it.open{border-color:var(--c);box-shadow:0 0 0 1px var(--c)}
       .ed-it-h{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;background:none;border:0;color:var(--white);font:inherit;font-size:.93rem;text-align:left;cursor:pointer}
       .ed-it-h b{min-width:70px;font:700 1.15rem var(--font-head)}
+      .ed-it-row{display:flex;align-items:center}
+      .ed-x2{flex:0 0 40px;height:40px;margin-right:6px;border:0;border-radius:50%;background:none;color:#7d858c;font-size:1.4rem;line-height:1;cursor:pointer}
+      .ed-x2:hover{color:#e5484d;background:#1b1f24}
       .ed-it-h span{flex:1;color:#d4d6d8}
       .ed-it-h em{font-style:normal;color:var(--orange)}
       .ed-dot{display:none}
