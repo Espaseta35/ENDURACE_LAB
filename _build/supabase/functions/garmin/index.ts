@@ -9,11 +9,12 @@
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-const CID = Deno.env.get("GARMIN_CLIENT_ID") || "", SECRETO = Deno.env.get("GARMIN_CLIENT_SECRET") || "";
+/* trim(): por si al pegar las claves se coló un espacio o un salto de línea */
+const CID = (Deno.env.get("GARMIN_CLIENT_ID") || "").trim(), SECRETO = (Deno.env.get("GARMIN_CLIENT_SECRET") || "").trim();
 const AUTORIZAR = "https://connect.garmin.com/oauth2Confirm";
 const TOKEN = "https://diauth.garmin.com/di-oauth2-service/oauth/token";
 const API = "https://apis.garmin.com";
-const VUELTA = "https://www.endurace-lab.com/garmin";
+const VUELTA = "https://www.endurace-lab.com/garmin";   /* igual que la «OAuth redirect URL» de la app en Garmin */
 const ORIGENES = ["https://www.endurace-lab.com", "https://endurace-lab.com"];
 const DEPORTES = ["RUNNING", "CYCLING", "LAP_SWIMMING"];
 
@@ -105,7 +106,7 @@ Deno.serve(async (req) => {
     switch (b.accion) {
       case "url": {
         if (!/^[A-Za-z0-9_-]{43,128}$/.test(b.challenge || "") || !/^[A-Za-z0-9_-]{16,128}$/.test(b.state || "")) throw new Aviso("Petición no válida.");
-        const q = new URLSearchParams({ response_type: "code", client_id: CID, code_challenge: b.challenge, code_challenge_method: "S256", redirect_uri: VUELTA, state: b.state });
+        const q = new URLSearchParams({ client_id: CID, response_type: "code", state: b.state, redirect_uri: VUELTA, code_challenge: b.challenge, code_challenge_method: "S256" });
         return json(req, { url: AUTORIZAR + "?" + q });
       }
       case "canjear": {

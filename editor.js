@@ -392,7 +392,7 @@
       if (swim && ult && ult.tipo === "rec" && ult.dt === "time") pasos.push(paso(ult));
     });
     const pool = swim ? { poolLength: 25, poolLengthUnit: "METER" } : { poolLength: null, poolLengthUnit: null };
-    return { workoutName: (W.nombre || "").trim() || "Entreno ENDURACE LAB", description: (texto() + "\n\nCreado con ENDURACE LAB · endurace-lab.com").slice(0, 1024),
+    return { workoutName: (W.nombre || "").trim() || "Entreno ENDURACE LAB", description: ((W.propio ? "Entreno hecho a tu medida en ENDURACE LAB." : (PARA[W.dep] || {})[W.tipo] || "") + "\n\nCreado con ENDURACE LAB · endurace-lab.com").trim().slice(0, 1024),
       sport: G_DEP[W.dep], ...pool, isSessionTransitionEnabled: false,
       segments: [{ segmentOrder: 1, sport: G_DEP[W.dep], ...pool, steps: pasos }] };
   }

@@ -398,7 +398,7 @@ for c in CALCS:
 
 # ---------------------------------------------------------------- editor de entrenamientos (oculto mientras se prueba)
 from editor_page import EDITOR  # noqa: E402
-_ed = head("Editor de entrenamientos | ENDURACE LAB", "Crea tus entrenamientos y envíalos a tu reloj a través de Intervals.icu.", "entrenos.html") + nav(current="Laboratorio") + EDITOR + footer(scripts=["cuenta-config.js?v=2", "cuenta.js?v=13", "garmin.js?v=3", "editor.js?v=6"])
+_ed = head("Editor de entrenamientos | ENDURACE LAB", "Crea tus entrenamientos y envíalos a tu reloj a través de Intervals.icu.", "entrenos.html") + nav(current="Laboratorio") + EDITOR + footer(scripts=["cuenta-config.js?v=2", "cuenta.js?v=13", "garmin.js?v=3", "editor.js?v=7"])
 _ed = re.sub(r'<link rel="canonical"[^>]*>', '<meta name="robots" content="noindex,nofollow">', _ed, count=1)
 open("entrenos.html", "w", encoding="utf-8").write(limpia(_ed))
 print("ok entrenos.html")
@@ -421,7 +421,7 @@ _GV = """
     try {
       const r = await Garmin.canjear();
       t.innerHTML = 'GARMIN<br><span class="orange">CONECTADO ✓</span>';
-      const imp = (r.permisos || []).includes("WORKOUT_IMPORT");
+      const per = r.permisos || [], imp = !per.length || per.includes("WORKOUT_IMPORT");
       m.textContent = imp ? "Listo: ya puedes enviar entrenos directos a tu Garmin. Te llevamos al editor…" : "Conectado, pero no has dado permiso para importar entrenos. Actívalo en Garmin Connect → Ajustes → Aplicaciones conectadas → ENDURACE LAB.";
       b.href = r.volver; b.hidden = false;
       if (imp) setTimeout(() => location.replace(r.volver), 2500);

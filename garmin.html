@@ -60,7 +60,7 @@
     try {
       const r = await Garmin.canjear();
       t.innerHTML = 'GARMIN<br><span class="orange">CONECTADO ✓</span>';
-      const imp = (r.permisos || []).includes("WORKOUT_IMPORT");
+      const per = r.permisos || [], imp = !per.length || per.includes("WORKOUT_IMPORT");
       m.textContent = imp ? "Listo: ya puedes enviar entrenos directos a tu Garmin. Te llevamos al editor…" : "Conectado, pero no has dado permiso para importar entrenos. Actívalo en Garmin Connect → Ajustes → Aplicaciones conectadas → ENDURACE LAB.";
       b.href = r.volver; b.hidden = false;
       if (imp) setTimeout(() => location.replace(r.volver), 2500);
