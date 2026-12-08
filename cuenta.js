@@ -60,7 +60,8 @@
   }
   /* Tus entrenos guardados (formato compacto) para ver tu informe al entrar */
   async function entrenosLeer() {
-    const { data, error } = await (await sb()).from("entrenos").select("csv,n,desde,hasta,actualizado").maybeSingle();
+    const u = await usuario(); if (!u) return null;
+    const { data, error } = await (await sb()).from("entrenos").select("csv,n,desde,hasta,actualizado").eq("user_id", u.id).maybeSingle();
     if (error) throw error;
     return data;
   }
@@ -75,7 +76,8 @@
     if (error) throw error;
   }
   async function informes() {
-    const { data, error } = await (await sb()).from("informes").select("id,creado,desde,hasta,perfil,datos").order("hasta", { ascending: true });
+    const u = await usuario(); if (!u) return [];
+    const { data, error } = await (await sb()).from("informes").select("id,creado,desde,hasta,perfil,datos").eq("user_id", u.id).order("hasta", { ascending: true });
     if (error) throw error;
     return data;
   }
@@ -254,12 +256,37 @@
   }
 
   /* Actividades de Garmin guardadas en tu cuenta (si no hay tabla o no tienes Garmin, nada) */
-  async function actividadesGarmin(dias) {
+  async function actividadesGarmin(dias, de) {
     try {
+      const u = await usuario(); if (!u) return [];
+      const quien = de || u.id;
       const d = new Date(); d.setDate(d.getDate() - dias);
-      const { data, error } = await (await sb()).from("garmin_actividades").select("fecha,deporte,nombre,segundos,metros,fc_media,potencia").gte("fecha", iso(d)).order("fecha");
+      const { data, error } = await (await sb()).from("garmin_actividades").select("fecha,deporte,nombre,segundos,metros,fc_media,potencia").eq("user_id", quien).gte("fecha", iso(d)).order("fecha");
       return error ? [] : (data || []);
     } catch (e) { return []; }
+  }
+  /* Suma a «viejo» las actividades de Garmin que aún no estaban (mismo día, deporte y ±3 min) */
+  function sumarGarmin(ga, viejo) {
+    if (!ga.length || typeof disc !== "function") return { todos: viejo, nuevos: [] };
+    const nuevos = ga.map(a => { const [y, m, d] = a.fecha.split("-").map(Number);
+        return { d: new Date(y, m - 1, d), h: (a.segundos || 0) / 3600, km: (a.metros || 0) / 1000, n: a.nombre || "", t: disc(a.deporte || "", a.nombre || ""), tss: 0, IF: 0, hr: a.fc_media || 0, v: a.metros && a.segundos ? a.metros / a.segundos : 0, pw: a.potencia || 0, z: null }; })
+      .filter(s => s.h > 0 && !viejo.some(v => iso(v.d) === iso(s.d) && v.t === s.t && Math.abs(v.h - s.h) * 60 <= 3));
+    return { todos: nuevos.length ? fusionar(nuevos, viejo) : viejo, nuevos };
+  }
+  /* Entrenador: ?atleta=<id> abre el informe de tu atleta (solo lectura; no se guarda nada en tu cuenta) */
+  let atletaVisto = "";
+  async function informeAtleta(u, id) {
+    const c = await sb();
+    const { data: rel } = await c.from("entrenador_atletas").select("atleta_nombre").eq("atleta", id).eq("entrenador", u.id).eq("estado", "activo").maybeSingle();
+    if (!rel) { nota(`No eres entrenador de esta persona, o te ha quitado el acceso. <a href="entrenador">Volver a tus atletas</a>`); return; }
+    const nombre = rel.atleta_nombre || "tu atleta";
+    let viejo = [];
+    try { const { data: e } = await c.from("entrenos").select("csv").eq("user_id", id).maybeSingle(); if (e && e.csv && typeof analyze === "function") viejo = analyze(e.csv); } catch (e) { viejo = []; }
+    diasGuardar = DIAS_PRO;
+    const { todos } = sumarGarmin(await actividadesGarmin(DIAS_PRO, id), viejo);
+    if (todos.length < 5) { nota(`<b>${esc(nombre)}</b> aún no tiene entrenos suficientes para su informe (hacen falta al menos 5). Cuando conecte su Garmin o suba un archivo, lo verás aquí. <a href="entrenador">Volver a tus atletas</a>`); return; }
+    atletaVisto = "Informe de " + nombre;
+    mostrar(compacto(todos), atletaVisto, `Estás viendo el informe de <b>${esc(nombre)}</b>, tu atleta (${todos.length} entrenos). Solo lectura: no se guarda nada en tu cuenta. <a href="entrenador">Volver a tus atletas</a>`, "atleta");
   }
   /* Al abrir el laboratorio con sesión: Intervals.icu si está conectado; si no, tus entrenos guardados */
   let autoHecho = false;
@@ -269,6 +296,8 @@
     autoHecho = true;
     let u = null; try { u = await usuario(); } catch (e) {}
     if (!u || typeof run !== "function" || (typeof lastText !== "undefined" && lastText)) return;
+    const atl = new URLSearchParams(location.search).get("atleta");
+    if (atl && /^[0-9a-f-]{36}$/i.test(atl)) { await informeAtleta(u, atl); return; }
     diasGuardar = esPro(u) ? DIAS_PRO : DIAS_GRATIS;
     try { const p = await perfil(); consentido = !!(p && p.consentimiento); } catch (e) {}
     try { nube = await entrenosLeer(); } catch (e) { console.warn("entrenos", e); }
@@ -280,18 +309,13 @@
     }
     /* Actividades que han llegado de tu Garmin: se suman a tus entrenos guardados (sin repetir las que ya estaban) */
     const ga = await actividadesGarmin(diasGuardar);
-    if (ga.length && typeof disc === "function" && typeof analyze === "function") {
+    if (ga.length && typeof analyze === "function") {
       let viejo = []; if (nube && nube.csv) { try { viejo = analyze(nube.csv); } catch (e) { viejo = []; } }
-      const nuevos = ga.map(a => { const [y, m, d] = a.fecha.split("-").map(Number);
-          return { d: new Date(y, m - 1, d), h: (a.segundos || 0) / 3600, km: (a.metros || 0) / 1000, n: a.nombre || "", t: disc(a.deporte || "", a.nombre || ""), tss: 0, IF: 0, hr: a.fc_media || 0, v: a.metros && a.segundos ? a.metros / a.segundos : 0, pw: a.potencia || 0, z: null }; })
-        .filter(s => s.h > 0 && !viejo.some(v => iso(v.d) === iso(s.d) && v.t === s.t && Math.abs(v.h - s.h) * 60 <= 3));
-      if (nuevos.length) {
-        const todos = fusionar(nuevos, viejo);
-        if (todos.length >= 5) {
-          if (consentido) guardarEntrenos(todos).catch(e => console.warn("entrenos", e));
-          mostrar(compacto(todos), "Tus entrenos + Garmin", `Tu informe con <b>${todos.length} entrenos</b>: ${nuevos.length === 1 ? "1 ha llegado" : nuevos.length + " han llegado"} solos desde tu Garmin.` + (consentido ? " Guardado en tu cuenta ✓" : ""), "fusion");
-          return;
-        }
+      const { todos, nuevos } = sumarGarmin(ga, viejo);
+      if (nuevos.length && todos.length >= 5) {
+        if (consentido) guardarEntrenos(todos).catch(e => console.warn("entrenos", e));
+        mostrar(compacto(todos), "Tus entrenos + Garmin", `Tu informe con <b>${todos.length} entrenos</b>: ${nuevos.length === 1 ? "1 ha llegado" : nuevos.length + " han llegado"} solos desde tu Garmin.` + (consentido ? " Guardado en tu cuenta ✓" : ""), "fusion");
+        return;
       }
     }
     if (nube && nube.csv) {
@@ -316,7 +340,7 @@
   async function alInforme() {
     const o = origen; origen = null;
     const S = typeof lastS !== "undefined" ? lastS : null;
-    if (!S || !S.length || o === "nube" || o === "fusion" || (typeof lastName !== "undefined" && lastName === "demo")) return;
+    if (!S || !S.length || o === "nube" || o === "fusion" || o === "atleta" || (atletaVisto && typeof lastName !== "undefined" && lastName === atletaVisto) || (typeof lastName !== "undefined" && lastName === "demo")) return;
     let u = null; try { u = await usuario(); } catch (e) {}
     if (!u || !consentido) return;
     diasGuardar = esPro(u) ? DIAS_PRO : DIAS_GRATIS;
@@ -338,6 +362,10 @@
     const r = typeof resumenInforme === "function" ? resumenInforme() : null;
     if (!r) { barra.hidden = true; return; }
     barra.hidden = false;
+    if (atletaVisto && typeof lastName !== "undefined" && lastName === atletaVisto) {
+      barra.innerHTML = `<p><b>${esc(atletaVisto)}.</b> Es el informe de tu atleta: no se guarda en tu historial. <a href="entrenador">Volver a tus atletas</a></p>`;
+      return;
+    }
     if (r.demo) {
       barra.innerHTML = `<p><b>Estos son datos de ejemplo.</b> Sube tu propio archivo para poder guardarlo en tu historial.</p>`;
       return;

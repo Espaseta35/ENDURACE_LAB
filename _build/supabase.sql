@@ -174,3 +174,102 @@ create policy "garmin actividades borrar" on public.garmin_actividades
 revoke all on public.calendario, public.garmin_actividades from anon;
 grant select on public.calendario to authenticated;
 grant select, delete on public.garmin_actividades to authenticated;
+
+-- ============================================================
+-- Entrenadores (fase 1: el entrenador VE el calendario, las actividades y el informe de sus atletas).
+-- El atleta crea una invitación (enlace con código, caduca en 7 días) y acepta compartir sus datos;
+-- el entrenador la acepta con su cuenta. Cualquiera de los dos puede cortar la relación cuando quiera.
+create table if not exists public.entrenador_atletas (
+  id               bigint generated always as identity primary key,
+  atleta           uuid not null references auth.users (id) on delete cascade,
+  entrenador       uuid references auth.users (id) on delete cascade,
+  codigo           text not null unique default encode(extensions.gen_random_bytes(16), 'hex'),
+  estado           text not null default 'pendiente' check (estado in ('pendiente', 'activo')),
+  atleta_nombre    text,
+  entrenador_nombre text,
+  consentimiento   timestamptz not null default now(),  -- cuándo aceptó el atleta compartir sus datos (incluyen pulso)
+  caduca           timestamptz not null default now() + interval '7 days',
+  creado           timestamptz not null default now(),
+  aceptado         timestamptz,
+  constraint no_a_uno_mismo check (entrenador is null or entrenador <> atleta)
+);
+create index if not exists ea_atleta on public.entrenador_atletas (atleta);
+create index if not exists ea_entrenador on public.entrenador_atletas (entrenador);
+create unique index if not exists ea_unico on public.entrenador_atletas (atleta, entrenador) where entrenador is not null;
+alter table public.entrenador_atletas enable row level security;
+
+-- Cada uno ve sus relaciones (como atleta o como entrenador) y puede borrarlas. Crear y aceptar va por funciones.
+drop policy if exists "relaciones propias" on public.entrenador_atletas;
+create policy "relaciones propias" on public.entrenador_atletas
+  for select to authenticated using (atleta = auth.uid() or entrenador = auth.uid());
+drop policy if exists "cortar relacion" on public.entrenador_atletas;
+create policy "cortar relacion" on public.entrenador_atletas
+  for delete to authenticated using (atleta = auth.uid() or entrenador = auth.uid());
+revoke all on public.entrenador_atletas from anon;
+grant select, delete on public.entrenador_atletas to authenticated;
+
+-- ¿Soy entrenador (activo) de esta persona?
+create or replace function public.es_mi_atleta(a uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.entrenador_atletas r
+                 where r.atleta = a and r.entrenador = auth.uid() and r.estado = 'activo');
+$$;
+revoke all on function public.es_mi_atleta(uuid) from public, anon;
+grant execute on function public.es_mi_atleta(uuid) to authenticated;
+
+-- El atleta crea una invitación (solo una pendiente a la vez) y recibe el código del enlace
+create or replace function public.invitar_entrenador(nombre text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare c text;
+begin
+  if auth.uid() is null then raise exception 'sin_sesion'; end if;
+  delete from public.entrenador_atletas where atleta = auth.uid() and estado = 'pendiente';
+  if (select count(*) from public.entrenador_atletas where atleta = auth.uid()) >= 5 then raise exception 'demasiados_entrenadores'; end if;
+  insert into public.entrenador_atletas (atleta, atleta_nombre) values (auth.uid(), left(nullif(trim(nombre), ''), 80))
+  returning codigo into c;
+  return c;
+end $$;
+revoke all on function public.invitar_entrenador(text) from public, anon;
+grant execute on function public.invitar_entrenador(text) to authenticated;
+
+-- Qué invitación es (para enseñar «X quiere que seas su entrenador» antes de aceptar)
+create or replace function public.ver_invitacion(c text) returns table (atleta_nombre text, valida boolean, propia boolean)
+language sql stable security definer set search_path = '' as $$
+  select r.atleta_nombre, (r.estado = 'pendiente' and r.caduca > now()), (r.atleta = auth.uid())
+  from public.entrenador_atletas r where r.codigo = c;
+$$;
+revoke all on function public.ver_invitacion(text) from public, anon;
+grant execute on function public.ver_invitacion(text) to authenticated;
+
+-- El entrenador acepta con su cuenta
+create or replace function public.aceptar_invitacion(c text, nombre text) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare r public.entrenador_atletas;
+begin
+  if auth.uid() is null then raise exception 'sin_sesion'; end if;
+  select * into r from public.entrenador_atletas where codigo = c for update;
+  if r.id is null or r.estado <> 'pendiente' or r.caduca < now() then raise exception 'invitacion_no_valida'; end if;
+  if r.atleta = auth.uid() then raise exception 'invitacion_propia'; end if;
+  if exists (select 1 from public.entrenador_atletas where atleta = r.atleta and entrenador = auth.uid()) then
+    delete from public.entrenador_atletas where id = r.id;   -- ya erais entrenador y atleta
+    return r.atleta;
+  end if;
+  update public.entrenador_atletas
+     set entrenador = auth.uid(), entrenador_nombre = left(nullif(trim(nombre), ''), 80), estado = 'activo', aceptado = now(),
+         codigo = encode(extensions.gen_random_bytes(16), 'hex')   -- el enlace deja de valer
+   where id = r.id;
+  return r.atleta;
+end $$;
+revoke all on function public.aceptar_invitacion(text, text) from public, anon;
+grant execute on function public.aceptar_invitacion(text, text) to authenticated;
+
+-- Lo que el entrenador puede LEER de sus atletas (nunca escribir ni borrar)
+drop policy if exists "entrenador ve calendario" on public.calendario;
+create policy "entrenador ve calendario" on public.calendario
+  for select to authenticated using (public.es_mi_atleta(user_id));
+drop policy if exists "entrenador ve actividades" on public.garmin_actividades;
+create policy "entrenador ve actividades" on public.garmin_actividades
+  for select to authenticated using (public.es_mi_atleta(user_id));
+drop policy if exists "entrenador ve entrenos" on public.entrenos;
+create policy "entrenador ve entrenos" on public.entrenos
+  for select to authenticated using (public.es_mi_atleta(user_id));

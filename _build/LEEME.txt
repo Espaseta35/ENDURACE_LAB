@@ -137,3 +137,12 @@ Puesta en marcha:
    https://jhkbfdeswjebuuqfevue.supabase.co/functions/v1/rapid-endpoint (modo push o ping: valen los dos).
 4. Cada usuario ya conectado tiene que desconectar y volver a conectar Garmin para dar el permiso de actividades.
    Al conectar se piden a Garmin los últimos 30 días.
+
+ENTRENADORES (fase 1: el entrenador VE a sus atletas) · montado el 8-dic-2026
+- Atleta: Mi cuenta → Ajustes → «Tu entrenador» → crea un enlace (7 días, un solo uso) con consentimiento.
+  Fuera del modo prueba ese apartado solo sale a quien ya tiene entrenador (para poder quitarle el acceso).
+- Entrenador: abre el enlace → /entrenador → acepta → panel con sus atletas: semana (hechos/pendientes),
+  calendario día a día y «Ver su informe» (laboratorio?atleta=<id>, solo lectura, no se guarda nada).
+- Modo prueba: /mi-cuenta?entrenador=1 (se quita con ?entrenador=0). Código: entrenador.js, cuenta.js (informeAtleta).
+Puesta en marcha: Supabase → SQL Editor → ejecuta el bloque «Entrenadores (fase 1…» del final de _build/supabase.sql.
+Siguiente (fase 2): que el entrenador ponga y cambie entrenos en el calendario del atleta (y lleguen a su reloj).

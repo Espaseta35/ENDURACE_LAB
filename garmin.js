@@ -46,12 +46,14 @@
   const enviar = (workout, fecha, extra) => llamar({ accion: "enviar", workout, fecha, ...(extra || {}) });
 
   /* Tu calendario (entrenos enviados) y tus actividades de Garmin entre dos fechas (cada uno solo ve lo suyo) */
-  async function calendario(desde, hasta) {
-    if (!window.Cuenta || !Cuenta.activo || !(await Cuenta.usuario())) return { entrenos: [], actividades: [] };
-    const sb = await Cuenta.sb();
+  /* «de»: id de otra cuenta (un atleta tuyo, si eres su entrenador); por defecto, la tuya */
+  async function calendario(desde, hasta, de) {
+    const u = window.Cuenta && Cuenta.activo ? await Cuenta.usuario() : null;
+    if (!u) return { entrenos: [], actividades: [] };
+    const sb = await Cuenta.sb(), quien = de || u.id;
     const [e, a] = await Promise.all([
-      sb.from("calendario").select("id,fecha,deporte,nombre,minutos,desglose,editor,actividad").gte("fecha", desde).lte("fecha", hasta).order("fecha").order("id"),
-      sb.from("garmin_actividades").select("summary_id,fecha,inicio,deporte,nombre,segundos,metros,fc_media,potencia").gte("fecha", desde).lte("fecha", hasta).order("inicio"),
+      sb.from("calendario").select("id,fecha,deporte,nombre,minutos,desglose,editor,actividad").eq("user_id", quien).gte("fecha", desde).lte("fecha", hasta).order("fecha").order("id"),
+      sb.from("garmin_actividades").select("summary_id,fecha,inicio,deporte,nombre,segundos,metros,fc_media,potencia").eq("user_id", quien).gte("fecha", desde).lte("fecha", hasta).order("inicio"),
     ]);
     if (e.error || a.error) throw "No he podido leer tu calendario.";
     return { entrenos: e.data || [], actividades: a.data || [] };

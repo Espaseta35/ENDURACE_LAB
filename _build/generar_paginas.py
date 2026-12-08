@@ -396,10 +396,9 @@ for c in CALCS:
     open(c["file"], "w", encoding="utf-8").write(limpia(page))
     print("ok", c["file"])
 
-# ---------------------------------------------------------------- editor de entrenamientos (oculto mientras se prueba)
+# ---------------------------------------------------------------- entrenos (planes, editor, calendario y reloj) · visible en Google
 from editor_page import EDITOR  # noqa: E402
-_ed = head("Entrenos | ENDURACE LAB", "Crea tus entrenamientos y envíalos a tu reloj a través de Intervals.icu.", "entrenos.html") + nav(current="Entrenos") + EDITOR + footer(scripts=["cuenta-config.js?v=2", "cuenta.js?v=14", "garmin.js?v=4", "editor.js?v=11"])
-_ed = re.sub(r'<link rel="canonical"[^>]*>', '<meta name="robots" content="noindex,nofollow">', _ed, count=1)
+_ed = head("Planes de entrenamiento gratis y entrenos para tu reloj | ENDURACE LAB", "Planes de semana gratis para empezar a correr, 10K, media maratón, triatlón, bici y natación. Crea tu entreno con tus ritmos y mándalo a tu Garmin, Coros, Suunto o Wahoo con un toque.", "entrenos.html") + nav(current="Entrenos") + EDITOR + footer(scripts=["cuenta-config.js?v=2", "cuenta.js?v=15", "garmin.js?v=5", "editor.js?v=11"])
 open("entrenos.html", "w", encoding="utf-8").write(limpia(_ed))
 print("ok entrenos.html")
 
@@ -432,10 +431,70 @@ _GV = """
   });
   </script>
 """
-_g = head("Conectar Garmin | ENDURACE LAB", "Conexión con Garmin Connect.", "garmin.html") + nav(current="Entrenos") + _GV + footer(scripts=["cuenta-config.js?v=2", "cuenta.js?v=14", "garmin.js?v=4"])
+_g = head("Conectar Garmin | ENDURACE LAB", "Conexión con Garmin Connect.", "garmin.html") + nav(current="Entrenos") + _GV + footer(scripts=["cuenta-config.js?v=2", "cuenta.js?v=15", "garmin.js?v=5"])
 _g = re.sub(r'<link rel="canonical"[^>]*>', '<meta name="robots" content="noindex,nofollow">', _g, count=1)
 open("garmin.html", "w", encoding="utf-8").write(limpia(_g))
 print("ok garmin.html")
+
+# ---------------------------------------------------------------- entrenador (panel con tus atletas). Privada: fuera de Google.
+_css_cal = "\n".join(l for l in EDITOR.split("\n") if re.match(r"\s*(\.ed-cal|\.ed-hl|\.ed-dia|\.ed-para|\.ed-card|\.ed-msg|@media \(max-width:600px\)\{\.ed-cal)", l))
+_EN = """
+  <style>
+""" + _css_cal + """
+      .en-page .container{max-width:980px}
+      .en-lista{list-style:none;margin:0 0 20px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
+      .en-lista button{width:100%;text-align:left;padding:16px 18px;border:1px solid #2a3138;background:#0d1115;color:var(--white);font:inherit;cursor:pointer;display:grid;gap:4px}
+      .en-lista button[aria-pressed="true"]{border-color:var(--orange);box-shadow:inset 0 0 0 1px var(--orange);background:#1c140e}
+      .en-lista button>b{font:700 1.3rem var(--font-head);text-transform:uppercase}
+      .en-lista small b{color:var(--white)}
+      .en-hint{color:var(--muted);font-size:.88rem;margin:-8px 0 18px}
+      .en-lista small{color:var(--muted);font-size:.86rem;line-height:1.4}.en-lista .no{color:#f0a58a}
+      .en-acc{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 16px}
+      .en-inv{border-color:var(--orange)}
+      .en-inv input{max-width:100%;font:inherit;color:var(--white);background:#0b0e12;border:1px solid #3a4148;padding:10px 12px;min-width:0;width:100%}
+      .en-inv label{display:grid;gap:6px;font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:14px 0}
+  </style>
+  <main class="lab-page en-page">
+    <section class="section section-dark lab-top"><div class="container">
+      <div class="section-heading">
+        <p class="eyebrow"><span class="dot"></span> ENTRENADORES</p>
+        <h1>TUS ATLETAS.<br><span class="orange">DÍA A DÍA.</span></h1>
+        <p class="section-intro">Mira el calendario de tus atletas, lo que han hecho con su reloj y cómo va su forma, en un solo sitio.</p>
+      </div>
+      <p class="ed-msg" id="en-estado" aria-live="polite"></p>
+      <div class="ed-card en-inv" id="en-inv" hidden>
+        <h2 id="en-inv-t">Invitación</h2>
+        <p class="ed-para" id="en-inv-p" style="margin:0"></p>
+        <p id="en-inv-entra" hidden style="margin-top:14px"><a class="button button-orange" href="mi-cuenta?volver=entrenador">Entrar o crear cuenta gratis</a></p>
+        <div id="en-inv-form" hidden>
+          <label>Tu nombre (lo verá tu atleta)<input id="en-inv-nombre" type="text" maxlength="80" autocomplete="name"></label>
+          <div class="en-acc"><button type="button" class="button button-orange" id="en-inv-ok">Aceptar y ser su entrenador</button><button type="button" class="text-link" id="en-inv-no" style="background:none;border:0;cursor:pointer">Ahora no</button></div>
+          <p class="ed-msg" id="en-inv-msg" aria-live="polite"></p>
+        </div>
+      </div>
+      <div class="ed-card" id="en-entra" hidden><h2>ENTRA EN TU CUENTA</h2><p class="ed-para" style="margin:0 0 14px">El panel de entrenador está dentro de tu cuenta de ENDURACE LAB.</p><a class="button button-orange" href="mi-cuenta?volver=entrenador">Entrar</a></div>
+      <div id="en-panel" hidden>
+        <ul class="en-lista" id="en-lista"></ul>
+        <p class="en-hint" id="en-hint" hidden>Toca un atleta para ver su calendario y su informe.</p>
+        <div class="ed-card" id="en-vacio" hidden><h2>AÚN NO TIENES ATLETAS</h2><p class="ed-para" style="margin:0">Pide a tus atletas que entren en <b>Mi cuenta → Ajustes → Tu entrenador</b>, creen un enlace de invitación y te lo manden. Al abrirlo, aceptas y aparecen aquí.</p></div>
+        <div id="en-ficha" hidden>
+          <div class="en-acc"><h2 id="en-nombre" style="margin:0;flex:1;font-size:2rem;text-transform:uppercase">Atleta</h2><a class="button button-orange" id="en-informe" href="laboratorio">Ver su informe ↗</a></div>
+          <div class="ed-card">
+            <div class="ed-cal-top"><button type="button" id="en-ant" aria-label="Mes anterior">‹</button><h2 id="en-mes">Mes</h2><button type="button" class="hoy" id="en-hoy">Hoy</button><button type="button" id="en-sig" aria-label="Mes siguiente">›</button></div>
+            <div class="ed-cal" id="en-cal" role="grid"></div>
+            <p class="ed-msg" id="en-cal-msg" aria-live="polite"></p>
+          </div>
+          <div class="ed-card ed-dia" id="en-dia"></div>
+          <p><button type="button" class="text-link" id="en-dejar" style="background:none;border:0;cursor:pointer;color:var(--muted)">Dejar de ser su entrenador</button></p>
+        </div>
+      </div>
+    </div></section>
+  </main>
+"""
+_en = head("Entrenadores | ENDURACE LAB", "Panel de entrenador: el calendario, las actividades y el informe de tus atletas.", "entrenador.html") + nav(current="Entrenos") + _EN + footer(scripts=["cuenta-config.js?v=2", "cuenta.js?v=15", "garmin.js?v=5", "entrenador.js?v=1"])
+_en = re.sub(r'<link rel="canonical"[^>]*>', '<meta name="robots" content="noindex,nofollow">', _en, count=1)
+open("entrenador.html", "w", encoding="utf-8").write(limpia(_en))
+print("ok entrenador.html")
 
 # ---------------------------------------------------------------- cómo funciona y sobre
 for file, title, desc, crumb, body, cur in [
@@ -561,8 +620,8 @@ json.dump([{k: a[k] for k in ("slug", "date", "title", "summary")} | {"url": f"b
 print("ok blog.html + posts.json")
 
 # ---------------------------------------------------------------- sitemap
-urls = ["", "laboratorio.html", "como-funciona.html", "pro.html"] + [c["file"] for c in CALCS] + ["blog.html"] + [f"blog/{a['slug']}.html" for a in ARTICULOS] + ["sobre.html", "condiciones.html"]
-lastmod = {f"blog/{a['slug']}.html": a["date"] for a in ARTICULOS}
+urls = ["", "laboratorio.html", "entrenos.html", "como-funciona.html", "pro.html"] + [c["file"] for c in CALCS] + ["blog.html"] + [f"blog/{a['slug']}.html" for a in ARTICULOS] + ["sobre.html", "condiciones.html"]
+lastmod = {f"blog/{a['slug']}.html": a["date"] for a in ARTICULOS} | {"entrenos.html": "2026-12-08"}
 sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(
     f"  <url><loc>{SITE}{u}</loc><lastmod>{lastmod.get(u, '2026-11-27')}</lastmod></url>\n" for u in urls) + "</urlset>\n"
 open("sitemap.xml", "w", encoding="utf-8").write(limpia(sm))
