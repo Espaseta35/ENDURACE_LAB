@@ -94,6 +94,9 @@ EDITOR = '''
       .ed-sem-d small{font-size:1.3rem;color:var(--white)}
       .ed-sem li div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
       .ed-sem li div small{color:var(--muted);font-size:.8rem}
+      .ed-sem li .ed-des{display:block;color:#c3c7cb;font-size:.8rem;line-height:1.45;margin-top:4px}
+      #ed-sem-edit{margin:0 0 16px}
+      #ed-sem-edit .ed-card{border-color:var(--orange);margin:0}
       .app .ed-sem li{border-radius:12px}
       .ed-sem li.on{border-color:var(--orange);box-shadow:inset 0 0 0 1px var(--orange)}
       .ed-sem em{font-style:normal;color:var(--orange)}
@@ -131,6 +134,7 @@ EDITOR = '''
               <div class="ed-top"><label>Empieza el<input type="date" id="ed-sem-ini"></label></div>
               <p class="ed-para" id="ed-sem-para"></p>
               <ol class="ed-sem" id="ed-sem-list"></ol>
+              <div id="ed-sem-edit" hidden></div>
               <button type="button" class="button button-orange" id="ed-sem-enviar" style="width:100%">Enviar la semana a mi reloj ↗</button>
               <p class="ed-msg" id="ed-sem-msg" aria-live="polite"></p>
             </div>
@@ -157,7 +161,7 @@ EDITOR = '''
               <div class="ed-rit" id="ed-rit"></div>
             </div>
             </div>
-          <div class="ed-card">
+          <div class="ed-card" id="ed-pasos-card">
             <div class="ed-enplan" id="ed-enplan" hidden></div>
             <div class="ed-top" style="margin-top:0">
               <label>Nombre<input id="ed-nombre" maxlength="60" placeholder="Ej.: Series 5 × 1 km"></label>

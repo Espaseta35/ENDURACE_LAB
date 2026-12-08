@@ -503,11 +503,11 @@
     else PL.cambios[i] = { dep: W.dep, tipo: W.tipo, min: W.min, nivel: W.nivel, nombre: W.nombre, pasos: W.pasos, propio: W.propio };
     store.set("endurace-editor-plan", PL);
     b.hidden = false;
-    b.innerHTML = `<span>Estás cambiando el <b>${f.toLocaleDateString("es-ES", { weekday: "long", day: "numeric" })}</b> de tu plan «${p.n}». Los cambios se guardan solos en el plan.</span><span class="ed-enplan-b"><button type="button" class="ed-mini" id="ed-enplan-volver">↑ Volver a la semana</button><button type="button" class="ed-mini" id="ed-enplan-soltar">Deshacer cambios de este día</button></span>`;
+    b.innerHTML = `<span>Estás cambiando el <b>${f.toLocaleDateString("es-ES", { weekday: "long", day: "numeric" })}</b> de tu plan «${p.n}». Toca un paso para cambiarlo; los cambios se guardan solos en el plan.</span><span class="ed-enplan-b"><button type="button" class="ed-mini" id="ed-enplan-volver">✓ Hecho</button><button type="button" class="ed-mini" id="ed-enplan-soltar">Deshacer cambios de este día</button></span>`;
     pintarPlanLista();
   }
   document.addEventListener("click", e => {
-    if (e.target.closest("#ed-enplan-volver")) verPestana("planes", true);
+    if (e.target.closest("#ed-enplan-volver")) { editarEnPlan(false); $("#ed-sem-list").scrollIntoView({ behavior: "smooth", block: "start" }); }
     else if (e.target.closest("#ed-enplan-soltar") && ligado()) {
       const p = PLANES.find(p => p.k === PL.k), i = W.plan.i, x = p.s[i];
       delete PL.cambios[i]; W = { dep: x.dep, tipo: x.tipo, min: x.min, nivel: x.nivel, nombre: "", fecha: W.fecha, pasos: [], plan: W.plan };
@@ -523,10 +523,17 @@
     $("#ed-sem-enviar").textContent = G.ok ? "Enviar la semana a mi Garmin ↗" : "Enviar la semana a mi reloj ↗";
     pintarPlanLista();
   }
+  /* Desglose corto: «Calentamiento 15 min · 6 × (800 m + 2 min) · Calma 10 min» */
+  function desglose(x) {
+    const W0 = W; W = x;
+    const d = p => durH(p), uno = p => `${NOMBRES[p.tipo]} ${d(p)}`;
+    const t = x.pasos.map(b => b.k === "rep" ? `${b.n} × (${b.pasos.map(d).join(" + ")})` : uno(b)).join(" · ");
+    W = W0; return t;
+  }
   function pintarPlanLista() {
     if (!PLANES.some(p => p.k === PL.k)) return;
     const c = PL.cambios || {};
-    $("#ed-sem-list").innerHTML = semana().map((x, i) => { const f = new Date(x.fecha + "T12:00:00"), r = Math.round((x.r.exacto && x.r.s ? x.r.s : x.seg || x.min * 60) / 60); return `<li${ligado() && W.plan.i === i ? ' class="on"' : ""}><span class="ed-sem-d">${DIAS[(f.getDay() + 6) % 7]}<small>${f.getDate()}</small></span><div><b>${esc(x.nombre || "Entreno")}</b><small>${DEPN[x.dep]} · ${r >= 60 ? Math.floor(r / 60) + " h" + (r % 60 ? " " + r % 60 + " min" : "") : r + " min"}${c[i] ? ' · <em>cambiado por ti</em>' : ""}</small></div><button type="button" class="ed-mini" data-sem="${i}">Ver y cambiar</button></li>`; }).join("");
+    $("#ed-sem-list").innerHTML = semana().map((x, i) => { const f = new Date(x.fecha + "T12:00:00"), r = Math.round((x.r.exacto && x.r.s ? x.r.s : x.seg || x.min * 60) / 60); return `<li${ligado() && W.plan.i === i ? ' class="on"' : ""}><span class="ed-sem-d">${DIAS[(f.getDay() + 6) % 7]}<small>${f.getDate()}</small></span><div><b>${esc(x.nombre || "Entreno")}</b><small>${DEPN[x.dep]} · ${r >= 60 ? Math.floor(r / 60) + " h" + (r % 60 ? " " + r % 60 + " min" : "") : r + " min"}${c[i] ? ' · <em>cambiado por ti</em>' : ""}</small><span class="ed-des">${esc(desglose(x))}</span></div><button type="button" class="ed-mini" data-sem="${i}">Ver y cambiar</button></li>`; }).join("");
   }
   $("#ed-planes").addEventListener("click", e => { const b = e.target.closest("[data-plan]"); if (!b) return; PL.k = PL.k === b.dataset.plan ? "" : b.dataset.plan; PL.cambios = {}; $("#ed-sem-msg").textContent = ""; pintarPlan(); });
   $("#ed-sem-ini").addEventListener("input", e => { if (e.target.value) { PL.ini = e.target.value; pintarPlan(); } });
@@ -536,8 +543,7 @@
     W = c ? { ...JSON.parse(JSON.stringify(c)), fecha } : { dep: x.dep, tipo: x.tipo, min: x.min, nivel: x.nivel, nombre: "", fecha, pasos: [] };
     W.plan = { k: PL.k, i };
     refInicial(); calcRitmos(); if (!c) construir(); else ab = null; pintar();
-    verPestana("crear");
-    $("#ed-enplan").closest(".ed-card").scrollIntoView({ behavior: "smooth", block: "start" });
+    editarEnPlan(true);
   });
   $("#ed-sem-enviar").addEventListener("click", async () => {
     const msg = $("#ed-sem-msg"), k = clave(), lista = semana();
@@ -567,10 +573,25 @@
     bt.disabled = false;
   });
 
+  /* ---------- Editar un día del plan dentro del propio plan ---------- */
+  function editarEnPlan(si) {
+    const card = $("#ed-pasos-card"), hueco = $("#ed-sem-edit");
+    if (si) {
+      hueco.appendChild(card); hueco.hidden = false;
+      if ($("#pane-planes").hidden) verPestana("planes");
+      card.scrollIntoView({ behavior: "smooth", block: "start" });
+    } else {
+      const crear = $("#pane-crear .ed-wrap > div"); if (card.parentNode !== crear) crear.appendChild(card);
+      hueco.hidden = true; if (W.plan) { delete W.plan; pintar(); }
+      pintarPlanLista();
+    }
+  }
+
   /* ---------- Pestañas: planes de semana · crear entreno · mi reloj ---------- */
   const PEST = ["planes", "crear", "reloj"];
   function verPestana(k, sube) {
     if (!PEST.includes(k)) k = "planes";
+    if (k !== "planes" && !$("#ed-sem-edit").hidden) editarEnPlan(false);
     document.querySelectorAll(".ed-tabs [data-pest]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.pest === k)));
     PEST.forEach(x => { $("#pane-" + x).hidden = x !== k; });
     store.set("endurace-entrenos-pest", k);
@@ -587,5 +608,6 @@
   verPestana(location.hash.slice(1) || store.get("endurace-entrenos-pest", "planes"));
   pintar();
   pintarPlan();
+  if (W.plan && PL.k === W.plan.k && (location.hash.slice(1) || store.get("endurace-entrenos-pest", "planes")) === "planes") editarEnPlan(true);
   pintarGarmin();
 })();
