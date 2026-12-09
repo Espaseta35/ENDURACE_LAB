@@ -18,8 +18,8 @@
     }
     return data;
   }
-  /* Beta: solo se muestra a quien entra con ?garmin=1 (mientras Garmin revisa la app) */
-  const beta = (() => { try { if (/[?&]garmin=1/.test(location.search)) localStorage.setItem("endurace-garmin-beta", "1"); if (/[?&]garmin=0/.test(location.search)) localStorage.removeItem("endurace-garmin-beta"); return localStorage.getItem("endurace-garmin-beta") === "1"; } catch (e) { return false; } })();
+  /* Abierto a todos desde el 9-dic-2026 (conectar sigue exigiendo cuenta de ENDURACE LAB) */
+  const beta = true;
 
   async function conectar(volver) {
     const u = await Cuenta.usuario();

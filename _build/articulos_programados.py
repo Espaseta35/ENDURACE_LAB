@@ -121,6 +121,34 @@ PROGRAMADOS = [
 <p>Para fijar zonas, el pulso o el ritmo umbral (lo que puedes sostener unos 60 minutos) suele ser más útil que el máximo, porque refleja tu forma actual y no solo tu genética.</p>
 <p>Con tu pulso máximo y en reposo, o tu umbral, calcula tus zonas en la <a href="../calculadora-zonas-entrenamiento.html">calculadora de zonas</a>.</p>"""),
 
+    dict(slug="como-poner-entreno-en-garmin", date="2026-12-10",
+         title="Cómo poner un entreno en tu reloj Garmin (y saber si lo has cumplido)",
+         summary="Tres formas de llevar un entreno estructurado a tu Garmin, Coros, Suunto o Wahoo: a mano, con un plan gratis de ENDURACE LAB o directo desde tu calendario. Y cómo comprobar después si lo hiciste.",
+         body="""<p>Salir a hacer series mirando el móvil o intentando recordar «eran 6 de 800 con 2 minutos de recuperación» es la mejor forma de hacerlas mal. Si el entreno está en tu reloj, él te dice cuándo empieza cada serie, a qué ritmo vas y cuánto te queda. Solo tienes que correr.</p>
+<h2>Qué es un entreno estructurado</h2>
+<p>Es un entreno dividido en pasos: calentamiento, series, recuperaciones y vuelta a la calma, cada uno con su duración (tiempo o distancia) y su objetivo (ritmo, pulso o potencia). Por ejemplo:</p>
+<ul><li>Calentamiento: 15 min suave.</li>
+<li>6 × (800 m a ritmo de 5K + 2 min trotando).</li>
+<li>Vuelta a la calma: 10 min suave.</li></ul>
+<p>En el reloj, cada paso aparece en pantalla con su objetivo, y el reloj vibra cuando toca cambiar.</p>
+<h2>Opción 1: a mano, en Garmin Connect</h2>
+<p>En la app Garmin Connect, ve a la sección de <strong>Entrenamiento</strong> → <strong>Entrenamientos</strong> → <strong>Crear entrenamiento</strong>. Eliges el deporte, añades los pasos uno a uno y, al guardarlo, lo programas en el calendario o lo envías al reloj. Funciona, pero cada entreno te lleva varios minutos y tienes que saber qué ritmos poner.</p>
+<h2>Opción 2: un plan gratis que se pone solo</h2>
+<p>En <a href="../entrenos.html">Entrenos de ENDURACE LAB</a> eliges tu objetivo (empezar a correr, mejorar tu 10K, media maratón, triatlón, bici o natación) y tienes la semana hecha, <strong>con tus ritmos</strong>. Cada día te dice qué hacer y por qué, y puedes cambiar cualquier paso. Si prefieres hacerte tu propio entreno, eliges deporte, qué te apetece y cuánto tiempo tienes, y se monta en un minuto.</p>
+<h2>Opción 3: que llegue solo a tu reloj</h2>
+<p>Desde el mismo sitio lo envías con un toque:</p>
+<ul><li><strong>Garmin:</strong> conectas tu cuenta de Garmin Connect una vez y los entrenos aparecen en el calendario del reloj el día que tocan.</li>
+<li><strong>Coros, Suunto o Wahoo:</strong> a través de Intervals.icu (gratuito), que los pasa a tu reloj.</li></ul>
+<p>Después solo tienes que sincronizar el reloj. El día del entreno lo encontrarás en el calendario o en la lista de entrenamientos.</p>
+<h2>¿Lo hiciste? Compruébalo sin apuntar nada</h2>
+<p>Si conectas Garmin, cuando terminas la actividad vuelve sola a tu calendario de ENDURACE LAB: el entreno se marca como <strong>hecho</strong> y ves al lado lo previsto y lo que hiciste de verdad (tiempo, distancia, pulso y potencia). Los días que no salieron se quedan en rojo, para que veas tu semana de un vistazo.</p>
+<p>Y con esas actividades se actualiza tu <a href="../laboratorio.html">informe del laboratorio</a>: forma, fatiga y frescura, y si tus rodajes suaves son suaves de verdad.</p>
+<h2>Tres consejos para que funcione</h2>
+<ul><li><strong>Pon ritmos realistas.</strong> Si los objetivos son demasiado rápidos, el reloj te pitará todo el rato y acabarás ignorándolo. Usa tu marca reciente en 10K o tu ritmo umbral.</li>
+<li><strong>Revisa el pulso máximo y las zonas del reloj.</strong> Si están mal, los objetivos por pulso también lo estarán. Puedes calcularlas en la <a href="../calculadora-zonas-entrenamiento.html">calculadora de zonas</a>.</li>
+<li><strong>Si un día no puedes, muévelo</strong> en vez de saltártelo. Desde el calendario lo cambias de día y se cambia también en el reloj.</li></ul>
+<p>Pruébalo con tu próxima sesión de series: <a href="../entrenos.html">elige un plan o crea tu entreno</a>, envíalo y sal a correr.</p>"""),
+
     dict(slug="regla-80-20-entrenamiento", date="2026-12-10",
          title="La regla 80/20: cómo saber si entrenas demasiado fuerte",
          summary="Qué es el entrenamiento 80/20, de dónde viene, por qué la mayoría de populares hace lo contrario y cómo comprobar tu reparto real de intensidad.",

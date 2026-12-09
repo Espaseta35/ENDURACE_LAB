@@ -398,7 +398,7 @@ for c in CALCS:
 
 # ---------------------------------------------------------------- entrenos (planes, editor, calendario y reloj) · visible en Google
 from editor_page import EDITOR  # noqa: E402
-_ed = head("Planes de entrenamiento gratis y entrenos para tu reloj | ENDURACE LAB", "Planes de semana gratis para empezar a correr, 10K, media maratón, triatlón, bici y natación. Crea tu entreno con tus ritmos y mándalo a tu Garmin, Coros, Suunto o Wahoo con un toque.", "entrenos.html") + nav(current="Entrenos") + EDITOR + footer(scripts=["cuenta-config.js?v=2", "cuenta.js?v=15", "garmin.js?v=5", "editor.js?v=11"])
+_ed = head("Planes de entrenamiento gratis y entrenos para tu reloj | ENDURACE LAB", "Planes de semana gratis para empezar a correr, 10K, media maratón, triatlón, bici y natación. Crea tu entreno con tus ritmos y mándalo a tu Garmin, Coros, Suunto o Wahoo con un toque.", "entrenos.html") + nav(current="Entrenos") + EDITOR + footer(scripts=["cuenta-config.js?v=2", "cuenta.js?v=15", "garmin.js?v=6", "editor.js?v=11"])
 open("entrenos.html", "w", encoding="utf-8").write(limpia(_ed))
 print("ok entrenos.html")
 
@@ -431,7 +431,7 @@ _GV = """
   });
   </script>
 """
-_g = head("Conectar Garmin | ENDURACE LAB", "Conexión con Garmin Connect.", "garmin.html") + nav(current="Entrenos") + _GV + footer(scripts=["cuenta-config.js?v=2", "cuenta.js?v=15", "garmin.js?v=5"])
+_g = head("Conectar Garmin | ENDURACE LAB", "Conexión con Garmin Connect.", "garmin.html") + nav(current="Entrenos") + _GV + footer(scripts=["cuenta-config.js?v=2", "cuenta.js?v=15", "garmin.js?v=6"])
 _g = re.sub(r'<link rel="canonical"[^>]*>', '<meta name="robots" content="noindex,nofollow">', _g, count=1)
 open("garmin.html", "w", encoding="utf-8").write(limpia(_g))
 print("ok garmin.html")
@@ -491,7 +491,7 @@ _EN = """
     </div></section>
   </main>
 """
-_en = head("Entrenadores | ENDURACE LAB", "Panel de entrenador: el calendario, las actividades y el informe de tus atletas.", "entrenador.html") + nav(current="Entrenos") + _EN + footer(scripts=["cuenta-config.js?v=2", "cuenta.js?v=15", "garmin.js?v=5", "entrenador.js?v=1"])
+_en = head("Entrenadores | ENDURACE LAB", "Panel de entrenador: el calendario, las actividades y el informe de tus atletas.", "entrenador.html") + nav(current="Entrenos") + _EN + footer(scripts=["cuenta-config.js?v=2", "cuenta.js?v=15", "garmin.js?v=6", "entrenador.js?v=1"])
 _en = re.sub(r'<link rel="canonical"[^>]*>', '<meta name="robots" content="noindex,nofollow">', _en, count=1)
 open("entrenador.html", "w", encoding="utf-8").write(limpia(_en))
 print("ok entrenador.html")

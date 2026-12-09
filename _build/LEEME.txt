@@ -120,8 +120,7 @@ Documentación de Garmin: ~/Desktop/garmin-docs (confidencial, no subir al repo)
 4. App de Garmin → OAuth redirect URL: https://www.endurace-lab.com/garmin
 5. (Opcional) https://apis.garmin.com/tools/login → Deregistration y User Permission:
    https://jhkbfdeswjebuuqfevue.supabase.co/functions/v1/rapid-endpoint
-6. Mientras Garmin no apruebe la app en producción, el botón solo sale entrando una vez en
-   /entrenos?garmin=1 (se quita con ?garmin=0). Código: garmin.js, editor.js (aGarmin), garmin.html.
+6. Abierto a todos desde el 9-dic-2026 (antes solo con /entrenos?garmin=1). Conectar exige cuenta. Código: garmin.js, editor.js (aGarmin), garmin.html.
 
 CALENDARIO Y ACTIVIDADES DE GARMIN · montado el 8-dic-2026
 - Pestaña «Calendario» en /entrenos (día a día). Cada entreno enviado a Garmin se guarda en la tabla «calendario»;
