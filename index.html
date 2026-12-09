@@ -3,87 +3,175 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ENDURACE LAB | Analiza tus entrenos de Garmin, Strava y TrainingPeaks gratis</title>
-  <meta name="description" content="Sube tus entrenos de Garmin, Strava, Intervals.icu o TrainingPeaks y descubre tu forma, tu fatiga, cómo repartes la intensidad y si tu motor mejora. Gratis, para running, triatlón y ciclismo.">
+  <title>ENDURACE LAB | Planes de entrenamiento gratis en tu reloj y análisis de tus entrenos</title>
+  <meta name="description" content="Elige tu plan de running, triatlón, bici o natación y recibe cada entreno en tu Garmin, Coros, Suunto o Wahoo con tus ritmos. Analiza tu forma y tu fatiga gratis. En español.">
   <link rel="canonical" href="https://www.endurace-lab.com/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="ENDURACE LAB">
   <meta property="og:locale" content="es_ES">
-  <meta property="og:title" content="ENDURACE LAB | Analiza tus entrenos de Garmin, Strava y TrainingPeaks gratis">
-  <meta property="og:description" content="Sube tus entrenos de Garmin, Strava, Intervals.icu o TrainingPeaks y descubre tu forma, tu fatiga, cómo repartes la intensidad y si tu motor mejora. Gratis, para running, triatlón y ciclismo.">
+  <meta property="og:title" content="ENDURACE LAB | Tu plan, en tu reloj">
+  <meta property="og:description" content="Planes de entrenamiento gratis que llegan a tu reloj con tus ritmos, y el análisis de tu forma y tu fatiga. Running, triatlón, bici y natación.">
   <meta property="og:url" content="https://www.endurace-lab.com/">
   <meta property="og:image" content="https://www.endurace-lab.com/og-image.jpg">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://www.endurace-lab.com/#org","name":"ENDURACE LAB","url":"https://www.endurace-lab.com/","logo":"https://www.endurace-lab.com/logo.svg","description":"Análisis gratuito de datos de entrenamiento para running, triatlón y ciclismo.","sameAs":["https://www.instagram.com/endurace_lab/","https://www.tiktok.com/@endurace_lab"]},{"@type":"WebSite","name":"ENDURACE LAB","url":"https://www.endurace-lab.com/","inLanguage":"es-ES","publisher":{"@id":"https://www.endurace-lab.com/#org"}}]}</script>
-  <meta name="theme-color" content="#090b0e">
+  <meta name="theme-color" content="#09090a">
   <link rel="icon" type="image/svg+xml" href="logo.svg">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-192.png">
-  <link rel="preload" as="image" href="hero-triatlon.webp" type="image/webp">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=8">
   <style>
-    .pro-home{grid-template-columns:repeat(2,minmax(0,1fr));max-width:900px}
-    @media(max-width:900px){.pro-home{grid-template-columns:1fr}}
-    /* Tarjetas del método: número a la izquierda, icono pequeño a la derecha */
-    .method-top{display:flex;justify-content:space-between;align-items:center}
-    .method-icon{font-size:1.05rem;line-height:1;margin:0}
-    .method-card h3{margin:52px 0 13px}
-    @media(max-width:650px){.method-card h3{margin:28px 0 10px}}
-    .faq-list details p a{color:var(--orange)}
-    /* Selector de deporte */
-    .sport-links{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
-    .sport-link{display:flex;flex-direction:column;min-height:300px;padding:30px 27px;border:1px solid #3a4148;background:#101419;text-decoration:none;transition:.2s}
-    .sport-link:hover{border-color:var(--orange);background:#191512;transform:translateY(-3px)}
-    .sport-link h3{font-size:2.6rem;margin:46px 0 12px}
-    .sport-link p:not(.plan-kicker){color:var(--muted);font-size:.92rem;margin:0;flex:1}
-    .sport-link .go{margin-top:26px;font-weight:700;font-size:.9rem}
-    .sport-link .go span{color:var(--orange);padding-left:8px}
-    @media(max-width:900px){.sport-links{grid-template-columns:1fr}.sport-link{min-height:0}.sport-link h3{margin-top:26px}}
-    @media(prefers-reduced-motion:reduce){.sport-link:hover{transform:none}}
-    .section-line{border-top:1px solid var(--line)}
-    /* Deportes sobre fondo claro */
-    .section-light .sport-link{background:#fff;border-color:#d7d9d8;color:#11161a}
-    .section-light .sport-link:hover{background:#fff;border-color:var(--orange)}
-    .section-light .sport-link p:not(.plan-kicker){color:#62686d}
-    /* Preguntas frecuentes en oscuro */
-    .faq-dark .faq-list details{border-color:var(--line)}
-    .faq-dark .faq-list details p{color:var(--muted)}
-    /* Laboratorio: minidemo */
-    .lab-teaser{background:linear-gradient(135deg,#17120f,#090b0e 60%);border-top:1px solid var(--line)}
-    .teaser-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:70px;align-items:center}
-    .teaser-grid .section-heading{margin-bottom:0}
-    .teaser-actions{margin-top:34px}
-    .mini-pred{border:1px solid var(--orange);background:rgba(17,21,26,.85);padding:32px;box-shadow:0 30px 80px -40px rgba(255,107,44,.45)}
-    .mini-k,.mini-out span{font-size:.66rem;font-weight:700;letter-spacing:.16em;color:var(--orange);margin:0}
-    .mini-v{display:block;font:700 clamp(4rem,8vw,5.6rem)/1 var(--font-head);margin:8px 0 18px;font-variant-numeric:tabular-nums}
-    .mini-slider{-webkit-appearance:none;appearance:none;width:100%;height:4px;background:linear-gradient(to right,var(--orange) var(--p,33%),#30363c var(--p,33%));cursor:pointer}
-    .mini-slider::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:var(--orange);border:4px solid var(--black);box-shadow:0 0 0 1px var(--orange),0 0 18px rgba(255,107,44,.6)}
-    .mini-slider::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--orange);border:4px solid var(--black)}
-    .mini-slider:focus-visible{outline:2px solid var(--white);outline-offset:8px}
-    .mini-out{display:grid;grid-template-columns:1fr 1fr;margin-top:28px;border-top:1px solid var(--line)}
-    .mini-out div{padding-top:18px;display:flex;flex-direction:column;gap:6px}
-    .mini-out b{font:700 2.4rem/1 var(--font-head);font-variant-numeric:tabular-nums}
-    .mini-note{font-size:.75rem;color:#899198;margin:20px 0 0}
-    @media(max-width:900px){.teaser-grid{grid-template-columns:1fr;gap:40px}}
-    @media(max-width:650px){.mini-pred{padding:22px}.mini-out b{font-size:2rem}}
-    /* Foto de "Quién está detrás" */
-    .about-photo{margin:0;position:relative;background:#0c1014}
-    .about-photo img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover}
-    .about-photo figcaption{padding:16px 20px;background:#0c1014;font:700 .95rem/1.35 var(--font-head);letter-spacing:.12em;color:#f4f4f1}
-    @media(min-width:901px){.about-photo{position:sticky;top:96px}}
+    /* Portada 2026 (clases con prefijo h- para no chocar con el resto de la web) */
+    .h-w{width:min(1240px,calc(100% - 56px));margin-inline:auto}
+    .h-d{font-family:var(--font-head);font-stretch:125%;font-weight:800;letter-spacing:-.028em;line-height:.92;text-transform:uppercase;margin:0}
+    .h-d .o{color:var(--orange)}
+    .h-e{font:600 .74rem/1 var(--font-body);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0}
+    .h-e i{display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--orange);margin-right:10px;vertical-align:1px;box-shadow:0 0 12px var(--orange)}
+    .h-hero{position:relative;padding:80px 0 110px;overflow:hidden}
+    .h-hero:before{content:"";position:absolute;width:900px;height:900px;right:-260px;top:-320px;background:radial-gradient(circle,rgba(255,91,31,.22),transparent 62%);pointer-events:none}
+    .h-hero .h-w{position:relative;display:grid;grid-template-columns:1.05fr .95fr;gap:40px;align-items:center}
+    .h-hero h1{font-size:clamp(3.4rem,7.4vw,7.1rem);margin:26px 0 28px}
+    .h-hero h1 .o{display:block}
+    .h-lead{font-size:1.18rem;color:#c9c6c0;max-width:31ch;margin:0 0 36px}
+    .h-ctas{display:flex;gap:12px;flex-wrap:wrap}
+    .h-mini{display:flex;gap:26px;margin-top:44px;color:var(--muted);font-size:.82rem;flex-wrap:wrap}
+    .h-mini b{color:var(--white);font-weight:600}
+    /* producto */
+    .h-stage{position:relative;height:620px}
+    .h-phone{position:absolute;right:70px;top:0;width:300px;height:610px;border-radius:46px;background:#000;padding:12px;box-shadow:0 0 0 1px var(--line2),0 60px 120px -30px rgba(0,0,0,.9),0 0 120px -40px rgba(255,91,31,.5);transform:rotate(-4deg)}
+    .h-scr{height:100%;border-radius:36px;background:linear-gradient(180deg,#141416,#0d0d0e);overflow:hidden;padding:48px 16px 16px;position:relative}
+    .h-scr:before{content:"";position:absolute;top:12px;left:50%;transform:translateX(-50%);width:92px;height:26px;border-radius:20px;background:#000}
+    .h-sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+    .h-sh b{font:800 22px var(--font-head);font-stretch:115%;text-transform:uppercase;letter-spacing:-.01em}
+    .h-sh span{font-size:11px;color:var(--muted)}
+    .h-wk{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:14px}
+    .h-wk div{border-radius:10px;background:var(--panel2);padding:7px 0 8px;text-align:center;font-size:10px;color:var(--muted)}
+    .h-wk div b{display:block;font:700 14px var(--font-head);color:var(--white);margin-top:2px}
+    .h-wk div i{display:block;width:16px;height:4px;border-radius:3px;margin:6px auto 0}
+    .h-wk .ok i{background:#3fd17a}.h-wk .pe i{background:var(--orange)}
+    .h-wk .hoy{background:rgba(255,91,31,.14);box-shadow:inset 0 0 0 1px rgba(255,91,31,.5)}
+    .h-ses{border-radius:16px;background:var(--panel2);padding:14px;margin-bottom:10px;border-left:3px solid var(--orange)}
+    .h-ses.ok{border-left-color:#3fd17a}
+    .h-ses .t{display:flex;justify-content:space-between;align-items:center;font-weight:600;font-size:13px}
+    .h-ses .t em{font-style:normal;font-size:10px;font-weight:700;letter-spacing:.06em;padding:3px 8px;border-radius:999px;background:rgba(63,209,122,.15);color:#3fd17a}
+    .h-ses .t em.p{background:rgba(255,91,31,.15);color:var(--orange2)}
+    .h-ses small{display:block;color:var(--muted);font-size:11px;margin-top:4px;line-height:1.45}
+    .h-bars{display:flex;align-items:flex-end;gap:3px;height:42px;margin-top:10px}
+    .h-bars i{flex:1;border-radius:3px;background:#3a3f47}.h-bars i.o{background:var(--orange)}
+    .h-send{margin-top:12px;height:40px;border-radius:12px;background:var(--orange);color:#0b0b0b;display:grid;place-items:center;font-weight:700;font-size:12px}
+    .h-watch{position:absolute;left:0;bottom:40px;width:240px;height:240px;transform:rotate(6deg)}
+    .h-watch .s{position:absolute;left:50%;transform:translateX(-50%);width:122px;background:linear-gradient(90deg,#1b1d21,#2a2e34,#1b1d21);border-radius:28px}
+    .h-watch .s.a{top:-100px;height:140px}.h-watch .s.b{bottom:-100px;height:140px}
+    .h-watch .c{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 32% 28%,#4a525c,#1b1f24 62%);box-shadow:0 0 0 6px #0c0e10,0 40px 80px -20px rgba(0,0,0,.9),0 0 90px -20px rgba(255,91,31,.45)}
+    .h-watch .f{position:absolute;inset:20px;border-radius:50%;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+    .h-watch .r{position:absolute;inset:4px;border-radius:50%;background:conic-gradient(var(--orange) 0 62%,#22262b 62%);-webkit-mask:radial-gradient(circle,transparent 64%,#000 65%);mask:radial-gradient(circle,transparent 64%,#000 65%)}
+    .h-watch .f small{font:700 10px var(--font-body);letter-spacing:.16em;color:var(--orange);text-transform:uppercase}
+    .h-watch .f b{font:800 52px/1 var(--font-head);font-stretch:110%;margin:6px 0 2px;letter-spacing:-.02em}
+    .h-watch .f span{font-size:12px;color:#cfcbc4}
+    .h-chip{position:absolute;display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;background:rgba(23,23,26,.88);backdrop-filter:blur(10px);box-shadow:0 0 0 1px var(--line2),0 20px 40px -10px rgba(0,0,0,.8);font-size:13px;font-weight:600;white-space:nowrap}
+    .h-chip i{display:grid;place-items:center;width:26px;height:26px;border-radius:8px;background:rgba(63,209,122,.18);color:#3fd17a;font-style:normal;font-size:13px}
+    .h-chip small{display:block;font-weight:400;color:var(--muted);font-size:11px}
+    .h-chip.c1{right:0;top:170px}.h-chip.c2{left:20px;top:80px}.h-chip.c2 i{background:rgba(255,91,31,.18);color:var(--orange)}
+    /* marcas */
+    .h-marq{border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden;padding:22px 0}
+    .h-marq div{display:flex;gap:64px;width:max-content;animation:hmq 38s linear infinite;font:800 22px var(--font-head);font-stretch:125%;text-transform:uppercase;color:#45433f;letter-spacing:-.01em}
+    @keyframes hmq{to{transform:translateX(-50%)}}
+    /* bloques */
+    .h-sec{padding:130px 0}
+    .h-hd{display:flex;justify-content:space-between;align-items:end;gap:40px;margin-bottom:56px;flex-wrap:wrap}
+    .h-hd h2{font-size:clamp(2.5rem,5vw,4.75rem);margin-top:20px;max-width:13ch}
+    .h-hd p{color:var(--muted);max-width:38ch;font-size:1.06rem;margin:0}
+    .h-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+    .h-card{position:relative;display:block;border-radius:22px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);padding:30px;overflow:hidden;text-decoration:none;color:inherit;transition:transform .35s,box-shadow .35s}
+    a.h-card:hover{transform:translateY(-4px);box-shadow:inset 0 0 0 1px rgba(255,91,31,.45)}
+    .h-card .n{font:800 15px var(--font-head);font-stretch:125%;color:var(--orange)}
+    .h-card h3{font:800 28px/1 var(--font-head);font-stretch:115%;text-transform:uppercase;letter-spacing:-.02em;margin:18px 0 12px}
+    .h-card p{color:var(--muted);font-size:.95rem;max-width:32ch;margin:0}
+    .h-ui{margin-top:28px;border-radius:16px;background:var(--panel2);box-shadow:inset 0 0 0 1px var(--line);padding:16px;height:190px}
+    .h-pl{display:grid;gap:7px;align-content:start}
+    .h-pl div{display:flex;align-items:center;gap:12px;font-size:13px;padding:10px 12px;border-radius:10px;background:#1d1d21}
+    .h-pl div b{font:700 12px var(--font-head);color:var(--orange);width:30px}
+    .h-pl div span{color:var(--muted);margin-left:auto;font-size:11px}
+    .h-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+    .h-cal i{aspect-ratio:1.25;border-radius:7px;background:#1d1d21;position:relative}
+    .h-cal i:after{content:"";position:absolute;left:22%;right:22%;bottom:22%;height:3px;border-radius:3px}
+    .h-cal i.ok:after{background:#3fd17a}.h-cal i.no:after{background:#ff4d4d}.h-cal i.pe:after{background:var(--orange)}
+    .h-cal i.h{box-shadow:inset 0 0 0 1px var(--orange)}
+    .h-wr{display:grid;place-items:center}
+    .h-wr div{width:140px;height:140px;border-radius:50%;background:#000;box-shadow:0 0 0 8px #24282d,0 0 50px -10px rgba(255,91,31,.6);display:flex;flex-direction:column;align-items:center;justify-content:center}
+    .h-wr small{font:700 9px var(--font-body);letter-spacing:.14em;color:var(--orange)}
+    .h-wr b{font:800 30px var(--font-head);margin:4px 0}
+    .h-wr span{font-size:10px;color:var(--muted)}
+    .h-big{display:grid;grid-template-columns:.9fr 1.1fr;gap:16px}
+    .h-big .h-card{padding:40px}
+    .h-kpis{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border-radius:16px;overflow:hidden;margin-top:34px}
+    .h-kpis div{background:var(--panel);padding:22px}
+    .h-kpis b{display:block;font:800 46px/1 var(--font-head);font-stretch:110%;letter-spacing:-.03em}
+    .h-kpis b.o{color:var(--orange)}
+    .h-kpis small{color:var(--muted);font-size:12px}
+    .h-chart{position:relative;height:100%;min-height:380px}
+    .h-chart svg{position:absolute;inset:36px 0 0;width:100%;height:calc(100% - 36px)}
+    .h-lg{position:absolute;top:0;left:0;display:flex;gap:18px;font-size:12px;color:var(--muted)}
+    .h-lg i{display:inline-block;width:18px;height:3px;border-radius:3px;margin-right:8px;vertical-align:3px}
+    .h-draw{stroke-dasharray:1600;stroke-dashoffset:1600;transition:stroke-dashoffset 2.4s cubic-bezier(.2,.7,.2,1)}
+    .in .h-draw{stroke-dashoffset:0}
+    .h-tools{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+    .h-tool{border-radius:18px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);padding:24px;min-height:190px;display:flex;flex-direction:column;text-decoration:none;color:inherit;transition:background .3s,box-shadow .3s}
+    .h-tool:hover{background:var(--panel2);box-shadow:inset 0 0 0 1px rgba(255,91,31,.45)}
+    .h-tool .v{font:800 36px/1 var(--font-head);font-stretch:110%;letter-spacing:-.02em}
+    .h-tool .v small{font-size:15px;color:var(--muted);margin-left:4px;font-weight:600}
+    .h-tool h3{margin:auto 0 0;font:600 15px var(--font-body);text-transform:none;letter-spacing:0}
+    .h-tool p{font-size:13px;color:var(--muted);margin:2px 0 0}
+    .h-tool.x{grid-column:span 2;background:linear-gradient(135deg,rgba(255,91,31,.18),var(--panel) 55%)}
+    .h-tool.x .v{font-size:64px}
+    .h-pro{display:grid;grid-template-columns:1.2fr .8fr;gap:16px;align-items:stretch}
+    .h-pro .h-card{padding:40px}
+    .h-pro ul{list-style:none;padding:0;margin:26px 0 30px;display:grid;gap:12px;color:#c9c6c0}
+    .h-pro li:before{content:"✓";color:var(--orange);font-weight:700;margin-right:12px}
+    .h-price{font:800 56px/1 var(--font-head);font-stretch:110%;letter-spacing:-.03em;margin:18px 0 4px}
+    .h-price small{font:500 15px var(--font-body);color:var(--muted);margin-left:6px}
+    .h-rv{opacity:0;transform:translateY(26px);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}
+    .h-rv.in{opacity:1;transform:none}
+    /* «Quién está detrás» en oscuro */
+    #sobre-mi{background:var(--black);border-top:1px solid var(--line)}
+    #sobre-mi .about-grid{grid-template-columns:.8fr 1.2fr;gap:70px}
+    #sobre-mi .about-grid>*{min-width:0}
+    #sobre-mi .about-photo{margin:0;position:sticky;top:96px}
+    #sobre-mi .about-photo img{display:block;width:100%;height:auto;aspect-ratio:4/5;object-fit:cover;border-radius:22px}
+    #sobre-mi .about-photo figcaption{padding:16px 4px 0;font:800 .85rem/1.35 var(--font-head);font-stretch:118%;letter-spacing:.04em;color:var(--muted)}
+    #sobre-mi .about-copy h2{font-size:clamp(2.2rem,3.8vw,3.6rem);margin-bottom:26px}
+    #sobre-mi .about-copy>p:not(.eyebrow){color:#bdb9b2}
+    #sobre-mi .about-hook{font-size:1.12rem;font-weight:600;color:var(--white)!important;border-left:3px solid var(--orange);padding-left:16px}
+    #sobre-mi .about-facts{border-color:var(--line)}
+    #sobre-mi .about-facts strong{color:var(--white);font-stretch:110%;font-weight:800}
+    #sobre-mi .about-facts span{color:var(--muted)}
+    #sobre-mi .small-note{color:var(--muted)}
+    @media(max-width:900px){#sobre-mi .about-grid{grid-template-columns:1fr;gap:36px}#sobre-mi .about-photo{position:static;max-width:460px}}
+    @media(max-width:640px){#sobre-mi .about-copy h2{font-size:clamp(2rem,9.5vw,2.8rem)}}
+    @media(prefers-reduced-motion:reduce){.h-rv{opacity:1;transform:none;transition:none}.h-marq div{animation:none}.h-draw{stroke-dashoffset:0;transition:none}}
+    @media(max-width:1020px){.h-hero .h-w{grid-template-columns:1fr}.h-stage{max-width:470px;margin:30px auto 0;width:100%}.h-steps,.h-big,.h-pro{grid-template-columns:1fr}.h-tools{grid-template-columns:1fr 1fr}}
+    @media(max-width:640px){
+      .h-w{width:calc(100% - 36px)}
+      .h-hero{padding:40px 0 60px}.h-hero h1{font-size:14.2vw}.h-lead{font-size:1.04rem}
+      .h-ctas .button{width:100%;justify-content:center}
+      .h-stage{height:540px;margin:34px auto 0}
+      .h-phone{right:auto;left:50%;margin-left:-118px;width:250px;height:510px;border-radius:40px;transform:rotate(-3deg)}
+      .h-scr{border-radius:30px;padding:44px 12px 12px}.h-sh b{font-size:18px}.h-ses small{font-size:10px}
+      .h-watch{width:150px;height:150px;left:-4px;bottom:-6px}.h-watch .s{width:76px}.h-watch .s.a{top:-60px;height:90px}.h-watch .s.b{bottom:-60px;height:90px}
+      .h-watch .f{inset:13px}.h-watch .f b{font-size:32px}.h-watch .f small{font-size:8px}.h-watch .f span{font-size:9px}
+      .h-chip.c2{display:none}.h-chip.c1{right:-6px;top:auto;bottom:96px}
+      .h-sec{padding:84px 0}.h-hd{margin-bottom:36px}
+      .h-card,.h-big .h-card,.h-pro .h-card{padding:24px}
+      .h-tools{grid-template-columns:1fr}.h-tool.x{grid-column:auto}.h-tool.x .v{font-size:52px}
+      .h-kpis b{font-size:36px}.h-chart{min-height:280px}
+    }
   </style>
-  <style>
-    #sobre-mi .text-link{display:inline-flex}
-    #sobre-mi .small-note{display:block;margin:22px 0 0;padding-top:16px;border-top:1px solid #d0d3d2;max-width:none;text-align:left}
-    .final-cta .hero-actions{margin-top:40px}
-    .about-hook{font-size:1.15rem;font-weight:600;border-left:3px solid var(--orange);padding-left:14px}
-    .hero-compat{margin-top:28px;color:rgba(255,255,255,.6);font-size:.85rem;letter-spacing:.04em}
-  </style>
+  <link rel="stylesheet" href="diseno.css?v=1">
 </head>
 <body>
   <header class="site-header">
@@ -100,139 +188,110 @@
       </nav>
     </div>
   </header>
-
   <main>
-    <section class="hero">
-      <div class="hero-image" role="img" aria-label="Natación, ciclismo y carrera al atardecer"></div>
-      <div class="hero-shade"></div>
-      <div class="container hero-content">
-        <p class="eyebrow"><span class="dot"></span> ANÁLISIS DE ENTRENAMIENTO</p>
-        <h1>NO ENTRENES<br><span class="outline">A CIEGAS.</span></h1>
-        <p class="hero-lead">Sube tus entrenos y descubre en un minuto si estás en forma o solo cansado. Gratis y en tu navegador.</p>
-        <div class="hero-actions">
-          <a class="button button-orange" href="laboratorio#informe">Analiza tus entrenos <span>↗</span></a>
-          <a class="text-link" href="como-funciona">Cómo funciona <span>↗</span></a>
+    <section class="h-hero">
+      <div class="h-w">
+        <div class="h-rv">
+          <p class="h-e"><i></i>Running · Ciclismo · Triatlón</p>
+          <h1 class="h-d">Tu plan.<span class="o">En tu reloj.</span></h1>
+          <p class="h-lead">Elige tu objetivo, recibe cada entreno en tu reloj con tus ritmos y mira cómo mejora tu forma. Gratis y en español.</p>
+          <div class="h-ctas"><a class="button button-orange" href="entrenos#planes">Elige tu plan gratis <span>→</span></a><a class="button button-outline" href="#como">Cómo funciona</a></div>
+          <div class="h-mini"><span><b>6</b> planes de semana</span><span><b>8</b> herramientas</span><span>Garmin · Coros · Suunto · Wahoo</span></div>
         </div>
-        <p class="hero-compat">Garmin · Strava · Intervals.icu · TrainingPeaks · Coros · Polar · Suunto</p>
-      </div>
-    </section>
-
-    <!-- PLANES DE ENTRENAMIENTO OCULTOS (para recuperarlos, quita este comentario)
-    <section class="section section-light" id="deportes">
-      <div class="container">
-        <div class="section-heading">
-          <p class="eyebrow">01 / TU DEPORTE</p>
-          <h2>TU OBJETIVO.<br><span class="orange">UN PLAN CON SENTIDO.</span></h2>
-          <p class="section-intro">Planificación online para deportistas de resistencia que tienen trabajo, familia y una semana real. Todo tu entrenamiento, ordenado en tu calendario de TrainingPeaks.</p>
-        </div>
-        <div class="sport-links">
-          <a class="sport-link" href="#planes"><p class="plan-kicker">SWIM / BIKE / RUN</p><h3>TRIATLÓN</h3><p>Natación, ciclismo, carrera y fuerza en un único plan que encaja en tu semana. De sprint a larga distancia.</p><span class="go">Ver planes <span>↗</span></span></a>
-          <a class="sport-link" href="running"><p class="plan-kicker">5K / 10K / 21K / 42K / TRAIL</p><h3>RUNNING</h3><p>Ritmos reales, carga progresiva y rodajes suaves de verdad. Del primer 10K al maratón.</p><span class="go">Planes para corredores <span>↗</span></span></a>
-          <a class="sport-link" href="inscripcion?deporte=bike"><p class="plan-kicker">CICLISMO / REMO / ESQUÍ DE FONDO</p><h3>OTROS DEPORTES</h3><p>Ciclismo por potencia y zonas, u otros deportes de resistencia. Cuéntame tu objetivo y vemos cómo plantearlo.</p><span class="go">Cuéntame tu objetivo <span>↗</span></span></a>
+        <div class="h-stage h-rv" aria-hidden="true">
+          <div class="h-phone"><div class="h-scr">
+            <div class="h-sh"><b>Esta semana</b><span>Plan 10K</span></div>
+            <div class="h-wk"><div class="ok">L<b>8</b><i></i></div><div class="ok">M<b>9</b><i></i></div><div>X<b>10</b><i></i></div><div class="hoy pe">J<b>11</b><i></i></div><div>V<b>12</b><i></i></div><div class="pe">S<b>13</b><i></i></div><div class="pe">D<b>14</b><i></i></div></div>
+            <div class="h-ses"><div class="t">Series 6 × 800 m <em class="p">HOY</em></div><small>Calentamiento 15 min · 6 × (800 m + 2 min) · Calma 10 min</small>
+              <div class="h-bars"><i style="height:40%"></i><i class="o" style="height:95%"></i><i style="height:30%"></i><i class="o" style="height:95%"></i><i style="height:30%"></i><i class="o" style="height:95%"></i><i style="height:30%"></i><i class="o" style="height:95%"></i><i style="height:30%"></i><i class="o" style="height:95%"></i><i style="height:30%"></i><i class="o" style="height:95%"></i><i style="height:40%"></i></div>
+              <div class="h-send">Enviar a mi reloj</div></div>
+            <div class="h-ses ok"><div class="t">Rodaje suave 40 min <em>✓ HECHO</em></div><small>40:12 · 7,9 km · 142 ppm</small></div>
+          </div></div>
+          <div class="h-watch"><div class="s a"></div><div class="s b"></div><div class="c"></div><div class="f"><div class="r"></div><small>Serie 3 de 6</small><b>4:05</b><span>/km · quedan 420 m</span></div></div>
+          <div class="h-chip c1"><i>✓</i><div>Entreno hecho<small>10,2 km · 4:58 /km</small></div></div>
+          <div class="h-chip c2"><i>↑</i><div>Forma +1,5<small>esta semana</small></div></div>
         </div>
       </div>
     </section>
 
-    -->
+    <div class="h-marq" aria-hidden="true"><div>
+      <span>Garmin</span><span>Coros</span><span>Suunto</span><span>Wahoo</span><span>Intervals.icu</span><span>Strava</span><span>TrainingPeaks</span><span>Polar</span>
+      <span>Garmin</span><span>Coros</span><span>Suunto</span><span>Wahoo</span><span>Intervals.icu</span><span>Strava</span><span>TrainingPeaks</span><span>Polar</span>
+    </div></div>
 
-    <section class="section section-dark" id="metodo">
-      <div class="container">
-        <div class="section-heading">
-          <p class="eyebrow">CÓMO FUNCIONA</p>
-          <h2>TUS DATOS,<br><span class="orange">TRADUCIDOS.</span></h2>
-        </div>
-        <div class="method-grid">
-          <article class="method-card"><div class="method-top"><span class="card-index">01</span></div><h3>SUBE</h3><p>Tu archivo de Garmin, Strava o TrainingPeaks, o conecta Intervals.icu.</p></article>
-          <article class="method-card"><div class="method-top"><span class="card-index">02</span></div><h3>ENTIENDE</h3><p>Forma, fatiga, intensidad y si tu motor aeróbico mejora.</p></article>
-          <article class="method-card"><div class="method-top"><span class="card-index">03</span></div><h3>DECIDE</h3><p>Si toca apretar, mantener o descansar antes de tu carrera.</p></article>
-          <article class="method-card"><div class="method-top"><span class="card-index">04</span></div><h3>SIGUE</h3><p>Si quieres, crea una cuenta gratis y tu informe se guarda para cada vez que vuelvas.</p></article>
+    <section class="h-sec" id="como">
+      <div class="h-w">
+        <div class="h-hd h-rv"><div><p class="h-e"><i></i>Cómo funciona</p><h2 class="h-d">Tres pasos. <span class="o">Cero excusas.</span></h2></div><p>Sin hojas de cálculo ni apps complicadas. Tú entrenas; del resto se ocupa el laboratorio.</p></div>
+        <div class="h-steps">
+          <a class="h-card h-rv" href="entrenos#planes"><span class="n">01</span><h3>Elige tu plan</h3><p>Empezar a correr, 10K, media, triatlón, bici o natación. La semana hecha, con tus ritmos.</p>
+            <div class="h-ui h-pl"><div><b>MAR</b>Series 6 × 800 m<span>50'</span></div><div><b>JUE</b>Rodaje suave<span>40'</span></div><div><b>DOM</b>Tirada larga<span>1h 10'</span></div></div></a>
+          <a class="h-card h-rv" href="entrenos#reloj"><span class="n">02</span><h3>Llega a tu reloj</h3><p>Un toque y aparece en tu reloj el día que toca, paso a paso, avisándote en cada serie.</p>
+            <div class="h-ui h-wr"><div><small>CALENTAMIENTO</small><b>10:00</b><span>ritmo suave</span></div></div></a>
+          <a class="h-card h-rv" href="entrenos#cal"><span class="n">03</span><h3>Se marca solo</h3><p>Cuando acabas, la actividad vuelve sola: ves lo previsto y lo que hiciste, día a día.</p>
+            <div class="h-ui"><div class="h-cal"><i class="ok"></i><i class="ok"></i><i></i><i class="no"></i><i class="ok"></i><i></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i></i><i class="ok h"></i><i class="pe"></i><i></i><i class="pe"></i><i class="pe"></i><i></i><i class="pe"></i><i></i><i class="pe"></i><i></i><i class="pe"></i></div></div></a>
         </div>
       </div>
     </section>
 
-    <section class="section lab-teaser" id="laboratorio">
-      <div class="container teaser-grid">
-        <div class="section-heading">
-          <p class="eyebrow">PRUÉBALO</p>
-          <h2>¿CUÁNTO HARÍAS<br><span class="orange">EN MARATÓN?</span></h2>
-          <p class="section-intro">Mueve la barra con tu marca de 10K. En el laboratorio tienes además tus zonas, tu nutrición en carrera y la cuenta atrás.</p>
-          <div class="hero-actions teaser-actions">
-            <a class="button button-outline" href="laboratorio">Ver calculadoras <span>↗</span></a>
+    <section class="h-sec" style="padding-top:0">
+      <div class="h-w">
+        <div class="h-big">
+          <div class="h-card h-rv">
+            <p class="h-e"><i></i>Tu informe</p>
+            <h2 class="h-d" style="font-size:clamp(2.1rem,3.6vw,3.4rem);margin-top:20px">¿En forma<span class="o" style="display:block">o cansado?</span></h2>
+            <p style="margin-top:18px;max-width:34ch">Forma, fatiga y frescura calculadas con tus propios entrenos de Garmin, Strava o TrainingPeaks. Sabes cuándo apretar y cuándo parar.</p>
+            <div class="h-kpis"><div><b class="o">82</b><small>Forma</small></div><div><b>95</b><small>Fatiga</small></div><div><b>−13</b><small>Frescura</small></div><div><b class="o">+1,5</b><small>Forma en 7 días</small></div></div>
+            <p style="margin-top:28px"><a class="button button-outline" href="laboratorio#informe">Analiza tus entrenos gratis <span>→</span></a></p>
+          </div>
+          <div class="h-card h-rv" id="graf">
+            <div class="h-chart">
+              <div class="h-lg"><span><i style="background:var(--orange)"></i>Forma</span><span><i style="background:#9a968f"></i>Fatiga</span></div>
+              <svg viewBox="0 0 600 340" preserveAspectRatio="none" role="img" aria-label="Ejemplo de evolución de la forma y la fatiga">
+                <defs><linearGradient id="gf" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff5b1f" stop-opacity=".35"/><stop offset="1" stop-color="#ff5b1f" stop-opacity="0"/></linearGradient></defs>
+                <g stroke="rgba(255,255,255,.06)"><line x1="0" y1="85" x2="600" y2="85"/><line x1="0" y1="170" x2="600" y2="170"/><line x1="0" y1="255" x2="600" y2="255"/></g>
+                <path d="M0,270 C60,262 100,244 150,236 S250,206 300,192 S400,157 450,144 S540,114 600,100 L600,340 L0,340Z" fill="url(#gf)"/>
+                <path class="h-draw" d="M0,250 C30,214 50,268 80,224 S120,180 150,214 S190,152 220,188 S260,134 300,170 S340,116 380,152 S420,98 450,134 S500,90 530,126 S570,80 600,108" fill="none" stroke="#9a968f" stroke-width="2"/>
+                <path class="h-draw" d="M0,270 C60,262 100,244 150,236 S250,206 300,192 S400,157 450,144 S540,114 600,100" fill="none" stroke="#ff5b1f" stroke-width="3.5"/>
+              </svg>
+            </div>
           </div>
         </div>
-        <div class="mini-pred">
-          <p class="mini-k">TU 10K</p>
-          <output class="mini-v" id="mp-v">45:00</output>
-          <input type="range" class="mini-slider" id="mp" min="1800" max="4500" step="15" value="2700" aria-label="Tu tiempo en 10K">
-          <div class="mini-out">
-            <div><span>MEDIA MARATÓN</span><b id="mp-h">1:39:26</b></div>
-            <div><span>MARATÓN</span><b id="mp-m">3:27:20</b></div>
+      </div>
+    </section>
+
+    <section class="h-sec" style="padding-top:30px" id="laboratorio">
+      <div class="h-w">
+        <div class="h-hd h-rv"><div><p class="h-e"><i></i>Laboratorio</p><h2 class="h-d">Tus datos. <span class="o">Tu ventaja.</span></h2></div><p>Herramientas gratis que se calculan en tu navegador. Sin registrarte.</p></div>
+        <div class="h-tools">
+          <a class="h-tool x h-rv" href="laboratorio#predictor"><span class="v">3:28:40</span><h3>¿Cuánto harías en maratón?</h3><p>Con tu 10K o tu media, tu tiempo y tu ritmo.</p></a>
+          <a class="h-tool h-rv" href="laboratorio#vo2"><span class="v">52<small>VO2</small></span><h3>Tu VO2máx</h3><p>Y tus ritmos para cada entreno.</p></a>
+          <a class="h-tool h-rv" href="laboratorio#zonas"><span class="v">Z2</span><h3>Zonas de pulso</h3><p>Para que lo suave sea suave de verdad.</p></a>
+          <a class="h-tool h-rv" href="laboratorio#nutricion"><span class="v">80<small>g/h</small></span><h3>Nutrición en carrera</h3><p>Geles, agua y sodio para tu carrera.</p></a>
+          <a class="h-tool h-rv" href="laboratorio#ritmo"><span class="v">5:28<small>/km</small></span><h3>Ritmo y tiempo</h3><p>Pon tu ritmo y mira tu tiempo final.</p></a>
+          <a class="h-tool h-rv" href="laboratorio#tri"><span class="v">5:12<small>h</small></span><h3>Tiempo en triatlón</h3><p>Sprint, olímpico, half o Ironman.</p></a>
+          <a class="h-tool h-rv" href="laboratorio#cuenta"><span class="v">47<small>días</small></span><h3>Cuenta atrás</h3><p>Y en qué fase deberías estar.</p></a>
+        </div>
+      </div>
+    </section>
+
+    <section class="h-sec" style="padding-top:30px" id="pro">
+      <div class="h-w">
+        <div class="h-pro">
+          <div class="h-card h-rv" style="background:linear-gradient(150deg,rgba(255,91,31,.14),var(--panel) 55%);box-shadow:inset 0 0 0 1px rgba(255,91,31,.35)">
+            <p class="h-e"><i></i>LAB PRO · Próximamente</p>
+            <h2 class="h-d" style="font-size:clamp(2.1rem,3.6vw,3.4rem);margin-top:20px">Empieza gratis.<span class="o" style="display:block">Pasa a PRO cuando quieras.</span></h2>
+            <ul><li>Tu semana ideal según tu carrera</li><li>Tu estado de cada día</li><li>Historial ilimitado y comparador de periodos</li></ul>
+            <a class="button button-orange" href="pro">Ver LAB PRO <span>→</span></a>
           </div>
-          <p class="mini-note">Estimación con la fórmula de Riegel.</p>
+          <div class="h-card h-rv">
+            <p class="h-e">Gratis</p>
+            <p class="h-price">0 €<small>siempre</small></p>
+            <ul><li>Planes de semana y entrenos a tu reloj</li><li>Informe completo de tus entrenos</li><li>Todas las calculadoras</li></ul>
+            <a class="button button-outline" href="entrenos#planes">Empezar ahora <span>→</span></a>
+          </div>
         </div>
       </div>
     </section>
-
-    <section class="section section-dark section-line" id="pro">
-      <div class="container">
-        <div class="section-heading">
-          <p class="eyebrow">PRECIOS</p>
-          <h2>EMPIEZA GRATIS.</h2>
-        </div>
-        <div class="pricing-grid pro-home">
-          <article class="price-card">
-            <h3>GRATIS</h3><p class="price"><span class="amount">0 €</span></p>
-            <ul><li>Informe completo de tus entrenos</li><li>Todas las calculadoras</li><li>Sin registrarte; cuenta gratis opcional para guardar tu historial</li></ul>
-            <a class="button button-outline" href="laboratorio#informe">Analiza tus entrenos ↗</a>
-          </article>
-          <article class="price-card featured">
-            <span class="popular">PRÓXIMAMENTE</span><h3>LAB PRO</h3><p class="price"><span class="amount">6,99 €</span><small>/ mes</small></p>
-            <ul><li>Tu semana ideal según tu carrera</li><li>Tu estado de cada día</li><li>Historial ilimitado</li></ul>
-            <a class="button button-orange" href="pro#precios">Avísame cuando salga ↗</a>
-          </article>
-        </div>
-      </div>
-    </section>
-    <!-- PLANES DE ENTRENAMIENTO OCULTOS (para recuperarlos, quita este comentario)
-    <section class="section section-dark section-line" id="planes">
-      <div class="container">
-        <div class="section-heading">
-          <p class="eyebrow">04 / PLANES</p>
-          <h2>EL NIVEL DE SEGUIMIENTO<br><span class="orange">QUE NECESITAS.</span></h2>
-          <p class="section-intro">Tres modalidades y dos opciones puntuales. El plan mensual no tiene permanencia; pagando por trimestres o semestres ahorras hasta un 15 %.</p>
-        </div>
-        <div class="quiz-cta"><p><b>¿No sabes cuál elegir?</b> Responde 5 preguntas y te digo qué plan encaja contigo.</p><a class="button button-outline" href="test">Hacer el test · 60 s <span class="orange">↗</span></a></div>
-        <div class="billing" role="group" aria-label="Periodo de pago">
-          <button type="button" class="billing-btn active" data-period="mensual" aria-pressed="true">Mensual</button>
-          <button type="button" class="billing-btn" data-period="trimestral" aria-pressed="false">Trimestral <small>-10 %</small></button>
-          <button type="button" class="billing-btn" data-period="semestral" aria-pressed="false">Semestral <small>-15 %</small></button>
-        </div>
-        <div class="pricing-grid">
-          <article class="price-card">
-            <p class="plan-kicker">PARA EMPEZAR</p><h3>ESENCIAL</h3><p class="price" data-m="39" data-t="105" data-s="199"><span class="amount">39 €</span><small>/ mes</small></p><p class="price-sub">Sin permanencia</p>
-            <ul><li>Plan semanal de natación, bici, carrera y fuerza en TrainingPeaks</li><li>Valoración inicial por cuestionario</li><li>Revisión y ajuste al final de cada mes</li><li>Soporte por email (respuesta en 48 h)</li></ul>
-            <a class="button button-outline" data-plan="esencial" href="inscripcion?plan=esencial">Elegir Esencial ↗</a>
-          </article>
-          <article class="price-card featured">
-            <span class="popular">MÁS ELEGIDO</span><p class="plan-kicker">SEGUIMIENTO CONTINUO</p><h3>PRO</h3><p class="price" data-m="69" data-t="186" data-s="352"><span class="amount">69 €</span><small>/ mes</small></p><p class="price-sub">Sin permanencia</p>
-            <ul><li>Todo lo incluido en Esencial</li><li>Ajuste semanal según tu evolución y tus datos</li><li>Análisis de carga, ritmos y frecuencia cardiaca en TrainingPeaks</li><li>Entrenos sincronizados con tu reloj</li><li>Soporte por mensajes (respuesta en 24 h laborables)</li><li>Requiere cuenta Premium de TrainingPeaks, que se contrata aparte</li></ul>
-            <a class="button button-orange" data-plan="pro" href="inscripcion?plan=pro">Elegir Pro ↗</a>
-          </article>
-          <article class="price-card">
-            <p class="plan-kicker">SEGUIMIENTO 1 A 1</p><h3>PREMIUM</h3><p class="price" data-m="109" data-t="294" data-s="556"><span class="amount">109 €</span><small>/ mes</small></p><p class="price-sub">Sin permanencia</p>
-            <ul><li>Todo lo incluido en Pro</li><li>Cuenta Premium de TrainingPeaks incluida</li><li>Seguimiento 1 a 1 con revisión semanal personalizada</li><li>WhatsApp directo con respuesta prioritaria (12 h laborables)</li><li>2 videollamadas al mes</li><li>Planificación hacia tu prueba objetivo y estrategia de carrera</li><li>Revisión de vídeo de técnica</li><li>Plazas limitadas</li></ul>
-            <a class="button button-outline" data-plan="premium" href="inscripcion?plan=premium">Elegir Premium ↗</a>
-          </article>
-        </div>
-        <div class="extras">
-          <div><div><p class="plan-kicker">PAGO ÚNICO</p><h3>Plan de carrera · 12 semanas</h3><p>Plan cerrado hacia una prueba, entregado en TrainingPeaks, con un ajuste a mitad y revisión de la semana de competición.</p></div><strong>129 €</strong></div>
-          <div><div><p class="plan-kicker">SESIÓN INDIVIDUAL</p><h3>Videollamada · 45 min</h3><p>Para resolver dudas puntuales o revisar tu planificación actual.</p></div><strong>30 €</strong></div>
-        </div>
-        <p class="pricing-note">Precios con IVA incluido. La cuenta Premium de TrainingPeaks no está incluida, salvo en el plan Premium. Antes de contratar se concretarán alcance, disponibilidad y condiciones del servicio.</p>
-      </div>
-    </section>
-
-    -->
 
     <section class="section section-light" id="sobre-mi">
       <div class="container about-grid">
@@ -248,12 +307,10 @@
         </div>
       </div>
     </section>
-
     <section class="final-cta">
-      <div class="container final-cta-inner"><h2>EL SIGUIENTE OBJETIVO<br>EMPIEZA <span>HOY.</span></h2><div class="hero-actions" style="justify-content:center"><a class="button button-orange" href="laboratorio#informe">Analiza tus entrenos ↗</a></div></div>
+      <div class="container final-cta-inner"><h2>¿QUÉ ENTRENAS <span>MAÑANA?</span></h2><p class="section-intro" style="margin:22px auto 34px;max-width:36ch">Elige tu plan en un minuto y tenlo mañana en tu reloj.</p><div class="hero-actions" style="justify-content:center"><a class="button button-orange" href="entrenos#planes">Empieza gratis <span>→</span></a><a class="button button-outline" href="laboratorio">Ver el laboratorio</a></div></div>
     </section>
   </main>
-
   <footer class="footer">
     <div class="container footer-top">
       <a class="brand" href="#"><img src="logo.svg" alt="" width="40" height="40"><span>ENDURACE<span class="orange">_LAB</span></span></a>
@@ -268,45 +325,13 @@
   <script src="pagos.js" defer></script>
   <script>
     document.getElementById('year').textContent = new Date().getFullYear();
-    const toggle = document.querySelector('.menu-toggle');
-    const nav = document.querySelector('.main-nav');
-    toggle.addEventListener('click', () => {
-      const open = toggle.getAttribute('aria-expanded') === 'true';
-      toggle.setAttribute('aria-expanded', String(!open));
-      nav.classList.toggle('open', !open);
-    });
-    const PER = {mensual:{n:1,k:'m',unit:'/ mes'}, trimestral:{n:3,k:'t',unit:'/ trimestre'}, semestral:{n:6,k:'s',unit:'/ semestre'}};
-    const eur = (v, d = 0) => v.toLocaleString('es-ES', {minimumFractionDigits:d, maximumFractionDigits:d}) + ' €';
-    function setPeriod(p) {
-      const cfg = PER[p];
-      document.querySelectorAll('.billing-btn').forEach(b => {
-        const on = b.dataset.period === p;
-        b.classList.toggle('active', on);
-        b.setAttribute('aria-pressed', String(on));
-      });
-      document.querySelectorAll('.price[data-m]').forEach(el => {
-        const m = +el.dataset.m, total = +el.dataset[cfg.k];
-        el.querySelector('.amount').textContent = eur(total);
-        el.querySelector('small').textContent = cfg.unit;
-        el.nextElementSibling.textContent = cfg.n === 1 ? 'Sin permanencia' : 'Equivale a ' + eur(total / cfg.n, 2) + '/mes · ahorras ' + eur(m * cfg.n - total);
-      });
-      document.querySelectorAll('[data-plan]').forEach(a => {
-        a.href = 'inscripcion?plan=' + a.dataset.plan + (cfg.n > 1 ? '&periodo=' + p : '');
-      });
-    }
-    document.querySelectorAll('.billing-btn').forEach(b => b.addEventListener('click', () => setPeriod(b.dataset.period)));
-    {
-      const r = document.getElementById('mp');
-      const ft = x => { x = Math.round(x); const h = Math.floor(x / 3600), m = Math.floor(x % 3600 / 60), sec = x % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(sec).padStart(2, '0'); };
-      const upd = () => {
-        const t = +r.value;
-        r.style.setProperty('--p', ((t - r.min) / (r.max - r.min) * 100) + '%');
-        document.getElementById('mp-v').textContent = ft(t);
-        document.getElementById('mp-h').textContent = ft(t * Math.pow(2.10975, 1.06));
-        document.getElementById('mp-m').textContent = ft(t * Math.pow(4.2195, 1.06));
-      };
-      r.addEventListener('input', upd); upd();
-    }
+    const toggle = document.querySelector('.menu-toggle'), nav = document.querySelector('.main-nav');
+    toggle.addEventListener('click', () => { const open = toggle.getAttribute('aria-expanded') === 'true'; toggle.setAttribute('aria-expanded', String(!open)); nav.classList.toggle('open', !open); });
+    /* Aparición suave al bajar y gráfica que se dibuja */
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
+      document.querySelectorAll('.h-rv').forEach(el => io.observe(el));
+    } else document.querySelectorAll('.h-rv').forEach(el => el.classList.add('in'));
   </script>
   <script src="fx.js" defer></script>
 </body>

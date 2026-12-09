@@ -65,11 +65,12 @@ def head(title, desc, path, pre="", jsonld=None, og_type="website"):
   <link rel="apple-touch-icon" href="{pre}icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{pre}style.css?v=8">
   <link rel="stylesheet" href="{pre}lab.css?v=25">
   <link rel="stylesheet" href="{pre}app.css?v=6">
   <script>window.__h0=location.hash.slice(1);if(matchMedia("(max-width:820px)").matches)document.documentElement.classList.add("app")</script>{ld}
+  <link rel="stylesheet" href="{pre}diseno.css?v=1">
 </head>
 <body>
 """

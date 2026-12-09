@@ -22,11 +22,12 @@
   <link rel="apple-touch-icon" href="icon-192.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css?v=8">
   <link rel="stylesheet" href="lab.css?v=25">
   <link rel="stylesheet" href="app.css?v=6">
   <script>window.__h0=location.hash.slice(1);if(matchMedia("(max-width:820px)").matches)document.documentElement.classList.add("app")</script>
+  <link rel="stylesheet" href="diseno.css?v=1">
 </head>
 <body>
   <header class="site-header">
@@ -48,14 +49,14 @@
       .ed-para{color:var(--muted);font-size:.92rem;margin:14px 0}
       .ed-cal-top{display:flex;align-items:center;gap:8px;margin:0 0 12px}
       .ed-cal-top h2{flex:1;margin:0;font-size:1.5rem;text-transform:uppercase}
-      .ed-cal-top button{width:40px;height:40px;border:1px solid #3a4148;background:#0b0e12;color:var(--white);font-size:1.2rem;cursor:pointer}
+      .ed-cal-top button{width:40px;height:40px;border:1px solid rgba(255,255,255,.14);background:#0e0e10;color:var(--white);font-size:1.2rem;cursor:pointer}
       .ed-cal-top .hoy{width:auto;padding:0 12px;font:600 .82rem var(--font-body)}
       .ed-cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
       .ed-cal .dn{font-size:.68rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--muted);text-align:center;padding:4px 0}
-      .ed-cal button{position:relative;min-height:86px;display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:6px;border:1px solid #2a3138;background:#0d1115;color:var(--white);font:inherit;text-align:left;cursor:pointer;min-width:0}
+      .ed-cal button{position:relative;min-height:86px;display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:6px;border:1px solid rgba(255,255,255,.09);background:var(--panel2);color:var(--white);font:inherit;text-align:left;cursor:pointer;min-width:0}
       .ed-cal button.fuera{opacity:.38}
       .ed-cal button.hoy{border-color:var(--orange)}
-      .ed-cal button[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--orange);background:#1c140e}
+      .ed-cal button[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--orange);background:rgba(255,91,31,.1)}
       .ed-cal .num{font:700 1rem var(--font-head);color:#c3c7cb}
       .ed-cal .ev{display:block;font-size:.7rem;line-height:1.25;padding:2px 5px;border-radius:3px;background:#1b2128;border-left:3px solid #6b7480;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
       .ed-cal .ev.ok{border-left-color:#3fb950;background:#12301f}
@@ -65,20 +66,22 @@
       .ed-dia{margin-top:16px}
       .ed-dia h3{font:700 1.3rem var(--font-head);text-transform:uppercase;margin:0 0 10px}
       .ed-hl{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-      .ed-hl li{padding:12px 14px;border:1px solid #2a3138;background:#0d1115;border-left:4px solid #6b7480}
+      .ed-hl li{padding:12px 14px;border:1px solid rgba(255,255,255,.09);background:var(--panel2);border-left:4px solid #6b7480}
       .ed-hl li.ok{border-left-color:#3fb950}.ed-hl li.no{border-left-color:#e5484d}.ed-hl li.pen{border-left-color:var(--orange)}
       .ed-hl .t{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
       .ed-hl .n{flex:1;font-weight:700;min-width:0}
-      .ed-hl .e{font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:999px;border:1px solid #3a4148;color:var(--muted)}
+      .ed-hl .e{font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;padding:3px 8px;border-radius:999px;border:1px solid rgba(255,255,255,.14);color:var(--muted)}
       .ed-hl .e.ok{background:#12301f;border-color:#2f7d4f;color:#7fd9a0}
       .ed-hl .e.no{border-color:#6b3a2a;color:#f0a58a}
       .ed-hl .d{font-size:.86rem;color:var(--muted);margin-top:4px}
       .ed-hl .ac{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:10px}
       .ed-hl .ac input[type=date]{padding:6px 8px;font-size:.85rem}
       @media (max-width:600px){.ed-cal-top h2{font-size:1.15rem}.ed-cal{gap:2px}.ed-cal button{min-height:58px;padding:4px 3px}.ed-cal .ev{font-size:0;height:6px;padding:0;border-left-width:0;border-radius:3px;background:#6b7480}.ed-cal .ev.ok,.ed-cal .ev.lib{background:#3fb950}.ed-cal .ev.no{background:#e5484d}.ed-cal .ev.pen{background:var(--orange)}}
-      .ed-card{border:1px solid var(--line);background:#101419;padding:22px;margin-bottom:16px}
+      .ed-card{border:1px solid var(--line);background:var(--panel);padding:22px;margin-bottom:16px}
       .ed-card h2{font-size:1.5rem;margin:0 0 14px}
       .ed-msg{font-size:.9rem;margin:12px 0 0;min-height:1.2em}.ed-msg a{color:var(--orange)}
+      .ed-card{border-radius:20px}
+      .ed-cal button,.ed-cal-top button{border-radius:10px}
       .en-page .container{max-width:980px}
       .en-lista{list-style:none;margin:0 0 20px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
       .en-lista button{width:100%;text-align:left;padding:16px 18px;border:1px solid #2a3138;background:#0d1115;color:var(--white);font:inherit;cursor:pointer;display:grid;gap:4px}

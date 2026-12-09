@@ -65,19 +65,21 @@
 
   /* ---------- 3. Imagen para compartir (1080×1920) ---------- */
   async function image(st) {
-    try { await Promise.all([document.fonts.load('800 100px "Barlow Condensed"'), document.fonts.load('600 30px "IBM Plex Sans"')]); } catch (e) {}
+    try { await Promise.all([document.fonts.load('800 100px "Archivo"'), document.fonts.load('600 30px "Inter"')]); } catch (e) {}
     const W = 1080, H = 1920, c = document.createElement("canvas"); c.width = W; c.height = H;
-    const g = c.getContext("2d"), O = "#ff6b2c", WH = "#f4f4f1", MU = "#a8adb2", HEAD = '"Barlow Condensed", Impact, sans-serif', BODY = '"IBM Plex Sans", Arial, sans-serif';
-    g.fillStyle = "#090b0e"; g.fillRect(0, 0, W, H);
-    const glow = g.createRadialGradient(W * .85, H * .12, 0, W * .85, H * .12, 900); glow.addColorStop(0, "rgba(255,107,44,.42)"); glow.addColorStop(1, "rgba(255,107,44,0)");
+    const g = c.getContext("2d"), O = "#ff5b1f", WH = "#f3f1ec", MU = "#8d8b86", HEAD = '"Archivo", Impact, sans-serif', BODY = '"Inter", Arial, sans-serif';
+    /* Letra grande que nunca se sale: baja el tamaño hasta que cabe en «max» píxeles */
+    const fit = (t, size, max) => { let f = size; g.font = `800 ${f}px ${HEAD}`; while (g.measureText(t).width > max && f > 40) { f -= 4; g.font = `800 ${f}px ${HEAD}`; } return f; };
+    g.fillStyle = "#09090a"; g.fillRect(0, 0, W, H);
+    const glow = g.createRadialGradient(W * .85, H * .12, 0, W * .85, H * .12, 900); glow.addColorStop(0, "rgba(255,91,31,.42)"); glow.addColorStop(1, "rgba(255,91,31,0)");
     g.fillStyle = glow; g.fillRect(0, 0, W, H);
     g.strokeStyle = "rgba(255,255,255,.05)"; g.lineWidth = 2; for (let x = 90; x < W; x += 90) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, H); g.stroke(); }
     const P = 90; g.textBaseline = "alphabetic";
     g.font = `800 46px ${HEAD}`; g.fillStyle = WH; g.fillText("ENDURACE", P, 150); const w1 = g.measureText("ENDURACE").width; g.fillStyle = O; g.fillText("_LAB", P + w1, 150);
     g.font = `600 30px ${BODY}`; g.fillStyle = O; g.fillText(range(st), P, 260);
-    g.font = `800 190px ${HEAD}`; g.fillStyle = WH; g.fillText("MI", P, 460); g.fillStyle = O; g.fillText("TEMPORADA", P, 640);
-    const box = (x, y, v, l) => { g.fillStyle = "rgba(255,255,255,.04)"; g.fillRect(x, y, 430, 250); g.strokeStyle = "#30363c"; g.lineWidth = 2; g.strokeRect(x, y, 430, 250);
-      g.font = `800 120px ${HEAD}`; g.fillStyle = WH; g.fillText(v, x + 36, y + 150); g.font = `700 26px ${BODY}`; g.fillStyle = O; g.fillText(l, x + 38, y + 205); };
+    fit("TEMPORADA", 190, W - 2 * P); g.fillStyle = WH; g.fillText("MI", P, 460); g.fillStyle = O; g.fillText("TEMPORADA", P, 640);
+    const box = (x, y, v, l) => { g.fillStyle = "rgba(255,255,255,.04)"; g.fillRect(x, y, 430, 250); g.strokeStyle = "rgba(255,255,255,.12)"; g.lineWidth = 2; g.strokeRect(x, y, 430, 250);
+      fit(v, 120, 430 - 72); g.fillStyle = WH; g.fillText(v, x + 36, y + 150); g.font = `700 26px ${BODY}`; g.fillStyle = O; g.fillText(l, x + 38, y + 205); };
     box(P, 740, ES(Math.round(st.hours)), "HORAS");
     box(P + 470, 740, st.kmTot >= 10 ? ES(Math.round(st.kmTot)) : ES(st.n), st.kmTot >= 10 ? "KILÓMETROS" : "ENTRENOS");
     box(P, 1030, ES(st.n), "ENTRENOS");

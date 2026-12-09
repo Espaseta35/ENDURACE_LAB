@@ -1,0 +1,108 @@
+/* ENDURACE LAB · diseño 2026 (oscuro, Archivo + Inter, naranja como único acento).
+   Se carga el ÚLTIMO en todas las páginas: cambia el aspecto sin tocar el HTML ni la lógica.
+   Para volver al diseño anterior basta con quitar el <link> a este archivo. */
+
+:root{
+  --black:#09090a;--panel:#121214;--panel2:#17171a;--white:#f3f1ec;--muted:#8d8b86;
+  --orange:#ff5b1f;--orange2:#ff8a3d;--line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.16);
+  --font-head:"Archivo",Impact,sans-serif;--font-body:"Inter",system-ui,-apple-system,sans-serif;
+  --r:20px;--r-sm:12px
+}
+/* Archivo estrecha por defecto (los números y etiquetas de las herramientas siguen cabiendo);
+   los titulares grandes, anchos. Inter no tiene anchura variable: no le afecta. */
+html{font-stretch:80%}
+body{background:var(--black);color:var(--white);font-family:var(--font-body);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
+h1,h2{font-family:var(--font-head);font-stretch:118%;font-weight:800;letter-spacing:-.025em;line-height:.95}
+h3{font-family:var(--font-head);font-weight:800;letter-spacing:-.01em}
+::selection{background:var(--orange);color:#0b0b0b}
+/* grano muy suave sobre todo */
+body:after{content:"";position:fixed;inset:-50%;z-index:2147483000;pointer-events:none;opacity:.045;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+@media print{body:after{display:none}}
+
+/* ---------- Menú ---------- */
+.site-header{background:rgba(9,9,10,.62);backdrop-filter:blur(16px) saturate(140%);-webkit-backdrop-filter:blur(16px) saturate(140%);border-bottom:1px solid var(--line)}
+.nav{height:70px}
+.brand{font-size:1.12rem;font-stretch:118%;letter-spacing:-.01em;font-weight:800}
+.brand img{width:34px;height:34px}
+.main-nav{gap:26px}
+.main-nav a{font-size:.88rem;color:#c9c6c0;font-weight:500}
+.main-nav a:hover,.main-nav a[aria-current="page"]{color:var(--white)}
+.main-nav a[aria-current="page"]{position:relative}
+.main-nav a[aria-current="page"]:after{content:"";position:absolute;left:0;right:0;bottom:-8px;height:2px;border-radius:2px;background:var(--orange)}
+.main-nav .nav-login{padding:8px 15px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line2);color:var(--white)}
+.main-nav .nav-login:hover{background:rgba(255,255,255,.06)}
+.main-nav .nav-login svg{color:var(--orange)}
+.main-nav .nav-cta{border:0;border-radius:999px;background:var(--orange);color:#0b0b0b;padding:9px 18px;font-weight:600;box-shadow:0 8px 26px -10px rgba(255,91,31,.7);transition:transform .2s,box-shadow .2s}
+.main-nav .nav-cta:hover{color:#0b0b0b;transform:translateY(-1px);box-shadow:0 12px 30px -10px rgba(255,91,31,.9)}
+.main-nav .nav-cta span{color:inherit}
+.menu-toggle{width:42px;height:42px;border-radius:12px;box-shadow:inset 0 0 0 1px var(--line2);font-size:1.1rem}
+
+/* ---------- Textos y botones ---------- */
+.eyebrow{color:var(--muted);font-weight:600;letter-spacing:.16em;font-size:.72rem}
+.eyebrow .dot,.dot{width:6px;height:6px;margin-right:10px;vertical-align:1px}
+.section-intro,.hero-lead{color:#bdb9b2}
+.button{border-radius:999px;padding:14px 24px;font-weight:600;letter-spacing:0;font-size:.92rem;gap:12px}
+.button-orange{background:var(--orange);border-color:var(--orange);color:#0b0b0b;box-shadow:0 10px 32px -10px rgba(255,91,31,.75)}
+.button-orange:hover{background:#ff6d36;border-color:#ff6d36;box-shadow:0 14px 36px -10px rgba(255,91,31,.95)}
+.button-outline{border-color:var(--line2);color:var(--white)}
+.button-outline:hover{border-color:var(--line2);background:rgba(255,255,255,.06);color:var(--white)}
+.text-link:hover{color:var(--orange)}
+input,select,textarea{border-radius:var(--r-sm)}
+
+/* ---------- Secciones ---------- */
+.section{padding:120px 0}
+.section-dark{background:var(--black)}
+.section-light{background:#0e0e10;color:var(--white);border-top:1px solid var(--line)}
+.section-light .section-intro,.section-light p{color:#bdb9b2}
+.section-light .text-link{color:var(--white)}
+.section-heading h2,.about-copy h2{font-size:clamp(2.5rem,4.9vw,4.4rem)}
+.final-cta{position:relative;overflow:hidden;padding:150px 0;background:var(--black);border-top:1px solid var(--line)}
+.final-cta:before{content:"";position:absolute;left:50%;top:65%;width:1100px;height:620px;transform:translate(-50%,-50%);background:radial-gradient(ellipse,rgba(255,91,31,.24),transparent 65%);pointer-events:none}
+.final-cta .container{position:relative}
+.final-cta h2{font-size:clamp(2.8rem,6.6vw,6rem)}
+.footer{background:var(--black);border-top:1px solid var(--line)}
+.footer-links a{color:#bdb9b2}.footer-links a:hover{color:var(--white)}
+.footer-bottom{color:var(--muted)}
+
+/* ---------- Tarjetas: esquinas suaves, fondo y borde finos ---------- */
+.price-card,.service-card,.method-card,.method-grid,.signup-form,.billing,.tile,.tool-panel,.acc-card,.acc-item,.dash-welcome,.dash-set article,.dash-tools a,.dcard,.rcard,.obj,.obj-form,.ent-card,.hist-limit,.iv-box,.lab-cta,.lab-steps,.more-tool,.pro-cmp,.pro-feats article,.pro-gate,.pro-tip,.quiz-mini,.save-bar,.splits,.upsell,.tp-story,.cf-feat,.cf-plans article,.cd-big,.lab-report .stats,.block .stats,.cal,.zrow,.profile-tag,.sport-link,.faq-list details,.about-photo img,.mini-pred{border-radius:var(--r)}
+.price-card,.service-card,.method-card,.tile,.tool-panel,.acc-card,.dash-set article,.dcard,.rcard,.ent-card,.lab-cta,.more-tool,.pro-feats article,.cf-feat,.cf-plans article,.sport-link,.mini-pred{background:var(--panel);border-color:var(--line)}
+.tile:hover,.dash-tools a:hover,.more-tool:hover,.sport-link:hover{border-color:rgba(255,91,31,.5);background:var(--panel2)}
+.price-card.featured{border-color:rgba(255,91,31,.55);background:linear-gradient(160deg,rgba(255,91,31,.14),var(--panel) 55%)}
+.lab-report .stats,.block .stats{overflow:hidden}
+
+/* ---------- Páginas del laboratorio, cuenta y PRO: titulares ---------- */
+.lab-page .section-heading h1,.account .section-heading h1,.pro-page .section-heading h1{font-size:clamp(2.8rem,6.4vw,5.6rem);letter-spacing:-.025em}
+.lab-top{position:relative;overflow:hidden}
+.lab-top:before{content:"";position:absolute;width:900px;height:900px;right:-300px;top:-420px;background:radial-gradient(circle,rgba(255,91,31,.18),transparent 62%);pointer-events:none}
+.lab-top>.container{position:relative}
+
+@media(max-width:650px){
+  .section{padding:84px 0}
+  .section-heading h2,.about-copy h2{font-size:clamp(2.1rem,10vw,3.2rem)}
+  .final-cta{padding:100px 0}.final-cta h2{font-size:clamp(2.4rem,11vw,3.6rem)}
+  .lab-page .section-heading h1,.account .section-heading h1,.pro-page .section-heading h1{font-size:clamp(2.3rem,11vw,3.4rem)}
+}
+
+/* ---------- Titulares largos (blog, precios) ---------- */
+.blog-post h1{font-size:clamp(2.3rem,4.4vw,3.9rem);max-width:21ch}
+.seo-text h2{font-stretch:108%;font-size:clamp(1.6rem,2.7vw,2.2rem)}
+.post-list .post h2,.more-posts .post h3{font-stretch:105%}
+.pro-page .section-heading h2,#precios .section-heading h2{font-size:clamp(2.3rem,4.4vw,4rem)}
+@media(max-width:650px){.blog-post h1{font-size:clamp(1.9rem,8.4vw,2.6rem)}.pro-page .section-heading h2,#precios .section-heading h2{font-size:clamp(2rem,9vw,2.8rem)}}
+
+/* ---------- Más esquinas suaves (laboratorio, precios, etiquetas) ---------- */
+.sport,.step,.dz,.result-card,.sport-picker button,.chips,.chips button,.cal-day,.cal-nav,.iv-row select,.cmp-sel select,.dash-form fieldset,.dash-form select,.acc-row input,.acc-pass input,.lab-page .field input,.zrow,.splits{border-radius:14px}
+.dz{border-radius:var(--r)}
+.billing,.billing button,.billing-btn{border-radius:999px}
+.popular,.pro-badge,.badge,.tag{border-radius:6px}
+.tile-art,.share-img img{border-radius:14px}
+
+/* ---------- Ajustes de móvil ---------- */
+.tile-t{font-stretch:108%;letter-spacing:-.015em}
+.seo-text h2{line-height:1.02}
+@media(max-width:650px){
+  .tile-t{font-stretch:96%;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:anywhere}
+  .pro-page .section-heading h1,.account .section-heading h1,.lab-page .section-heading h1{font-size:clamp(2.1rem,10.4vw,3.2rem)}
+  h1,h2{line-height:.98}
+}
