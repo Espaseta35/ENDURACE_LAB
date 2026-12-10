@@ -218,8 +218,11 @@
   const diaDe = s => new Date(s + "T00:00:00");
   function carreras() {
     if (Array.isArray(estado.d.carreras)) return estado.d.carreras;
-    const p = (estado.perfil && estado.perfil.carrera) || leerLocal();   /* cuentas antiguas: una sola carrera */
-    return p && p.d ? [{ n: p.n || "", d: p.d, k: p.k || "maraton", p: "A" }] : [];
+    /* Cuentas antiguas: una sola carrera. Se pasa una vez a la lista (siempre la misma) para que Ver, Editar y borrar funcionen */
+    const p = (estado.perfil && estado.perfil.carrera) || leerLocal();
+    const L = p && p.d ? [{ n: p.n || "", d: p.d, k: p.k || "maraton", p: "A" }] : [];
+    if (estado.perfil) estado.d.carreras = L;
+    return L;
   }
   const ordenadas = () => [...carreras()].sort((a, b) => a.d.localeCompare(b.d));
   const futuras = () => ordenadas().filter(c => diaDe(c.d) >= HOY());
@@ -335,7 +338,7 @@
       $("#obj-form-t").textContent = "Editar objetivo"; $("#obj-submit").textContent = "Guardar cambios"; $("#obj-cancel").hidden = false; f.n.focus();
     }));
     $("#obj-list").querySelectorAll(".obj-x").forEach(b => b.addEventListener("click", async () => {
-      const c = carreras()[+b.dataset.i];
+      const c = carreras()[+b.dataset.i]; if (!c) return;
       if (!confirm(`¿Borrar «${c.n || "esta carrera"}» de tus objetivos?`)) return;
       const lista = carreras().filter((_, i) => i !== +b.dataset.i);
       try { await guardarCarreras(lista); $("#obj-msg").textContent = "Objetivo borrado."; } catch (e) { fallo(e, $("#obj-msg")); }

@@ -60,7 +60,7 @@
         ${tarjeta("gr-dias", "VOLUMEN", "Horas por día", "Lo que entrenaste cada día de la semana, por deporte.", false)}
         ${tarjeta("gr-cargad", "CARGA", "Carga por día", "La carga (TSS) de cada día.", false)}
         ${tarjeta("gr-pmcs", "FORMA Y FATIGA", "Forma y fatiga en la semana", "Cómo cambian tu forma y tu fatiga día a día.", false)}
-        <article class="gr-card"><p class="eyebrow">ENTRENOS</p><h3>Lo que hiciste</h3><ul class="gr-lista">${S.length ? S.map(s => `<li><span>${df(s.f).toLocaleDateString("es-ES", { weekday: "short", day: "numeric" })}</span><b>${a.esc(s.n || a.DEP[s.t])}</b><small><i style="background:${a.COL[s.t]}"></i>${a.hm(s.h)}${s.km ? " · " + (s.t === "swim" ? a.n0(s.km * 1000) + " m" : a.n1(s.km) + " km") : ""}${s.hr ? " · " + a.n0(s.hr) + " ppm" : ""}</small></li>`).join("") : `<li class="gr-vacio">Esta semana no hay entrenos guardados.</li>`}</ul></article>
+        <article class="gr-card"><p class="eyebrow">ENTRENOS</p><h3>Lo que hiciste</h3><ul class="gr-lista">${S.length ? S.map(s => `<li><span>${df(s.f).toLocaleDateString("es-ES", { weekday: "short", day: "numeric" })}</span><b>${a.esc(a.tipoNombre(s))}</b><small><i style="background:${a.COL[s.t]}"></i>${a.hm(s.h)}${s.km ? " · " + (s.t === "swim" ? a.n0(s.km * 1000) + " m" : a.n1(s.km) + " km") : ""}${s.hr ? " · " + a.n0(s.hr) + " ppm" : ""}</small></li>`).join("") : `<li class="gr-vacio">Esta semana no hay entrenos guardados.</li>`}</ul></article>
       </div>`}`;
     if (bloq) return;
     const dlab = w => df(w.l).toLocaleDateString("es-ES", { weekday: "short" }).replace(".", "");

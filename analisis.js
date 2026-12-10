@@ -16,6 +16,11 @@
   const hm = h => { const m = Math.round(h * 60); return m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}` : `${m} min`; };
   const mmss = s => { s = Math.round(s); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
   const seg = t => { const p = String(t || "").trim().split(":").map(Number); return p.length === 2 && p.every(x => !isNaN(x)) ? p[0] * 60 + p[1] : 0; };
+  /* Nombre legible de la actividad cuando no es carrera, bici ni natación (en vez de «Otros») */
+  const TIPOS = [[/strength|fuerza|weight|gym|pesas|crossfit|hiit/, "Fuerza"], [/walk|camin|andar/, "Caminar"], [/hik|sender|monta[nñ]/, "Senderismo"], [/yoga/, "Yoga"], [/pilates/, "Pilates"],
+    [/row|remo/, "Remo"], [/ski|esqu/, "Esquí"], [/ellip|el[ií]ptic/, "Elíptica"], [/stretch|mobil|estira|movilidad/, "Movilidad"], [/padel|pádel/, "Pádel"], [/tenn|tenis/, "Tenis"], [/soccer|f[uú]tbol/, "Fútbol"], [/climb|escal/, "Escalada"], [/kayak|pirag|canoe/, "Piragüismo"], [/stair|escaler/, "Escaleras"]];
+  const tipoNombre = s => { if (s.n) return s.n; if (s.t !== "otro") return DEP[s.t]; const t = String(s.tipo || "").toLowerCase().replace(/_/g, " ");
+    const m = TIPOS.find(([r]) => r.test(t)); if (m) return m[1]; return t && !/^(other|otro|otros|unknown)$/.test(t) ? t.charAt(0).toUpperCase() + t.slice(1) : "Otros"; };
   const deporte = t => { t = String(t || "").toLowerCase(); return /swim|nata|pisc/.test(t) ? "swim" : /bik|cycl|cicl|ride|bici|rodillo/.test(t) ? "bike" : /run|carr|corr|trail|rodaje/.test(t) ? "run" : "otro"; };
 
   /* ---------- CSV compacto guardado en la cuenta (cabecera de TrainingPeaks) ---------- */
@@ -30,7 +35,7 @@
     const zi = h.map((x, i) => /^hrzone\d+minutes$/.test(x) ? i : -1).filter(i => i >= 0);
     return filas.slice(1).filter(r => r.length > 2).map(r => {
       const z = zi.map(i => num(r[i]));
-      return { f: String(r[k("workoutday")] || "").slice(0, 10), t: deporte(r[k("workouttype")] + " " + r[k("title")]), n: r[k("title")] || "", h: num(r[k("timetotalinhours")]),
+      return { f: String(r[k("workoutday")] || "").slice(0, 10), t: deporte(r[k("workouttype")] + " " + r[k("title")]), tipo: r[k("workouttype")] || "", n: r[k("title")] || "", h: num(r[k("timetotalinhours")]),
         km: num(r[k("distanceinmeters")]) / 1000, hr: num(r[k("heartrateaverage")]), pw: num(r[k("poweraverage")]), IF: num(r[k("if")]), tss: num(r[k("tss")]), z: z.some(x => x > 0) ? z : null, src: "archivo" };
     }).filter(s => /^\d{4}-\d{2}-\d{2}$/.test(s.f) && s.h > 0);
   }
@@ -61,7 +66,7 @@
     const p = (u.user_metadata && u.user_metadata.perfil) || {};
     let S = e.data && e.data.csv ? leerCSV(e.data.csv).filter(s => s.f >= desde) : [];
     for (const g of a.data || []) {
-      const s = { f: g.fecha, t: deporte(g.deporte), n: g.nombre || "", h: (g.segundos || 0) / 3600, km: (g.metros || 0) / 1000, hr: g.fc_media || 0, hrMax: g.fc_max || 0, pw: g.potencia || 0, sube: g.desnivel || 0, tss: 0, z: null, id: g.summary_id, src: "garmin" };
+      const s = { f: g.fecha, t: deporte(g.deporte), tipo: g.deporte || "", n: g.nombre || "", h: (g.segundos || 0) / 3600, km: (g.metros || 0) / 1000, hr: g.fc_media || 0, hrMax: g.fc_max || 0, pw: g.potencia || 0, sube: g.desnivel || 0, tss: 0, z: null, id: g.summary_id, src: "garmin" };
       if (!(s.h > 0)) continue;
       const igual = S.find(x => x.f === s.f && x.t === s.t && Math.abs(x.h - s.h) * 60 <= 3);
       if (igual) { igual.id = s.id; igual.hrMax = igual.hrMax || s.hrMax; igual.sube = s.sube; } else S.push(s);
@@ -107,7 +112,7 @@
   /* ---------- Análisis escrito de un entreno ---------- */
   function texto(s, D, planeado) {
     const p = D.p, out = [], ritmo = s.km > 0 ? s.h * 3600 / s.km : 0;
-    const nom = { run: "Carrera", bike: "Salida en bici", swim: "Sesión de natación", otro: "Entreno" }[s.t];
+    const tn = tipoNombre(s), nom = { run: "Carrera", bike: "Salida en bici", swim: "Sesión de natación" }[s.t] || (s.n ? "Entreno" : ({ Fuerza: "Sesión de fuerza", Caminar: "Caminata", Senderismo: "Ruta de senderismo", Yoga: "Sesión de yoga", Pilates: "Sesión de pilates", Remo: "Sesión de remo", Elíptica: "Sesión de elíptica", Movilidad: "Sesión de movilidad", Otros: "Entreno" }[tn] || tn));
     let res = `${nom} de <b>${hm(s.h)}</b>`;
     if (s.km > 0) res += s.t === "swim" ? ` y <b>${n0(s.km * 1000)} m</b>` : ` y <b>${n1(s.km)} km</b>`;
     if (s.t === "run" && ritmo) res += ` a <b>${mmss(ritmo)} /km</b>`;
@@ -209,5 +214,5 @@
     sv.addEventListener("pointerleave", () => { tip.hidden = true; });
   }
 
-  window.Analisis = { cargar, pmc, semanas, ef, zona, texto, lineas, barras, DEP, COL, ORDEN, hm, n0, n1, mmss, iso, masDias, lunes, deporte, esc };
+  window.Analisis = { tipoNombre, cargar, pmc, semanas, ef, zona, texto, lineas, barras, DEP, COL, ORDEN, hm, n0, n1, mmss, iso, masDias, lunes, deporte, esc };
 })();
