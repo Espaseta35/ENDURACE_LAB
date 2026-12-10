@@ -24,6 +24,12 @@
     pintar();
   }
 
+  const CANDADO = `<svg class="gr-lk" viewBox="0 0 24 24" width="12" height="12" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2"/></svg>`;
+  /* Cabecera igual en todas las vistas: el título y la barra no se mueven */
+  function cabeceraGr(extra) {
+    return `<div class="gr-top"><p class="eyebrow">TUS GRÁFICOS</p><h2>Tu entrenamiento <span class="orange">en datos</span></h2></div>
+      <div class="gr-bar"><div class="gr-per" role="group" aria-label="Periodo">${PERIODOS.map(([k, t]) => `<button type="button" data-per="${k}" aria-pressed="${k === per}"${!pro && !LIBRES.includes(k) ? ' class="gr-p-lock" title="Con LAB PRO"' : ""}>${t}${!pro && !LIBRES.includes(k) ? CANDADO : ""}</button>`).join("")}</div>${extra || ""}</div>`;
+  }
   /* Vista de una semana, día a día */
   function pintarSemana() {
     const a = A(), box = $("dp-graficos"), hoy = a.iso(new Date()), l = a.masDias(a.lunes(hoy), 7 * semOff), fin = a.masDias(l, 6);
@@ -34,9 +40,7 @@
     const rango = `${df(l).getDate()} ${df(l).getMonth() !== df(fin).getMonth() ? df(l).toLocaleDateString("es-ES", { month: "short" }) + " " : ""}– ${df(fin).toLocaleDateString("es-ES", { day: "numeric", month: "short" })}`;
     const plan = D.plan.filter(x => x.fecha >= l && x.fecha <= fin), hechos = plan.filter(x => x.actividad).length;
     box.innerHTML = `
-      <div class="gr-top"><div><p class="eyebrow">TUS GRÁFICOS</p><h2>Tu semana <span class="orange">día a día</span></h2></div>
-        <div class="gr-per" role="group" aria-label="Periodo">${PERIODOS.map(([k, t]) => `<button type="button" data-per="${k}" aria-pressed="${k === per}"${!pro && !LIBRES.includes(k) ? ' class="gr-p-lock"' : ""}>${t}${!pro && !LIBRES.includes(k) ? " 🔒" : ""}</button>`).join("")}</div></div>
-      <div class="gr-semnav"><button type="button" data-sem="-1" aria-label="Semana anterior">‹</button><b>Semana del ${rango}</b><button type="button" data-sem="1" aria-label="Semana siguiente"${semOff >= 0 ? " disabled" : ""}>›</button>${semOff < 0 ? `<button type="button" class="hoy" data-sem="0">Esta semana</button>` : ""}</div>
+      ${cabeceraGr(`<div class="gr-semnav"><button type="button" data-sem="-1" aria-label="Semana anterior">‹</button><span>Semana del ${rango}</span><button type="button" data-sem="1" aria-label="Semana siguiente"${semOff >= 0 ? " disabled" : ""}>›</button>${semOff < 0 ? `<button type="button" class="hoy" data-sem="0">Hoy</button>` : ""}</div>`)}
       ${bloq ? `<article class="gr-card gr-vacia"><h3>Semanas anteriores con LAB PRO</h3><p class="gr-desc">Con la cuenta gratis ves tus últimas 6 semanas. <a href="pro">LAB PRO</a> te da todo tu historial.</p></article>` : `
       <div class="gr-kpis">
         <div><b>${a.hm(horas)}</b><small>de entrenamiento</small></div>
@@ -71,8 +75,7 @@
     const porDep = a.ORDEN.map(k => [k, S.filter(s => s.t === k).reduce((t, s) => t + s.h, 0)]).filter(x => x[1] > 0);
     const plan = D.plan.filter(x => x.fecha >= desde && x.fecha <= hoy);
     box.innerHTML = `
-      <div class="gr-top"><div><p class="eyebrow"><span class="dot"></span>TUS GRÁFICOS</p><h2>Tu entrenamiento <span class="orange">en datos</span></h2></div>
-        <div class="gr-per" role="group" aria-label="Periodo">${PERIODOS.map(([k, t]) => `<button type="button" data-per="${k}" aria-pressed="${k === per}"${!pro && !LIBRES.includes(k) ? ' class="gr-p-lock" title="Con LAB PRO"' : ""}>${t}${!pro && !LIBRES.includes(k) ? " 🔒" : ""}</button>`).join("")}</div></div>
+      ${cabeceraGr()}
       <div class="gr-kpis">
         <div><b>${a.hm(horas / sem)}</b><small>horas por semana</small></div>
         <div><b>${a.n1(S.length / sem)}</b><small>sesiones por semana</small></div>
