@@ -154,8 +154,8 @@
   function mostrar(el, tip, html, x, y) { tip.innerHTML = html; tip.hidden = false; const W = el.clientWidth, w = tip.offsetWidth; tip.style.left = Math.min(W - w - 4, Math.max(4, x - w / 2)) + "px"; tip.style.top = Math.max(0, y - tip.offsetHeight - 12) + "px"; }
   const fechaCorta = f => dia(f).toLocaleDateString("es-ES", { day: "numeric", month: "short" });
   function ejes(maxY, H, PAD, W, fmt) {
-    const paso = [1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000].find(s => maxY / s <= 4) || Math.ceil(maxY / 4);
-    let g = ""; for (let v = 0; v <= maxY + 1e-9; v += paso) { const y = H - PAD.b - v / maxY * (H - PAD.t - PAD.b); g += `<line x1="${PAD.l}" x2="${W - PAD.r}" y1="${y}" y2="${y}" class="gr-g"/><text x="${PAD.l - 8}" y="${y + 4}" class="gr-y">${fmt ? fmt(v) : v}</text>`; }
+    const paso = [.25, .5, 1, 2, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000].find(s => maxY / s <= 4) || Math.ceil(maxY / 4);
+    let g = ""; for (let k = 0, v = 0; v <= maxY + 1e-9; k++, v = k * paso) { const y = H - PAD.b - v / maxY * (H - PAD.t - PAD.b); g += `<line x1="${PAD.l}" x2="${W - PAD.r}" y1="${y}" y2="${y}" class="gr-g"/><text x="${PAD.l - 8}" y="${y + 4}" class="gr-y">${fmt ? fmt(v) : v}</text>`; }
     return g;
   }
   /* Líneas (misma escala para todas las series) */
@@ -198,12 +198,12 @@
         const x = X(i), y = y1;
         svg += r ? `<path d="M${x},${y + alto} V${y + r} Q${x},${y} ${x + r},${y} H${x + bw - r} Q${x + bw},${y} ${x + bw},${y + r} V${y + alto} Z" fill="${opt.color ? opt.color(s.k) : COL[s.k]}"/>` : `<rect x="${x}" y="${y}" width="${bw}" height="${alto}" fill="${opt.color ? opt.color(s.k) : COL[s.k]}"/>`;
         base += s.v; });
-      if (i % paso === 0 || i === n - 1) svg += `<text x="${X(i) + bw / 2}" y="${H - 6}" class="gr-x">${fechaCorta(w.l)}</text>`;
+      if (i % paso === 0 || i === n - 1) svg += `<text x="${X(i) + bw / 2}" y="${H - 6}" class="gr-x">${opt.eje ? opt.eje(w) : fechaCorta(w.l)}</text>`;
       svg += `<rect class="gr-bhit" data-i="${i}" x="${X(i) - 3}" y="${PAD.t}" width="${bw + 6}" height="${H - PAD.t - PAD.b}" fill="transparent"/>`; });
     el.insertAdjacentHTML("beforeend", svg + "</svg>");
     const sv = el.querySelector("svg");
     sv.addEventListener("pointermove", ev => { const h = ev.target.closest(".gr-bhit"); if (!h) { tip.hidden = true; return; } const i = +h.dataset.i, w = W_[i];
-      let html = `<b>Semana del ${fechaCorta(w.l)}</b>`; claves.forEach(k => { const v = opt.val ? opt.val(w, k) : w[k]; if (v > 0 || claves.length === 1) html += `<span>${claves.length > 1 ? `<i style="background:${COL[k]}"></i>${DEP[k]} ` : ""}<b>${opt.fmt ? opt.fmt(v) : n0(v)}</b></span>`; });
+      let html = `<b>${opt.titulo_tip ? opt.titulo_tip(w) : "Semana del " + fechaCorta(w.l)}</b>`; claves.forEach(k => { const v = opt.val ? opt.val(w, k) : w[k]; if (v > 0 || claves.length === 1) html += `<span>${claves.length > 1 ? `<i style="background:${COL[k]}"></i>${DEP[k]} ` : ""}<b>${opt.fmt ? opt.fmt(v) : n0(v)}</b></span>`; });
       if (claves.length > 1) html += `<span>Total <b>${opt.fmt ? opt.fmt(tot(w)) : n0(tot(w))}</b></span>`;
       mostrar(el, tip, html, X(i) + bw / 2, Y(tot(w))); });
     sv.addEventListener("pointerleave", () => { tip.hidden = true; });

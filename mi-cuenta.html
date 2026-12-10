@@ -55,6 +55,16 @@
     .gr-vacio{color:var(--muted);font-size:.9rem;padding:40px 0;text-align:center}
     .gr-free{margin:20px 0 0;color:#c9c6c0;font-size:.9rem}.gr-free a,.gr-vacio a{color:var(--orange)}
     .gr-nota{color:var(--muted);font-size:.78rem;margin-top:12px}
+    .gr-semnav{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 16px}
+    .gr-semnav b{font:800 1.15rem var(--font-head);font-stretch:110%;text-transform:uppercase;min-width:14ch}
+    .gr-semnav button{width:40px;height:40px;border-radius:12px;border:0;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line2);color:var(--white);font-size:1.2rem;cursor:pointer}
+    .gr-semnav button[disabled]{opacity:.35;cursor:default}
+    .gr-semnav .hoy{width:auto;padding:0 14px;font:600 .84rem var(--font-body)}
+    .gr-lista{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:8px}
+    .gr-lista li{display:grid;grid-template-columns:64px 1fr;gap:2px 12px;padding:10px 12px;border-radius:12px;background:var(--panel2)}
+    .gr-lista li span{grid-row:span 2;color:var(--muted);font-size:.82rem;text-transform:capitalize}
+    .gr-lista small{color:var(--muted);font-size:.82rem}.gr-lista small i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+    .gr-lista .gr-vacio{display:block;padding:20px 0}
     @media(max-width:900px){.gr-grid{grid-template-columns:1fr}.gr-kpis{grid-template-columns:1fr 1fr}}
   </style>
 </head>
@@ -318,8 +328,8 @@ tg.addEventListener("click", () => { const o = tg.getAttribute("aria-expanded") 
   <script src="garmin.js?v=6"></script>
   <script src="pagos.js?v=3"></script>
   <script src="entrenador.js?v=1"></script>
-  <script src="analisis.js?v=1"></script>
-  <script src="graficos.js?v=1"></script>
+  <script src="analisis.js?v=3"></script>
+  <script src="graficos.js?v=3"></script>
   <script src="mi-cuenta.js?v=23"></script>
   <script src="fx.js" defer></script>
   <script src="app.js?v=9"></script>
