@@ -105,7 +105,7 @@ def seccion():
     <section class="section section-dark section-line" id="calella" style="padding-bottom:24px"><div class="container">
       <div class="section-heading">
         <p class="eyebrow"><span class="dot"></span> PROYECTO CALELLA 2027</p>
-        <h2>EL LABORATORIO<br><span class="orange">SOY YO.</span></h2>
+        <h2>EL LABORATORIO<br><span class="orange">SOY YO</span></h2>
         <p class="section-intro">Antes de recomendarte nada, lo pruebo en mí. Comparto en abierto mi camino al IRONMAN de Calella: los datos reales, los días buenos y los que no me apetecía. Cualquier app te da un número; aquí ves el proceso. Lo que aprendo acaba en las herramientas del laboratorio.</p>
         <div class="cl-count" aria-live="polite"><div><b id="cl-d">{dias}</b><span>días</span></div><div><b id="cl-w">{dias // 7}</b><span>semanas</span></div></div>
         <p class="cl-count-note">para la salida en Calella · 3 de octubre de 2027</p>
@@ -113,13 +113,13 @@ def seccion():
     </div></section>
 
     <section class="section section-dark cl-tight"><div class="container">
-      <div class="section-heading"><p class="eyebrow">HOJA DE RUTA</p><h2>DEL PRIMER TRIATLÓN<br><span class="orange">AL IRONMAN.</span></h2>
+      <div class="section-heading"><p class="eyebrow">HOJA DE RUTA</p><h2>DEL PRIMER TRIATLÓN<br><span class="orange">AL IRONMAN</span></h2>
       <p class="section-intro">En poco más de un año.</p></div>
       <ol class="cl-road">{hitos}</ol>
     </div></section>
 
     <section class="section section-dark cl-tight" id="diario"><div class="container">
-      <div class="section-heading"><p class="eyebrow">DIARIO DEL LABORATORIO</p><h2>UNA SEMANA.<br><span class="orange">SIN FILTROS.</span></h2>
+      <div class="section-heading"><p class="eyebrow">DIARIO DEL LABORATORIO</p><h2>CADA SEMANA,<br><span class="orange">SIN FILTROS</span></h2>
       <p class="section-intro">Una entrada por semana, la más reciente arriba.</p></div>
       {filtros}
       <div class="cl-entries">

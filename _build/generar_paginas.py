@@ -70,7 +70,7 @@ def head(title, desc, path, pre="", jsonld=None, og_type="website"):
   <link rel="stylesheet" href="{pre}lab.css?v=25">
   <link rel="stylesheet" href="{pre}app.css?v=6">
   <script>window.__h0=location.hash.slice(1);if(matchMedia("(max-width:820px)").matches)document.documentElement.classList.add("app")</script>{ld}
-  <link rel="stylesheet" href="{pre}diseno.css?v=1">
+  <link rel="stylesheet" href="{pre}diseno.css?v=2">
 </head>
 <body>
 """
@@ -387,7 +387,7 @@ for c in CALCS:
     </div></section>
 
     <section class="section section-dark section-line faq-dark"><div class="container faq-wrap">
-      <div class="section-heading"><p class="eyebrow">PREGUNTAS FRECUENTES</p><h2>LO QUE MÁS<br><span class="orange">SE PREGUNTA.</span></h2></div>
+      <div class="section-heading"><p class="eyebrow">PREGUNTAS FRECUENTES</p><h2>LO QUE MÁS<br><span class="orange">SE PREGUNTA</span></h2></div>
       <div class="faq-list">{faq_html(T['faqs'])}</div>
     </div></section>
 
@@ -459,7 +459,7 @@ _EN = """
     <section class="section section-dark lab-top"><div class="container">
       <div class="section-heading">
         <p class="eyebrow"><span class="dot"></span> ENTRENADORES</p>
-        <h1>TUS ATLETAS.<br><span class="orange">DÍA A DÍA.</span></h1>
+        <h1>TUS ATLETAS,<br><span class="orange">DÍA A DÍA</span></h1>
         <p class="section-intro">Mira el calendario de tus atletas, lo que han hecho con su reloj y cómo va su forma, en un solo sitio.</p>
       </div>
       <p class="ed-msg" id="en-estado" aria-live="polite"></p>
@@ -596,7 +596,7 @@ for i, a in enumerate(ARTICULOS):
       <h1>{html.escape(a['title'])}</h1>
       <p class="post-lead">{html.escape(a['summary'])}</p>
       <article class="seo-text">{a['body']}</article>
-      <div class="lab-cta"><div><p class="eyebrow">PRUÉBALO GRATIS</p><h2>TUS DATOS, TRADUCIDOS.</h2><p>Sube tus entrenamientos de Garmin, Strava, Intervals.icu o TrainingPeaks y descubre tu forma, tu intensidad y si tu motor mejora.</p></div><div class="lab-cta-actions"><a class="button button-orange" href="../laboratorio.html">Abrir el laboratorio <span>↗</span></a><a class="text-link" href="../pro">Conoce LAB PRO <span>↗</span></a></div></div>
+      <div class="lab-cta"><div><p class="eyebrow">PRUÉBALO GRATIS</p><h2>TUS DATOS, TRADUCIDOS</h2><p>Sube tus entrenamientos de Garmin, Strava, Intervals.icu o TrainingPeaks y descubre tu forma, tu intensidad y si tu motor mejora.</p></div><div class="lab-cta-actions"><a class="button button-orange" href="../laboratorio.html">Abrir el laboratorio <span>↗</span></a><a class="text-link" href="../pro">Conoce LAB PRO <span>↗</span></a></div></div>
       <div class="more-posts"><p class="eyebrow">SIGUE LEYENDO</p>{more}</div>
     </div></section>
   </main>
@@ -609,7 +609,7 @@ idx = head("Blog: entrenamiento con datos para triatlón y running | ENDURACE LA
            "Artículos sobre entrenamiento, zonas, carga y nutrición en triatlón, running y ciclismo, explicados con datos reales.", "blog.html") + nav(current="Blog") + f"""
   <main>
     <section class="section section-dark"><div class="container blog-index">
-      <div class="section-heading"><p class="eyebrow"><span class="dot"></span> CUADERNO DE LABORATORIO</p><h1>ENTRENA<br><span class="orange">CON DATOS.</span></h1>
+      <div class="section-heading"><p class="eyebrow"><span class="dot"></span> CUADERNO DE LABORATORIO</p><h1>ENTRENA<br><span class="orange">CON DATOS</span></h1>
       <p class="section-intro">Un experimento, una idea o un resultado cada semana sobre entrenamiento y nutrición en triatlón, running y ciclismo.</p></div>
       <div class="post-list">{lista}</div>
     </div></section>

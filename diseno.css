@@ -103,6 +103,10 @@ input,select,textarea{border-radius:var(--r-sm)}
 .seo-text h2{line-height:1.02}
 @media(max-width:650px){
   .tile-t{font-stretch:96%;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:anywhere}
-  .pro-page .section-heading h1,.account .section-heading h1,.lab-page .section-heading h1{font-size:clamp(2.1rem,10.4vw,3.2rem)}
+  .pro-page .section-heading h1,.account .section-heading h1,.lab-page .section-heading h1{font-size:clamp(2rem,9.4vw,3.2rem)}
   h1,h2{line-height:.98}
 }
+
+/* ---------- Menos «aspecto de plantilla»: sin puntito en las etiquetas ---------- */
+.dot,.eyebrow .dot,.h-e i{display:none!important}
+.eyebrow,.h-e{letter-spacing:.1em}

@@ -31,7 +31,7 @@
     const porDep = a.ORDEN.map(k => [k, S.filter(s => s.t === k).reduce((t, s) => t + s.h, 0)]).filter(x => x[1] > 0);
     const plan = D.plan.filter(x => x.fecha >= desde && x.fecha <= hoy);
     box.innerHTML = `
-      <div class="gr-top"><div><p class="eyebrow"><span class="dot"></span>TUS GRÁFICOS</p><h2>Tu entrenamiento, <span class="orange">en datos.</span></h2></div>
+      <div class="gr-top"><div><p class="eyebrow"><span class="dot"></span>TUS GRÁFICOS</p><h2>Tu entrenamiento <span class="orange">en datos</span></h2></div>
         <div class="gr-per" role="group" aria-label="Periodo">${PERIODOS.map(([k, t]) => `<button type="button" data-per="${k}" aria-pressed="${k === per}"${!pro && k !== "6s" ? ' class="gr-p-lock" title="Con LAB PRO"' : ""}>${t}${!pro && k !== "6s" ? " 🔒" : ""}</button>`).join("")}</div></div>
       <div class="gr-kpis">
         <div><b>${a.hm(horas / sem)}</b><small>horas por semana</small></div>

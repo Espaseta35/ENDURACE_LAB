@@ -173,7 +173,7 @@ EDITOR = '''
     <section class="section section-dark lab-top"><div class="container">
       <div class="section-heading">
         <p class="eyebrow"><span class="dot"></span> ENTRENOS</p>
-        <h1>TU ENTRENO.<br><span class="orange">EN TU RELOJ.</span></h1>
+        <h1>TU ENTRENO,<br><span class="orange">EN TU RELOJ</span></h1>
         <p class="section-intro">Elige un plan de semana o crea tu entreno en un minuto, con tus ritmos, y envíalo a tu reloj.</p>
       </div>
       <div class="ed-tabs" role="tablist" aria-label="Entrenos">
