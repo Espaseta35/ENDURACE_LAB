@@ -314,8 +314,15 @@
     C1.push(z.length ? `<article class="dcard"><p class="eyebrow">TUS NÚMEROS</p><h3>Tu rodaje y tus marcas</h3><ul class="dzones">${z.map(r => `<li><span>${r[0]}</span><b>${r[1]}<small> ${r[2]}</small></b></li>`).join("")}</ul><a class="text-link" href="laboratorio#zonas">Ver todas tus zonas <span>↗</span></a></article>`
       : `<article class="dcard dcard-cta"><p class="eyebrow">TUS ZONAS</p><h3>Tus zonas, siempre a mano</h3><p>Pon tu pulso máximo y en reposo, tu ritmo umbral o tu FTP y te las calculo aquí.</p><a class="button button-orange" href="#datos" data-goto="datos">Poner mis valores</a></article>`);
     /* Perfil completado */
-    const campos = ["nombre", "deporte", "objetivo", "peso", "fcmax", "fcrep", "umbral", "ftp", "m10k"], hechos = campos.filter(k => d[k]).length + (carreras().length ? 1 : 0), pct = Math.round(hechos / (campos.length + 1) * 100);
-    if (pct < 100) C1.push(`<article class="dcard"><p class="eyebrow">TU PERFIL</p><h3>Completado al ${pct} %</h3><div class="dprog"><i style="width:${pct}%"></i></div><p class="mute">Con tus datos, las calculadoras del laboratorio se rellenan solas.</p><a class="text-link" href="#datos" data-goto="datos">Completar mis datos <span>↗</span></a></article>`);
+    const NOMBRES = { nombre: "tu nombre", deporte: "tu deporte", objetivo: "tu objetivo", peso: "tu peso", fcmax: "tu pulso máximo", fcrep: "tu pulso en reposo", umbral: "tu ritmo umbral", ftp: "tu FTP", m10k: "tu mejor 10K" };
+    const campos = Object.keys(NOMBRES), faltan = campos.filter(k => !d[k]).map(k => NOMBRES[k]), sinCarrera = !carreras().length;
+    const hechos = campos.length - faltan.length + (sinCarrera ? 0 : 1), pct = Math.round(hechos / (campos.length + 1) * 100);
+    if (pct < 100) {
+      const lista = [...faltan, ...(sinCarrera ? ["una carrera en Objetivos"] : [])];
+      const txt = lista.length === 1 ? lista[0] : lista.slice(0, -1).join(", ") + " y " + lista[lista.length - 1];
+      const ir = faltan.length ? "datos" : "calendario";
+      C1.push(`<article class="dcard"><p class="eyebrow">TU PERFIL</p><h3>Completado al ${pct} %</h3><div class="dprog"><i style="width:${pct}%"></i></div><p class="mute">Te falta ${txt}. Con tus datos, las calculadoras y el análisis de tus entrenos se ajustan a ti.</p><a class="text-link" href="#${ir}" data-goto="${ir}">${faltan.length ? "Completar mis datos" : "Añadir una carrera"} <span>↗</span></a></article>`);
+    }
     $("#d-cards").innerHTML = C1.join("");
   }
 
