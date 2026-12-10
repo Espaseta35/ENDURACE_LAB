@@ -355,17 +355,20 @@
     const S = typeof lastS !== "undefined" ? lastS : null;
     if (!S || !S.length || o === "nube" || o === "fusion" || o === "atleta" || (atletaVisto && typeof lastName !== "undefined" && lastName === atletaVisto) || (typeof lastName !== "undefined" && lastName === "demo")) return;
     let u = null; try { u = await usuario(); } catch (e) {}
-    if (!u || !consentido) return;
+    if (!u) return;
     diasGuardar = esPro(u) ? DIAS_PRO : DIAS_GRATIS;
     try {
       if (nube === null) { try { nube = await entrenosLeer(); } catch (e) {} }
       let viejo = [];
-      if (nube && nube.csv && typeof analyze === "function") { try { viejo = analyze(nube.csv); } catch (e) { viejo = []; } }
-      const todos = fusionar(S, viejo);
-      await guardarEntrenos(todos);
-      if (todos.length > S.length) {
-        mostrar(compacto(todos), "Tus entrenos (guardados + nuevos)", `Has añadido ${S.length} entrenos a los que ya tenías: tu informe ahora tiene <b>${todos.length} entrenos</b> y se ha guardado en tu cuenta ✓` + avisoLimite(), "fusion");
-      } else {
+      if (consentido && nube && nube.csv && typeof analyze === "function") { try { viejo = analyze(nube.csv); } catch (e) { viejo = []; } }
+      /* Tu archivo + tus entrenos guardados + tus actividades de Garmin, en un solo informe (sin repetir) */
+      const { todos, nuevos } = sumarGarmin(await actividadesGarmin(diasGuardar), fusionar(S, viejo));
+      const extra = todos.length - S.length;
+      if (consentido) await guardarEntrenos(todos);
+      if (extra > 0) {
+        const piezas = [viejo.length ? "tus entrenos guardados" : "", nuevos.length ? `${nuevos.length} ${nuevos.length === 1 ? "actividad" : "actividades"} de Garmin` : ""].filter(Boolean).join(" y ");
+        mostrar(compacto(todos), "Tu archivo + tus datos", `Tu archivo (${S.length} entrenos) junto con ${piezas}: <b>${todos.length} entrenos</b> en total` + (consentido ? ", guardados en tu cuenta ✓" + avisoLimite() : ". Marca la casilla de abajo para guardarlos en tu cuenta."), "fusion");
+      } else if (consentido) {
         const f = document.getElementById("fuente"); nota((f && !f.hidden ? f.innerHTML + " " : "") + "Guardado en tu cuenta ✓ La próxima vez verás este informe al entrar." + avisoLimite());
       }
     } catch (e) { console.warn("guardar entrenos", e); }
