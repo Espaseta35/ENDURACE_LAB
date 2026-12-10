@@ -133,3 +133,12 @@ input,select,textarea{border-radius:var(--r-sm)}
 .sport input:checked+span{background:rgba(255,91,31,.1)}
 .dropzone{border-radius:var(--r);border-color:var(--line2);background:var(--panel)}
 .dz-icon{border-radius:12px}
+
+/* ---------- Móvil: titulares con palabras largas y tablas anchas ---------- */
+.legal table,.seo-text table,main table{max-width:100%}
+@media(max-width:650px){
+  main h1{overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}
+  .legal h1,.form-intro h1,.legal-page h1{font-size:clamp(1.9rem,9vw,2.6rem)}
+  main table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
+  .run-hero h1,.hero h1{font-size:clamp(2.2rem,11vw,3.4rem)}
+}

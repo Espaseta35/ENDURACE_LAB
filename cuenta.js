@@ -227,9 +227,9 @@
   function compacto(S) {
     const nz = Math.max(0, ...S.map(s => s.z ? s.z.reduce((u, v, i) => v > 0 ? i + 1 : u, 0) : 0));
     const q = v => '"' + String(v ?? "").replace(/"/g, '""') + '"', r = (v, d) => v ? +v.toFixed(d) : "";
-    const cab = "Title,WorkoutType,WorkoutDay,TimeTotalInHours,DistanceInMeters,HeartRateAverage,PowerAverage,IF,TSS" + Array.from({ length: nz }, (_, i) => `,HRZone${i + 1}Minutes`).join("");
+    const cab = "Title,WorkoutType,WorkoutDay,TimeTotalInHours,DistanceInMeters,HeartRateAverage,PowerAverage,IF,TSS" + Array.from({ length: nz }, (_, i) => `,HRZone${i + 1}Minutes`).join("") + ",Fuente";
     return cab + "\n" + S.map(s => [q(s.n), q(s.t), iso(s.d), r(s.h, 4), Math.round((s.km || 0) * 1000), r(s.hr, 0), r(s.pw, 0), r(s.IF, 2), r(s.tss, 1),
-      ...Array.from({ length: nz }, (_, i) => s.z ? r(s.z[i] || 0, 1) || 0 : "")].join(",")).join("\n") + "\n";
+      ...Array.from({ length: nz }, (_, i) => s.z ? r(s.z[i] || 0, 1) || 0 : ""), q(s.src || "")].join(",")).join("\n") + "\n";
   }
   /* Cuánto se guarda: cuenta gratis, últimos 6 meses; LAB PRO, 2 años */
   const DIAS_GRATIS = 183, DIAS_PRO = 730;
@@ -251,6 +251,8 @@
     nota(html); run(csv, nombre);
   }
   async function guardarEntrenos(S) {
+    S = S.filter(s => s.src !== "garmin");
+    if (!S.length) return;
     const fila = { csv: compacto(S), n: S.length, desde: iso(S[0].d), hasta: iso(S[S.length - 1].d) };
     await entrenosGuardar(fila); nube = fila;
   }
@@ -269,7 +271,7 @@
   function sumarGarmin(ga, viejo) {
     if (!ga.length || typeof disc !== "function") return { todos: viejo, nuevos: [] };
     const nuevos = ga.map(a => { const [y, m, d] = a.fecha.split("-").map(Number);
-        return { d: new Date(y, m - 1, d), h: (a.segundos || 0) / 3600, km: (a.metros || 0) / 1000, n: a.nombre || "", t: disc(a.deporte || "", a.nombre || ""), tss: 0, IF: 0, hr: a.fc_media || 0, v: a.metros && a.segundos ? a.metros / a.segundos : 0, pw: a.potencia || 0, z: null }; })
+        return { src: "garmin", d: new Date(y, m - 1, d), h: (a.segundos || 0) / 3600, km: (a.metros || 0) / 1000, n: a.nombre || "", t: disc(a.deporte || "", a.nombre || ""), tss: 0, IF: 0, hr: a.fc_media || 0, v: a.metros && a.segundos ? a.metros / a.segundos : 0, pw: a.potencia || 0, z: null }; })
       .filter(s => s.h > 0 && !viejo.some(v => iso(v.d) === iso(s.d) && v.t === s.t && Math.abs(v.h - s.h) * 60 <= 3));
     return { todos: nuevos.length ? fusionar(nuevos, viejo) : viejo, nuevos };
   }

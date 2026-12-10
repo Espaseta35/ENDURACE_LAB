@@ -18,15 +18,15 @@ COMO_FUNCIONA = f'''
         <div class="hero-actions"><a class="button button-orange" href="laboratorio.html#informe">Analiza tus entrenos <span>↗</span></a><a class="text-link" href="laboratorio.html#informe">o prueba con datos de ejemplo <span>↗</span></a></div>
       </div>
       <div class="method-grid">
-        {_card("01", "◉", "EXPORTA", "Descarga tus entrenos de Garmin Connect, Strava, TrainingPeaks o tus archivos FIT, GPX o TCX. O conecta Intervals.icu y cárgalos con un clic, sin descargar nada.")}
-        {_card("02", "⌁", "SUBE", "Arrastra el archivo al laboratorio. Se analiza dentro de tu navegador: tu archivo no viaja a ningún servidor.")}
+        {_card("01", "◉", "CONECTA", "Conecta tu Garmin una vez y cada entreno llega solo. ¿Otro reloj? Conecta Intervals.icu y cárgalos con un clic.")}
+        {_card("02", "⌁", "O SUBE", "También puedes subir tu historial de Garmin Connect, Strava o TrainingPeaks, o archivos FIT, GPX o TCX. Se analiza en tu navegador.")}
         {_card("03", "▥", "ENTIENDE", "En segundos tienes tu informe: forma y fatiga, intensidad, eficiencia, volumen y nutrición, con lo que significa cada número.")}
-        {_card("04", "↗", "SIGUE", "Si creas una cuenta gratis, tus entrenos se guardan y tu informe sale directo cada vez que entras. Sube archivos nuevos y se van sumando.")}
+        {_card("04", "↗", "SIGUE", "Con tu cuenta gratis, tu informe y tus gráficos se ponen al día solos con cada entreno, sin duplicados.")}
       </div>
     </div></section>
 
     <section class="section section-dark section-line"><div class="container">
-      <div class="section-heading"><p class="eyebrow">TU INFORME</p><h2>LO QUE MÁS<br><span class="orange">NOS PREGUNTÁIS</span></h2>
+      <div class="section-heading"><p class="eyebrow">TU INFORME</p><h2>LO QUE TE RESPONDE<br><span class="orange">TU INFORME</span></h2>
       <p class="section-intro">El informe se adapta a tu deporte: triatlón, running, ciclismo u otro de resistencia. Lo ideal es subir de 3 a 6 meses de entrenos.</p></div>
       <figure class="cf-ejemplo" style="margin:0 0 48px;max-width:960px">
         <p class="eyebrow" style="margin-bottom:14px">ASÍ ES TU INFORME</p>
@@ -79,7 +79,7 @@ COMO_FUNCIONA = f'''
       </ul></div>
     </div></section>
 
-    <section class="final-cta"><div class="container final-cta-inner"><p class="eyebrow">PRUÉBALO</p><h2>UN MINUTO.<br><span>TUS DATOS.</span></h2><p>Sube tus entrenos o prueba con datos de ejemplo.</p><div class="hero-actions" style="justify-content:center"><a class="button button-orange" href="laboratorio.html#informe">Analiza tus entrenos ↗</a><a class="text-link" href="sobre.html">Quién está detrás <span>↗</span></a></div></div></section>
+    <section class="final-cta"><div class="container final-cta-inner"><p class="eyebrow">PRUÉBALO</p><h2>TUS DATOS<br><span>EN UN MINUTO</span></h2><p>Sube tus entrenos o prueba con datos de ejemplo.</p><div class="hero-actions" style="justify-content:center"><a class="button button-orange" href="laboratorio.html#informe">Analiza tus entrenos ↗</a><a class="text-link" href="sobre.html">Quién está detrás <span>↗</span></a></div></div></section>
   </main>
 '''
 
@@ -157,6 +157,6 @@ SOBRE = '''
       </div>
     </div></section>
 
-    <section class="final-cta"><div class="container final-cta-inner"><p class="eyebrow">TU TURNO</p><h2>NO ENTRENES<br><span>A CIEGAS.</span></h2><p>Sube tus entrenos y descubre dónde estás en un minuto.</p><div class="hero-actions" style="justify-content:center"><a class="button button-orange" href="laboratorio.html#informe">Analiza tus entrenos ↗</a><a class="text-link" href="como-funciona.html">Cómo funciona <span>↗</span></a></div></div></section>
+    <section class="final-cta"><div class="container final-cta-inner"><p class="eyebrow">TU TURNO</p><h2>NO ENTRENES<br><span>A CIEGAS</span></h2><p>Sube tus entrenos y descubre dónde estás en un minuto.</p><div class="hero-actions" style="justify-content:center"><a class="button button-orange" href="laboratorio.html#informe">Analiza tus entrenos ↗</a><a class="text-link" href="como-funciona.html">Cómo funciona <span>↗</span></a></div></div></section>
   </main>
 '''

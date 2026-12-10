@@ -288,7 +288,7 @@
       const dias = Math.round((new Date(c.d + "T00:00:00") - new Date().setHours(0, 0, 0, 0)) / 864e5);
       C1.push(dias >= 0 ? `<article class="dcard dcard-race"><p class="eyebrow">TU CARRERA</p><h3>${esc(c.n || "Tu " + (DIST[c.k] || "carrera"))}</h3>
         <p class="dbig">${dias === 0 ? "¡HOY!" : dias >= 14 ? Math.floor(dias / 7) + "<small> semanas</small>" : dias + "<small> días</small>"}</p><p class="mute">${fecha(c.d)}${dias > 0 ? ` · faltan ${dias} días` : ""}</p>
-        <a class="text-link" href="#calendario" data-goto="calendario">Ver mi calendario <span>↗</span></a></article>`
+        <a class="text-link" href="#calendario" data-goto="calendario">Ver mis objetivos <span>↗</span></a></article>`
         : `<article class="dcard"><p class="eyebrow">TU CARRERA</p><h3>${esc(c.n || "Tu carrera")}</h3><p>Fue el ${fecha(c.d)}. ¿Cuál es la siguiente?</p><a class="text-link" href="#datos" data-goto="calendario">Añadir otra carrera <span>↗</span></a></article>`);
     } else C1.push(`<article class="dcard dcard-cta"><p class="eyebrow">TU CARRERA</p><h3>¿Cuál es tu objetivo?</h3><p>Añade tu carrera y verás cuántas semanas faltan y qué toca entrenar.</p><a class="button button-orange" href="#calendario" data-goto="calendario">Añadir mi carrera</a></article>`);
     /* Último informe */
@@ -517,9 +517,17 @@
   });
 
   $("#acc-entrenos-del").addEventListener("click", async () => {
-    if (!confirm("¿Borrar los entrenos guardados en tu cuenta? Tu historial de informes no se borra; al entrar en el laboratorio tendrás que volver a subir un archivo.")) return;
-    try { await C.entrenosBorrar(); $("#acc-data-msg").textContent = "Tus entrenos guardados se han borrado."; pintarEntrenos(); }
+    if (!confirm("¿Borrar los entrenos que has subido con archivos? Las actividades de Garmin y tu historial de informes no se tocan.")) return;
+    try { await C.entrenosBorrar(); $("#acc-data-msg").textContent = "Los entrenos subidos se han borrado. Lo de Garmin sigue igual."; pintarEntrenos(); }
     catch (e) { fallo(e, $("#acc-data-msg")); }
+  });
+  $("#acc-garmin-del").addEventListener("click", async () => {
+    if (!confirm("¿Borrar las actividades que han llegado de Garmin? Tus archivos subidos no se tocan y Garmin sigue conectado: las próximas actividades seguirán llegando.")) return;
+    try {
+      const { error } = await (await C.sb()).from("garmin_actividades").delete().eq("user_id", estado.u.id);
+      if (error) throw error;
+      $("#acc-data-msg").textContent = "Las actividades de Garmin se han borrado. Tus archivos siguen igual."; pintarEntrenos();
+    } catch (e) { fallo(e, $("#acc-data-msg")); }
   });
   $("#acc-delete").addEventListener("click", async () => {
     const t = prompt("Esto borra tu cuenta y todo tu historial para siempre. Escribe BORRAR para confirmarlo.");
@@ -637,7 +645,7 @@
   function pdf() { const b = $("#d-pdf"); if (b) b.addEventListener("click", () => { tab("historial"); document.body.classList.add("print-hist"); setTimeout(() => { print(); document.body.classList.remove("print-hist"); }, 60); }); }
 
   /* Ajustes: tu plan */
-  const VENTAJAS = ["Tu semana ideal: carga y horas según tu carrera", "Tu estado de hoy: semáforo de carga", "2 años de entrenos guardados e historial ilimitado", "Comparador de periodos", "Informe en PDF", "Lo que vaya llegando: correo semanal, predicción de tu carrera…"];
+  const VENTAJAS = ["Todos tus gráficos, con todo tu historial", "Análisis completo de cada entreno", "Tu semana ideal: carga y horas según tu carrera", "Tu estado de hoy: semáforo de carga", "2 años de entrenos guardados e historial ilimitado", "Comparador de periodos", "Informe en PDF", "Lo que vaya llegando: correo semanal, predicción de tu carrera…"];
   function pintarPlan() {
     const el = $("#d-planbox"), am = (estado.u && estado.u.app_metadata) || {}, PG = window.ENDURACE_PAGOS || {};
     const fecha = f => new Date(f).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });

@@ -70,7 +70,7 @@ def head(title, desc, path, pre="", jsonld=None, og_type="website"):
   <link rel="stylesheet" href="{pre}lab.css?v=25">
   <link rel="stylesheet" href="{pre}app.css?v=6">
   <script>window.__h0=location.hash.slice(1);if(matchMedia("(max-width:820px)").matches)document.documentElement.classList.add("app")</script>{ld}
-  <link rel="stylesheet" href="{pre}diseno.css?v=4">
+  <link rel="stylesheet" href="{pre}diseno.css?v=5">
 </head>
 <body>
 """
@@ -101,7 +101,7 @@ def footer(pre="", scripts=()):
     return f"""  <footer class="footer">
     <div class="container footer-top">
       <a class="brand" href="{pre}index.html"><img src="{pre}logo.svg" alt="" width="40" height="40"><span>ENDURACE<span class="orange">_LAB</span></span></a>
-      <div class="footer-links"><a href="{pre}laboratorio.html">Laboratorio</a><a href="{pre}como-funciona.html">Cómo funciona</a><a href="{pre}blog.html">Blog</a><a href="{pre}pro">LAB PRO</a><a href="{pre}mi-cuenta">Mi cuenta</a><a href="{pre}sobre.html">Sobre mí</a><a href="mailto:{MAIL}">Contacto</a><span class="footer-social"><a href="https://www.instagram.com/endurace_lab/" target="_blank" rel="noopener" aria-label="Instagram de ENDURACE LAB"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg></a><a href="https://www.tiktok.com/@endurace_lab" target="_blank" rel="noopener" aria-label="TikTok de ENDURACE LAB"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M16.6 3c.3 2.2 1.6 3.6 3.9 3.8v3.1c-1.4.1-2.6-.3-3.9-1.1v5.9c0 3.4-2.3 5.8-5.7 5.8S5 17.9 5.2 14.6c.2-3 2.8-5.2 6-4.8v3.2c-1.4-.3-2.8.5-2.9 1.9-.1 1.5 1 2.6 2.4 2.6 1.5 0 2.5-1.1 2.5-2.8V3h3.4z"/></svg></a></span></div>
+      <div class="footer-links"><a href="{pre}laboratorio.html">Laboratorio</a><a href="{pre}entrenos">Entrenos</a><a href="{pre}como-funciona.html">Cómo funciona</a><a href="{pre}blog.html">Blog</a><a href="{pre}pro">LAB PRO</a><a href="{pre}mi-cuenta">Mi cuenta</a><a href="{pre}sobre.html">Sobre mí</a><a href="mailto:{MAIL}">Contacto</a><span class="footer-social"><a href="https://www.instagram.com/endurace_lab/" target="_blank" rel="noopener" aria-label="Instagram de ENDURACE LAB"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg></a><a href="https://www.tiktok.com/@endurace_lab" target="_blank" rel="noopener" aria-label="TikTok de ENDURACE LAB"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M16.6 3c.3 2.2 1.6 3.6 3.9 3.8v3.1c-1.4.1-2.6-.3-3.9-1.1v5.9c0 3.4-2.3 5.8-5.7 5.8S5 17.9 5.2 14.6c.2-3 2.8-5.2 6-4.8v3.2c-1.4-.3-2.8.5-2.9 1.9-.1 1.5 1 2.6 2.4 2.6 1.5 0 2.5-1.1 2.5-2.8V3h3.4z"/></svg></a></span></div>
     </div>
     <div class="container footer-bottom">
       <p>© <span id="year"></span> ENDURACE LAB. Todos los derechos reservados.</p>
@@ -399,7 +399,7 @@ for c in CALCS:
 
 # ---------------------------------------------------------------- entrenos (planes, editor, calendario y reloj) · visible en Google
 from editor_page import EDITOR  # noqa: E402
-_ed = head("Planes de entrenamiento gratis y entrenos para tu reloj | ENDURACE LAB", "Planes de semana gratis para empezar a correr, 10K, media maratón, triatlón, bici y natación. Crea tu entreno con tus ritmos y mándalo a tu Garmin, Coros, Suunto o Wahoo con un toque.", "entrenos.html") + nav(current="Entrenos") + EDITOR + footer(scripts=["cuenta-config.js?v=3", "cuenta.js?v=18", "garmin.js?v=6", "analisis.js?v=4", "editor.js?v=12"])
+_ed = head("Planes de entrenamiento gratis y entrenos para tu reloj | ENDURACE LAB", "Planes de semana gratis para empezar a correr, 10K, media maratón, triatlón, bici y natación. Crea tu entreno con tus ritmos y mándalo a tu Garmin, Coros, Suunto o Wahoo con un toque.", "entrenos.html") + nav(current="Entrenos") + EDITOR + footer(scripts=["cuenta-config.js?v=3", "cuenta.js?v=19", "garmin.js?v=6", "analisis.js?v=4", "editor.js?v=12"])
 open("entrenos.html", "w", encoding="utf-8").write(limpia(_ed))
 print("ok entrenos.html")
 
@@ -432,7 +432,7 @@ _GV = """
   });
   </script>
 """
-_g = head("Conectar Garmin | ENDURACE LAB", "Conexión con Garmin Connect.", "garmin.html") + nav(current="Entrenos") + _GV + footer(scripts=["cuenta-config.js?v=3", "cuenta.js?v=18", "garmin.js?v=6"])
+_g = head("Conectar Garmin | ENDURACE LAB", "Conexión con Garmin Connect.", "garmin.html") + nav(current="Entrenos") + _GV + footer(scripts=["cuenta-config.js?v=3", "cuenta.js?v=19", "garmin.js?v=6"])
 _g = re.sub(r'<link rel="canonical"[^>]*>', '<meta name="robots" content="noindex,nofollow">', _g, count=1)
 open("garmin.html", "w", encoding="utf-8").write(limpia(_g))
 print("ok garmin.html")
@@ -492,7 +492,7 @@ _EN = """
     </div></section>
   </main>
 """
-_en = head("Entrenadores | ENDURACE LAB", "Panel de entrenador: el calendario, las actividades y el informe de tus atletas.", "entrenador.html") + nav(current="Entrenos") + _EN + footer(scripts=["cuenta-config.js?v=3", "cuenta.js?v=18", "garmin.js?v=6", "entrenador.js?v=1"])
+_en = head("Entrenadores | ENDURACE LAB", "Panel de entrenador: el calendario, las actividades y el informe de tus atletas.", "entrenador.html") + nav(current="Entrenos") + _EN + footer(scripts=["cuenta-config.js?v=3", "cuenta.js?v=19", "garmin.js?v=6", "entrenador.js?v=1"])
 _en = re.sub(r'<link rel="canonical"[^>]*>', '<meta name="robots" content="noindex,nofollow">', _en, count=1)
 open("entrenador.html", "w", encoding="utf-8").write(limpia(_en))
 print("ok entrenador.html")
