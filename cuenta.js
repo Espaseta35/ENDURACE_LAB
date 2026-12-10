@@ -288,6 +288,17 @@
     atletaVisto = "Informe de " + nombre;
     mostrar(compacto(todos), atletaVisto, `Estás viendo el informe de <b>${esc(nombre)}</b>, tu atleta (${todos.length} entrenos). Solo lectura: no se guarda nada en tu cuenta. <a href="entrenador">Volver a tus atletas</a>`, "atleta");
   }
+  /* Tarjeta «Tus datos» del laboratorio: de dónde vienen tus entrenos y cuánto falta para tu informe */
+  function tusDatos(garmin, guardados) {
+    const box = document.getElementById("lab-yo"); if (!box) return;
+    const total = garmin + guardados, falta = Math.max(0, 5 - total);
+    const fila = (ok, t, d) => `<li class="${ok ? "ok" : ""}"><b>${t}</b><span>${d}</span></li>`;
+    box.innerHTML = `<div class="lab-yo-t"><p class="eyebrow">TUS DATOS</p><a class="text-link" href="mi-cuenta#graficos">Ver mis gráficos <span>→</span></a></div>
+      <ul>${fila(garmin > 0, "Garmin", garmin > 0 ? `${garmin} ${garmin === 1 ? "actividad" : "actividades"} · llegan solas` : `<a href="entrenos#reloj">Conectar mi Garmin →</a>`)}
+        ${fila(guardados > 0, "Guardados en tu cuenta", guardados > 0 ? `${guardados} entrenos de tus archivos o Intervals` : "Sube un archivo para añadir tu historial")}</ul>
+      ${falta ? `<div class="lab-yo-p"><i style="width:${Math.round(total / 5 * 100)}%"></i></div><p class="lab-yo-n">Tu informe se activa con 5 entrenos: tienes <b>${total}</b>. ${garmin > 0 ? "Los siguientes llegarán solos desde tu Garmin." : "Conecta tu Garmin o sube un archivo con tus entrenos."}</p>` : ""}`;
+    box.hidden = false;
+  }
   /* Al abrir el laboratorio con sesión: Intervals.icu si está conectado; si no, tus entrenos guardados */
   let autoHecho = false;
   const enInforme = () => { const h = location.hash.slice(1); return !h || h === "informe"; };
@@ -309,6 +320,8 @@
     }
     /* Actividades que han llegado de tu Garmin: se suman a tus entrenos guardados (sin repetir las que ya estaban) */
     const ga = await actividadesGarmin(diasGuardar);
+    let guardados = 0; if (nube && nube.csv && typeof analyze === "function") { try { guardados = analyze(nube.csv).length; } catch (e) { guardados = 0; } }
+    tusDatos(ga.length, guardados);
     if (ga.length && typeof analyze === "function") {
       let viejo = []; if (nube && nube.csv) { try { viejo = analyze(nube.csv); } catch (e) { viejo = []; } }
       const { todos, nuevos } = sumarGarmin(ga, viejo);

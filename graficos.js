@@ -28,7 +28,15 @@
   /* Cabecera igual en todas las vistas: el título y la barra no se mueven */
   function cabeceraGr(extra) {
     return `<div class="gr-top"><p class="eyebrow">TUS GRÁFICOS</p><h2>Tu entrenamiento <span class="orange">en datos</span></h2></div>
-      <div class="gr-bar"><div class="gr-per" role="group" aria-label="Periodo">${PERIODOS.map(([k, t]) => `<button type="button" data-per="${k}" aria-pressed="${k === per}"${!pro && !LIBRES.includes(k) ? ' class="gr-p-lock" title="Con LAB PRO"' : ""}>${t}${!pro && !LIBRES.includes(k) ? CANDADO : ""}</button>`).join("")}</div>${extra || ""}</div>`;
+      <div class="gr-bar"><div class="gr-per" role="group" aria-label="Periodo">${PERIODOS.map(([k, t]) => `<button type="button" data-per="${k}" aria-pressed="${k === per}"${!pro && !LIBRES.includes(k) ? ' class="gr-p-lock" title="Con LAB PRO"' : ""}>${t}${!pro && !LIBRES.includes(k) ? CANDADO : ""}</button>`).join("")}</div>${extra || ""}</div>
+      ${fuentes()}`;
+  }
+  /* Una línea con desde cuándo hay datos y de dónde vienen (igual en todas las vistas) */
+  function fuentes() {
+    if (!D || !D.S.length) return "";
+    const f = new Date(D.S[0].f + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "short", year: D.S[0].f.slice(0, 4) === String(new Date().getFullYear()) ? undefined : "numeric" });
+    const src = [...new Set(D.S.map(s => s.src === "garmin" ? "Garmin" : "archivos e Intervals"))].join(" + ");
+    return `<p class="gr-src">Datos desde el ${f} · ${src} · <a href="laboratorio#informe">Añadir historial →</a></p>`;
   }
   /* Vista de una semana, día a día */
   function pintarSemana() {
@@ -82,7 +90,6 @@
         <div><b>${a.n0(km)}</b><small>km ${sem === 1 ? "esta semana" : "en " + sem + " semanas"}</small></div>
         <div><b class="o">${a.n0(ult.ctl)}</b><small>forma (CTL) hoy</small></div>
       </div>
-      ${corto ? `<p class="gr-free" style="margin:0 0 14px">Tienes guardado desde el ${new Date(D.S[0].f + "T12:00:00").toLocaleDateString("es-ES", { day: "numeric", month: "long" })}. Para ver tu historial de antes, sube tus entrenos en el <a href="laboratorio#informe">laboratorio</a> (Garmin, Strava, Intervals o TrainingPeaks) y se sumarán solos.</p>` : ""}
       <div class="gr-rep">${porDep.map(([k, h]) => `<span><i style="background:${a.COL[k]}"></i>${a.DEP[k]} <b>${Math.round(h / horas * 100)} %</b> · ${a.hm(h)}</span>`).join("")}</div>
       <div class="gr-grid">
         ${tarjeta("gr-horas", "VOLUMEN", "Horas por semana", "Tiempo de entrenamiento de cada semana, por deporte.", false)}

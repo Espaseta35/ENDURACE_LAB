@@ -116,3 +116,20 @@ input,select,textarea{border-radius:var(--r-sm)}
 .plan-estado{display:grid;gap:4px;margin:12px 0 16px;padding:14px 16px;border-radius:14px;background:var(--panel2);box-shadow:inset 0 0 0 1px var(--line)}
 .plan-estado small{color:var(--muted)}
 .plan-estado .aviso{color:#f0a58a}
+
+/* ---------- Laboratorio: «Tus datos» ---------- */
+.lab-yo{margin:0 0 18px;padding:20px 22px;border-radius:var(--r);background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
+.lab-yo-t{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+.lab-yo-t .eyebrow{margin:0}
+.lab-yo ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lab-yo li{display:grid;gap:2px;padding:12px 14px;border-radius:12px;background:var(--panel2);box-shadow:inset 0 0 0 1px var(--line)}
+.lab-yo li b{font-size:.92rem}.lab-yo li span{color:var(--muted);font-size:.84rem}.lab-yo li a{color:var(--orange);text-decoration:none}
+.lab-yo li.ok b:before{content:"✓ ";color:#3fd17a}
+.lab-yo-p{height:6px;border-radius:6px;background:rgba(255,255,255,.08);margin:16px 0 8px;overflow:hidden}
+.lab-yo-p i{display:block;height:100%;background:var(--orange);border-radius:6px}
+.lab-yo-n{margin:0;font-size:.88rem;color:#c9c6c0}
+@media(max-width:650px){.lab-yo ul{grid-template-columns:1fr}}
+.sport span{border-radius:14px;border-color:var(--line2);background:var(--panel2)}
+.sport input:checked+span{background:rgba(255,91,31,.1)}
+.dropzone{border-radius:var(--r);border-color:var(--line2);background:var(--panel)}
+.dz-icon{border-radius:12px}
