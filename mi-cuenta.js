@@ -192,13 +192,65 @@
     try { f ? localStorage.setItem("endurace-foto", f) : localStorage.removeItem("endurace-foto"); } catch (e) {}
   }
 
+  /* Recortar la foto: se ve en un círculo, se arrastra para encuadrarla y se hace zoom (barra, rueda o pellizco) */
+  function recortar(file) {
+    return new Promise((ok, mal) => {
+      if (!file || !/^image\//.test(file.type)) return mal(new Error("no-imagen"));
+      const url = URL.createObjectURL(file), img = new Image();
+      img.onerror = () => { URL.revokeObjectURL(url); mal(new Error("no-imagen")); };
+      img.onload = () => {
+        const V = Math.min(300, innerWidth - 64), base = Math.max(V / img.width, V / img.height);
+        let z = 1, x = 0, y = 0;
+        const dlg = document.createElement("div");
+        dlg.className = "rc"; dlg.setAttribute("role", "dialog"); dlg.setAttribute("aria-modal", "true"); dlg.setAttribute("aria-label", "Encuadra tu foto");
+        dlg.innerHTML = `<div class="rc-box"><h3>Encuadra tu foto</h3><p>Arrastra la imagen y usa el zoom para elegir qué se ve en el círculo.</p>
+          <div class="rc-vista" style="width:${V}px;height:${V}px"><img src="${url}" alt="" draggable="false"><i class="rc-circ"></i></div>
+          <label class="rc-zoom"><span>−</span><input type="range" min="1" max="4" step="0.01" value="1" aria-label="Zoom"><span>+</span></label>
+          <div class="rc-acc"><button type="button" class="button dash-ghost" data-rc="no">Cancelar</button><button type="button" class="button button-orange" data-rc="si">Guardar foto</button></div></div>`;
+        document.body.appendChild(dlg);
+        const im = dlg.querySelector("img"), vista = dlg.querySelector(".rc-vista"), rango = dlg.querySelector("input");
+        const pinta = () => {
+          const w = img.width * base * z, h = img.height * base * z, mx = (w - V) / 2, my = (h - V) / 2;
+          x = Math.max(-mx, Math.min(mx, x)); y = Math.max(-my, Math.min(my, y));
+          im.style.width = w + "px"; im.style.height = h + "px"; im.style.transform = `translate(${x - w / 2}px, ${y - h / 2}px)`;
+        };
+        const zoom = nz => { z = Math.max(1, Math.min(4, nz)); rango.value = z; pinta(); };
+        const P = new Map(); let dist0 = 0, z0 = 1;
+        vista.addEventListener("pointerdown", e => { vista.setPointerCapture(e.pointerId); P.set(e.pointerId, [e.clientX, e.clientY]); if (P.size === 2) { const [a, b] = [...P.values()]; dist0 = Math.hypot(a[0] - b[0], a[1] - b[1]); z0 = z; } });
+        vista.addEventListener("pointermove", e => {
+          if (!P.has(e.pointerId)) return;
+          const [px, py] = P.get(e.pointerId); P.set(e.pointerId, [e.clientX, e.clientY]);
+          if (P.size === 1) { x += e.clientX - px; y += e.clientY - py; pinta(); }
+          else if (P.size === 2 && dist0) { const [a, b] = [...P.values()]; zoom(z0 * Math.hypot(a[0] - b[0], a[1] - b[1]) / dist0); }
+        });
+        const suelta = e => { P.delete(e.pointerId); if (P.size < 2) dist0 = 0; };
+        vista.addEventListener("pointerup", suelta); vista.addEventListener("pointercancel", suelta);
+        vista.addEventListener("wheel", e => { e.preventDefault(); zoom(z * (e.deltaY < 0 ? 1.08 : 1 / 1.08)); }, { passive: false });
+        rango.addEventListener("input", () => zoom(+rango.value));
+        const cerrar = res => { dlg.remove(); URL.revokeObjectURL(url); document.removeEventListener("keydown", tecla); ok(res); };
+        const tecla = e => { if (e.key === "Escape") cerrar(null); };
+        document.addEventListener("keydown", tecla);
+        dlg.addEventListener("click", e => {
+          const b = e.target.closest("[data-rc]"); if (!b && e.target !== dlg) return;
+          if (!b || b.dataset.rc === "no") return cerrar(null);
+          const k = base * z, w = img.width * k, h = img.height * k, L = 200, cv = document.createElement("canvas");
+          const sx = (w / 2 - V / 2 - x) / k, sy = (h / 2 - V / 2 - y) / k, sl = V / k;
+          cv.width = cv.height = L; cv.getContext("2d").drawImage(img, sx, sy, sl, sl, 0, 0, L, L);
+          cerrar(cv.toDataURL("image/jpeg", .85));
+        });
+        pinta(); dlg.querySelector('[data-rc="si"]').focus();
+      };
+      img.src = url;
+    });
+  }
   $("#d-photo").addEventListener("change", async e => {
     const file = e.target.files[0], msg = $("#d-photo-msg"); e.target.value = "";
     if (!file) return;
     if (file.size > 15e6) { msg.textContent = "La imagen es demasiado grande (máximo 15 MB)."; return; }
-    msg.textContent = "Subiendo…";
     try {
-      const foto = await C.reducirFoto(file);
+      const foto = await recortar(file);
+      if (!foto) { msg.textContent = ""; return; }
+      msg.textContent = "Guardando…";
       await C.guardarFoto(foto);
       estado.perfil = { ...(estado.perfil || {}), foto }; pintarAvatar(); msg.textContent = "Foto guardada ✓";
     } catch (err) {
