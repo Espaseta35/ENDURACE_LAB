@@ -41,6 +41,8 @@
     $("#acc-pass").placeholder = m === "entrar" ? "Tu contraseña" : "Elige una contraseña";
     $("#acc-hint").hidden = m === "entrar";
     $("#acc-news").hidden = m === "entrar";
+    let pr = $("#acc-prueba"); if (!pr) { pr = document.createElement("p"); pr.id = "acc-prueba"; pr.className = "acc-prueba"; pr.innerHTML = "Incluye <b>tu primer mes de LAB PRO gratis</b>, sin tarjeta."; $("#acc-title").after(pr); }
+    pr.hidden = m === "entrar" || !(window.ENDURACE_PAGOS || {}).mesGratis;
     $("#acc-forgot").hidden = m !== "entrar";
     $("#acc-login-msg").textContent = "";
   }
@@ -653,6 +655,12 @@
       el.innerHTML = `<h3>Tu plan: <span class="pro-badge">PRO</span></h3><div class="plan-estado" id="plan-estado"><small>Cargando tu suscripción…</small></div>
         <ul class="pro-list">${VENTAJAS.map(v => `<li>✓ ${v}</li>`).join("")}</ul><p class="acc-msg" id="plan-msg" aria-live="polite"></p>`;
       const box = $("#plan-estado");
+      if (am.pro_origen === "prueba") {
+        const dias = Math.max(0, Math.ceil((new Date(am.pro_hasta + "T23:59:59") - new Date()) / 864e5));
+        box.innerHTML = `<b>LAB PRO de prueba, gratis</b><small>Te ${dias === 1 ? "queda 1 día" : `quedan ${dias} días`}: hasta el ${fecha(am.pro_hasta + "T12:00:00")}. Después tu cuenta pasa al plan gratis; no se borra nada.</small>
+          <div class="save-actions" style="margin-top:8px"><a class="button button-orange" href="pro#precios">${PG.visibles ? "Mantén LAB PRO" : "Ver LAB PRO"} <span>↗</span></a></div>`;
+        return;
+      }
       if (am.pro_origen === "manual") { box.innerHTML = am.pro_hasta ? `<b>LAB PRO de regalo</b><small>Hasta el ${fecha(am.pro_hasta + "T12:00:00")}.</small>` : `<b>LAB PRO de regalo</b><small>Sin fecha de fin.</small>`; return; }
       if (!window.Pagos) { box.innerHTML = "<b>LAB PRO activo</b>"; return; }
       Pagos.estado().then(r => {
@@ -684,7 +692,13 @@
     const p = $("#pago-ok"); if (p) p.innerHTML = "<b>Tu pago se ha completado.</b><small>Si en un minuto no ves PRO, cierra sesión y vuelve a entrar. Si sigue igual, escríbenos a info@endurace-lab.com.</small>";
   }
   function pintarUpsell() {
-    const el = $("#d-upsell");
+    const el = $("#d-upsell"), am = (estado.u && estado.u.app_metadata) || {};
+    if (estado.pro && am.pro_origen === "prueba") {
+      const dias = Math.max(0, Math.ceil((new Date(am.pro_hasta + "T23:59:59") - new Date()) / 864e5));
+      el.innerHTML = dias <= 7 ? `<div class="upsell"><div><p class="eyebrow">LAB <span class="pro-badge">PRO</span> · PRUEBA GRATIS</p><h3>${dias === 1 ? "Te queda 1 día" : `Te quedan ${dias} días`} de LAB PRO</h3>
+        <p>Después seguirás con el plan gratis. Tus gráficos completos y el análisis de cada entreno pasarán a ser de LAB PRO.</p></div><div class="upsell-a"><a class="button button-orange" href="pro#precios">Mantén LAB PRO <span>↗</span></a></div></div>` : "";
+      return;
+    }
     if (estado.pro) { el.innerHTML = ""; return; }
     el.innerHTML = `<div class="upsell"><div><p class="eyebrow">LAB <span class="pro-badge">PRO</span> · PRÓXIMAMENTE</p><h3>Saca más de tus datos</h3>
       <p>${VENTAJAS.slice(0, 4).join(" · ")}.</p></div><div class="upsell-a"><a class="button button-orange" href="pro">Ver LAB PRO <span>↗</span></a><button class="text-link" type="button" data-interes>${estado.d.interesPro ? "¡Apuntado! Te avisaré ✓" : "Avísame cuando esté"}</button><p class="acc-msg" data-interes-msg aria-live="polite"></p></div></div>`;

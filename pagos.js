@@ -3,18 +3,13 @@
   - activo: false → nadie ve los pagos, salvo quien entre una vez con ?pagos=1 (para probar; se quita con ?pagos=0).
   - prueba: true  → la función «pagos» usa claves de prueba de Stripe (sk_test_…): se paga con la tarjeta
     4242 4242 4242 4242 y no se cobra nada. Cámbialo a false cuando pongas las claves reales.
-  Los enlaces de abajo son de los antiguos planes de entrenamiento (pagar.html). LAB PRO va por la función «pagos».
   Instrucciones en _build/LEEME.txt.
 */
 window.ENDURACE_PAGOS = {
   activo: false,
   prueba: true,
-  enlaces: {
-    "esencial-mensual": "", "esencial-trimestral": "", "esencial-semestral": "",
-    "pro-mensual": "", "pro-trimestral": "", "pro-semestral": "",
-    "premium-mensual": "", "premium-trimestral": "", "premium-semestral": "",
-    "carrera": "", "sesion": ""
-  }
+  /* Mes de LAB PRO gratis al registrarse: encenderlo el mismo día que los pagos (y ejecutar su SQL en Supabase) */
+  mesGratis: false
 };
 
 (() => {
@@ -43,6 +38,8 @@ window.ENDURACE_PAGOS = {
     portal: async () => { const r = await llamar({ accion: "portal" }); location.href = r.url; },
   };
 
+  /* Textos del mes gratis: solo se ven cuando está encendido */
+  document.addEventListener("DOMContentLoaded", () => { if (P.mesGratis) document.querySelectorAll("[data-mes-gratis]").forEach(el => { el.hidden = false; }); });
   /* Enlace del pie «Gestionar mi suscripción» (solo con pagos visibles y sesión PRO de pago) */
   document.addEventListener("DOMContentLoaded", () => {
     if (!P.visibles) return;

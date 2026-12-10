@@ -97,7 +97,7 @@ URLs SIN .html
   python3 _build/urls.py   (el generador ya lo aplica solo).
 
 LAB PRO (suscripción del laboratorio) · montado el 10-dic-2026, listo para probar sin cobrar
-Precios: 6,99 €/mes · 49 €/año · Fundadores 29 €/año (100 plazas).
+Precios: 6,99 €/mes · 49 €/año · Fundadores 29 €/año (10 plazas, solo hasta el 31-ene-2027; se cambia en la función «pagos»).
 PRUEBA (Stripe en modo test, no se cobra nada):
 1. Supabase → SQL Editor: ejecuta el bloque «LAB PRO · suscripciones» del final de _build/supabase.sql.
 2. Stripe (modo «Test») → Productos: crea «LAB PRO» con 3 precios recurrentes (6,99 €/mes, 49 €/año, 29 €/año
@@ -116,6 +116,8 @@ COBRAR DE VERDAD: repite 2, 3, 6 y 7 en modo «Live» (sk_live_…, nuevos price
 activo: true y prueba: false, y publica. Antes, completa el domicilio en /condiciones (modelo de desistimiento).
 Dar o quitar PRO a mano (SQL Editor): select public.dar_pro('correo', 30);  ·  select public.quitar_pro('correo');
 Ver suscripciones: select plan, estado, count(*) from public.suscripciones group by 1, 2;
+MES GRATIS (prueba inversa, decidido el 11-dic-2026, APAGADO): el día que se active el cobro, ejecuta el bloque
+«Mes de LAB PRO gratis al registrarse» de _build/supabase.sql y pon mesGratis: true en pagos.js.
 
 GARMIN CONNECT (envío directo de entrenos al reloj) · montado el 7-dic-2026
 Documentación de Garmin: ~/Desktop/garmin-docs (confidencial, no subir al repo).

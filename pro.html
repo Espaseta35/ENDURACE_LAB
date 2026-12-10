@@ -23,7 +23,7 @@
   <link rel="stylesheet" href="lab.css?v=25">
   <link rel="stylesheet" href="app.css?v=6">
   <script>window.__h0=location.hash.slice(1);if(matchMedia("(max-width:820px)").matches)document.documentElement.classList.add("app")</script>
-  <link rel="stylesheet" href="diseno.css?v=5">
+  <link rel="stylesheet" href="diseno.css?v=6">
 </head>
 <body>
   <header class="site-header">
@@ -85,9 +85,9 @@
         </article>
       </div>
       <div class="extras pro-founders" id="fundadores">
-        <div><div><p class="plan-kicker">OFERTA DE LANZAMIENTO</p><h3>Fundadores · 29 € al año, para siempre</h3><p>Para los 100 primeros. Mantienes ese precio mientras sigas suscrito.</p></div><a class="button button-outline" href="#" id="cta-fund" data-pro="fundador">Quiero ser fundador ↗</a></div>
+        <div><div><p class="plan-kicker">OFERTA DE LANZAMIENTO</p><h3>Fundadores · 29 € al año, para siempre</h3><p>Solo 10 plazas y hasta el 31 de enero. Mantienes ese precio mientras sigas suscrito.</p></div><a class="button button-outline" href="#" id="cta-fund" data-pro="fundador">Quiero ser fundador ↗</a></div>
       </div>
-      <p class="pricing-note">Precios con IVA incluido. Pago seguro con Stripe.</p>
+      <p class="pricing-note"><span data-mes-gratis hidden>Al crear tu cuenta, <b>el primer mes de LAB PRO es gratis</b>, sin tarjeta. </span>Precios con IVA incluido. Pago seguro con Stripe.</p>
     </div></section>
 
     <section class="section section-dark section-line"><div class="container">
@@ -117,10 +117,10 @@ document.getElementById("year").textContent = new Date().getFullYear();
 const tg = document.querySelector(".menu-toggle"), nv = document.querySelector(".main-nav");
 tg.addEventListener("click", () => { const o = tg.getAttribute("aria-expanded") === "true"; tg.setAttribute("aria-expanded", String(!o)); nv.classList.toggle("open", !o); });
   </script>
-  <script src="pagos.js?v=3"></script>
+  <script src="pagos.js?v=4"></script>
   <script src="cuenta-config.js?v=3"></script>
   <script src="cuenta.js?v=19"></script>
-  <script src="pro.js?v=3"></script>
+  <script src="pro.js?v=5"></script>
   <script src="fx.js" defer></script>
   <script src="app.js?v=9"></script>
 </body>

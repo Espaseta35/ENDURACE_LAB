@@ -142,3 +142,4 @@ input,select,textarea{border-radius:var(--r-sm)}
   main table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
   .run-hero h1,.hero h1{font-size:clamp(2.2rem,11vw,3.4rem)}
 }
+.acc-prueba{margin:-4px 0 14px;color:#c9c6c0;font-size:.92rem}.acc-prueba b{color:var(--white)}

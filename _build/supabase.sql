@@ -331,3 +331,24 @@ revoke all on function public.quitar_pro(text) from public, anon, authenticated;
 
 -- Para ver cómo va: suscripciones activas por plan
 --   select plan, estado, count(*) from public.suscripciones group by 1, 2;
+
+-- ============================================================
+-- ⚠️ NO EJECUTAR TODAVÍA: se activa el mismo día que los pagos (y en pagos.js → mesGratis: true).
+-- Mes de LAB PRO gratis al registrarse (prueba). Al pasar la fecha, la cuenta vuelve sola al plan gratis
+-- (es_pro() y la web miran pro_hasta). Si la persona paga, Stripe lo sustituye por su suscripción.
+create or replace function public.prueba_pro() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if coalesce(new.raw_app_meta_data ->> 'plan', '') <> 'pro' then
+    new.raw_app_meta_data := coalesce(new.raw_app_meta_data, '{}'::jsonb)
+      || jsonb_build_object('plan', 'pro', 'pro_origen', 'prueba', 'pro_hasta', to_char(current_date + 30, 'YYYY-MM-DD'));
+  end if;
+  return new;
+end $$;
+drop trigger if exists prueba_pro on auth.users;
+create trigger prueba_pro before insert on auth.users for each row execute function public.prueba_pro();
+
+-- (Opcional, una sola vez) dar también el mes de prueba a las cuentas que ya existían y no son PRO:
+--   update auth.users set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb)
+--     || jsonb_build_object('plan', 'pro', 'pro_origen', 'prueba', 'pro_hasta', to_char(current_date + 30, 'YYYY-MM-DD'))
+--   where coalesce(raw_app_meta_data ->> 'plan', '') <> 'pro';

@@ -12,7 +12,8 @@
     try { const k = Object.keys(localStorage).find(k => /^sb-.+-auth-token$/.test(k)), v = k && JSON.parse(localStorage.getItem(k)); return v && v.user ? v.user : null; } catch (e) { return null; }
   })();
   const am = (sesion && sesion.app_metadata) || {};
-  const esPro = am.plan === "pro" && (!am.pro_hasta || am.pro_hasta >= new Date().toISOString().slice(0, 10));
+  const enPrueba = am.pro_origen === "prueba";
+  const esPro = am.plan === "pro" && !enPrueba && (!am.pro_hasta || am.pro_hasta >= new Date().toISOString().slice(0, 10));
   const activo = !!P.visibles;
   const msg = () => $("#cta-msg");
 
@@ -32,7 +33,7 @@
       const b = $(id);
       if (!sesion) { b.href = "mi-cuenta?modo=crear&volver=pro"; b.textContent = activo ? (id === "#cta-pro" ? "Crea tu cuenta y hazte PRO ↗" : "Quiero ser fundador ↗") : "Avísame cuando esté ↗"; return; }
       b.href = "#";
-      if (activo) { b.textContent = id === "#cta-pro" ? "Hazte PRO ↗" : "Quiero ser fundador ↗"; return; }
+      if (activo) { b.textContent = id === "#cta-pro" ? (enPrueba ? "Mantén LAB PRO ↗" : "Hazte PRO ↗") : "Quiero ser fundador ↗"; return; }
       b.textContent = (sesion.user_metadata && sesion.user_metadata.perfil && sesion.user_metadata.perfil.interesPro) ? "¡Apuntado! Te avisaré ✓" : "Avísame cuando esté ↗";
     });
   }
@@ -49,7 +50,7 @@
   /* Plazas de fundador que quedan */
   if (activo && window.Pagos) Pagos.plazas().then(r => {
     const box = $("#cta-fund") && $("#cta-fund").previousElementSibling && $("#cta-fund").previousElementSibling.querySelector("p:not(.plan-kicker)");
-    if (box && r) box.innerHTML = r.fundador > 0 ? `Para los 100 primeros: <b>quedan ${r.fundador}</b>. Mantienes ese precio mientras sigas suscrito.` : "Las 100 plazas de fundador se han agotado.";
+    if (box && r) box.innerHTML = r.fundador > 0 ? `Solo hasta el 31 de enero: <b>quedan ${r.fundador} de ${r.total}</b> plazas. Mantienes ese precio mientras sigas suscrito.` : r.abierto === false ? "La oferta de fundador ha terminado." : "Las 10 plazas de fundador se han agotado.";
     if (r && r.fundador <= 0 && !esPro) { const f = $("#cta-fund"); f.textContent = "Agotado"; f.setAttribute("aria-disabled", "true"); f.style.pointerEvents = "none"; f.style.opacity = ".5"; }
   }).catch(() => {});
 

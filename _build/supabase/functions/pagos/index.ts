@@ -5,7 +5,7 @@
 //   STRIPE_SECRET_KEY        sk_test_… para probar (no cobra nada) · sk_live_… para cobrar de verdad
 //   STRIPE_PRICE_MENSUAL     price_… (6,99 €/mes)
 //   STRIPE_PRICE_ANUAL       price_… (49 €/año)
-//   STRIPE_PRICE_FUNDADOR    price_… (29 €/año, 100 plazas)
+//   STRIPE_PRICE_FUNDADOR    price_… (29 €/año, 10 plazas hasta el 31-ene-2027)
 // SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY ya existen en todas las funciones.
 import Stripe from "npm:stripe@14.25.0";
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
@@ -19,7 +19,9 @@ const PRECIO: Record<string, string> = {
   anual: (Deno.env.get("STRIPE_PRICE_ANUAL") || "").trim(),
   fundador: (Deno.env.get("STRIPE_PRICE_FUNDADOR") || "").trim(),
 };
-const PLAZAS_FUNDADOR = 100;
+const PLAZAS_FUNDADOR = 10;
+const FUNDADOR_HASTA = "2027-01-31";   /* último día para hacerse fundador (hora de España) */
+const fundadorAbierto = () => new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" }) <= FUNDADOR_HASTA;
 const VIVOS = ["active", "trialing", "past_due"];
 
 const cors = (req: Request) => {
@@ -39,7 +41,7 @@ Deno.serve(async (req) => {
   if (req.method !== "POST") return json(req, { error: "Método no permitido" }, 405);
   let b: any = {}; try { b = await req.json(); } catch { /* cuerpo vacío */ }
   try {
-    if (b.accion === "plazas") return json(req, { fundador: Math.max(0, PLAZAS_FUNDADOR - await fundadoresOcupados()), total: PLAZAS_FUNDADOR });
+    if (b.accion === "plazas") return json(req, { fundador: fundadorAbierto() ? Math.max(0, PLAZAS_FUNDADOR - await fundadoresOcupados()) : 0, total: PLAZAS_FUNDADOR, hasta: FUNDADOR_HASTA, abierto: fundadorAbierto() });
 
     if (!Deno.env.get("STRIPE_SECRET_KEY")) throw new Aviso("Los pagos aún no están configurados.", 503);
     const jwt = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
@@ -56,6 +58,7 @@ Deno.serve(async (req) => {
         const plan = String(b.plan || "");
         if (!PRECIO[plan]) throw new Aviso("Plan no válido.");
         if (sus && VIVOS.includes(sus.estado)) throw new Aviso("Ya tienes LAB PRO. Puedes cambiar de plan desde «Gestionar mi suscripción».", 409);
+        if (plan === "fundador" && !fundadorAbierto()) throw new Aviso("La oferta de fundador terminó el 31 de enero. Puedes elegir el plan mensual o el anual.", 409);
         if (plan === "fundador" && await fundadoresOcupados() >= PLAZAS_FUNDADOR) throw new Aviso("Las plazas de fundador se han agotado. Puedes elegir el plan mensual o el anual.", 409);
         const s = await stripe.checkout.sessions.create({
           mode: "subscription",
