@@ -96,20 +96,26 @@ URLs SIN .html
   Los archivos siguen llamándose .html. Si escribes una página a mano, pasa después:
   python3 _build/urls.py   (el generador ya lo aplica solo).
 
-LAB PRO (suscripción del laboratorio) · cómo activarla el día que cobres
-1. Stripe → Productos: crea «LAB PRO» con 3 precios recurrentes: 3,99 €/mes, 29 €/año y 19 €/año (Fundadores).
-2. Crea un Payment Link para cada precio. En «Después del pago» → redirigir a
-   https://www.endurace-lab.com/pro?pago=ok   Pega los 3 enlaces en pagos.js
-   (labpro-mensual, labpro-anual, labpro-fundador), pon activo: true y publica.
-3. Supabase → Edge Functions → New function «stripe-webhook»: pega _build/supabase/functions/stripe-webhook/index.ts
-   y desactiva «Verify JWT». En Secrets añade STRIPE_SECRET_KEY.
-4. Stripe → Developers → Webhooks → Add endpoint:
-   https://jhkbfdeswjebuuqfevue.supabase.co/functions/v1/stripe-webhook
-   Eventos: checkout.session.completed, customer.subscription.updated, customer.subscription.deleted.
-   Copia el «Signing secret» (whsec_…) a Supabase Secrets como STRIPE_WEBHOOK_SECRET.
-5. Stripe → Settings → Billing → Customer portal: actívalo y pega su enlace en pagos.js (portal).
-6. Prueba primero en modo test (sk_test_ y enlaces de test) con una tarjeta 4242 4242 4242 4242.
-Dar o quitar PRO a mano: _build/supabase.sql (última línea). Interesados: consulta en el mismo archivo.
+LAB PRO (suscripción del laboratorio) · montado el 10-dic-2026, listo para probar sin cobrar
+Precios: 6,99 €/mes · 49 €/año · Fundadores 29 €/año (100 plazas).
+PRUEBA (Stripe en modo test, no se cobra nada):
+1. Supabase → SQL Editor: ejecuta el bloque «LAB PRO · suscripciones» del final de _build/supabase.sql.
+2. Stripe (modo «Test») → Productos: crea «LAB PRO» con 3 precios recurrentes (6,99 €/mes, 49 €/año, 29 €/año
+   para fundadores). Copia el id de cada precio (price_…).
+3. Supabase → Edge Functions → Secrets: STRIPE_SECRET_KEY (sk_test_…), STRIPE_PRICE_MENSUAL, STRIPE_PRICE_ANUAL,
+   STRIPE_PRICE_FUNDADOR.
+4. Edge Functions → nueva función «pagos»: pega _build/supabase/functions/pagos/index.ts, desactiva «Verify JWT».
+   Si Supabase le pone otro nombre interno (slug), cámbialo en cuenta-config.js → pagos.
+5. Edge Functions → «stripe-webhook»: pega _build/supabase/functions/stripe-webhook/index.ts, desactiva «Verify JWT».
+6. Stripe → Developers → Webhooks → Add endpoint: https://jhkbfdeswjebuuqfevue.supabase.co/functions/v1/<slug de stripe-webhook>
+   Eventos: checkout.session.completed, customer.subscription.created, customer.subscription.updated,
+   customer.subscription.deleted. Copia el «Signing secret» (whsec_…) a Secrets como STRIPE_WEBHOOK_SECRET.
+7. Stripe → Settings → Billing → Customer portal: actívalo (permitir cancelar, cambiar de plan y actualizar tarjeta).
+8. Entra en https://www.endurace-lab.com/pro?pagos=1 (solo tú verás los pagos) y paga con 4242 4242 4242 4242.
+COBRAR DE VERDAD: repite 2, 3, 6 y 7 en modo «Live» (sk_live_…, nuevos price_…, nuevo whsec_…), en pagos.js pon
+activo: true y prueba: false, y publica. Antes, completa el domicilio en /condiciones (modelo de desistimiento).
+Dar o quitar PRO a mano (SQL Editor): select public.dar_pro('correo', 30);  ·  select public.quitar_pro('correo');
+Ver suscripciones: select plan, estado, count(*) from public.suscripciones group by 1, 2;
 
 GARMIN CONNECT (envío directo de entrenos al reloj) · montado el 7-dic-2026
 Documentación de Garmin: ~/Desktop/garmin-docs (confidencial, no subir al repo).

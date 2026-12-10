@@ -273,3 +273,61 @@ create policy "entrenador ve actividades" on public.garmin_actividades
 drop policy if exists "entrenador ve entrenos" on public.entrenos;
 create policy "entrenador ve entrenos" on public.entrenos
   for select to authenticated using (public.es_mi_atleta(user_id));
+
+-- ============================================================
+-- LAB PRO · suscripciones (las escribe solo Stripe a través de la función «stripe-webhook»).
+-- Cada usuario ve la suya. Sirve para enseñar en Mi cuenta el plan, la renovación o la baja,
+-- y para contar las plazas de fundador (100).
+create table if not exists public.suscripciones (
+  user_id        uuid primary key references auth.users (id) on delete cascade,
+  plan           text not null check (plan in ('mensual', 'anual', 'fundador')),
+  estado         text not null,                 -- active, trialing, past_due, canceled, unpaid…
+  stripe_customer text,
+  stripe_subscription text unique,
+  renueva        timestamptz,                   -- fin del periodo pagado
+  cancela_al_final boolean not null default false,
+  creado         timestamptz not null default now(),
+  actualizado    timestamptz not null default now()
+);
+alter table public.suscripciones enable row level security;
+drop policy if exists "suscripcion propia" on public.suscripciones;
+create policy "suscripcion propia" on public.suscripciones for select to authenticated using (user_id = auth.uid());
+revoke all on public.suscripciones from anon;
+grant select on public.suscripciones to authenticated;
+
+-- PRO también puede darse a mano con fecha de fin (app_metadata.pro_hasta = 'AAAA-MM-DD').
+-- Así el servidor sabe quién es PRO de verdad (para los límites de la base de datos).
+create or replace function public.es_pro() returns boolean language sql stable as $$
+  select coalesce((auth.jwt() -> 'app_metadata' ->> 'plan') = 'pro', false)
+     and coalesce((auth.jwt() -> 'app_metadata' ->> 'pro_hasta') is null
+                  or (auth.jwt() -> 'app_metadata' ->> 'pro_hasta')::date >= current_date, true);
+$$;
+
+-- ADMIN (solo desde el SQL Editor; nadie puede llamarlas desde la web):
+--   select public.dar_pro('correo@ejemplo.com', 30);     -- regala 30 días de PRO (null = sin fecha de fin)
+--   select public.quitar_pro('correo@ejemplo.com');      -- quita PRO dado a mano
+create or replace function public.dar_pro(correo text, dias int default null) returns text
+language plpgsql security definer set search_path = '' as $$
+declare n int;
+begin
+  update auth.users set raw_app_meta_data = (coalesce(raw_app_meta_data, '{}'::jsonb) - 'pro_hasta')
+      || jsonb_build_object('plan', 'pro', 'pro_origen', 'manual')
+      || case when dias is null then '{}'::jsonb else jsonb_build_object('pro_hasta', to_char(current_date + dias, 'YYYY-MM-DD')) end
+   where lower(email) = lower(correo);
+  get diagnostics n = row_count;
+  return case when n = 0 then 'No hay ninguna cuenta con ese correo' else 'PRO activado' || coalesce(' hasta ' || to_char(current_date + dias, 'DD/MM/YYYY'), ' sin fecha de fin') || '. La persona debe cerrar sesión y volver a entrar.' end;
+end $$;
+create or replace function public.quitar_pro(correo text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare n int;
+begin
+  update auth.users set raw_app_meta_data = (coalesce(raw_app_meta_data, '{}'::jsonb) - 'pro_hasta' - 'pro_origen') || '{"plan":"free"}'::jsonb
+   where lower(email) = lower(correo);
+  get diagnostics n = row_count;
+  return case when n = 0 then 'No hay ninguna cuenta con ese correo' else 'PRO quitado' end;
+end $$;
+revoke all on function public.dar_pro(text, int) from public, anon, authenticated;
+revoke all on function public.quitar_pro(text) from public, anon, authenticated;
+
+-- Para ver cómo va: suscripciones activas por plan
+--   select plan, estado, count(*) from public.suscripciones group by 1, 2;

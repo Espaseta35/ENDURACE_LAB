@@ -111,7 +111,7 @@
   /* Solo en este dispositivo: cerrar sesión en el iPad no debe echarte del móvil */
   async function salir() { await (await sb()).auth.signOut({ scope: "local" }); try { localStorage.removeItem("endurace-foto"); } catch (e) {} }
   /* Plan Pro: lo marca solo el servidor (app_metadata), el usuario no puede cambiárselo */
-  const esPro = u => !!(u && u.app_metadata && u.app_metadata.plan === "pro");
+  const esPro = u => { const a = (u && u.app_metadata) || {}; return a.plan === "pro" && (!a.pro_hasta || a.pro_hasta >= new Date().toISOString().slice(0, 10)); };
   const LIMITE_GRATIS = 3;
   const sesionPerdida = e => /session missing|sin sesi[oó]n|invalid refresh token|refresh token not found|jwt expired|not authenticated/i.test((e && e.message) || "");
   async function alCambiar(cb) { (await sb()).auth.onAuthStateChange((ev, ses) => cb(ev, ses)); }

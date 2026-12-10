@@ -163,6 +163,7 @@
     $("#acc-empty").hidden = estado.lista.length > 0;
     pintarAvatar(); rellenarFormulario(); calendario();
     pintarTendencia(estado.lista); pintarLista(estado.lista); tarjetas(); pro();
+    trasPagar();
   }
 
   function cabecera() {
@@ -574,12 +575,41 @@
   /* Ajustes: tu plan */
   const VENTAJAS = ["Tu semana ideal: carga y horas según tu carrera", "Tu estado de hoy: semáforo de carga", "2 años de entrenos guardados e historial ilimitado", "Comparador de periodos", "Informe en PDF", "Lo que vaya llegando: correo semanal, predicción de tu carrera…"];
   function pintarPlan() {
-    const el = $("#d-planbox");
-    el.innerHTML = estado.pro
-      ? `<h3>Tu plan: <span class="pro-badge">PRO</span></h3><ul class="pro-list">${VENTAJAS.map(v => `<li>✓ ${v}</li>`).join("")}</ul>`
-      : `<h3>Tu plan: Gratis</h3><p>Con <b>LAB PRO</b> (próximamente) tendrás:</p><ul class="pro-list">${VENTAJAS.map(v => `<li>${v}</li>`).join("")}</ul>
-         <div class="save-actions"><a class="button button-orange" href="pro">Ver LAB PRO <span>↗</span></a><button class="text-link" type="button" data-interes>${estado.d.interesPro ? "¡Apuntado! Te avisaré ✓" : "Avísame cuando esté"}</button></div><p class="acc-msg" data-interes-msg aria-live="polite"></p>`;
+    const el = $("#d-planbox"), am = (estado.u && estado.u.app_metadata) || {}, PG = window.ENDURACE_PAGOS || {};
+    const fecha = f => new Date(f).toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
+    if (estado.pro) {
+      el.innerHTML = `<h3>Tu plan: <span class="pro-badge">PRO</span></h3><div class="plan-estado" id="plan-estado"><small>Cargando tu suscripción…</small></div>
+        <ul class="pro-list">${VENTAJAS.map(v => `<li>✓ ${v}</li>`).join("")}</ul><p class="acc-msg" id="plan-msg" aria-live="polite"></p>`;
+      const box = $("#plan-estado");
+      if (am.pro_origen === "manual") { box.innerHTML = am.pro_hasta ? `<b>LAB PRO de regalo</b><small>Hasta el ${fecha(am.pro_hasta + "T12:00:00")}.</small>` : `<b>LAB PRO de regalo</b><small>Sin fecha de fin.</small>`; return; }
+      if (!window.Pagos) { box.innerHTML = "<b>LAB PRO activo</b>"; return; }
+      Pagos.estado().then(r => {
+        const s = r && r.suscripcion;
+        if (!s) { box.innerHTML = "<b>LAB PRO activo</b>"; return; }
+        const nombre = { mensual: "Plan mensual · 6,99 €/mes", anual: "Plan anual · 49 €/año", fundador: "Plan fundador · 29 €/año" }[s.plan] || "LAB PRO";
+        box.innerHTML = `<b>${nombre}</b>` + (s.estado === "past_due" ? `<small class="aviso">No se ha podido cobrar la última cuota. Actualiza tu tarjeta para no perder PRO.</small>`
+          : s.cancela_al_final ? `<small class="aviso">Te has dado de baja: sigues siendo PRO hasta el ${fecha(s.renueva)}.</small>` : `<small>Se renueva el ${fecha(s.renueva)}.</small>`)
+          + `<div class="save-actions" style="margin-top:8px"><button class="button button-outline" type="button" id="plan-portal">${s.cancela_al_final ? "Volver a activar o gestionar" : "Gestionar suscripción o darme de baja"}</button></div>`;
+        $("#plan-portal").addEventListener("click", async () => { $("#plan-msg").textContent = "Abriendo el portal de Stripe…"; try { await Pagos.portal(); } catch (e) { $("#plan-msg").textContent = String(e); } });
+      }).catch(() => { box.innerHTML = "<b>LAB PRO activo</b>"; });
+      return;
+    }
+    el.innerHTML = `<h3>Tu plan: Gratis</h3><p>Con <b>LAB PRO</b>${PG.visibles ? "" : " (próximamente)"} tendrás:</p><ul class="pro-list">${VENTAJAS.map(v => `<li>${v}</li>`).join("")}</ul>
+       <div class="save-actions"><a class="button button-orange" href="pro#precios">${PG.visibles ? "Hazte PRO" : "Ver LAB PRO"} <span>↗</span></a>${PG.visibles ? "" : `<button class="text-link" type="button" data-interes>${estado.d.interesPro ? "¡Apuntado! Te avisaré ✓" : "Avísame cuando esté"}</button>`}</div><p class="acc-msg" data-interes-msg aria-live="polite"></p>`;
     enganchaInteres(el);
+  }
+  /* Vuelta de Stripe (?pago=ok): esperar el aviso de Stripe y refrescar la sesión para ver PRO sin salir */
+  async function trasPagar() {
+    if (new URLSearchParams(location.search).get("pago") !== "ok") return;
+    history.replaceState(null, "", location.pathname + location.hash);
+    tab("ajustes");
+    const el = $("#d-planbox"); el.insertAdjacentHTML("afterbegin", `<p class="plan-estado" id="pago-ok"><b>¡Gracias! Estamos activando tu LAB PRO…</b><small>Tarda unos segundos.</small></p>`);
+    const sb = await C.sb();
+    for (let i = 0; i < 12; i++) {
+      await new Promise(r => setTimeout(r, 2500));
+      try { const { data } = await sb.auth.refreshSession(); const u = data && data.user; if (u && C.esPro(u)) { estado.u = u; estado.pro = true; pro(); $("#d-planbox").insertAdjacentHTML("afterbegin", `<p class="plan-estado"><b>Ya eres LAB PRO ✓</b><small>Gracias por apoyar ENDURACE LAB.</small></p>`); return; } } catch (e) {}
+    }
+    const p = $("#pago-ok"); if (p) p.innerHTML = "<b>Tu pago se ha completado.</b><small>Si en un minuto no ves PRO, cierra sesión y vuelve a entrar. Si sigue igual, escríbenos a info@endurace-lab.com.</small>";
   }
   function pintarUpsell() {
     const el = $("#d-upsell");

@@ -6,5 +6,7 @@ window.ENDURACE_CUENTA = {
   key: "sb_publishable_fxWTP19aTHJ8LGzUWJLqWA_ZCAfJbjg",
   google: false,
   /* Nombre interno (slug) de la función de Garmin en Supabase → Edge Functions */
-  garmin: "rapid-endpoint"
+  garmin: "rapid-endpoint",
+  /* Nombre interno (slug) de la función de pagos (LAB PRO). Si Supabase le pone otro, cámbialo aquí */
+  pagos: "pagos"
 };
