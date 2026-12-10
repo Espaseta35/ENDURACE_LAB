@@ -399,7 +399,7 @@ for c in CALCS:
 
 # ---------------------------------------------------------------- entrenos (planes, editor, calendario y reloj) · visible en Google
 from editor_page import EDITOR  # noqa: E402
-_ed = head("Planes de entrenamiento gratis y entrenos para tu reloj | ENDURACE LAB", "Planes de semana gratis para empezar a correr, 10K, media maratón, triatlón, bici y natación. Crea tu entreno con tus ritmos y mándalo a tu Garmin, Coros, Suunto o Wahoo con un toque.", "entrenos.html") + nav(current="Entrenos") + EDITOR + footer(scripts=["cuenta-config.js?v=2", "cuenta.js?v=15", "garmin.js?v=6", "editor.js?v=11"])
+_ed = head("Planes de entrenamiento gratis y entrenos para tu reloj | ENDURACE LAB", "Planes de semana gratis para empezar a correr, 10K, media maratón, triatlón, bici y natación. Crea tu entreno con tus ritmos y mándalo a tu Garmin, Coros, Suunto o Wahoo con un toque.", "entrenos.html") + nav(current="Entrenos") + EDITOR + footer(scripts=["cuenta-config.js?v=2", "cuenta.js?v=15", "garmin.js?v=6", "analisis.js?v=1", "editor.js?v=12"])
 open("entrenos.html", "w", encoding="utf-8").write(limpia(_ed))
 print("ok entrenos.html")
 

@@ -138,7 +138,7 @@
   const leerLocal = () => { try { return JSON.parse(localStorage.getItem("endurace-carrera")); } catch (e) { return null; } };
 
   function tab(k) {
-    const T = ["resumen", "calendario", "datos", "historial", "ajustes"]; if (!T.includes(k)) k = "resumen";
+    const T = ["resumen", "graficos", "calendario", "datos", "historial", "ajustes"]; if (!T.includes(k)) k = "resumen";
     T.forEach(t => { $("#dt-" + t).setAttribute("aria-selected", String(t === k)); $("#dp-" + t).hidden = t !== k; });
     if (location.hash.slice(1) !== k) history.replaceState(null, "", location.pathname + location.search + "#" + k);
   }
@@ -156,7 +156,7 @@
     rellenarFormulario();
     const nuevo = !estado.d.nombre;
     $("#d-welcome").hidden = !nuevo;
-    const h0 = location.hash.slice(1); tab(["calendario", "datos", "historial", "ajustes"].includes(h0) ? h0 : nuevo ? "datos" : "resumen");
+    const h0 = location.hash.slice(1); tab(["graficos", "calendario", "datos", "historial", "ajustes"].includes(h0) ? h0 : nuevo ? "datos" : "resumen");
     C.sincronizarCarrera().catch(() => {});
     try { [estado.lista, estado.perfil] = await Promise.all([C.informes(), C.perfil()]); }
     catch (e) { console.error(e); $("#acc-list").innerHTML = `<p class="need">No he podido cargar tu historial. Recarga la página en un momento.</p>`; }

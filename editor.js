@@ -664,13 +664,33 @@
     const f = CAL.dia, d = new Date(f + "T12:00:00"), it = delDia(f), hoy = iso(new Date());
     $("#ed-dia").innerHTML = `<h3>${d.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" })}</h3>` +
       (it.length ? `<ul class="ed-hl">${it.map(r => `<li class="${r.c}"><div class="t"><span class="n">${esc(r.n)}</span><span class="e ${r.c === "lib" ? "ok" : r.c}">${r.e}</span></div>` +
-        (r.a ? `<div class="d">${esc(datosAct(r.a))}</div>` : "") +
+        (r.a ? `<div class="d">${esc(datosAct(r.a))}</div><details class="an" data-an="${esc(r.a.summary_id)}" data-plan="${r.x ? r.x.id : ""}"><summary>Ver análisis del entreno</summary><div class="an-b">Analizando…</div></details>` : "") +
         (r.x && r.x.desglose ? `<div class="d">${r.a ? "Previsto: " : ""}${esc(r.x.desglose)}</div>` : r.x ? `<div class="d">${DEPG[r.x.deporte] || ""}${r.x.minutos ? " · " + r.x.minutos + " min" : ""}</div>` : "") +
         (r.x ? `<div class="ac">${r.x.editor ? `<button type="button" class="ed-mini" data-cal-ed="${r.x.id}">Cambiar entreno</button>` : ""}<input type="date" value="${r.x.fecha}" data-cal-f="${r.x.id}" aria-label="Nueva fecha"><button type="button" class="ed-mini" data-cal-mv="${r.x.id}">Mover</button><button type="button" class="ed-mini ed-del" data-cal-del="${r.x.id}">Borrar</button></div>` : "") +
         `</li>`).join("")}</ul>` : `<p class="ed-para" style="margin:0 0 12px">${f < hoy ? "Este día no tienes nada." : "Día libre."}</p>`) +
       (f >= hoy ? `<button type="button" class="button button-outline" data-cal-nuevo style="margin-top:14px">+ Ponerme un entreno este día</button>` : "") +
       `<p class="ed-msg" id="ed-dia-msg" aria-live="polite"></p>`;
   }
+  /* Análisis escrito de un entreno hecho (gratis: resumen y zona; el resto, vista previa de LAB PRO) */
+  let AN = null;
+  document.addEventListener("toggle", async e => {
+    const det = e.target; if (!det.matches || !det.matches("details.an") || !det.open || det.dataset.ok) return;
+    const caja = det.querySelector(".an-b");
+    try {
+      if (!window.Analisis) throw "No he podido cargar el análisis.";
+      if (!AN) AN = await Analisis.cargar(400);
+      const s = AN && AN.S.find(x => x.id === det.dataset.an);
+      if (!s) { caja.textContent = "Aún no tengo los datos de este entreno. Vuelve a abrirlo en un rato."; return; }
+      const plan = det.dataset.plan ? (CAL.datos && CAL.datos.entrenos.find(x => String(x.id) === det.dataset.plan)) : null;
+      const html = Analisis.texto(s, AN, plan), pro = window.Cuenta && Cuenta.esPro && Cuenta.esPro(AN.u);
+      if (pro) caja.innerHTML = html;
+      else {
+        const ps = html.match(/<p(?![^>]*an-nota)[^>]*>[\s\S]*?<\/p>/g) || [], nota = (html.match(/<p class="an-nota">[\s\S]*?<\/p>/) || [""])[0];
+        caja.innerHTML = ps.slice(0, 2).join("") + (ps.length > 2 ? `<div class="an-pro"><div class="an-blur">${ps.slice(2).join("")}</div><div class="an-lock"><span>LAB PRO</span><b>Análisis completo</b><small>Si cumpliste el plan, cómo vas frente a tus entrenos parecidos y tu carga de la semana.</small><a class="ed-mini" href="pro#precios">Desbloquear →</a></div></div>` : "") + nota;
+      }
+      det.dataset.ok = "1";
+    } catch (err) { caja.textContent = typeof err === "string" ? err : "No he podido analizar este entreno."; }
+  }, true);
   const filaCal = id => CAL.datos && CAL.datos.entrenos.find(x => String(x.id) === String(id));
   /* Cambiar un entreno del calendario: se edita aquí mismo y se sustituye en Garmin */
   function editarEnCal(x) {
