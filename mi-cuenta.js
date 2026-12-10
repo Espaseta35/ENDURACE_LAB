@@ -528,15 +528,24 @@
 
   function pro() { pintarHistPro(); pintarPlan(); pintarUpsell(); pintarEntrenos(); }
 
-  /* Tus entrenos guardados: lo que usa el laboratorio para mostrarte el informe al entrar */
+  /* Tus entrenos: los que llegan solos de Garmin y los que has subido (lo que usan el informe y los gráficos) */
   async function pintarEntrenos() {
     const el = $("#d-entrenos");
-    let e = null; try { e = await C.entrenosLeer(); } catch (err) { el.innerHTML = ""; return; }
-    if (!e || !e.n) { el.innerHTML = `<div class="ent-card"><div><b>No tienes entrenos guardados</b><span>Sube tu archivo en el laboratorio y, al guardarlo, verás tu informe directamente cada vez que entres.</span></div><a class="button dash-ghost" href="laboratorio#informe">Ir al laboratorio</a></div>`; return; }
-    el.innerHTML = `<div class="ent-card"><div><b>Tus entrenos guardados: ${e.n}</b><span>Del ${fecha(e.desde)} al ${fecha(e.hasta)} · son los que ves al abrir el informe del laboratorio.</span></div>
-      <div class="save-actions"><a class="button dash-ghost" href="laboratorio#informe">Ver informe</a><button class="text-link ent-del" type="button" id="ent-del">Borrar entrenos</button></div></div><p class="acc-msg" id="ent-msg" aria-live="polite"></p>`;
+    let e = null, g = 0;
+    try { e = await C.entrenosLeer(); } catch (err) { e = null; }
+    try { const { count } = await (await C.sb()).from("garmin_actividades").select("summary_id", { count: "exact", head: true }).eq("user_id", estado.u.id); g = count || 0; } catch (err) { g = 0; }
+    const subidos = (e && e.n) || 0;
+    if (!g && !subidos) {
+      el.innerHTML = `<div class="ent-card"><div><b>Aún no tienes entrenos</b><span>Conecta tu Garmin y llegarán solos después de cada entreno. También puedes subir un archivo con tu historial.</span></div>
+        <div class="save-actions"><a class="button button-orange" href="entrenos#reloj">Conectar mi Garmin</a><a class="text-link" href="laboratorio#informe">Subir un archivo</a></div></div>`;
+      return;
+    }
+    const partes = [g ? `${g} de Garmin, llegan solos` : "", subidos ? `${subidos} subidos por ti${e.desde ? ` (del ${fecha(e.desde)} al ${fecha(e.hasta)})` : ""}` : ""].filter(Boolean).join(" · ");
+    el.innerHTML = `<div class="ent-card"><div><b>Tus entrenos: ${g + subidos}</b><span>${partes}.</span></div>
+      <div class="save-actions"><button class="button dash-ghost" type="button" data-goto="graficos">Ver gráficos</button><a class="button dash-ghost" href="laboratorio#informe">Ver informe</a>${subidos ? `<button class="text-link ent-del" type="button" id="ent-del">Borrar los subidos</button>` : ""}</div></div><p class="acc-msg" id="ent-msg" aria-live="polite"></p>`;
+    if (!subidos) return;
     $("#ent-del").addEventListener("click", async () => {
-      if (!confirm(`¿Borrar tus ${e.n} entrenos guardados? El laboratorio dejará de mostrarte el informe al entrar hasta que subas un archivo nuevo. Tu historial de informes no cambia.`)) return;
+      if (!confirm(`¿Borrar los ${e.n} entrenos que subiste? Los de Garmin y tu historial de informes no se tocan.`)) return;
       try { await C.entrenosBorrar(); pintarEntrenos(); } catch (err) { fallo(err, $("#ent-msg")); }
     });
   }
