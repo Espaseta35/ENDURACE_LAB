@@ -70,7 +70,7 @@ def head(title, desc, path, pre="", jsonld=None, og_type="website"):
   <link rel="stylesheet" href="{pre}lab.css?v=25">
   <link rel="stylesheet" href="{pre}app.css?v=6">
   <script>window.__h0=location.hash.slice(1);if(matchMedia("(max-width:820px)").matches)document.documentElement.classList.add("app")</script>{ld}
-  <link rel="stylesheet" href="{pre}diseno.css?v=6">
+  <link rel="stylesheet" href="{pre}diseno.css?v=7">
 </head>
 <body>
 """
