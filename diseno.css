@@ -144,3 +144,4 @@ input,select,textarea{border-radius:var(--r-sm)}
 }
 .acc-prueba{margin:-4px 0 14px;color:#c9c6c0;font-size:.92rem}.acc-prueba b{color:var(--white)}
 .nav-avatar{width:24px !important;height:24px !important;max-width:24px;border-radius:50%;object-fit:cover;flex:none;box-shadow:0 0 0 2px var(--orange)}
+.lab-page button.button-orange{background:var(--orange);border-color:var(--orange);color:#0b0b0b}.lab-page button.button-orange:hover{background:#ff6d36;border-color:#ff6d36}.lab-page button.button-orange:disabled{opacity:.6}
