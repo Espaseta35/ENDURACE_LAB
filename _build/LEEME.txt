@@ -153,3 +153,11 @@ ENTRENADORES (fase 1: el entrenador VE a sus atletas) · montado el 8-dic-2026
 - Modo prueba: /mi-cuenta?entrenador=1 (se quita con ?entrenador=0). Código: entrenador.js, cuenta.js (informeAtleta).
 Puesta en marcha: Supabase → SQL Editor → ejecuta el bloque «Entrenadores (fase 1…» del final de _build/supabase.sql.
 Siguiente (fase 2): que el entrenador ponga y cambie entrenos en el calendario del atleta (y lleguen a su reloj).
+
+==== WEB EN INGLÉS (/en/) ====
+Páginas en inglés: portada, Cómo funciona, LAB PRO y Sobre mí (en/…). Se generan a partir de las de español:
+  python3 _build/traducir.py --falta   → lista los textos nuevos sin traducir (_build/i18n/falta.json)
+  python3 _build/traducir.py           → vuelve a generar en/*.html
+Las traducciones están en _build/i18n/en_textos.py (texto en español → inglés). Si cambias un texto en español,
+añade su traducción ahí y vuelve a generar; mientras no esté, ese trozo sale en español en la versión inglesa.
+El selector ES/EN del menú lo pone fx.js; el del menú del móvil, app.js.

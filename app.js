@@ -4,6 +4,9 @@
 (() => {
   if (!document.documentElement.classList.contains("app")) return;
   const q = s => document.querySelector(s), qa = s => document.querySelectorAll(s);
+  /* Idioma: las páginas en inglés viven en /en/ */
+  const EN = document.documentElement.lang === "en", L = (es, en) => EN ? en : es, P = EN ? "/en" : "";
+  const otroIdioma = EN ? (location.pathname.replace(/^\/en(\/|$)/, "/") || "/") : (["/", "/como-funciona", "/pro", "/sobre"].includes(location.pathname.replace(/\.html$/, "").replace(/\/index$/, "/")) ? "/en" + location.pathname.replace(/\.html$/, "").replace(/\/index$/, "/") : "/en/");
   const ruta = location.pathname.replace(/\.html$/, "").replace(/\/index$/, "/");
   const pagina = ruta.split("/").pop();
   const svg = (p, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"${extra}>${p}</svg>`;
@@ -19,31 +22,32 @@
   else if (pagina === "entrenos") { tab = "entrenos"; titulo = "Entrenos"; }
   else if (pagina === "garmin") { tab = "entrenos"; titulo = "Garmin"; vuelve = "/entrenos"; }
   else {
-    const NOM = { sobre: "Sobre mí", "como-funciona": "Cómo funciona", pro: "LAB PRO", privacidad: "Privacidad", "aviso-legal": "Aviso legal", condiciones: "Condiciones" };
+    const NOM = { sobre: L("Sobre mí", "About me"), "como-funciona": L("Cómo funciona", "How it works"), pro: "LAB PRO", privacidad: "Privacidad", "aviso-legal": "Aviso legal", condiciones: "Condiciones" };
     titulo = NOM[pagina] || (document.title.split("|")[0] || "").trim().slice(0, 22); vuelve = "/laboratorio";
   }
 
   // barras
   document.body.insertAdjacentHTML("afterbegin", `<header class="app-bar">
-    <a class="app-brand" href="/" aria-label="ENDURACE LAB, web"><img src="/logo.svg" alt="" width="30" height="30"><span>ENDURACE<span class="orange">_LAB</span></span></a>
-    <button class="app-back" type="button" aria-label="Volver" hidden>${svg('<path d="M15 5l-7 7 7 7"/>', ' width="22" height="22" stroke-width="2.2"')}<span>Volver</span></button>
+    <a class="app-brand" href="${P}/" aria-label="ENDURACE LAB, web"><img src="/logo.svg" alt="" width="30" height="30"><span>ENDURACE<span class="orange">_LAB</span></span></a>
+    <button class="app-back" type="button" aria-label="${L("Volver", "Back")}" hidden>${svg('<path d="M15 5l-7 7 7 7"/>', ' width="22" height="22" stroke-width="2.2"')}<span>${L("Volver", "Back")}</span></button>
     <p class="app-title" aria-live="polite"></p>
-    ${tab === "cuenta" ? "" : `<a class="app-user" href="/mi-cuenta" aria-label="Mi cuenta">${svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>', ' width="22" height="22"')}</a>`}
+    ${tab === "cuenta" ? "" : `<a class="app-user" href="/mi-cuenta" aria-label="${L("Mi cuenta", "My account")}">${svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>', ' width="22" height="22"')}</a>`}
   </header>`);
   const cur = t => t === tab ? ' aria-current="page"' : "";
-  document.body.insertAdjacentHTML("beforeend", `<nav class="tabbar" aria-label="Navegación de la app">
+  document.body.insertAdjacentHTML("beforeend", `<nav class="tabbar" aria-label="${L("Navegación de la app", "App navigation")}">
     <a href="/laboratorio" data-tab="lab"${cur("lab")}>${svg('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>')}<span>Lab</span></a>
-    <a href="/entrenos" data-tab="entrenos"${cur("entrenos")}>${svg('<rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 6l1-4h4l1 4M9 18l1 4h4l1-4M12 10v2l1.5 1.5"/>')}<span>Entrenos</span></a>
+    <a href="/entrenos" data-tab="entrenos"${cur("entrenos")}>${svg('<rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 6l1-4h4l1 4M9 18l1 4h4l1-4M12 10v2l1.5 1.5"/>')}<span>${L("Entrenos", "Workouts")}</span></a>
     <a href="/blog" data-tab="blog"${cur("blog")}>${svg('<path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/>')}<span>Blog</span></a>
-    <a href="/mi-cuenta" data-tab="cuenta"${cur("cuenta")}>${svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>')}<span>Cuenta</span></a>
-    <button type="button" data-tab="mas" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span>Más</span></button>
+    <a href="/mi-cuenta" data-tab="cuenta"${cur("cuenta")}>${svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>')}<span>${L("Cuenta", "Account")}</span></a>
+    <button type="button" data-tab="mas" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span>${L("Más", "More")}</span></button>
   </nav>
   <div class="sheet-bg" hidden></div>
-  <div class="sheet" role="dialog" aria-modal="true" aria-label="Más" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="${L("Más", "More")}" hidden>
     <span class="sheet-grip" aria-hidden="true"></span>
-    <a href="/">Web de ENDURACE LAB</a><a href="/pro">LAB PRO</a><a href="/como-funciona">Cómo funciona</a><a href="/sobre#calella">Proyecto Calella</a><a href="/sobre">Sobre mí</a>
-    <a href="https://www.instagram.com/endurace_lab/" target="_blank" rel="noopener">Instagram</a><a href="mailto:info@endurace-lab.com">Contacto</a>
-    <p class="sheet-legal"><a href="/privacidad">Privacidad</a> · <a href="/aviso-legal">Aviso legal</a> · <a href="/condiciones">Condiciones</a><br>La información de esta web no sustituye una valoración médica ni nutricional.</p>
+    <a href="${P}/">${L("Web de ENDURACE LAB", "ENDURACE LAB website")}</a><a href="${P}/pro">LAB PRO</a><a href="${P}/como-funciona">${L("Cómo funciona", "How it works")}</a><a href="${P}/sobre#calella">${L("Proyecto Calella", "Project Calella")}</a><a href="${P}/sobre">${L("Sobre mí", "About me")}</a>
+    <a href="https://www.instagram.com/endurace_lab/" target="_blank" rel="noopener">Instagram</a><a href="mailto:info@endurace-lab.com">${L("Contacto", "Contact")}</a>
+    <a href="${otroIdioma}" hreflang="${EN ? "es" : "en"}" lang="${EN ? "es" : "en"}">${EN ? "Español" : "English"}</a>
+    <p class="sheet-legal"><a href="/privacidad">${L("Privacidad", "Privacy")}</a> · <a href="/aviso-legal">${L("Aviso legal", "Legal notice")}</a> · <a href="/condiciones">${L("Condiciones", "Terms")}</a><br>${L("La información de esta web no sustituye una valoración médica ni nutricional.", "The information on this website does not replace a medical or nutrition assessment.")}</p>
   </div>`);
 
   const body = document.body, back = q(".app-back"), tit = q(".app-title"), marca = q(".app-brand");

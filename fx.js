@@ -16,9 +16,25 @@
     if (Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k))) {
       const foto = localStorage.getItem("endurace-foto");
       document.querySelectorAll("[data-nav-cuenta]").forEach(a => {
-        a.querySelector("span").textContent = "Mi cuenta";
+        a.querySelector("span").textContent = document.documentElement.lang === "en" ? "My account" : "Mi cuenta";
         if (foto && /^data:image\//.test(foto)) { const svg = a.querySelector("svg"), img = new Image(); img.src = foto; img.alt = ""; img.className = "nav-avatar"; if (svg) svg.replaceWith(img); }
       });
+    }
+  } catch (e) {}
+
+  /* Selector de idioma ES / EN en el menú. Páginas con versión en inglés: portada, Cómo funciona, LAB PRO y Sobre mí */
+  try {
+    const EN = document.documentElement.lang === "en", ruta = location.pathname.replace(/\.html$/, "").replace(/\/index$/, "/") || "/";
+    const CON_EN = ["/", "/como-funciona", "/pro", "/sobre"];
+    const destino = EN ? (ruta.replace(/^\/en(\/|$)/, "/") || "/") : CON_EN.includes(ruta) ? "/en" + ruta : "/en/";
+    const nav = document.querySelector(".main-nav");
+    if (nav && !nav.querySelector(".nav-lang")) {
+      const a = document.createElement("a");
+      a.className = "nav-lang"; a.href = destino + location.hash; a.hreflang = EN ? "es" : "en"; a.lang = EN ? "es" : "en";
+      a.innerHTML = EN ? '<span aria-hidden="true">ES</span><span class="sr-only">Español</span>' : '<span aria-hidden="true">EN</span><span class="sr-only">English</span>';
+      a.title = EN ? "Ver en español" : "View in English";
+      a.addEventListener("click", () => { try { localStorage.setItem("endurace-idioma", EN ? "es" : "en"); } catch (e) {} });
+      const login = nav.querySelector(".nav-login"); login ? nav.insertBefore(a, login) : nav.appendChild(a);
     }
   } catch (e) {}
 
