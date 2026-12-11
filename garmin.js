@@ -52,15 +52,16 @@
     if (!u) return { entrenos: [], actividades: [] };
     const sb = await Cuenta.sb(), quien = de || u.id;
     const [e, a] = await Promise.all([
-      sb.from("calendario").select("id,fecha,deporte,nombre,minutos,desglose,editor,actividad").eq("user_id", quien).gte("fecha", desde).lte("fecha", hasta).order("fecha").order("id"),
+      sb.from("calendario").select("*").eq("user_id", quien).gte("fecha", desde).lte("fecha", hasta).order("fecha").order("id"),
       sb.from("garmin_actividades").select("summary_id,fecha,inicio,deporte,nombre,segundos,metros,fc_media,potencia").eq("user_id", quien).gte("fecha", desde).lte("fecha", hasta).order("inicio"),
     ]);
     if (e.error || a.error) throw "No he podido leer tu calendario.";
     return { entrenos: e.data || [], actividades: a.data || [] };
   }
   const sincronizar = (desde, hasta) => llamar({ accion: "sincronizar", desde, hasta }).catch(() => ({ ok: false }));
-  const mover = (id, fecha) => llamar({ accion: "mover", id, fecha });
-  const borrar = id => llamar({ accion: "borrar", id });
+  /* «para»: id de tu atleta (si eres su entrenador y te deja ponerle entrenos); sin él, tu propio calendario */
+  const mover = (id, fecha, para) => llamar({ accion: "mover", id, fecha, para });
+  const borrar = (id, para) => llamar({ accion: "borrar", id, para });
   const cambiar = (id, workout, extra) => llamar({ accion: "cambiar", id, workout, ...(extra || {}) });
 
   window.Garmin = { beta, conectar, canjear, estado, desconectar, enviar, calendario, sincronizar, mover, borrar, cambiar };

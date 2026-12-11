@@ -666,7 +666,8 @@
       (it.length ? `<ul class="ed-hl">${it.map(r => `<li class="${r.c}"><div class="t"><span class="n">${esc(r.n)}</span><span class="e ${r.c === "lib" ? "ok" : r.c}">${r.e}</span></div>` +
         (r.a ? `<div class="d">${esc(datosAct(r.a))}</div><details class="an" data-an="${esc(r.a.summary_id)}" data-plan="${r.x ? r.x.id : ""}"><summary>Ver análisis del entreno</summary><div class="an-b">Analizando…</div></details>` : "") +
         (r.x && r.x.desglose ? `<div class="d">${r.a ? "Previsto: " : ""}${esc(r.x.desglose)}</div>` : r.x ? `<div class="d">${DEPG[r.x.deporte] || ""}${r.x.minutos ? " · " + r.x.minutos + " min" : ""}</div>` : "") +
-        (r.x ? `<div class="ac">${r.x.editor ? `<button type="button" class="ed-mini" data-cal-ed="${r.x.id}">Cambiar entreno</button>` : ""}<input type="date" value="${r.x.fecha}" data-cal-f="${r.x.id}" aria-label="Nueva fecha"><button type="button" class="ed-mini" data-cal-mv="${r.x.id}">Mover</button><button type="button" class="ed-mini ed-del" data-cal-del="${r.x.id}">Borrar</button></div>` : "") +
+        (r.x && r.x.autor ? `<div class="d"><b>De tu entrenador</b>${r.x.notas ? ": " + esc(r.x.notas) : ""}</div>` : "") +
+        (r.x ? `<div class="ac">${r.x.editor && !r.x.editor.v ? `<button type="button" class="ed-mini" data-cal-ed="${r.x.id}">Cambiar entreno</button>` : ""}<input type="date" value="${r.x.fecha}" data-cal-f="${r.x.id}" aria-label="Nueva fecha"><button type="button" class="ed-mini" data-cal-mv="${r.x.id}">Mover</button><button type="button" class="ed-mini ed-del" data-cal-del="${r.x.id}">Borrar</button></div>` : "") +
         `</li>`).join("")}</ul>` : `<p class="ed-para" style="margin:0 0 12px">${f < hoy ? "Este día no tienes nada." : "Día libre."}</p>`) +
       (f >= hoy ? `<button type="button" class="button button-outline" data-cal-nuevo style="margin-top:14px">+ Ponerme un entreno este día</button>` : "") +
       `<p class="ed-msg" id="ed-dia-msg" aria-live="polite"></p>`;

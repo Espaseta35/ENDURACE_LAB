@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Entrenadores | ENDURACE LAB</title>
-  <meta name="description" content="Panel de entrenador: el calendario, las actividades y el informe de tus atletas.">
+  <meta name="description" content="Panel de entrenador: crea entrenos, pónselos a tus atletas y sigue su calendario, sus actividades y su informe.">
   <meta name="robots" content="noindex,nofollow">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="ENDURACE LAB">
@@ -28,6 +28,7 @@
   <link rel="stylesheet" href="app.css?v=6">
   <script>window.__h0=location.hash.slice(1);if(matchMedia("(max-width:820px)").matches)document.documentElement.classList.add("app")</script>
   <link rel="stylesheet" href="diseno.css?v=6">
+  <link rel="stylesheet" href="creador.css?v=1">
 </head>
 <body>
   <header class="site-header">
@@ -82,7 +83,7 @@
       .ed-msg{font-size:.9rem;margin:12px 0 0;min-height:1.2em}.ed-msg a{color:var(--orange)}
       .ed-card{border-radius:20px}
       .ed-cal button,.ed-cal-top button{border-radius:10px}
-      .en-page .container{max-width:980px}
+      .en-page .container{max-width:1240px}
       .en-lista{list-style:none;margin:0 0 20px;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px}
       .en-lista button{width:100%;text-align:left;padding:16px 18px;border:1px solid #2a3138;background:#0d1115;color:var(--white);font:inherit;cursor:pointer;display:grid;gap:4px}
       .en-lista button[aria-pressed="true"]{border-color:var(--orange);box-shadow:inset 0 0 0 1px var(--orange);background:#1c140e}
@@ -93,6 +94,33 @@
       .en-acc{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 16px}
       .en-inv{border-color:var(--orange)}
       .en-inv input{max-width:100%;font:inherit;color:var(--white);background:#0b0e12;border:1px solid #3a4148;padding:10px 12px;min-width:0;width:100%}
+      .en-lista small.si{color:#7fd9a0}.en-lista small.no{color:var(--muted)}
+      .en-permiso{border:1px solid #6b3a2a;background:#1c120d;padding:12px 16px;border-radius:12px;color:#f0c3b0;font-size:.92rem;margin:0 0 16px}
+      .en-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-items:start}
+      @media (max-width:980px){.en-grid{grid-template-columns:minmax(0,1fr)}}
+      .ed-cal .dia{position:relative;min-height:92px;display:flex;flex-direction:column;align-items:stretch;gap:3px;padding:6px;border:1px solid rgba(255,255,255,.09);background:var(--panel2);color:var(--white);text-align:left;cursor:pointer;min-width:0;border-radius:10px}
+      .ed-cal .dia.fuera{opacity:.38}.ed-cal .dia.hoy{border-color:var(--orange)}
+      .ed-cal .dia[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--orange);background:rgba(255,91,31,.1)}
+      .ed-cal .dia.sobre{background:rgba(255,91,31,.22);border-color:var(--orange)}
+      .ed-cal .dia:focus-visible{outline:2px solid var(--orange);outline-offset:2px}
+      .ed-cal .ev[draggable="true"]{cursor:grab}
+      .ed-cal .ev.c-ok{border-left-color:#3fb950}.ed-cal .ev.c-med{border-left-color:#e3b341;background:#2a2410}.ed-cal .ev.c-mal{border-left-color:#e5484d;background:#2a1414}
+      .ed-hl li.c-med{border-left-color:#e3b341}.ed-hl li.c-mal{border-left-color:#e5484d}
+      .ed-hl .d.nota{color:var(--white);border-left:2px solid var(--line2);padding-left:8px}
+      .en-ley{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 0;font-size:.76rem;color:var(--muted)}
+      .en-ley span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px;background:#6b7480}
+      .en-ley .c-ok::before{background:#3fb950}.en-ley .c-med::before{background:#e3b341}.en-ley .c-mal::before,.en-ley .no::before{background:#e5484d}.en-ley .pen::before{background:var(--orange)}
+      .en-tab{width:100%;border-collapse:collapse;margin-top:16px;font-size:.86rem;font-variant-numeric:tabular-nums}
+      .en-tab th,.en-tab td{text-align:right;padding:7px 8px;border-bottom:1px solid var(--line)}
+      .en-tab th:first-child{text-align:left}.en-tab thead th{font-size:.7rem;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700}
+      .en-tab tr.act th,.en-tab tr.act td{color:var(--orange)}
+      .en-umb-c summary{cursor:pointer;font:700 1.1rem var(--font-head);text-transform:uppercase}
+      .en-umb{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;align-items:end}
+      .en-umb label{display:grid;gap:6px;font-size:.7rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+      .en-umb input{font:inherit;color:var(--white);background:#0b0e12;border:1px solid #3a4148;padding:9px 10px;border-radius:10px;min-width:0}
+      .ed-mini{padding:7px 11px;border:1px solid rgba(255,255,255,.14);background:none;color:var(--white);font:600 .8rem var(--font-body);cursor:pointer;border-radius:10px}
+      .ed-mini:hover{border-color:var(--orange);color:var(--orange)}.ed-mini.ed-del:hover{border-color:#e5484d;color:#f0a58a}
+      .ed-hl .ac input[type=date]{font:inherit;color:var(--white);background:#0b0e12;border:1px solid #3a4148;border-radius:10px}
       .en-inv label{display:grid;gap:6px;font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:14px 0}
   </style>
   <main class="lab-page en-page">
@@ -100,7 +128,7 @@
       <div class="section-heading">
         <p class="eyebrow"><span class="dot"></span> ENTRENADORES</p>
         <h1>TUS ATLETAS,<br><span class="orange">DÍA A DÍA</span></h1>
-        <p class="section-intro">Mira el calendario de tus atletas, lo que han hecho con su reloj y cómo va su forma, en un solo sitio.</p>
+        <p class="section-intro">Crea entrenos, pónselos en su calendario y en su reloj, y mira lo que han hecho y cómo va su forma.</p>
       </div>
       <p class="ed-msg" id="en-estado" aria-live="polite"></p>
       <div class="ed-card en-inv" id="en-inv" hidden>
@@ -115,22 +143,80 @@
       </div>
       <div class="ed-card" id="en-entra" hidden><h2>ENTRA EN TU CUENTA</h2><p class="ed-para" style="margin:0 0 14px">El panel de entrenador está dentro de tu cuenta de ENDURACE LAB.</p><a class="button button-orange" href="mi-cuenta?volver=entrenador">Entrar</a></div>
       <div id="en-panel" hidden>
+        <div class="en-acc"><button type="button" class="button button-orange" id="en-crear">+ Crear entreno</button></div>
         <ul class="en-lista" id="en-lista"></ul>
         <p class="en-hint" id="en-hint" hidden>Toca un atleta para ver su calendario y su informe.</p>
         <div class="ed-card" id="en-vacio" hidden><h2>AÚN NO TIENES ATLETAS</h2><p class="ed-para" style="margin:0">Pide a tus atletas que entren en <b>Mi cuenta → Ajustes → Tu entrenador</b>, creen un enlace de invitación y te lo manden. Al abrirlo, aceptas y aparecen aquí.</p></div>
         <div id="en-ficha" hidden>
           <div class="en-acc"><h2 id="en-nombre" style="margin:0;flex:1;font-size:2rem;text-transform:uppercase">Atleta</h2><a class="button button-orange" id="en-informe" href="laboratorio">Ver su informe ↗</a></div>
-          <div class="ed-card">
-            <div class="ed-cal-top"><button type="button" id="en-ant" aria-label="Mes anterior">‹</button><h2 id="en-mes">Mes</h2><button type="button" class="hoy" id="en-hoy">Hoy</button><button type="button" id="en-sig" aria-label="Mes siguiente">›</button></div>
-            <div class="ed-cal" id="en-cal" role="grid"></div>
-            <p class="ed-msg" id="en-cal-msg" aria-live="polite"></p>
+          <p class="en-permiso" id="en-permiso" hidden>Puedes ver su calendario, pero aún no te deja ponerle entrenos. Pídele que lo active en <b>Mi cuenta → Ajustes → Tu entrenador</b>.</p>
+          <div class="en-grid">
+            <div class="en-main">
+              <div class="ed-card">
+                <div class="ed-cal-top"><button type="button" id="en-ant" aria-label="Mes anterior">‹</button><h2 id="en-mes">Mes</h2><button type="button" class="hoy" id="en-hoy">Hoy</button><button type="button" id="en-sig" aria-label="Mes siguiente">›</button></div>
+                <div class="ed-cal" id="en-cal" role="grid"></div>
+                <p class="ed-msg" id="en-cal-msg" aria-live="polite"></p>
+                <div class="en-ley"><span class="c-ok">Cumplido</span><span class="c-med">A medias</span><span class="c-mal">Lejos de lo previsto</span><span class="pen">Pendiente</span><span class="no">No hecho</span></div>
+                <div id="en-sem"></div>
+              </div>
+              <div class="ed-card ed-dia" id="en-dia"></div>
+              <details class="ed-card en-umb-c">
+                <summary>Umbrales para sus entrenos</summary>
+                <p class="ed-para">Salen de su perfil. Si los cambias aquí, solo se usan en los entrenos que le pongas tú.</p>
+                <form id="en-umb" class="en-umb">
+                  <label>FTP (W)<input name="ftp" inputmode="numeric" placeholder="Ej.: 250"></label>
+                  <label>Ritmo umbral (/km)<input name="umbral" inputmode="numeric" placeholder="Ej.: 4:10"></label>
+                  <label>CSS natación (/100 m)<input name="nado" inputmode="numeric" placeholder="Ej.: 1:45"></label>
+                  <label>FC máxima<input name="fcmax" inputmode="numeric" placeholder="Ej.: 188"></label>
+                  <label>FC umbral<input name="lthr" inputmode="numeric" placeholder="Ej.: 168"></label>
+                  <button type="submit" class="button button-outline">Guardar umbrales</button>
+                </form>
+                <p class="ed-msg" id="en-umb-msg" aria-live="polite"></p>
+              </details>
+            </div>
+            <aside class="ed-card bib" id="bib" aria-label="Tu biblioteca de entrenos">
+              <div class="bib-h"><h2>Biblioteca</h2><button type="button" class="ed-mini" id="bib-nuevo">+ Nuevo</button></div>
+              <div class="bib-f"><input id="bib-q" type="search" placeholder="Buscar" aria-label="Buscar en la biblioteca"><select id="bib-dep" aria-label="Deporte"><option value="">Todos</option><option value="Run">Carrera</option><option value="Ride">Bici</option><option value="Swim">Natación</option></select></div>
+              <p class="bib-ay">Arrastra un entreno a un día del calendario para ponérselo.</p>
+              <div id="bib-lista"></div>
+            </aside>
           </div>
-          <div class="ed-card ed-dia" id="en-dia"></div>
           <p><button type="button" class="text-link" id="en-dejar" style="background:none;border:0;cursor:pointer;color:var(--muted)">Dejar de ser su entrenador</button></p>
         </div>
       </div>
     </div></section>
   </main>
+  <dialog class="cr-dlg" id="cr-dlg" aria-labelledby="cr-titulo">
+    <div class="cr-cab"><h2 id="cr-titulo">Nuevo entreno</h2><button type="button" class="cr-ic" id="cr-deshacer" title="Deshacer (Ctrl+Z)" aria-label="Deshacer">↶</button><button type="button" class="cr-ic" id="cr-cerrar" aria-label="Cerrar">×</button></div>
+    <div class="cr" id="cr">
+      <div class="cr-top">
+        <label class="cr-nom">Nombre<input id="cr-nombre" maxlength="80" placeholder="Ej.: Umbral 3 × 10 min"></label>
+        <div class="cr-seg" id="cr-dep" role="group" aria-label="Deporte"><button type="button" data-dep="Run">Carrera</button><button type="button" data-dep="Ride">Bici</button><button type="button" data-dep="Swim">Natación</button></div>
+        <label>Intensidad en<select id="cr-base"></select></label>
+        <label id="cr-pisc-w" hidden>Piscina<select id="cr-pisc"><option value="25">25 m</option><option value="50">50 m</option></select></label>
+      </div>
+      <div class="cr-met" id="cr-met"></div>
+      <div class="cr-graf" id="cr-graf"><div class="cr-eje" id="cr-eje"></div><svg id="cr-svg" viewBox="0 0 1000 160" preserveAspectRatio="none" role="img" aria-label="Perfil de intensidad del entreno"></svg><div class="cr-tip" id="cr-tip" hidden></div></div>
+      <p class="cr-falta" id="cr-falta"></p>
+      <div class="cr-pal">
+        <button type="button" class="cr-mini" data-add="cal">+ Calentamiento</button><button type="button" class="cr-mini" data-add="act">+ Activo</button><button type="button" class="cr-mini" data-add="rec">+ Recuperación</button><button type="button" class="cr-mini" data-add="desc" id="cr-add-desc">+ Descanso</button><button type="button" class="cr-mini" data-add="rep">+ Bloque de repeticiones</button><button type="button" class="cr-mini" data-add="calma">+ Enfriamiento</button>
+        <details class="cr-plant" id="cr-plant"><summary class="cr-mini">Plantillas</summary><div id="cr-plant-l"></div></details>
+        <button type="button" class="cr-mini cr-vac" id="cr-vaciar">Vaciar</button>
+      </div>
+      <ol class="cr-lista" id="cr-lista"></ol>
+      <p class="cr-falta" id="cr-pasos-n"></p>
+      <div class="cr-txt">
+        <label>Descripción<textarea id="cr-desc" rows="3" maxlength="600" placeholder="Objetivo de la sesión, cómo hacerla…"></textarea></label>
+        <label>Notas para el atleta<textarea id="cr-notas" rows="3" maxlength="600" placeholder="Lo que quieres que tenga en cuenta. Las verá en la web y en el reloj."></textarea></label>
+      </div>
+      <div class="cr-acc">
+        <div class="cr-acc-g"><label>Carpeta<input id="cr-carpeta" maxlength="60" placeholder="General" list="cr-carpetas"></label><button type="button" class="button button-outline" id="cr-guardar-bib">Guardar en mi biblioteca</button></div>
+        <div class="cr-acc-g"><label>Atleta<select id="cr-atleta"></select></label><label>Día<input type="date" id="cr-fecha"></label><button type="button" class="button button-orange" id="cr-enviar">Poner en su calendario</button></div>
+      </div>
+      <p class="ed-msg" id="cr-msg" aria-live="polite"></p>
+      <datalist id="cr-carpetas"></datalist>
+    </div>
+  </dialog>
   <footer class="footer">
     <div class="container footer-top">
       <a class="brand" href="/"><img src="logo.svg" alt="" width="40" height="40"><span>ENDURACE<span class="orange">_LAB</span></span></a>
@@ -149,8 +235,9 @@
   </script>
   <script src="cuenta-config.js?v=3"></script>
   <script src="cuenta.js?v=19"></script>
-  <script src="garmin.js?v=6"></script>
-  <script src="entrenador.js?v=1"></script>
+  <script src="garmin.js?v=7"></script>
+  <script src="creador.js?v=1"></script>
+  <script src="entrenador.js?v=2"></script>
   <script src="fx.js" defer></script>
   <script src="app.js?v=9"></script>
 </body>

@@ -153,11 +153,29 @@ const fechaOk = (v: any) => { const f = String(v || ""); if (!/^\d{4}-\d{2}-\d{2
 const masDias = (f: string, n: number) => new Date(Date.parse(f) + n * 86400000).toISOString().slice(0, 10);
 const texto = (v: any, n: number) => v ? String(v).slice(0, n) : null;
 const editorOk = (v: any) => v && typeof v === "object" && JSON.stringify(v).length < 30000 ? v : null;
-async function deCalendario(userId: string, id: any) {
-  const { data: c } = await admin.from("calendario").select("*").eq("user_id", userId).eq("id", entero(id) ?? -1).maybeSingle();
-  if (!c) throw new Aviso("Ese entreno ya no está en tu calendario.", 404);
+async function deCalendario(userId: string, id: any, autor?: string) {
+  let q = admin.from("calendario").select("*").eq("user_id", userId).eq("id", entero(id) ?? -1);
+  if (autor) q = q.eq("autor", autor);   /* el entrenador solo toca los entrenos que puso él */
+  const { data: c } = await q.maybeSingle();
+  if (!c) throw new Aviso(autor ? "Ese entreno ya no está en el calendario de tu atleta." : "Ese entreno ya no está en tu calendario.", 404);
   return c;
 }
+/* ¿Para quién es? Por defecto, para uno mismo. Un entrenador puede trabajar en el calendario de su atleta
+   solo si la relación está activa y el atleta le ha dado permiso para ponerle entrenos. */
+async function destino(user: any, para: any) {
+  if (!para || para === user.id) return { uid: user.id, autor: undefined as string | undefined };
+  if (!/^[0-9a-f-]{36}$/i.test(String(para))) throw new Aviso("Atleta no válido.");
+  const { data: r } = await admin.from("entrenador_atletas").select("planifica").eq("atleta", para).eq("entrenador", user.id).eq("estado", "activo").maybeSingle();
+  if (!r) throw new Aviso("No eres entrenador de esta persona, o te ha quitado el acceso.", 403);
+  if (!r.planifica) throw new Aviso("Tu atleta aún no te ha dado permiso para ponerle entrenos. Lo activa en Mi cuenta → Ajustes → Tu entrenador.", 403);
+  return { uid: String(para), autor: user.id as string };
+}
+/* Token de Garmin si la cuenta está conectada; si no, null (el entreno queda solo en el calendario de la web) */
+async function tokenSiHay(userId: string) {
+  const { data: c } = await admin.from("garmin_conexiones").select("user_id").eq("user_id", userId).maybeSingle();
+  return c ? await tokenDe(userId) : null;
+}
+const extrasPlan = (b: any) => ({ notas: texto(b.notas, 2000), tss: real(b.tss) });
 async function crearEnGarmin(tk: string, w: any, fecha: string) {
   const cr = await garmin(tk, "POST", "/workoutportal/workout/v2", w);
   if (!cr.ok) { console.error("crear", cr.status, JSON.stringify(cr.datos).slice(0, 500)); throw new Aviso(mensajeGarmin(cr.status), cr.status === 400 ? 400 : 502); }
@@ -214,16 +232,20 @@ Deno.serve(async (req) => {
       case "enviar": {
         const fecha = fechaOk(b.fecha);
         const w = revisar(b.workout);
-        const tk = await tokenDe(user.id);
-        const { workoutId, scheduleId } = await crearEnGarmin(tk, w, fecha);
-        const { data: fila, error: ge } = await admin.from("calendario").insert({ user_id: user.id, fecha, deporte: w.sport, nombre: w.workoutName, minutos: minutosPrevistos(w), desglose: texto(b.desglose, 300), editor: editorOk(b.editor), workout_id: entero(workoutId), schedule_id: entero(scheduleId) }).select("id").single();
+        const { uid, autor } = await destino(user, b.para);
+        /* Para ti mismo hace falta Garmin; a un atleta sin Garmin se le queda en su calendario de la web */
+        const tk = autor ? await tokenSiHay(uid) : await tokenDe(uid);
+        const { workoutId, scheduleId } = tk ? await crearEnGarmin(tk, w, fecha) : { workoutId: null, scheduleId: null };
+        const fila0: Record<string, unknown> = { user_id: uid, fecha, deporte: w.sport, nombre: w.workoutName, minutos: real(b.minutos) != null ? Math.round(+b.minutos) : minutosPrevistos(w), desglose: texto(b.desglose, 300), editor: editorOk(b.editor), workout_id: entero(workoutId), schedule_id: entero(scheduleId) };
+        if (autor) Object.assign(fila0, { autor }, extrasPlan(b));
+        const { data: fila, error: ge } = await admin.from("calendario").insert(fila0).select("id").single();
         if (ge) console.error("calendario", ge);
-        return json(req, { ok: true, id: fila?.id ?? null, workoutId, scheduleId });
+        return json(req, { ok: true, id: fila?.id ?? null, workoutId, scheduleId, garmin: !!tk });
       }
       case "mover": {
-        const fecha = fechaOk(b.fecha), c = await deCalendario(user.id, b.id);
-        if (c.schedule_id) {
-          const tk = await tokenDe(user.id);
+        const fecha = fechaOk(b.fecha), { uid, autor } = await destino(user, b.para), c = await deCalendario(uid, b.id, autor);
+        const tk = c.schedule_id ? await tokenSiHay(uid) : null;
+        if (tk) {
           const r = await garmin(tk, "PUT", `/training-api/schedule/${c.schedule_id}`, { scheduleId: c.schedule_id, workoutId: c.workout_id, date: fecha });
           if (!r.ok && r.status !== 404) { console.error("mover", r.status, JSON.stringify(r.datos).slice(0, 300)); throw new Aviso(mensajeGarmin(r.status), 502); }
           if (r.status === 404) {   /* ya no estaba en Garmin: lo volvemos a poner */
@@ -236,15 +258,18 @@ Deno.serve(async (req) => {
         return json(req, { ok: true });
       }
       case "cambiar": {   /* entreno editado: se sustituye en Garmin (mismo día) */
-        const c = await deCalendario(user.id, b.id), w = revisar(b.workout), tk = await tokenDe(user.id);
-        await quitarDeGarmin(tk, c);
-        const { workoutId, scheduleId } = await crearEnGarmin(tk, w, c.fecha);
-        await admin.from("calendario").update({ deporte: w.sport, nombre: w.workoutName, minutos: minutosPrevistos(w), desglose: texto(b.desglose, 300), editor: editorOk(b.editor), workout_id: entero(workoutId), schedule_id: entero(scheduleId), actualizado: new Date().toISOString() }).eq("id", c.id);
+        const { uid, autor } = await destino(user, b.para);
+        const c = await deCalendario(uid, b.id, autor), w = revisar(b.workout), tk = autor ? await tokenSiHay(uid) : await tokenDe(uid);
+        if (tk) await quitarDeGarmin(tk, c);
+        const { workoutId, scheduleId } = tk ? await crearEnGarmin(tk, w, c.fecha) : { workoutId: null, scheduleId: null };
+        const cambios: Record<string, unknown> = { deporte: w.sport, nombre: w.workoutName, minutos: real(b.minutos) != null ? Math.round(+b.minutos) : minutosPrevistos(w), desglose: texto(b.desglose, 300), editor: editorOk(b.editor), workout_id: entero(workoutId), schedule_id: entero(scheduleId), actualizado: new Date().toISOString() };
+        if (autor) Object.assign(cambios, extrasPlan(b));
+        await admin.from("calendario").update(cambios).eq("id", c.id);
         return json(req, { ok: true });
       }
       case "borrar": {
-        const c = await deCalendario(user.id, b.id);
-        try { await quitarDeGarmin(await tokenDe(user.id), c); } catch (e) { if (!(e instanceof Aviso) || e.status !== 409) throw e; }
+        const { uid, autor } = await destino(user, b.para), c = await deCalendario(uid, b.id, autor);
+        if (c.workout_id || c.schedule_id) { try { const tk = await tokenSiHay(uid); if (tk) await quitarDeGarmin(tk, c); } catch (e) { if (!(e instanceof Aviso) || (e.status !== 409 && !autor)) throw e; } }
         await admin.from("calendario").delete().eq("id", c.id);
         return json(req, { ok: true });
       }

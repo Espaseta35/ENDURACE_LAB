@@ -333,6 +333,69 @@ revoke all on function public.quitar_pro(text) from public, anon, authenticated;
 --   select plan, estado, count(*) from public.suscripciones group by 1, 2;
 
 -- ============================================================
+-- Entrenadores (fase 2: el entrenador PONE entrenos a sus atletas, con su permiso).
+-- · El atleta decide en Mi cuenta → Ajustes → Tu entrenador si su entrenador puede ponerle entrenos
+--   (en su calendario y, si tiene Garmin conectado, en su reloj). Por defecto, no.
+-- · El entrenador guarda sus entrenos en su biblioteca y ajusta los umbrales de cada atleta.
+-- · Los entrenos se escriben solo desde la función «garmin», que comprueba el permiso.
+alter table public.entrenador_atletas add column if not exists planifica boolean not null default false;
+alter table public.entrenador_atletas add column if not exists umbrales jsonb;
+alter table public.calendario add column if not exists autor uuid references auth.users (id) on delete set null;  -- quién lo puso (null: el propio atleta)
+alter table public.calendario add column if not exists notas text;                                                   -- notas del entrenador para el atleta
+alter table public.calendario add column if not exists tss real;                                                     -- carga prevista
+
+-- El atleta da o quita el permiso de ponerle entrenos
+create or replace function public.permitir_planificar(rel bigint, si boolean) returns void
+language sql security definer set search_path = '' as $$
+  update public.entrenador_atletas set planifica = coalesce(si, false) where id = rel and atleta = auth.uid();
+$$;
+revoke all on function public.permitir_planificar(bigint, boolean) from public, anon;
+grant execute on function public.permitir_planificar(bigint, boolean) to authenticated;
+
+-- Umbrales del atleta para el creador de entrenos: los de su perfil, con los ajustes de su entrenador encima
+create or replace function public.umbrales_atleta(a uuid) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select coalesce((select jsonb_strip_nulls(jsonb_build_object(
+            'ftp', p -> 'ftp', 'umbral', p -> 'umbral', 'fcmax', p -> 'fcmax', 'fcrep', p -> 'fcrep',
+            'nado', p -> 'nado', 'm10k', p -> 'm10k', 'vbici', p -> 'vbici', 'peso', p -> 'peso'))
+          from (select u.raw_user_meta_data -> 'perfil' as p from auth.users u where u.id = a) x), '{}'::jsonb)
+      || coalesce((select r.umbrales from public.entrenador_atletas r
+                    where r.atleta = a and r.entrenador = auth.uid() and r.estado = 'activo'), '{}'::jsonb)
+  where public.es_mi_atleta(a);
+$$;
+revoke all on function public.umbrales_atleta(uuid) from public, anon;
+grant execute on function public.umbrales_atleta(uuid) to authenticated;
+
+-- El entrenador ajusta los umbrales de su atleta (solo para sus entrenos; el perfil del atleta no cambia)
+create or replace function public.guardar_umbrales(a uuid, u jsonb) returns void
+language sql security definer set search_path = '' as $$
+  update public.entrenador_atletas set umbrales = case when octet_length(u::text) < 2000 then u else umbrales end
+   where atleta = a and entrenador = auth.uid() and estado = 'activo';
+$$;
+revoke all on function public.guardar_umbrales(uuid, jsonb) from public, anon;
+grant execute on function public.guardar_umbrales(uuid, jsonb) to authenticated;
+
+-- Biblioteca de entrenos (de cada usuario: sus plantillas, por carpetas)
+create table if not exists public.biblioteca (
+  id          bigint generated always as identity primary key,
+  user_id     uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  carpeta     text not null default 'General',
+  nombre      text not null,
+  deporte     text not null,
+  datos       jsonb not null,
+  creado      timestamptz not null default now(),
+  actualizado timestamptz not null default now(),
+  constraint biblioteca_pequena check (octet_length(datos::text) < 60000 and char_length(nombre) <= 120 and char_length(carpeta) <= 60)
+);
+create index if not exists biblioteca_user on public.biblioteca (user_id, carpeta, nombre);
+alter table public.biblioteca enable row level security;
+drop policy if exists "biblioteca propia" on public.biblioteca;
+create policy "biblioteca propia" on public.biblioteca
+  for all to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+revoke all on public.biblioteca from anon;
+grant select, insert, update, delete on public.biblioteca to authenticated;
+
+-- ============================================================
 -- ⚠️ NO EJECUTAR TODAVÍA: se activa el mismo día que los pagos (y en pagos.js → mesGratis: true).
 -- Mes de LAB PRO gratis al registrarse (prueba). Al pasar la fecha, la cuenta vuelve sola al plan gratis
 -- (es_pro() y la web miran pro_hasta). Si la persona paga, Stripe lo sustituye por su suscripción.
