@@ -6,7 +6,8 @@
   const q = s => document.querySelector(s), qa = s => document.querySelectorAll(s);
   /* Idioma: las páginas en inglés viven en /en/ */
   const EN = document.documentElement.lang === "en", L = (es, en) => EN ? en : es, P = EN ? "/en" : "";
-  const otroIdioma = EN ? (location.pathname.replace(/^\/en(\/|$)/, "/") || "/") : (["/", "/como-funciona", "/pro", "/sobre"].includes(location.pathname.replace(/\.html$/, "").replace(/\/index$/, "/")) ? "/en" + location.pathname.replace(/\.html$/, "").replace(/\/index$/, "/") : "/en/");
+  const rutaI = location.pathname.replace(/\.html$/, "").replace(/\/index$/, "/") || "/";
+  const otroIdioma = EN ? (rutaI.replace(/^\/en(\/|$)/, "/") || "/") : /^\/(ig|vacio|herramientas|404)$/.test(rutaI) ? "/en/" : "/en" + rutaI;
   const ruta = location.pathname.replace(/\.html$/, "").replace(/\/index$/, "/");
   const pagina = ruta.split("/").pop();
   const svg = (p, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"${extra}>${p}</svg>`;
@@ -31,14 +32,14 @@
     <a class="app-brand" href="${P}/" aria-label="ENDURACE LAB, web"><img src="/logo.svg" alt="" width="30" height="30"><span>ENDURACE<span class="orange">_LAB</span></span></a>
     <button class="app-back" type="button" aria-label="${L("Volver", "Back")}" hidden>${svg('<path d="M15 5l-7 7 7 7"/>', ' width="22" height="22" stroke-width="2.2"')}<span>${L("Volver", "Back")}</span></button>
     <p class="app-title" aria-live="polite"></p>
-    ${tab === "cuenta" ? "" : `<a class="app-user" href="/mi-cuenta" aria-label="${L("Mi cuenta", "My account")}">${svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>', ' width="22" height="22"')}</a>`}
+    ${tab === "cuenta" ? "" : `<a class="app-user" href="${P}/mi-cuenta" aria-label="${L("Mi cuenta", "My account")}">${svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>', ' width="22" height="22"')}</a>`}
   </header>`);
   const cur = t => t === tab ? ' aria-current="page"' : "";
   document.body.insertAdjacentHTML("beforeend", `<nav class="tabbar" aria-label="${L("Navegación de la app", "App navigation")}">
-    <a href="/laboratorio" data-tab="lab"${cur("lab")}>${svg('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>')}<span>Lab</span></a>
-    <a href="/entrenos" data-tab="entrenos"${cur("entrenos")}>${svg('<rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 6l1-4h4l1 4M9 18l1 4h4l1-4M12 10v2l1.5 1.5"/>')}<span>${L("Entrenos", "Workouts")}</span></a>
-    <a href="/blog" data-tab="blog"${cur("blog")}>${svg('<path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/>')}<span>Blog</span></a>
-    <a href="/mi-cuenta" data-tab="cuenta"${cur("cuenta")}>${svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>')}<span>${L("Cuenta", "Account")}</span></a>
+    <a href="${P}/laboratorio" data-tab="lab"${cur("lab")}>${svg('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>')}<span>Lab</span></a>
+    <a href="${P}/entrenos" data-tab="entrenos"${cur("entrenos")}>${svg('<rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 6l1-4h4l1 4M9 18l1 4h4l1-4M12 10v2l1.5 1.5"/>')}<span>${L("Entrenos", "Workouts")}</span></a>
+    <a href="${P}/blog" data-tab="blog"${cur("blog")}>${svg('<path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/>')}<span>Blog</span></a>
+    <a href="${P}/mi-cuenta" data-tab="cuenta"${cur("cuenta")}>${svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>')}<span>${L("Cuenta", "Account")}</span></a>
     <button type="button" data-tab="mas" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span>${L("Más", "More")}</span></button>
   </nav>
   <div class="sheet-bg" hidden></div>
@@ -46,10 +47,11 @@
     <span class="sheet-grip" aria-hidden="true"></span>
     <a href="${P}/">${L("Web de ENDURACE LAB", "ENDURACE LAB website")}</a><a href="${P}/pro">LAB PRO</a><a href="${P}/como-funciona">${L("Cómo funciona", "How it works")}</a><a href="${P}/sobre#calella">${L("Proyecto Calella", "Project Calella")}</a><a href="${P}/sobre">${L("Sobre mí", "About me")}</a>
     <a href="https://www.instagram.com/endurace_lab/" target="_blank" rel="noopener">Instagram</a><a href="mailto:info@endurace-lab.com">${L("Contacto", "Contact")}</a>
-    <a href="${otroIdioma}" hreflang="${EN ? "es" : "en"}" lang="${EN ? "es" : "en"}">${EN ? "Español" : "English"}</a>
-    <p class="sheet-legal"><a href="/privacidad">${L("Privacidad", "Privacy")}</a> · <a href="/aviso-legal">${L("Aviso legal", "Legal notice")}</a> · <a href="/condiciones">${L("Condiciones", "Terms")}</a><br>${L("La información de esta web no sustituye una valoración médica ni nutricional.", "The information on this website does not replace a medical or nutrition assessment.")}</p>
+    <a href="${otroIdioma}" hreflang="${EN ? "es" : "en"}" lang="${EN ? "es" : "en"}" data-idioma="${EN ? "es" : "en"}">${EN ? "Español" : "English"}</a>
+    <p class="sheet-legal"><a href="${P}/privacidad">${L("Privacidad", "Privacy")}</a> · <a href="${P}/aviso-legal">${L("Aviso legal", "Legal notice")}</a> · <a href="${P}/condiciones">${L("Condiciones", "Terms")}</a><br>${L("La información de esta web no sustituye una valoración médica ni nutricional.", "The information on this website does not replace a medical or nutrition assessment.")}</p>
   </div>`);
 
+  document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("[data-idioma]"); if (a) try { localStorage.setItem("endurace-idioma", a.dataset.idioma); } catch (_) {} });
   const body = document.body, back = q(".app-back"), tit = q(".app-title"), marca = q(".app-brand");
   const cabecera = (t, conVuelta) => { tit.textContent = t; back.hidden = !conVuelta; marca.hidden = conVuelta || !!t; };
 

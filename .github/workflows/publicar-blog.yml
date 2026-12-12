@@ -31,11 +31,16 @@ jobs:
           # las páginas nuevas tienen que estar en git para que sus enlaces salgan sin .html
           git add blog blog.html posts.json sitemap.xml
           python3 _build/generar_paginas.py
+          # generar_paginas.py también reescribe otras páginas con versiones antiguas: se descartan (solo vale el blog)
+          git add blog blog.html posts.json sitemap.xml
+          git diff --name-only | grep -v -E '^(blog/|blog\.html$|posts\.json$|sitemap\.xml$)' | xargs -r git checkout HEAD --
+          # versión en inglés (los artículos aún sin traducir se quedan solo en español)
+          python3 _build/traducir.py
 
       - name: Subir si hay artículo nuevo
         id: subir
         run: |
-          git add blog blog.html posts.json sitemap.xml
+          git add blog blog.html posts.json sitemap.xml en
           if git diff --cached --quiet; then
             echo "Hoy no toca ningún artículo."
             echo "nuevo=no" >> "$GITHUB_OUTPUT"

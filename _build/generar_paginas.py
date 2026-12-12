@@ -70,7 +70,7 @@ def head(title, desc, path, pre="", jsonld=None, og_type="website"):
   <link rel="stylesheet" href="{pre}lab.css?v=25">
   <link rel="stylesheet" href="{pre}app.css?v=6">
   <script>window.__h0=location.hash.slice(1);if(matchMedia("(max-width:820px)").matches)document.documentElement.classList.add("app")</script>{ld}
-  <link rel="stylesheet" href="{pre}diseno.css?v=8">
+  <link rel="stylesheet" href="{pre}diseno.css?v=9">
 </head>
 <body>
 """
@@ -115,7 +115,7 @@ def footer(pre="", scripts=()):
     tg.addEventListener("click", () => {{ const o = tg.getAttribute("aria-expanded") === "true"; tg.setAttribute("aria-expanded", String(!o)); nv.classList.toggle("open", !o); }});
   </script>{sc}
   <script src="{pre}fx.js" defer></script>
-  <script src="{pre}app.js?v=10"></script>
+  <script src="{pre}app.js?v=11"></script>
 </body>
 </html>
 """

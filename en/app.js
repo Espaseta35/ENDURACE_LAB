@@ -1,0 +1,149 @@
+/* Formato app en el móvil (≤820 px) y en la app instalada. El <head> de cada página pone html.app.
+   Monta la barra de arriba, la barra de abajo y la hoja «Más» en cualquier página;
+   en el laboratorio, además, cada herramienta se abre a pantalla completa. */
+(() => {
+  if (!document.documentElement.classList.contains("app")) return;
+  const q = s => document.querySelector(s), qa = s => document.querySelectorAll(s);
+  /* Idioma: las páginas en inglés viven en /en/ */
+  const EN = document.documentElement.lang === "en", L = (es, en) => EN ? en : es, P = EN ? "/en" : "";
+  const rutaI = location.pathname.replace(/\.html$/, "").replace(/\/index$/, "/") || "/";
+  const otroIdioma = EN ? (rutaI.replace(/^\/en(\/|$)/, "/") || "/") : /^\/(ig|vacio|herramientas|404)$/.test(rutaI) ? "/en/" : "/en" + rutaI;
+  const ruta = location.pathname.replace(/\.html$/, "").replace(/\/index$/, "/");
+  const pagina = ruta.split("/").pop();
+  const svg = (p, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"${extra}>${p}</svg>`;
+
+  // dónde estamos: pestaña marcada, título y adónde vuelve la flecha
+  const CALC = { "calculadora-ritmo-maraton": "Predictor", "calculadora-zonas-entrenamiento": "Zones", "calculadora-nutricion-carrera": "Nutrition", "cuenta-atras-carrera": "Countdown", "calculadora-ritmo-tiempo": "Pace and time", "calculadora-vo2max": "VO2max", "calculadora-tiempo-triatlon": "Triathlon" };
+  let tab = "", titulo = "", vuelve = "";
+  if (pagina === "laboratorio") tab = "lab";
+  else if (CALC[pagina]) { tab = "lab"; titulo = CALC[pagina]; vuelve = "/laboratorio"; }
+  else if (pagina === "blog") tab = "blog";
+  else if (/\/blog\//.test(ruta)) { tab = "blog"; titulo = "Blog"; vuelve = "/blog"; }
+  else if (pagina === "mi-cuenta") { tab = "cuenta"; titulo = "My account"; }
+  else if (pagina === "entrenos") { tab = "entrenos"; titulo = "Workouts"; }
+  else if (pagina === "garmin") { tab = "entrenos"; titulo = "Garmin"; vuelve = "/entrenos"; }
+  else {
+    const NOM = { sobre: L("About me", "About me"), "como-funciona": L("How it works", "How it works"), pro: "LAB PRO", privacidad: "Privacy", "aviso-legal": "Legal notice", condiciones: "Terms" };
+    titulo = NOM[pagina] || (document.title.split("|")[0] || "").trim().slice(0, 22); vuelve = "/laboratorio";
+  }
+
+  // barras
+  document.body.insertAdjacentHTML("afterbegin", `<header class="app-bar">
+    <a class="app-brand" href="${P}/" aria-label="ENDURACE LAB, web"><img src="/logo.svg" alt="" width="30" height="30"><span>ENDURACE<span class="orange">_LAB</span></span></a>
+    <button class="app-back" type="button" aria-label="${L("Back", "Back")}" hidden>${svg('<path d="M15 5l-7 7 7 7"/>', ' width="22" height="22" stroke-width="2.2"')}<span>${L("Back", "Back")}</span></button>
+    <p class="app-title" aria-live="polite"></p>
+    ${tab === "cuenta" ? "" : `<a class="app-user" href="${P}/mi-cuenta" aria-label="${L("My account", "My account")}">${svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>', ' width="22" height="22"')}</a>`}
+  </header>`);
+  const cur = t => t === tab ? ' aria-current="page"' : "";
+  document.body.insertAdjacentHTML("beforeend", `<nav class="tabbar" aria-label="${L("App navigation", "App navigation")}">
+    <a href="${P}/laboratorio" data-tab="lab"${cur("lab")}>${svg('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>')}<span>Lab</span></a>
+    <a href="${P}/entrenos" data-tab="entrenos"${cur("entrenos")}>${svg('<rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 6l1-4h4l1 4M9 18l1 4h4l1-4M12 10v2l1.5 1.5"/>')}<span>${L("Workouts", "Workouts")}</span></a>
+    <a href="${P}/blog" data-tab="blog"${cur("blog")}>${svg('<path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/>')}<span>Blog</span></a>
+    <a href="${P}/mi-cuenta" data-tab="cuenta"${cur("cuenta")}>${svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>')}<span>${L("Account", "Account")}</span></a>
+    <button type="button" data-tab="mas" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span>${L("More", "More")}</span></button>
+  </nav>
+  <div class="sheet-bg" hidden></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="${L("More", "More")}" hidden>
+    <span class="sheet-grip" aria-hidden="true"></span>
+    <a href="${P}/">${L("ENDURACE LAB website", "ENDURACE LAB website")}</a><a href="${P}/pro">LAB PRO</a><a href="${P}/como-funciona">${L("How it works", "How it works")}</a><a href="${P}/sobre#calella">${L("Project Calella", "Project Calella")}</a><a href="${P}/sobre">${L("About me", "About me")}</a>
+    <a href="https://www.instagram.com/endurace_lab/" target="_blank" rel="noopener">Instagram</a><a href="mailto:info@endurace-lab.com">${L("Contact", "Contact")}</a>
+    <a href="${otroIdioma}" hreflang="${EN ? "es" : "en"}" lang="${EN ? "es" : "en"}" data-idioma="${EN ? "es" : "en"}">${EN ? "Español" : "English"}</a>
+    <p class="sheet-legal"><a href="${P}/privacidad">${L("Privacy", "Privacy")}</a> · <a href="${P}/aviso-legal">${L("Legal notice", "Legal notice")}</a> · <a href="${P}/condiciones">${L("Terms", "Terms")}</a><br>${L("The information on this website does not replace a medical or nutrition assessment.", "The information on this website does not replace a medical or nutrition assessment.")}</p>
+  </div>`);
+
+  document.addEventListener("click", e => { const a = e.target.closest && e.target.closest("[data-idioma]"); if (a) try { localStorage.setItem("endurace-idioma", a.dataset.idioma); } catch (_) {} });
+  const body = document.body, back = q(".app-back"), tit = q(".app-title"), marca = q(".app-brand");
+  const cabecera = (t, conVuelta) => { tit.textContent = t; back.hidden = !conVuelta; marca.hidden = conVuelta || !!t; };
+
+  // hoja «Más»
+  const hoja = q(".sheet"), fondo = q(".sheet-bg"), mas = q('.tabbar [data-tab="mas"]');
+  const cierra = () => { hoja.hidden = fondo.hidden = true; mas.setAttribute("aria-expanded", "false"); mas.focus(); };
+  mas.addEventListener("click", () => { hoja.hidden = fondo.hidden = false; mas.setAttribute("aria-expanded", "true"); hoja.querySelector("a").focus(); });
+  fondo.addEventListener("click", cierra);
+  addEventListener("keydown", e => { if (e.key === "Escape" && !hoja.hidden) cierra(); });
+
+  // páginas normales: flecha a la sección de la que cuelgan (o atrás si venías de ella)
+  if (pagina !== "laboratorio") {
+    cabecera(titulo, !!vuelve);
+    const ancla = location.hash.length > 1 && document.getElementById(decodeURIComponent(location.hash.slice(1)));
+    if (ancla) { requestAnimationFrame(() => ancla.scrollIntoView({ behavior: "instant" })); addEventListener("load", () => setTimeout(() => ancla.scrollIntoView({ behavior: "instant" }), 50), { once: true }); }
+    back.addEventListener("click", () => {
+      let ref = ""; try { ref = new URL(document.referrer).origin === location.origin ? document.referrer : ""; } catch (e) {}
+      if (ref && history.length > 1) history.back(); else location.href = vuelve;
+    });
+    return;
+  }
+
+  /* ===== Laboratorio ===== */
+  const TABS = ["informe", "predictor", "zonas", "nutricion", "cuenta", "ritmo", "vo2", "tri"];
+  const NOMBRE = { informe: "Report", predictor: "Predictor", zonas: "Zones", nutricion: "Nutrition", cuenta: "Countdown", ritmo: "Pace and time", vo2: "VO2max", tri: "Triathlon" };
+  const ICONO = {
+    informe: '<path d="M3 17l5-5 4 3 8-8"/><path d="M15 7h5v5"/>',
+    predictor: '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/>',
+    zonas: '<path d="M20.8 8.6a5 5 0 0 0-8.8-3.2 5 5 0 0 0-8.8 3.2c0 5.4 8.8 11 8.8 11s8.8-5.6 8.8-11z"/><path d="M6 12h3l1.5-3 3 6 1.5-3h3"/>',
+    nutricion: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+    cuenta: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+    ritmo: '<path d="M4 18a8 8 0 1 1 16 0"/><path d="M12 18l4-6"/>',
+    vo2: '<path d="M12 3c-4 4-6 7-6 10a6 6 0 0 0 12 0c0-3-2-6-6-10z"/><path d="M9 14h6M12 11v6"/>',
+    tri: '<circle cx="6" cy="17" r="3"/><circle cx="18" cy="17" r="3"/><path d="M6 17l4-7h5l3 7M10 10l2 7M14 6h3"/>',
+    editor: '<rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 6l1-4h4l1 4M9 18l1 4h4l1-4M12 10v2l1.5 1.5"/>'
+  };
+  qa(".tile").forEach(t => t.insertAdjacentHTML("afterbegin", `<span class="tile-ic" aria-hidden="true">${svg(ICONO[t.dataset.panel || t.dataset.ic] || "")}</span>`));
+  /* En el móvil, las herramientas por grupos: tus datos · ¿cuánto harías? · prepara tu carrera */
+  const ORDEN = { informe: 1, predictor: 3, ritmo: 4, vo2: 5, tri: 6, zonas: 8, nutricion: 9, cuenta: 10 };
+  qa(".bento .tile").forEach(t => { if (ORDEN[t.dataset.panel]) t.style.order = ORDEN[t.dataset.panel]; });
+  const bento = q(".bento");
+  if (bento) [["Analyse your data", 0], ["What would you run?", 2], ["Prepare your race", 7]].forEach(([n, o]) => bento.insertAdjacentHTML("beforeend", `<p class="tile-grupo" style="order:${o}">${n}</p>`));
+
+  // lo secundario, recogido
+  qa(".tool-panel").forEach(p => {
+    const nota = p.querySelector(".tool-note"), guia = p.querySelector(".tool-guide");
+    if (!nota && !guia) return;
+    const d = document.createElement("details");
+    d.className = "app-fold";
+    d.innerHTML = "<summary>How it's calculated</summary>";
+    const c = document.createElement("div"); c.className = "app-fold-c";
+    if (nota) c.append(nota);
+    if (guia) c.append(guia);
+    d.append(c); p.append(d);
+  });
+  const sw = q(".splits-wrap");
+  if (sw) {
+    const d = document.createElement("details");
+    d.className = "app-fold";
+    d.innerHTML = "<summary>Your splits</summary>";
+    sw.querySelector(".ctl-label")?.remove();
+    sw.before(d); d.append(sw);
+  }
+
+  function pinta(k) {
+    const abierta = TABS.includes(k);
+    body.classList.toggle("app-open", abierta);
+    cabecera(abierta ? NOMBRE[k] : "", abierta);
+    if (abierta) showPanel(k);
+    else {
+      TABS.forEach(t => { q("#p-" + t).hidden = true; q("#t-" + t).setAttribute("aria-selected", "false"); });
+      q("#out").hidden = true;
+    }
+    scrollTo(0, 0);
+  }
+  function abre(k) { history.pushState({ app: 1 }, "", "#" + k); pinta(k); }
+  function inicio() {
+    if (history.state && history.state.app) history.back();
+    else { history.replaceState(null, "", location.pathname + location.search); pinta(""); }
+  }
+  document.addEventListener("click", e => {
+    const t = e.target.closest(".tile");
+    if (!t || !t.dataset.panel) return;
+    e.stopPropagation();
+    abre(t.dataset.panel);
+  }, true);
+  addEventListener("hashchange", e => { e.stopImmediatePropagation(); pinta(location.hash.slice(1)); }, true);
+  addEventListener("popstate", () => pinta(location.hash.slice(1)));
+  back.addEventListener("click", inicio);
+  q('.tabbar [data-tab="lab"]').addEventListener("click", e => { e.preventDefault(); if (body.classList.contains("app-open")) inicio(); else scrollTo({ top: 0, behavior: "smooth" }); });
+
+  const k0 = window.__h0 || "";
+  if (TABS.includes(k0)) { history.replaceState(null, "", location.pathname + location.search + "#" + k0); pinta(k0); }
+  else { history.replaceState(null, "", location.pathname + location.search); pinta(""); }
+})();

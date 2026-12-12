@@ -22,18 +22,23 @@
     }
   } catch (e) {}
 
-  /* Selector de idioma ES / EN en el menú. Páginas con versión en inglés: portada, Cómo funciona, LAB PRO y Sobre mí */
+  /* Idioma: toda la web tiene versión en inglés en /en/ (salvo unas pocas páginas sueltas).
+     Si has elegido inglés (o has entrado en una página en inglés), las páginas en español te llevan a su versión en inglés;
+     así, al volver de Garmin, de un pago o de un enlace del correo, sigues en tu idioma. El botón ES/EN cambia la preferencia. */
   try {
     const EN = document.documentElement.lang === "en", ruta = location.pathname.replace(/\.html$/, "").replace(/\/index$/, "/") || "/";
-    const CON_EN = ["/", "/como-funciona", "/pro", "/sobre"];
-    const destino = EN ? (ruta.replace(/^\/en(\/|$)/, "/") || "/") : CON_EN.includes(ruta) ? "/en" + ruta : "/en/";
+    const SIN_EN = /^\/(ig|vacio|herramientas|404)$/;
+    const LSI = "endurace-idioma", pon = v => { try { localStorage.setItem(LSI, v); } catch (e) {} }, pref = (() => { try { return localStorage.getItem(LSI); } catch (e) { return null; } })();
+    if (EN) pon("en");
+    else if (pref === "en" && !SIN_EN.test(ruta) && !/[?&]lang=es/.test(location.search)) { location.replace("/en" + (ruta === "/" ? "/" : ruta) + location.search + location.hash); return; }
+    const destino = EN ? (ruta.replace(/^\/en(\/|$)/, "/") || "/") : SIN_EN.test(ruta) ? "/en/" : "/en" + ruta;
     const nav = document.querySelector(".main-nav");
     if (nav && !nav.querySelector(".nav-lang")) {
       const a = document.createElement("a");
-      a.className = "nav-lang"; a.href = destino + location.hash; a.hreflang = EN ? "es" : "en"; a.lang = EN ? "es" : "en";
+      a.className = "nav-lang"; a.href = destino + location.search + location.hash; a.hreflang = EN ? "es" : "en"; a.lang = EN ? "es" : "en";
       a.innerHTML = EN ? '<span aria-hidden="true">ES</span><span class="sr-only">Español</span>' : '<span aria-hidden="true">EN</span><span class="sr-only">English</span>';
       a.title = EN ? "Ver en español" : "View in English";
-      a.addEventListener("click", () => { try { localStorage.setItem("endurace-idioma", EN ? "es" : "en"); } catch (e) {} });
+      a.addEventListener("click", () => pon(EN ? "es" : "en"));
       const login = nav.querySelector(".nav-login"); login ? nav.insertBefore(a, login) : nav.appendChild(a);
     }
   } catch (e) {}
