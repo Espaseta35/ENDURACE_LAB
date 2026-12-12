@@ -1,5 +1,12 @@
 [
   {
+    "slug": "exportar-datos-garmin-strava-intervals",
+    "date": "2026-12-12",
+    "title": "Cómo sacar tus entrenos de Garmin, Strava, Intervals.icu o TrainingPeaks",
+    "summary": "Paso a paso para descargar tus actividades de cada plataforma y analizarlas gratis: forma, fatiga, intensidad y eficiencia.",
+    "url": "blog/exportar-datos-garmin-strava-intervals"
+  },
+  {
     "slug": "como-poner-entreno-en-garmin",
     "date": "2026-12-10",
     "title": "Cómo poner un entreno en tu reloj Garmin (y saber si lo has cumplido)",
