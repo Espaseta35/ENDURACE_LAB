@@ -244,7 +244,7 @@
     A = A.filter(a => a.d && !isNaN(a.d) && a.s > 0);
     /* Quitar duplicados (mismo día, deporte y duración casi igual): pasa al subir FIT y CSV del mismo periodo */
     const vistos = new Set(); A = A.filter(a => { const k = iso(a.d) + "|" + hn(a.t).slice(0, 4) + "|" + Math.round(a.s / 60); if (vistos.has(k)) return false; vistos.add(k); return true; });
-    if (A.length < 5) throw "Hay muy pocos entrenamientos con datos válidos para hacer un análisis (mínimo 5).";
+    if (!A.length) throw "No encuentro entrenamientos con datos válidos en este archivo.";
     const fc = pulsos(A), Z = [.5, .6, .7, .8, .9].map(z => fc.rep + z * (fc.max - fc.rep));
     const NZ = Math.min(10, Math.max(5, ...A.map(a => (a.zt && a.zt.length) || 0)));
     let est = 0, zonas = 0;

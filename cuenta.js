@@ -376,6 +376,23 @@
     } catch (e) { console.warn("guardar entrenos", e); }
   }
 
+  /* Un archivo con pocos entrenos (por ejemplo, un .FIT suelto) se suma a tus entrenos guardados y a los de Garmin */
+  async function sumarPocos(text) {
+    let u = null; try { u = await usuario(); } catch (e) {}
+    if (!u || typeof analyze !== "function") return "sin-cuenta";
+    let S; try { S = analyze(text, 1); } catch (e) { return "pocos"; }
+    diasGuardar = esPro(u) ? DIAS_PRO : DIAS_GRATIS;
+    try { const p = await perfil(); consentido = !!(p && p.consentimiento); } catch (e) {}
+    if (nube === null) { try { nube = await entrenosLeer(); } catch (e) {} }
+    let viejo = []; if (nube && nube.csv) { try { viejo = analyze(nube.csv); } catch (e) { viejo = []; } }
+    const { todos } = sumarGarmin(await actividadesGarmin(diasGuardar), fusionar(S, viejo));
+    if (todos.length < 5) return "pocos";
+    if (consentido) { try { await guardarEntrenos(todos); } catch (e) { console.warn("guardar entrenos", e); } }
+    mostrar(compacto(todos), "Tu archivo + tus datos", `Tu archivo (${S.length} ${S.length === 1 ? "entreno" : "entrenos"}) junto con tus datos: <b>${todos.length} entrenos</b> en total` + (consentido ? ", guardados en tu cuenta ✓" + avisoLimite() : ". Marca la casilla de abajo para guardarlos en tu cuenta."), "fusion");
+    return true;
+  }
+  window.Cuenta.sumarPocos = sumarPocos;
+
   async function pintar() {
     const r = typeof resumenInforme === "function" ? resumenInforme() : null;
     if (!r) { barra.hidden = true; return; }

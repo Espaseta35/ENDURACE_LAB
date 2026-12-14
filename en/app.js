@@ -20,8 +20,8 @@
   else if (pagina === "blog") tab = "blog";
   else if (/\/blog\//.test(ruta)) { tab = "blog"; titulo = "Blog"; vuelve = "/blog"; }
   else if (pagina === "mi-cuenta") { tab = "cuenta"; titulo = "My account"; }
-  else if (pagina === "entrenos") { tab = "entrenos"; titulo = "Workouts"; }
-  else if (pagina === "garmin") { tab = "entrenos"; titulo = "Garmin"; vuelve = "/entrenos"; }
+  else if (pagina === "workouts") { tab = "workouts"; titulo = "Workouts"; }
+  else if (pagina === "garmin") { tab = "workouts"; titulo = "Garmin"; vuelve = "/entrenos"; }
   else {
     const NOM = { sobre: L("About me", "About me"), "como-funciona": L("How it works", "How it works"), pro: "LAB PRO", privacidad: "Privacy", "aviso-legal": "Legal notice", condiciones: "Terms" };
     titulo = NOM[pagina] || (document.title.split("|")[0] || "").trim().slice(0, 22); vuelve = "/laboratorio";
@@ -37,7 +37,7 @@
   const cur = t => t === tab ? ' aria-current="page"' : "";
   document.body.insertAdjacentHTML("beforeend", `<nav class="tabbar" aria-label="${L("App navigation", "App navigation")}">
     <a href="${P}/laboratorio" data-tab="lab"${cur("lab")}>${svg('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>')}<span>Lab</span></a>
-    <a href="${P}/entrenos" data-tab="entrenos"${cur("entrenos")}>${svg('<rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 6l1-4h4l1 4M9 18l1 4h4l1-4M12 10v2l1.5 1.5"/>')}<span>${L("Workouts", "Workouts")}</span></a>
+    <a href="${P}/entrenos" data-tab="entrenos"${cur("workouts")}>${svg('<rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 6l1-4h4l1 4M9 18l1 4h4l1-4M12 10v2l1.5 1.5"/>')}<span>${L("Workouts", "Workouts")}</span></a>
     <a href="${P}/blog" data-tab="blog"${cur("blog")}>${svg('<path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/>')}<span>Blog</span></a>
     <a href="${P}/mi-cuenta" data-tab="cuenta"${cur("cuenta")}>${svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>')}<span>${L("Account", "Account")}</span></a>
     <button type="button" data-tab="mas" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg><span>${L("More", "More")}</span></button>

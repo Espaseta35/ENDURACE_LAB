@@ -442,7 +442,7 @@
       <p><a href="privacidad">Privacidad</a> · <a href="aviso-legal">Aviso legal</a> · <a href="condiciones">Condiciones de contratación</a></p>
     </div>
   </footer>
-  <script src="importar.js?v=2"></script>
+  <script src="importar.js?v=3"></script>
   <script>
 document.getElementById("year").textContent=new Date().getFullYear();
 const tg=document.querySelector(".menu-toggle"),nv=document.querySelector(".main-nav");
@@ -474,7 +474,7 @@ const dkey=d=>d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();
 function monday(d){const x=new Date(d);x.setDate(x.getDate()-((x.getDay()+6)%7));x.setHours(0,0,0,0);return x}
 function disc1(t){t=norm(t);return/swim|natac|pool|piscina/.test(t)?"Natación":/bike|cycl|ciclis|bici|ride|mtb|rodillo|spinning/.test(t)?"Ciclismo":/run|carrera|correr|trail|rodaje/.test(t)?"Carrera":/row|remo|kayak|pirag|canoa/.test(t)?"Remo":/ski|esqui/.test(t)?"Esquí de fondo":/walk|hike|camin|andar|sender/.test(t)?"Caminar":/strength|fuerza|gym|weight|pesas|core/.test(t)?"Fuerza":/tennis|tenis|padel|squash|racket|raqueta/.test(t)?"Raqueta":"Otros"}
 function disc(type,title){const a=disc1(type);return a=="Otros"&&title?disc1(title):a}
-function analyze(text){
+function analyze(text,min=5){
 const rows=parseCSV(text).filter(r=>r.length>1);if(rows.length<2)throw"El archivo está vacío o no es un CSV válido.";
 const h=rows[0].map(hn),f=n=>h.findIndex(x=>n.includes(x)),col=n=>h.indexOf(n);
 const iS=h.indexOf("fuente"),iN=f(["title","titulo","nombre"]),iD=f(["workoutday","date","fecha"]),iT=f(["workouttype","type","sport","tipo","deporte"]),iH=f(["timetotalinhours","durationhours"]);
@@ -486,7 +486,7 @@ const g=i=>i<0?0:num(r[i]),zs=a=>a.map(g),sum=a=>a.reduce((x,y)=>x+y,0);
 let z=zs(Z.hr);if(!sum(z))z=zs(Z.pw);if(!sum(z))z=zs(Z.pa);
 const dist=g(C.dist);
 S.push({d,h:hr,km:dist/1000,n:iN<0?"":String(r[iN]).trim(),t:disc(r[iT]||"",iN<0?"":r[iN]),tss:g(C.tss),IF:g(C.IF),hr:g(C.hr),v:dist>0?dist/(hr*3600):g(C.v),pw:g(C.pw),z:sum(z)>0?z:null,src:iS<0?"":String(r[iS]||"").trim()})}
-if(S.length<5)throw"Hay muy pocos entrenamientos con datos válidos para hacer un análisis.";
+if(S.length<min)throw"Hay muy pocos entrenamientos con datos válidos para hacer un análisis.";
 S.sort((a,b)=>a.d-b.d);return S}
 function detect(S){const h={};for(const s of S)h[s.t]=(h[s.t]||0)+s.h;const g=k=>h[k]||0,e=g("Natación")+g("Ciclismo")+g("Carrera")+g("Remo")+g("Esquí de fondo")||1;
 const sw=g("Natación")/e,bk=g("Ciclismo")/e,rn=g("Carrera")/e;
@@ -604,7 +604,9 @@ datos:{entrenos:S.length,horas:r1(tot),horas_semana:r1(tot/sem),km:Math.round(km
 ctl:p?r1(p.ctl):null,atl:p?r1(p.atl):null,tsb:p?r1(p.tsb):null,ramp:p?r1(p.ramp):null,
 intensidad:lastInt?{baja:r1(lastInt.lo),media:r1(lastInt.mo),alta:r1(lastInt.hi)}:null,
 eficiencia:lastEF.map(e=>({t:e.t,cambio:r1(e.chg),inicio:r1(e.y0,3),fin:r1(e.y1,3),sesiones:e.P.length}))}}}
-function run(text,name){lastText=text;if(name!==undefined)lastName=name;$("#err").textContent="";try{render(analyze(text))}catch(e){$("#out").hidden=true;$("#err").textContent=typeof e=="string"?e:"No he podido leer el archivo.";console.error(e)}}
+function run(text,name){lastText=text;if(name!==undefined)lastName=name;$("#err").textContent="";try{render(analyze(text))}catch(e){$("#out").hidden=true;$("#err").textContent=typeof e=="string"?e:"No he podido leer el archivo.";console.error(e);
+/* Pocos entrenos (por ejemplo, un .FIT suelto): con cuenta, se suman a tus entrenos guardados y a los de Garmin */
+if(typeof e=="string"&&/pocos/.test(e)&&window.Cuenta&&Cuenta.sumarPocos){$("#err").textContent="Sumando este archivo a tus entrenos guardados…";Cuenta.sumarPocos(text,name).then(r=>{if(r===true)return;$("#err").textContent=r==="sin-cuenta"?"Este archivo tiene menos de 5 entrenos. Entra en tu cuenta y se sumará a tus entrenos guardados y a los de Garmin; o sube varios a la vez.":"Con este archivo y lo que tienes guardado aún no llegas a 5 entrenos. Sube algunos más o conecta tu Garmin."})}}}
 /* Carga de archivos: cualquier plataforma pasa por importar.js y llega aquí como CSV de TrainingPeaks */
 async function load(files){files=[...(files||[])];if(!files.length)return;
 const nm=files.length>1?files.length+" archivos":files[0].name;$("#fname").textContent="Leyendo "+nm+"…";$("#dz").classList.add("has-file");$("#err").textContent="";$("#fuente").hidden=true;
@@ -659,7 +661,7 @@ showPanel(location.hash.slice(1));
   <script src="calc.js?v=5"></script>
   <script src="temporada.js?v=3"></script>
   <script src="cuenta-config.js?v=3"></script>
-  <script src="cuenta.js?v=19"></script>
+  <script src="cuenta.js?v=20"></script>
   <script src="pro-informe.js?v=1"></script>
   <script src="fx.js" defer></script>
   <script src="app.js?v=11"></script>

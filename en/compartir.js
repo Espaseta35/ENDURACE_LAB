@@ -143,7 +143,7 @@
       y += post ? 4 : 16;
       g.fillStyle = PANEL; rr(g, P, y, W - 2 * P, 120, 30); g.fill();
       g.font = `700 24px ${BODY}`; g.fillStyle = MU; g.fillText(L("ESTA SEMANA", "THIS WEEK"), P + 32, y + 50);
-      g.font = `800 40px ${HEAD}`; g.fillStyle = WH; g.fillText(`${a.semana.n} ${a.semana.n === 1 ? L("entreno", "workout") : L("entrenos", "workouts")} · ${a.semana.h}`, P + 32, y + 98);
+      g.font = `800 40px ${HEAD}`; g.fillStyle = WH; g.fillText(`${a.semana.n} ${a.semana.n === 1 ? L("workout", "workout") : L("workouts", "workouts")} · ${a.semana.h}`, P + 32, y + 98);
       y += 120;
     }
     /* pie con la marca */
