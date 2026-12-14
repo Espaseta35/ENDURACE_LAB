@@ -9,29 +9,68 @@
   const num = (v, d = 1) => Number(v).toLocaleString(LOC, { minimumFractionDigits: d, maximumFractionDigits: d });
   const mmss = s => { s = Math.round(s); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
   const hms = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return h ? `${h}:${String(m).padStart(2, "0")}:${String(x).padStart(2, "0")}` : `${m}:${String(x).padStart(2, "0")}`; };
-  const fam = t => /SWIM/i.test(t) ? "swim" : /RUN/i.test(t) ? "run" : /CYCL|BIK|RIDE/i.test(t) ? "bike" : "otro";
-  const DEPN = { run: L("CARRERA", "RUN"), bike: L("BICI", "RIDE"), swim: L("NATACIÓN", "SWIM"), otro: L("ENTRENO", "WORKOUT") };
-
-  /* Lo que se enseña de un entreno */
-  function datos(a) {
-    const f = fam(a.deporte), s = +a.segundos || 0, m = +a.metros || 0;
-    const hero = m > 0 ? (f === "swim" ? { v: Math.round(m).toLocaleString(LOC), u: "M" } : { v: num(m / 1000, m >= 100000 ? 0 : m >= 10000 ? 1 : 2), u: "KM" }) : { v: hms(s), u: "" };
-    const st = [];
-    if (m > 0) st.push([L("TIEMPO", "TIME"), hms(s)]);
-    if (m > 0 && s > 0) {
-      if (f === "run") st.push([L("RITMO MEDIO", "AVG PACE"), mmss(s / (m / 1000)) + " /km"]);
-      else if (f === "swim") st.push([L("RITMO MEDIO", "AVG PACE"), mmss(s / (m / 100)) + " /100m"]);
-      else st.push([L("VELOCIDAD", "SPEED"), num(m / s * 3.6, 1) + " km/h"]);
-    }
-    if (a.fc_media) st.push([L("PULSO MEDIO", "AVG HR"), a.fc_media + " " + L("ppm", "bpm")]);
-    if (a.potencia) st.push([L("POTENCIA", "POWER"), a.potencia + " W"]);
-    if (+a.desnivel >= 20) st.push([L("DESNIVEL", "ELEVATION"), "+" + Math.round(a.desnivel) + " m"]);
-    if (a.fc_max) st.push([L("PULSO MÁX.", "MAX HR"), a.fc_max + " " + L("ppm", "bpm")]);
-    if (a.kcal) st.push([L("CALORÍAS", "CALORIES"), Math.round(a.kcal) + " kcal"]);
-    if (!m && s) st.unshift([L("TIEMPO", "TIME"), hms(s)]);
-    return { f, hero, st: st.slice(0, 4) };
+  /* Tipo de actividad de Garmin → qué se enseña. dist: la distancia manda; tiempo: manda la duración */
+  const DEPORTES = [
+    [/OPEN_WATER/i, "swim", L("AGUAS ABIERTAS", "OPEN WATER"), "dist"], [/SWIM/i, "swim", L("NATACIÓN", "SWIM"), "dist"],
+    [/TRAIL/i, "trail", L("TRAIL", "TRAIL RUN"), "dist"], [/TREADMILL/i, "run", L("CINTA", "TREADMILL"), "dist"], [/RUN/i, "run", L("CARRERA", "RUN"), "dist"],
+    [/INDOOR_CYC|VIRTUAL|TRAINER|SPIN/i, "indoor", L("RODILLO", "INDOOR RIDE"), "tiempo"], [/MOUNTAIN|MTB|GRAVEL/i, "bike", L("MTB Y GRAVEL", "MTB & GRAVEL"), "dist"], [/CYCL|BIK|RIDE/i, "bike", L("BICI", "RIDE"), "dist"],
+    [/HIK/i, "walk", L("SENDERISMO", "HIKE"), "dist"], [/WALK/i, "walk", L("CAMINATA", "WALK"), "dist"],
+    [/INDOOR_ROW/i, "row", L("REMO INDOOR", "INDOOR ROWING"), "dist"], [/ROW/i, "row", L("REMO", "ROWING"), "dist"], [/KAYAK|CANOE|PADDL|SUP/i, "paddle", L("PALEO", "PADDLING"), "dist"],
+    [/CROSS_COUNTRY|SKATE_SKI|BACKCOUNTRY/i, "xc", L("ESQUÍ DE FONDO", "XC SKIING"), "dist"], [/SKI|SNOWBOARD/i, "ski", L("ESQUÍ", "SKIING"), "tiempo"],
+    [/PADEL/i, "court", L("PÁDEL", "PADEL"), "tiempo"], [/TENNIS/i, "court", L("TENIS", "TENNIS"), "tiempo"], [/SQUASH|BADMINTON|PICKLE|RACQUET|TABLE_TENNIS/i, "court", L("RAQUETA", "RACKET"), "tiempo"],
+    [/SOCCER|FOOTBALL/i, "team", L("FÚTBOL", "FOOTBALL"), "tiempo"], [/BASKET/i, "team", L("BALONCESTO", "BASKETBALL"), "tiempo"], [/VOLLEY/i, "team", L("VOLEIBOL", "VOLLEYBALL"), "tiempo"],
+    [/HANDBALL|RUGBY|HOCKEY|TEAM/i, "team", L("DEPORTE DE EQUIPO", "TEAM SPORT"), "tiempo"],
+    [/STRENGTH|WEIGHT|GYM/i, "gym", L("FUERZA", "STRENGTH"), "tiempo"], [/HIIT|CROSSFIT|BOOT|CARDIO/i, "gym", L("HIIT", "HIIT"), "tiempo"],
+    [/YOGA/i, "calm", L("YOGA", "YOGA"), "tiempo"], [/PILATES/i, "calm", L("PILATES", "PILATES"), "tiempo"], [/BREATH|MEDIT|STRETCH|MOBIL/i, "calm", L("MOVILIDAD", "MOBILITY"), "tiempo"],
+    [/CLIMB|BOULDER/i, "climb", L("ESCALADA", "CLIMBING"), "tiempo"], [/ELLIPTICAL/i, "gym", L("ELÍPTICA", "ELLIPTICAL"), "tiempo"], [/STAIR/i, "gym", L("ESCALERAS", "STAIRS"), "tiempo"],
+    [/BOX|MARTIAL|KICK/i, "gym", L("LUCHA Y BOXEO", "COMBAT"), "tiempo"], [/DANC/i, "gym", L("BAILE", "DANCE"), "tiempo"], [/SURF/i, "court", L("SURF", "SURF"), "tiempo"], [/GOLF/i, "walk", L("GOLF", "GOLF"), "dist"],
+  ];
+  const tipo = t => { const x = DEPORTES.find(([r]) => r.test(String(t || ""))); return x ? { c: x[1], n: x[2], m: x[3] } : { c: "otro", n: L("ENTRENO", "WORKOUT"), m: "tiempo" }; };
+  const fam = t => ({ swim: "swim", run: "run", trail: "run", bike: "bike", indoor: "bike" })[tipo(t).c] || "otro";
+  /* Tu pulso máximo y en reposo (de tu perfil) para la intensidad de los deportes sin distancia */
+  const perfil = (() => { try { const k = Object.keys(localStorage).find(k => /^sb-.+-auth-token$/.test(k)), v = k && JSON.parse(localStorage.getItem(k)); return (v && v.user && v.user.user_metadata && v.user.user_metadata.perfil) || {}; } catch (e) { return {}; } })();
+  function intensidad(a) {
+    const fm = +perfil.fcmax, fr = +perfil.fcrep;
+    if (!a.fc_media || !fm) return null;
+    const r = fr && fm > fr ? (a.fc_media - fr) / (fm - fr) : a.fc_media / fm - .1, z = r < .6 ? 1 : r < .7 ? 2 : r < .8 ? 3 : r < .9 ? 4 : 5;
+    return { pct: Math.round(a.fc_media / fm * 100), z };
   }
+  const duracion = s => { const m = Math.round(s / 60); return m >= 60 ? { v: `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`, u: "H" } : { v: String(m), u: "MIN" }; };
 
+  /* Lo que se enseña de cada entreno, según el deporte */
+  function datos(a) {
+    const t = tipo(a.deporte), f = fam(a.deporte), s = +a.segundos || 0, m = +a.metros || 0, ppm = L("ppm", "bpm"), it = intensidad(a);
+    const dist = () => t.c === "swim" ? { v: Math.round(m).toLocaleString(LOC), u: "M" } : { v: num(m / 1000, m >= 100000 ? 0 : m >= 10000 ? 1 : 2), u: "KM" };
+    const usaDist = t.m === "dist" && m >= (t.c === "swim" ? 50 : 300);
+    const hero = usaDist ? dist() : duracion(s);
+    const st = [], pon = (k, v) => { if (v != null && v !== "" && st.length < 4 && !st.some(x => x[0] === k)) st.push([k, v]); };
+    const T = [L("TIEMPO", "TIME"), hms(s)];
+    const ritmo = por => mmss(s / (m / por));
+    const FC = [L("PULSO MEDIO", "AVG HR"), a.fc_media ? a.fc_media + " " + ppm : null], FCX = [L("PULSO MÁX.", "MAX HR"), a.fc_max ? a.fc_max + " " + ppm : null];
+    const POT = [L("POTENCIA", "POWER"), a.potencia ? a.potencia + " W" : null], KC = [L("CALORÍAS", "CALORIES"), a.kcal ? Math.round(a.kcal) + " kcal" : null];
+    const DES = [L("DESNIVEL", "ELEVATION"), +a.desnivel >= 10 ? "+" + Math.round(a.desnivel) + " m" : null];
+    const VEL = [L("VELOCIDAD", "SPEED"), m && s ? num(m / s * 3.6, 1) + " km/h" : null], DIST = [L("DISTANCIA", "DISTANCE"), m >= 300 ? dist().v + " " + dist().u.toLowerCase() : null];
+    const INT = [L("INTENSIDAD · % FC MÁX.", "INTENSITY · % MAX HR"), it ? `Z${it.z} · ${it.pct} %` : null];
+    const KCH = [L("CALORÍAS / HORA", "CALORIES / HOUR"), a.kcal && s > 600 ? Math.round(a.kcal / s * 3600) + " kcal" : null];
+    if (usaDist) pon(...T);
+    switch (t.c) {
+      case "run": if (usaDist) pon(L("RITMO MEDIO", "AVG PACE"), ritmo(1000) + " /km"); pon(...FC); pon(...POT); pon(...DES); break;
+      case "trail": if (usaDist) pon(L("RITMO MEDIO", "AVG PACE"), ritmo(1000) + " /km"); pon(...DES); pon(...FC); break;
+      case "walk": pon(...DES); if (usaDist) pon(L("RITMO MEDIO", "AVG PACE"), ritmo(1000) + " /km"); pon(...FC); break;
+      case "bike": pon(...VEL); pon(...POT); pon(...DES); pon(...FC); break;
+      case "indoor": pon(...POT); pon(...FC); if (m >= 1000) pon(...DIST); pon(...KC); break;
+      case "swim": if (usaDist) pon(L("RITMO MEDIO", "AVG PACE"), ritmo(100) + " /100m"); pon(...FC); pon(...KC); break;
+      case "row": case "paddle": if (usaDist) pon(t.c === "row" ? L("RITMO / 500 M", "PACE / 500 M") : L("VELOCIDAD", "SPEED"), t.c === "row" ? ritmo(500) : VEL[1]); pon(...FC); pon(...POT); break;
+      case "xc": pon(...VEL); pon(...DES); pon(...FC); break;
+      case "ski": pon(...DES); pon(...DIST); pon(...FCX); break;
+      case "team": pon(...FC); if (m >= 1000) pon(...DIST); pon(...(it ? INT : FCX)); pon(...KC); break;
+      default: /* pádel, tenis, equipo, fuerza, yoga, escalada…: sin distancia */
+        pon(...FC); pon(...(it ? INT : FCX)); pon(...KC); pon(...(t.c === "calm" ? FCX : KCH));
+    }
+    [FC, FCX, KC, POT, INT].forEach(x => pon(...x));
+    if (!usaDist && st.length < 4) { /* sin datos de pulso ni calorías: al menos la hora del día */ if (a.inicio) pon(L("HORA", "START"), new Date(a.inicio).toLocaleTimeString(LOC, { hour: "2-digit", minute: "2-digit" })); }
+    return { f, nombre: t.n, hero, st };
+  }
   /* ---------- Dibujo ---------- */
   const carga = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
   function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
@@ -62,11 +101,11 @@
     /* fecha, deporte y nombre */
     y += post ? 110 : 150;
     const fecha = new Date(a.fecha + "T12:00:00").toLocaleDateString(LOC, { weekday: "long", day: "numeric", month: "long" }).toUpperCase();
-    g.font = `700 30px ${BODY}`; g.fillStyle = O; g.fillText(fecha + "  ·  " + DEPN[d.f], P, y);
+    g.font = `700 30px ${BODY}`; g.fillStyle = O; g.fillText(fecha + "  ·  " + d.nombre, P, y);
     y += post ? 24 : 34;
     const tam = encaja(g, "X", post ? 76 : 92, 9e9);
     g.font = `800 ${tam}px ${HEAD}`; g.fillStyle = WH;
-    const nl = lineas(g, (a.nombre || DEPN[d.f]).toUpperCase(), W - 2 * P, post ? 1 : 2);
+    const nl = lineas(g, (a.nombre || d.nombre).toUpperCase(), W - 2 * P, post ? 1 : 2);
     nl.forEach(l => { y += tam * .98; g.fillText(l, P, y); });
     /* número grande */
     y += post ? 40 : 70;
