@@ -65,11 +65,33 @@
   const DEF_R = { Run: { E: 360, M: 300, T: 285, I: 265, R: 250 }, Swim: { S: 150, A: 142, C: 135, F: 131, V: 126 } };
   const rit = k => ritmos[k] || (DEF_R[W.dep] || {})[k] || 300;
   const lim = (x, a, b) => Math.max(a, Math.min(b, Math.round(x)));
+  /* Cada tipo de entreno: para qué sirve, cómo debe sentirse y la clave para hacerlo bien */
   const PARA = {
-    Run: { empezar: "You alternate minutes of very easy running with minutes of walking. That's how almost everyone starts: when it feels easy, move up a level.", suave: "Comfortable run: you should be able to talk the whole time. It's the base of almost everything you train.", cortas: "Short, fast reps with full recovery: they improve your speed and running technique.", largas: "3 to 5 minute reps at 5K pace: they raise your VO2max. Tough but sustainable.", umbral: "“Comfortably hard” blocks: they teach you to hold a high pace for longer.", largo: "Long run at an easy pace: it builds the endurance you need for a half or a marathon." },
-    Swim: { tecnica: "Short technique drills and easy swimming: swimming better uses less energy.", aerob: "Aerobic reps with little rest: they build your base in the water.", css: "Reps at your threshold pace (CSS) with short rests: the pace you can hold in a race.", veloc: "Short, fast reps with generous rest: speed and stroke power.", abiertas: "Continuous swimming and race-pace blocks: the closest thing to a triathlon." },
-    Ride: { suave: "Very easy spinning to recover your legs.", resist: "Z2 riding: the aerobic base that supports everything else.", tempo: "Blocks at half Ironman or Ironman pace: learn to hold watts for a long time.", umbral: "Blocks close to your FTP: the key session to raise your threshold.", vo2: "Very hard 2 to 4 minute reps with equal recovery: they raise your aerobic ceiling." },
+    Run: {
+      empezar: ["You alternate minutes of very easy running with minutes of walking. That way your tendons and joints, which take longer than your heart to adapt, get used to it gradually.", "While running you should be able to talk without gasping. If you can't, slow down: there's no such thing as too slow.", "When you finish two sessions in a row wanting more, move up a level."],
+      suave: ["A comfortable run that builds your aerobic base: more capillaries, more mitochondria and a heart that pumps more blood with every beat. It's the base of almost everything you train.", "Effort 3 out of 10. You can talk in full sentences the whole time.", "If your heart rate shoots up on the hills, walk a bit. Going faster here doesn't make you better: it saps your strength for the intervals."],
+      cortas: ["Short, fast reps with full recovery. They improve your speed, your running economy and your technique at speed.", "Fast but relaxed, 8 out of 10. The last one has to be as fast as the first.", "Recover by jogging very easily or walking. If a rep comes out clearly slower, stop there: the work is done."],
+      largas: ["3 to 5 minute reps at 5K pace. It's the stimulus that raises your VO2max, your aerobic ceiling, the most.", "Hard, 8 or 9 out of 10. At the end of each rep it's hard to talk, but you could hold on a little longer.", "Don't go out hard on the first one: all at the same pace. Jog the recoveries."],
+      umbral: ["“Comfortably hard” blocks close to your threshold pace. They teach you to hold a high pace for longer without fatigue taking off.", "7 out of 10. You can say short sentences, but not hold a conversation.", "If you feel you're at your limit, slow down by 5 seconds per km. Threshold is trained under control, not flat out."],
+      largo: ["A long run at an easy pace. It trains endurance, using fat as fuel and your legs for the end of the race.", "Easy at first and a bit more demanding at the end as it builds up. You should always be able to talk.", "Rehearse here what you'll eat and drink in the race. Beyond 75 to 90 minutes, take carbs."],
+    },
+    Swim: {
+      tecnica: ["Short technique drills with easy swimming. In swimming, swimming better saves more energy than swimming harder.", "Easy and focused, 3 or 4 out of 10. Your attention goes on the movement, not the clock.", "Pick a single detail per session (the catch, breathing or hip position) and repeat it until it becomes automatic."],
+      aerob: ["Aerobic reps with little rest. They build your base in the water and teach you to hold a pace.", "Comfortable and steady, 5 out of 10. You breathe calmly every 2 or 3 strokes.", "All reps at the same pace. If the last ones come out slower, lengthen the rest a little."],
+      css: ["Reps at your threshold pace (CSS) with short rests. It's the pace you can hold in an Olympic triathlon or a 1,500 m swim.", "Demanding but controlled, 7 out of 10.", "Check the clock on every rep. Going 2 seconds faster on the first one sinks the last ones."],
+      veloc: ["Short, fast reps with generous rest: speed and stroke power.", "Very fast, 9 out of 10, without losing technique.", "If your stroke falls apart, rest longer. Speed without technique doesn't help in a race."],
+      abiertas: ["Continuous swimming and race-pace blocks: the closest thing to a triathlon.", "Race pace, 6 or 7 out of 10, steady from start to finish.", "Practise lifting your head every 6 to 8 strokes to sight, even in the pool."],
+    },
+    Ride: {
+      suave: ["Very easy spinning to recover your legs and get the blood flowing.", "Very easy, 2 out of 10. Light, high cadence with no force.", "Today isn't the day to push: the goal is to be fresher tomorrow."],
+      resist: ["Z2 riding: the aerobic base that supports everything else and teaches your body to use fat as fuel.", "Comfortable, 4 out of 10. You could talk with no problem.", "Keep 85 to 95 rpm and eat something every 45 minutes if you go beyond an hour and a half."],
+      tempo: ["Blocks at half Ironman or Ironman pace: learn to hold watts for a long time.", "Sustained, 6 out of 10. Focused but far from the limit.", "Hold your race position (on the aero bars, if you use them) so your body gets used to it."],
+      umbral: ["Blocks close to your FTP: the key session to raise your threshold.", "Hard and steady, 8 out of 10.", "Start the first block at the bottom of the range and finish the last one at the top."],
+      vo2: ["Very hard 2 to 4 minute reps with equal recovery: they raise your aerobic ceiling.", "Very hard, 9 out of 10. The last two really hurt.", "Recover by spinning very easily, without stopping. If you can't reach the range on a rep, stop there."],
+    },
   };
+  const paraTxt = (dep, tipo) => { const x = (PARA[dep] || {})[tipo]; return x ? `${x[0]} ${x[1]} ${x[2]}` : ""; };
+  const paraHtml = (dep, tipo) => { const x = (PARA[dep] || {})[tipo]; return x ? `<span>${x[0]}</span><span class="ed-feel"><b>How it should feel</b>${x[1]}</span><span class="ed-tip"><b>The key</b>${x[2]}</span>` : ""; };
   function construir() {
     const T = W.min * 60, n = W.nivel, d = W.dep, out = [];
     let nombre = "";
@@ -230,7 +252,7 @@
     const sl = $("#ed-min"); sl.max = W.dep === "Swim" ? 90 : W.dep === "Ride" ? 240 : 180; sl.value = Math.min(W.min, +sl.max); sl.style.setProperty("--p", ((sl.value - sl.min) / (sl.max - sl.min) * 100) + "%");
     $("#ed-min-o").textContent = W.min >= 60 ? `${Math.floor(W.min / 60)} h${W.min % 60 ? " " + W.min % 60 + " min" : ""}` : `${W.min} min`;
     $("#ed-nivel").querySelectorAll("button").forEach(b => b.setAttribute("aria-checked", String(+b.dataset.n === W.nivel)));
-    $("#ed-para").textContent = W.propio ? "Workout customised by you." : (PARA[W.dep][W.tipo] || "");
+    $("#ed-para").innerHTML = W.propio ? "Workout customised by you." : paraHtml(W.dep, W.tipo);
     pintarVista();
     $("#ed-nombre").value = W.nombre; $("#ed-fecha").value = W.fecha;
     $("#ed-rit-wrap").hidden = W.dep === "Ride";
@@ -409,7 +431,7 @@
       if (swim && ult && ult.tipo === "rec" && ult.dt === "time") pasos.push(paso(ult));
     });
     const pool = swim ? { poolLength: 25, poolLengthUnit: "METER" } : { poolLength: null, poolLengthUnit: null };
-    return { workoutName: (W.nombre || "").trim() || "ENDURACE LAB workout", description: ((W.propio ? "Workout tailored to you in ENDURACE LAB." : (PARA[W.dep] || {})[W.tipo] || "") + "\n\nCreated with ENDURACE LAB · endurace-lab.com").trim().slice(0, 1024),
+    return { workoutName: (W.nombre || "").trim() || "ENDURACE LAB workout", description: ((W.propio ? "Workout tailored to you in ENDURACE LAB." : paraTxt(W.dep, W.tipo)) + "\n\nCreated with ENDURACE LAB · endurace-lab.com").trim().slice(0, 1024),
       sport: G_DEP[W.dep], ...pool, isSessionTransitionEnabled: false,
       segments: [{ segmentOrder: 1, sport: G_DEP[W.dep], ...pool, steps: pasos }] };
   }
@@ -485,12 +507,12 @@
   /* ---------- Planes de semana: para quien no sabe qué entrenar ---------- */
   const S = (d, dep, tipo, min, nivel) => ({ d, dep, tipo, min, nivel });
   const PLANES = [
-    { k: "empezar", n: "Start running", dsc: "From zero · 3 days", para: "Three days of run-walk. When the week feels easy, raise the level of the first day in the editor or make it longer.", s: [S(1, "Run", "empezar", 30, 0), S(3, "Run", "empezar", 30, 0), S(5, "Run", "empezar", 35, 0)] },
-    { k: "10k", n: "Improve my 10K", dsc: "Already running · 3 days", para: "One interval session, one easy run and one long run: the classic week to lower your 10K time.", s: [S(1, "Run", "largas", 50, 1), S(3, "Run", "suave", 40, 1), S(6, "Run", "largo", 70, 0)] },
-    { k: "half", n: "Half marathon", dsc: "Already running · 4 days", para: "Threshold, easy run, short intervals and a long run. If you don't feel well one day, swap the session for an easy run.", s: [S(1, "Run", "umbral", 55, 1), S(2, "Run", "suave", 40, 1), S(4, "Run", "cortas", 45, 1), S(6, "Run", "largo", 100, 1)] },
-    { k: "tri", n: "Start triathlon", dsc: "Swim, bike and run · 5 days", para: "Two swim days, one long ride and two runs, all at low intensity: first you build the base.", s: [S(0, "Swim", "tecnica", 40, 0), S(1, "Run", "suave", 35, 0), S(3, "Swim", "aerob", 40, 0), S(5, "Ride", "resist", 90, 0), S(6, "Run", "largo", 50, 0)] },
-    { k: "bici", n: "Get better on the bike", dsc: "Trainer or road · 3 days", para: "Threshold and tempo during the week and a long Z2 ride at the weekend. Add your FTP in My account to see the watts.", s: [S(1, "Ride", "umbral", 60, 1), S(3, "Ride", "tempo", 60, 1), S(5, "Ride", "resist", 120, 1)] },
-    { k: "nado", n: "Swim better", dsc: "Pool · 3 days", para: "Technique, aerobic base and threshold pace. Enter your pace per 100 m so the reps match your pace.", s: [S(0, "Swim", "tecnica", 45, 0), S(2, "Swim", "aerob", 45, 1), S(4, "Swim", "css", 45, 1)] },
+    { k: "empezar", n: "Start running", dsc: "From zero · 3 days", para: "Three days of run-walk, with a rest day in between. When you finish all three sessions wanting more, move up a level in the editor: little by little, running will become the long part.", s: [S(1, "Run", "empezar", 30, 0), S(3, "Run", "empezar", 30, 0), S(5, "Run", "empezar", 35, 0)] },
+    { k: "10k", n: "Improve my 10K", dsc: "Already running · 3 days", para: "Intervals to raise your VO2max, an easy run to absorb them and a long run for endurance. Leave at least a day between the intervals and the long run. In 6 to 8 weeks you'll notice it in your 10K.", s: [S(1, "Run", "largas", 50, 1), S(3, "Run", "suave", 40, 1), S(6, "Run", "largo", 70, 0)] },
+    { k: "half", n: "Half marathon", dsc: "Already running · 4 days", para: "Threshold, easy run, short intervals and long run: every hard session is followed by an easy day. If you don't feel well one day, swap it for an easy run; one session won't change your average, an injury will.", s: [S(1, "Run", "umbral", 55, 1), S(2, "Run", "suave", 40, 1), S(4, "Run", "cortas", 45, 1), S(6, "Run", "largo", 100, 1)] },
+    { k: "tri", n: "Start triathlon", dsc: "Swim, bike and run · 5 days", para: "Two swim days, one long ride and two runs, all at low intensity: first you build base and technique, and intensity comes later. If you're short on time, cut running before swimming.", s: [S(0, "Swim", "tecnica", 40, 0), S(1, "Run", "suave", 35, 0), S(3, "Swim", "aerob", 40, 0), S(5, "Ride", "resist", 90, 0), S(6, "Run", "largo", 50, 0)] },
+    { k: "bici", n: "Get better on the bike", dsc: "Trainer or road · 3 days", para: "Threshold and tempo during the week and a long Z2 ride at the weekend. Add your FTP in My account to see the watts and repeat the test every 6 weeks so they stay accurate.", s: [S(1, "Ride", "umbral", 60, 1), S(3, "Ride", "tempo", 60, 1), S(5, "Ride", "resist", 120, 1)] },
+    { k: "nado", n: "Swim better", dsc: "Pool · 3 days", para: "Technique, aerobic base and threshold pace (CSS). Enter your pace per 100 m so the reps match your pace, and update it every month with an all-out 400 and 200.", s: [S(0, "Swim", "tecnica", 45, 0), S(2, "Swim", "aerob", 45, 1), S(4, "Swim", "css", 45, 1)] },
   ];
   const DIAS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"], DEPN = { Run: "Running", Swim: "Swimming", Ride: "Bike" };
   const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -660,11 +682,43 @@
     }).join("");
     pintarDia();
   }
+  /* Lo que hiciste ese día: tus números en tarjetas y, si había entreno previsto, cuánto lo cumpliste */
+  function fichaAct(a, x) {
+    if (!window.Compartir) return `<div class="d">${esc(datosAct(a))}</div>`;
+    const d = Compartir.datos(a), pct = x && x.minutos && a.segundos ? Math.round(a.segundos / 60 / x.minutos * 100) : null;
+    return `<div class="ed-act"><div class="ed-act-h"><b>${esc(d.hero.v)}</b><small>${esc(d.hero.u.toLowerCase())}</small>${pct ? `<span class="ed-act-ok${pct < 80 || pct > 120 ? " med" : ""}">${pct >= 80 && pct <= 120 ? "✓ Plan done" : "Plan"} · ${pct} %</span>` : ""}</div>` +
+      `<dl>${d.st.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></div>`;
+  }
+  /* Barras de intensidad de un entreno guardado (para la imagen) */
+  function barrasDe(ed) {
+    if (!ed || !Array.isArray(ed.pasos) || !ed.pasos.length) return [];
+    const lista = []; ed.pasos.forEach(b => b.k === "rep" ? Array.from({ length: b.n }, () => lista.push(...b.pasos)) : lista.push(b));
+    let out;
+    if (ed.v === 2) out = lista.map(p => ({ s: p.dt === "time" ? p.dv : p.dt === "dist" ? (ed.dep === "Swim" ? p.dv / 100 * 120 : ed.dep === "Run" ? p.dv / 1000 * 300 : p.dv / 8) : 120, x: p.t === "desc" ? .15 : Math.max(.2, Math.min(1, ((p.lo + (p.hi || p.lo)) / 2) / 120)) }));
+    else {
+      const W0 = W, r0 = ritmos; W = ed; ritmos = ritmosDe(W.dep, ps(store.get("endurace-editor-ref-" + W.dep, "") || DEP[W.dep].def || ""));
+      try { out = lista.map(p => ({ s: segs(p), x: intensidad(p) })); } finally { W = W0; ritmos = r0; }
+    }
+    const tot = out.reduce((t, b) => t + b.s, 0) || 1;
+    return out.map(b => ({ f: b.s / tot, x: b.x }));
+  }
+  function semanaDe(f) {
+    if (!CAL.datos) return null;
+    const d = new Date(f + "T12:00:00"); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); const ini = iso(d); d.setDate(d.getDate() + 6); const fin = iso(d);
+    const a = CAL.datos.actividades.filter(x => x.fecha >= ini && x.fecha <= fin), m = Math.round(a.reduce((t, x) => t + (x.segundos || 0), 0) / 60);
+    return { n: a.length, h: m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}` : `${m} min` };
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("[data-compartir]"); if (!b || !CAL.datos || !window.Compartir) return;
+    const a = CAL.datos.actividades.find(x => String(x.summary_id) === b.dataset.compartir); if (!a) return;
+    const x = CAL.datos.entrenos.find(y => y.actividad === a.summary_id);
+    Compartir.abrir({ ...a, plan: x ? { nombre: x.nombre, minutos: x.minutos, desglose: x.desglose, barras: barrasDe(x.editor) } : null, semana: semanaDe(a.fecha) });
+  });
   function pintarDia() {
     const f = CAL.dia, d = new Date(f + "T12:00:00"), it = delDia(f), hoy = iso(new Date());
     $("#ed-dia").innerHTML = `<h3>${d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</h3>` +
       (it.length ? `<ul class="ed-hl">${it.map(r => `<li class="${r.c}"><div class="t"><span class="n">${esc(r.n)}</span><span class="e ${r.c === "lib" ? "ok" : r.c}">${r.e}</span></div>` +
-        (r.a ? `<div class="d">${esc(datosAct(r.a))}</div><details class="an" data-an="${esc(r.a.summary_id)}" data-plan="${r.x ? r.x.id : ""}"><summary>See workout analysis</summary><div class="an-b">Analysing…</div></details>` : "") +
+        (r.a ? fichaAct(r.a, r.x) + `<details class="an" data-an="${esc(r.a.summary_id)}" data-plan="${r.x ? r.x.id : ""}"><summary>See workout analysis</summary><div class="an-b">Analysing…</div></details><button type="button" class="ed-share" data-compartir="${esc(r.a.summary_id)}">Share my workout ↗</button>` : "") +
         (r.x && r.x.desglose ? `<div class="d">${r.a ? "Planned: " : ""}${esc(r.x.desglose)}</div>` : r.x ? `<div class="d">${DEPG[r.x.deporte] || ""}${r.x.minutos ? " · " + r.x.minutos + " min" : ""}</div>` : "") +
         (r.x && r.x.autor ? `<div class="d"><b>From your coach</b>${r.x.notas ? ": " + esc(r.x.notas) : ""}</div>` : "") +
         (r.x ? `<div class="ac">${r.x.editor && !r.x.editor.v ? `<button type="button" class="ed-mini" data-cal-ed="${r.x.id}">Edit workout</button>` : ""}<input type="date" value="${r.x.fecha}" data-cal-f="${r.x.id}" aria-label="New date"><button type="button" class="ed-mini" data-cal-mv="${r.x.id}">Move</button><button type="button" class="ed-mini ed-del" data-cal-del="${r.x.id}">Delete</button></div>` : "") +
