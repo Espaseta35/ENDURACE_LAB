@@ -53,6 +53,7 @@ def escapar(t, q):
 
 def traducir_js(code, TJ, NO, falta):
     def fn(k, q, antes, despues):
+        if CODIGO.search(antes): return None   # nombres de tablas, columnas, selectores y claves: nunca se traducen
         if k in TJ: return escapar(TJ[k], q)
         if k not in NO and es_texto(k): falta.add(k)
         return None
@@ -60,6 +61,8 @@ def traducir_js(code, TJ, NO, falta):
     from en_js import RAW_JS
     for a, b in RAW_JS: out = out.replace(a, b)
     return out
+
+CODIGO = re.compile(r"(\.from\(|\.select\(|\.eq\(|\.neq\(|\.order\(|\.rpc\(|\.invoke\(|\.upsert\(|onConflict:\s*|getItem\(|setItem\(|removeItem\(|querySelector(All)?\(|getElementById\(|closest\(|\.matches\(|getAttribute\(|setAttribute\(|addEventListener\(|dispatchEvent\(new CustomEvent\()\s*$")
 
 def es_texto(k):
     t = re.sub(r"<[^>]*>|\{\d+\}|&\w+;", " ", k)

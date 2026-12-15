@@ -154,6 +154,62 @@
     return c;
   }
 
+
+  /* ---------- El día entero: todos tus entrenos y los totales ---------- */
+  const COLOR = { run: "#ff5b1f", bike: "#4d8dff", swim: "#1aa98f", otro: "#8d8b86" };
+  async function dibujarDia(D, formato) {
+    try { await Promise.all([document.fonts.load(`800 100px "Archivo"`), document.fonts.load(`600 30px "Inter"`), document.fonts.load(`700 30px "Inter"`)]); } catch (e) {}
+    const W = 1080, H = formato === "post" ? 1350 : 1920, P = 84, post = H < 1500;
+    const c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
+    const acts = D.acts.slice().sort((a, b) => String(a.inicio || "").localeCompare(String(b.inicio || "")));
+    g.fillStyle = BG; g.fillRect(0, 0, W, H);
+    const gr = g.createRadialGradient(W - 80, 120, 40, W - 80, 120, 900); gr.addColorStop(0, "rgba(255,91,31,.38)"); gr.addColorStop(1, "rgba(255,91,31,0)"); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    let y = post ? 112 : 136;
+    const logo = await carga("/logo.svg"); if (logo) g.drawImage(logo, P, y - 50, 62, 62);
+    g.font = `800 40px ${HEAD}`; g.fillStyle = WH; const lx = P + (logo ? 80 : 0); g.fillText("ENDURACE", lx, y); const w1 = g.measureText("ENDURACE").width; g.fillStyle = O; g.fillText("_LAB", lx + w1, y);
+    let foto = null; try { const s = localStorage.getItem("endurace-foto"); if (s && /^data:image\//.test(s)) foto = await carga(s); } catch (e) {}
+    if (foto) { const r = 44, cx = W - P - r, cy = y - 14; g.save(); g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.clip(); g.drawImage(foto, cx - r, cy - r, r * 2, r * 2); g.restore(); g.strokeStyle = O; g.lineWidth = 4; g.beginPath(); g.arc(cx, cy, r + 3, 0, Math.PI * 2); g.stroke(); }
+    y += post ? 110 : 150;
+    const fecha = new Date(D.fecha + "T12:00:00").toLocaleDateString(LOC, { weekday: "long", day: "numeric", month: "long" }).toUpperCase();
+    g.font = `700 30px ${BODY}`; g.fillStyle = O; g.fillText(fecha, P, y);
+    y += post ? 92 : 118;
+    g.font = `800 ${post ? 84 : 104}px ${HEAD}`; g.fillStyle = WH; g.fillText(L("MI DÍA", "MY DAY"), P, y);
+    /* totales */
+    const seg = acts.reduce((t, a) => t + (+a.segundos || 0), 0), km = acts.reduce((t, a) => t + (/SWIM/i.test(a.deporte) ? 0 : (+a.metros || 0)), 0) / 1000;
+    const kc = acts.reduce((t, a) => t + (+a.kcal || 0), 0), du = duracion(seg);
+    y += post ? 40 : 60;
+    const hs = encaja(g, du.v, post ? 170 : 230, W - 2 * P - 200); y += hs * .82; g.fillStyle = WH; g.fillText(du.v, P - 6, y);
+    const hw = g.measureText(du.v).width; g.font = `800 ${Math.round(hs * .32)}px ${HEAD}`; g.fillStyle = O; g.fillText(du.u, P + hw + 18, y);
+    g.font = `600 30px ${BODY}`; g.fillStyle = MU;
+    const extra = [`${acts.length} ${acts.length === 1 ? L("entreno", "workout") : L("entrenos", "workouts")}`, km >= .5 ? num(km, km >= 100 ? 0 : 1) + " km" : "", kc ? Math.round(kc) + " kcal" : ""].filter(Boolean).join("  ·  ");
+    y += post ? 50 : 64; g.fillText(extra, P, y);
+    /* un bloque por entreno */
+    y += post ? 34 : 50;
+    const max = post ? 3 : 5, rh = post ? 132 : 150, gap = post ? 14 : 18, lista = acts.slice(0, max);
+    lista.forEach(a => {
+      const d = datos(a), col = COLOR[d.f] || COLOR.otro;
+      g.fillStyle = PANEL; rr(g, P, y, W - 2 * P, rh, 26); g.fill(); g.strokeStyle = "rgba(255,255,255,.08)"; g.lineWidth = 2; g.stroke();
+      g.fillStyle = col; rr(g, P, y, 10, rh, 5); g.fill();
+      g.font = `700 24px ${BODY}`; g.fillStyle = col === COLOR.otro ? MU : col; g.fillText(d.nombre, P + 40, y + 46);
+      g.font = `700 34px ${BODY}`; g.fillStyle = WH; g.fillText(lineas(g, a.nombre || d.nombre, W - 2 * P - 420, 1)[0] || "", P + 40, y + 92);
+      const sec = d.st.find(x => !/TIEMPO|TIME/.test(x[0])), sub = (sec ? sec[1] : "") + (d.hero.u !== "MIN" && d.hero.u !== "H" ? "  ·  " + hms(+a.segundos || 0) : "");
+      g.font = `500 24px ${BODY}`; g.fillStyle = MU; g.fillText(sub, P + 40, y + (post ? 120 : 126));
+      g.textAlign = "right"; const hv = d.hero.v + " " + d.hero.u.toLowerCase(); encaja(g, hv, 64, 330); g.fillStyle = WH; g.fillText(hv, W - P - 34, y + rh / 2 + 22); g.textAlign = "left";
+      y += rh + gap;
+    });
+    if (acts.length > max) { g.font = `600 28px ${BODY}`; g.fillStyle = MU; g.fillText(L(`+${acts.length - max} más`, `+${acts.length - max} more`), P, y + 30); }
+    if (acts.length > max) y += 50;
+    if (D.semana && D.semana.n && y + 150 < H - (post ? 190 : 270)) {
+      y += 10; g.fillStyle = PANEL; rr(g, P, y, W - 2 * P, 120, 26); g.fill();
+      g.font = `700 24px ${BODY}`; g.fillStyle = MU; g.fillText(L("ESTA SEMANA", "THIS WEEK"), P + 32, y + 50);
+      g.font = `800 40px ${HEAD}`; g.fillStyle = WH; g.fillText(`${D.semana.n} ${D.semana.n === 1 ? L("entreno", "workout") : L("entrenos", "workouts")} · ${D.semana.h}`, P + 32, y + 98);
+    }
+    const fy = H - (post ? 70 : 130);
+    g.strokeStyle = "rgba(255,255,255,.12)"; g.lineWidth = 2; g.beginPath(); g.moveTo(P, fy - (post ? 92 : 120)); g.lineTo(W - P, fy - (post ? 92 : 120)); g.stroke();
+    g.font = `600 ${post ? 26 : 30}px ${BODY}`; g.fillStyle = MU; g.fillText(L("Planes gratis directo a tu reloj y el análisis de tus datos", "Free plans straight to your watch and analysis of your data"), P, fy - (post ? 50 : 64));
+    g.font = `800 54px ${HEAD}`; g.fillStyle = O; g.fillText("ENDURACE-LAB.COM", P, fy + 6);
+    return c;
+  }
   /* ---------- Ventana ---------- */
   let dlg = null, actual = null, formato = "story", lienzo = null;
   function montar() {
@@ -183,12 +239,12 @@
     });
     document.addEventListener("keydown", e => { if (!dlg.hidden && e.key === "Escape") cerrar(); });
   }
-  const nombreArchivo = () => `entreno-${actual.fecha}-endurace-lab.png`;
+  const nombreArchivo = () => `${actual.acts ? "dia" : "entreno"}-${actual.fecha}-endurace-lab.png`;
   const blob = () => new Promise(r => lienzo.toBlob(r, "image/png"));
   async function pintar() {
     dlg.querySelectorAll("[data-fmt]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.fmt === formato)));
     const img = dlg.querySelector(".sh-img img"); img.style.opacity = ".4";
-    lienzo = await dibujar(actual, formato);
+    lienzo = await (actual.acts ? dibujarDia : dibujar)(actual, formato);
     img.src = lienzo.toDataURL("image/png"); img.style.opacity = "1";
   }
   async function descargar() {
@@ -207,5 +263,5 @@
     montar(); actual = a; dlg.hidden = false; document.body.style.overflow = "hidden"; dlg.querySelector(".sh-msg").textContent = "";
     await pintar(); dlg.querySelector('[data-sh="share"]').focus();
   }
-  window.Compartir = { abrir, dibujar, datos };
+  window.Compartir = { abrir, dibujar, dibujarDia, datos };
 })();

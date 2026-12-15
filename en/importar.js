@@ -105,6 +105,7 @@
     const dv = new DataView(buf), hs = dv.getUint8(0);
     if (buf.byteLength < 14 || String.fromCharCode(dv.getUint8(8), dv.getUint8(9), dv.getUint8(10), dv.getUint8(11)) !== ".FIT") throw "fit";
     const fin = Math.min(buf.byteLength, hs + dv.getUint32(4, true)), defs = {}, ses = [], hrs = [];
+    let tipoArchivo = null;
     let p = hs, lastTs = 0;
     const leer = (pos, size, le) => size === 1 ? dv.getUint8(pos) : size === 2 ? dv.getUint16(pos, le) : size === 4 ? dv.getUint32(pos, le) : null;
     while (p < fin) {
@@ -128,8 +129,11 @@
         if (v[253] != null && v[253] !== 0xffffffff) lastTs = v[253];
         if (d.g === 20 && v[3] != null && v[3] !== 0xff) hrs.push([lastTs, v[3]]);
         if (d.g === 18) ses.push(v);
+        if (d.g === 0 && tipoArchivo == null) tipoArchivo = v[0];
       }
     }
+    /* Un .FIT de entreno planificado (tipo 5) o de curso (6) no trae lo que hiciste */
+    if (!ses.length && (tipoArchivo === 5 || tipoArchivo === 6)) throw "This file is a planned workout (what you were meant to do), not the activity you did: it has no time, distance or heart rate. Download the activity: in Garmin Connect, ⚙ → “Export original”; in TrainingPeaks, the device file of the completed workout.";
     const ok = (x, inv) => x == null || x === inv ? 0 : x;
     return ses.map(v => {
       const t0 = ok(v[2], 0xffffffff), dur = ok(v[8], 0xffffffff) / 1000 || ok(v[7], 0xffffffff) / 1000;

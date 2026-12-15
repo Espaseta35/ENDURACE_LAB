@@ -61,18 +61,18 @@
   /* Tus entrenos guardados (formato compacto) para ver tu informe al entrar */
   async function entrenosLeer() {
     const u = await usuario(); if (!u) return null;
-    const { data, error } = await (await sb()).from("workouts").select("csv,n,desde,hasta,actualizado").eq("user_id", u.id).maybeSingle();
+    const { data, error } = await (await sb()).from("entrenos").select("csv,n,desde,hasta,actualizado").eq("user_id", u.id).maybeSingle();
     if (error) throw error;
     return data;
   }
   async function entrenosGuardar(fila) {
     const u = await usuario(); if (!u) throw new Error("Sin sesión");
-    const { error } = await (await sb()).from("workouts").upsert({ user_id: u.id, ...fila, actualizado: new Date().toISOString() });
+    const { error } = await (await sb()).from("entrenos").upsert({ user_id: u.id, ...fila, actualizado: new Date().toISOString() });
     if (error) throw error;
   }
   async function entrenosBorrar() {
     const u = await usuario(); if (!u) throw new Error("Sin sesión");
-    const { error } = await (await sb()).from("workouts").delete().eq("user_id", u.id);
+    const { error } = await (await sb()).from("entrenos").delete().eq("user_id", u.id);
     if (error) throw error;
   }
   async function informes() {
@@ -283,7 +283,7 @@
     if (!rel) { nota(`You aren't this person's coach, or they removed your access. <a href="entrenador">Back to your athletes</a>`); return; }
     const nombre = rel.atleta_nombre || "your athlete";
     let viejo = [];
-    try { const { data: e } = await c.from("workouts").select("csv").eq("user_id", id).maybeSingle(); if (e && e.csv && typeof analyze === "function") viejo = analyze(e.csv); } catch (e) { viejo = []; }
+    try { const { data: e } = await c.from("entrenos").select("csv").eq("user_id", id).maybeSingle(); if (e && e.csv && typeof analyze === "function") viejo = analyze(e.csv); } catch (e) { viejo = []; }
     diasGuardar = DIAS_PRO;
     const { todos } = sumarGarmin(await actividadesGarmin(DIAS_PRO, id), viejo);
     if (todos.length < 5) { nota(`<b>${esc(nombre)}</b> doesn't have enough workouts for a report yet (at least 5 are needed). When they connect their Garmin or upload a file, you'll see it here. <a href="entrenador">Back to your athletes</a>`); return; }
@@ -313,7 +313,7 @@
     if (atl && /^[0-9a-f-]{36}$/i.test(atl)) { await informeAtleta(u, atl); return; }
     diasGuardar = esPro(u) ? DIAS_PRO : DIAS_GRATIS;
     try { const p = await perfil(); consentido = !!(p && p.consentimiento); } catch (e) {}
-    try { nube = await entrenosLeer(); } catch (e) { console.warn("workouts", e); }
+    try { nube = await entrenosLeer(); } catch (e) { console.warn("entrenos", e); }
     if (typeof lastText !== "undefined" && lastText) return;   /* el usuario ya ha subido algo mientras tanto */
     const IVc = window.Importar && Importar.intervals;
     if (IVc && IVc.clave()) {
@@ -328,7 +328,7 @@
       let viejo = []; if (nube && nube.csv) { try { viejo = analyze(nube.csv); } catch (e) { viejo = []; } }
       const { todos, nuevos } = sumarGarmin(ga, viejo);
       if (nuevos.length && todos.length >= 5) {
-        if (consentido) guardarEntrenos(todos).catch(e => console.warn("workouts", e));
+        if (consentido) guardarEntrenos(todos).catch(e => console.warn("entrenos", e));
         mostrar(compacto(todos), "Your workouts + Garmin", `Your report with <b>${todos.length} workouts</b>: ${nuevos.length === 1 ? "1 has arrived" : nuevos.length + " have arrived"} on their own from your Garmin.` + (consentido ? " Saved to your account ✓" : ""), "fusion");
         return;
       }
@@ -388,7 +388,7 @@
     const { todos } = sumarGarmin(await actividadesGarmin(diasGuardar), fusionar(S, viejo));
     if (todos.length < 5) return "pocos";
     if (consentido) { try { await guardarEntrenos(todos); } catch (e) { console.warn("guardar entrenos", e); } }
-    mostrar(compacto(todos), "Your file + your data", `Your file (${S.length} ${S.length === 1 ? "workout" : "workouts"}) together with your data: <b>${todos.length} workouts</b> in total` + (consentido ? ", saved to your account ✓" + avisoLimite() : ". Marca la casilla de abajo para guardarlos en tu cuenta."), "fusion");
+    mostrar(compacto(todos), "Your file + your data", `Your file (${S.length === 1 ? "1 workout" : S.length + " workouts"}) together with your data: <b>${todos.length} workouts</b> in total` + (consentido ? ", saved to your account ✓" + avisoLimite() : ". Marca la casilla de abajo para guardarlos en tu cuenta."), "fusion");
     return true;
   }
   window.Cuenta.sumarPocos = sumarPocos;
@@ -430,7 +430,7 @@
           let viejo = [];
           try { if (nube === null) nube = await entrenosLeer(); if (nube && nube.csv) viejo = analyze(nube.csv); } catch (e) {}
           const todos = fusionar(lastS, viejo);
-          try { await guardarEntrenos(todos); if (recortados) nota("Saved ✓" + avisoLimite()); } catch (e) { console.warn("workouts", e); }
+          try { await guardarEntrenos(todos); if (recortados) nota("Saved ✓" + avisoLimite()); } catch (e) { console.warn("entrenos", e); }
         }
         await guardarInforme(r);
         sincronizarCarrera().catch(() => {});

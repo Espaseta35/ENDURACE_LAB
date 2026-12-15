@@ -59,7 +59,7 @@
     const u = await Cuenta.usuario(); if (!u) return null;
     const sb = await Cuenta.sb(), desde = masDias(iso(new Date()), -dias);
     const [e, a, c] = await Promise.all([
-      sb.from("workouts").select("csv").eq("user_id", u.id).maybeSingle(),
+      sb.from("entrenos").select("csv").eq("user_id", u.id).maybeSingle(),
       sb.from("garmin_actividades").select("summary_id,fecha,deporte,nombre,segundos,metros,fc_media,fc_max,potencia,desnivel").eq("user_id", u.id).gte("fecha", desde).order("fecha"),
       sb.from("calendario").select("id,fecha,deporte,nombre,minutos,desglose,actividad").eq("user_id", u.id).gte("fecha", desde).order("fecha"),
     ]);

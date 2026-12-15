@@ -388,7 +388,7 @@
     const { todos } = sumarGarmin(await actividadesGarmin(diasGuardar), fusionar(S, viejo));
     if (todos.length < 5) return "pocos";
     if (consentido) { try { await guardarEntrenos(todos); } catch (e) { console.warn("guardar entrenos", e); } }
-    mostrar(compacto(todos), "Tu archivo + tus datos", `Tu archivo (${S.length} ${S.length === 1 ? "entreno" : "entrenos"}) junto con tus datos: <b>${todos.length} entrenos</b> en total` + (consentido ? ", guardados en tu cuenta ✓" + avisoLimite() : ". Marca la casilla de abajo para guardarlos en tu cuenta."), "fusion");
+    mostrar(compacto(todos), "Tu archivo + tus datos", `Tu archivo (${S.length === 1 ? "1 entreno" : S.length + " entrenos"}) junto con tus datos: <b>${todos.length} entrenos</b> en total` + (consentido ? ", guardados en tu cuenta ✓" + avisoLimite() : ". Marca la casilla de abajo para guardarlos en tu cuenta."), "fusion");
     return true;
   }
   window.Cuenta.sumarPocos = sumarPocos;

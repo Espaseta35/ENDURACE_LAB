@@ -690,8 +690,8 @@
     if (!hay) return;
     const dias = rejilla(), rango = dias[0] + "|" + dias[41], msg = $("#ed-cal-msg");
     $("#ed-cal-mes").textContent = CAL.mes.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
-    if (!CAL.datos || CAL.rango !== rango || sincro) {
-      CAL.rango = rango; dibujarCal(dias);
+    if (!CAL.datos || CAL.rango !== rango || sincro || CAL.conG !== G.ok) {
+      CAL.rango = rango; CAL.conG = G.ok; dibujarCal(dias);
       if (G.ok) {
         msg.textContent = "Checking your Garmin calendar…";
         if (sincro || !CAL.datos) await GA.sincronizar(dias[0], dias[41]);
@@ -738,6 +738,10 @@
     return { n: a.length, h: m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}` : `${m} min` };
   }
   document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("[data-compartir-dia]"); if (!b || !CAL.datos || !window.Compartir) return;
+    const acts = CAL.datos.actividades.filter(x => x.fecha === b.dataset.compartirDia); if (acts.length) Compartir.abrir({ fecha: b.dataset.compartirDia, acts, semana: semanaDe(b.dataset.compartirDia) });
+  });
+  document.addEventListener("click", e => {
     const b = e.target.closest && e.target.closest("[data-compartir]"); if (!b || !CAL.datos || !window.Compartir) return;
     const a = CAL.datos.actividades.find(x => String(x.summary_id) === b.dataset.compartir); if (!a) return;
     const x = CAL.datos.entrenos.find(y => y.actividad === a.summary_id);
@@ -753,6 +757,7 @@
         (r.x && r.x.autor ? `<div class="d"><b>From your coach</b>${r.x.notas ? ": " + esc(r.x.notas) : ""}</div>` : "") +
         (r.x ? `<div class="ac">${r.x.editor && !r.x.editor.v ? `<button type="button" class="ed-mini" data-cal-ed="${r.x.id}">Edit workout</button>` : ""}<input type="date" value="${r.x.fecha}" data-cal-f="${r.x.id}" aria-label="New date"><button type="button" class="ed-mini" data-cal-mv="${r.x.id}">Move</button><button type="button" class="ed-mini ed-del" data-cal-del="${r.x.id}">Delete</button></div>` : "") +
         `</li>`).join("")}</ul>` : `<p class="ed-para" style="margin:0 0 12px">${f < hoy ? "Nothing on this day." : "Rest day."}</p>`) +
+      (it.filter(r => r.a).length > 1 ? `<button type="button" class="ed-share ed-share-dia" data-compartir-dia="${f}">Share my whole day ↗</button>` : "") +
       (G.ok && f >= hoy ? `<button type="button" class="button button-outline" data-cal-nuevo style="margin-top:14px">+ Add a workout on this day</button>` : "") +
       `<p class="ed-msg" id="ed-dia-msg" aria-live="polite"></p>`;
   }
