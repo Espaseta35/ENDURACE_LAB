@@ -70,7 +70,7 @@ def head(title, desc, path, pre="", jsonld=None, og_type="website"):
   <link rel="stylesheet" href="{pre}lab.css?v=25">
   <link rel="stylesheet" href="{pre}app.css?v=6">
   <script>window.__h0=location.hash.slice(1);if(matchMedia("(max-width:820px)").matches)document.documentElement.classList.add("app")</script>{ld}
-  <link rel="stylesheet" href="{pre}diseno.css?v=9">
+  <link rel="stylesheet" href="{pre}diseno.css?v=10">
 </head>
 <body>
 """
@@ -399,7 +399,7 @@ for c in CALCS:
 
 # ---------------------------------------------------------------- entrenos (planes, editor, calendario y reloj) · visible en Google
 from editor_page import EDITOR  # noqa: E402
-_ed = head("Planes de entrenamiento gratis y entrenos para tu reloj | ENDURACE LAB", "Planes de semana gratis para empezar a correr, 10K, media maratón, triatlón, bici y natación. Crea tu entreno con tus ritmos y mándalo a tu Garmin, Coros, Suunto o Wahoo con un toque.", "entrenos.html") + nav(current="Entrenos") + EDITOR + footer(scripts=["cuenta-config.js?v=3", "cuenta.js?v=20", "garmin.js?v=7", "analisis.js?v=4", "compartir.js?v=1", "editor.js?v=14"])
+_ed = head("Planes de entrenamiento gratis y entrenos para tu reloj | ENDURACE LAB", "Planes de semana gratis para empezar a correr, 10K, media maratón, triatlón, bici y natación. Crea tu entreno con tus ritmos y mándalo a tu Garmin, Coros, Suunto o Wahoo con un toque.", "entrenos.html") + nav(current="Entrenos") + EDITOR + footer(scripts=["cuenta-config.js?v=3", "cuenta.js?v=20", "garmin.js?v=7", "analisis.js?v=4", "compartir.js?v=1", "editor.js?v=15"])
 open("entrenos.html", "w", encoding="utf-8").write(limpia(_ed))
 print("ok entrenos.html")
 

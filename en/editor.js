@@ -656,20 +656,49 @@
       ...CAL.datos.actividades.filter(a => a.fecha === f && !usadas.has(a.summary_id)).map(a => ({ a, c: "lib", e: "Done", n: a.nombre || DEPG[famG(a.deporte)] || "Activity" })),
     ];
   }
+  /* Entrenos que subiste con archivos (.FIT, CSV) o cargaste de Intervals: también salen en el calendario */
+  const csvFilas = t => { const out = []; let f = [], c = "", q = false;
+    for (let i = 0; i < t.length; i++) { const ch = t[i];
+      if (q) { if (ch === '"') { if (t[i + 1] === '"') { c += '"'; i++; } else q = false; } else c += ch; }
+      else if (ch === '"') q = true; else if (ch === ",") { f.push(c); c = ""; } else if (ch === "\n") { f.push(c); out.push(f); f = []; c = ""; } else if (ch !== "\r") c += ch; }
+    if (c || f.length) { f.push(c); out.push(f); } return out; };
+  const tipoG = t => { t = String(t || "").toLowerCase();
+    return /carrera|run|trail/.test(t) ? "RUNNING" : /cicl|bike|bici|ride|cycl/.test(t) ? "CYCLING" : /nata|swim/.test(t) ? "LAP_SWIMMING" : /camin|walk/.test(t) ? "WALKING" : /sender|hik/.test(t) ? "HIKING"
+      : /fuerza|strength|gym/.test(t) ? "STRENGTH_TRAINING" : /remo|row/.test(t) ? "ROWING" : /esqu|ski/.test(t) ? "CROSS_COUNTRY_SKIING" : /yoga/.test(t) ? "YOGA" : /p[aá]del/.test(t) ? "PADEL" : t.toUpperCase().replace(/\s+/g, "_") || "OTHER"; };
+  async function leerSubidos() {
+    try {
+      const r = await Cuenta.entrenosLeer(); if (!r || !r.csv) return [];
+      const L = csvFilas(r.csv), h = (L.shift() || []).map(x => x.trim().toLowerCase()), k = n => h.indexOf(n);
+      const I = { n: k("title"), t: k("workouttype"), d: k("workoutday"), h: k("timetotalinhours"), m: k("distanceinmeters"), hr: k("heartrateaverage"), pw: k("poweraverage"), src: k("fuente") };
+      return L.filter(f => f[I.d] && +f[I.h] > 0 && (I.src < 0 || f[I.src] !== "garmin")).map((f, i) => ({
+        summary_id: "f:" + f[I.d] + ":" + i, origen: "archivo", fecha: f[I.d].slice(0, 10), deporte: tipoG(f[I.t]), nombre: f[I.n] || "",
+        segundos: Math.round(+f[I.h] * 3600), metros: +f[I.m] || 0, fc_media: Math.round(+f[I.hr]) || null, potencia: Math.round(+f[I.pw]) || null }));
+    } catch (e) { console.warn("subidos", e); return []; }
+  }
+  /* Junta lo de Garmin con lo subido, sin repetir (mismo día y casi la misma duración) */
+  function conSubidos(datos, desde, hasta) {
+    const g = datos.actividades, extra = (CAL.subidos || []).filter(a => a.fecha >= desde && a.fecha <= hasta && !g.some(x => x.fecha === a.fecha && (Math.abs((x.segundos || 0) - a.segundos) <= 300 || (famG(x.deporte) === famG(a.deporte) && a.metros > 0 && Math.abs((x.metros || 0) - a.metros) <= a.metros * .03))));
+    return { ...datos, actividades: [...g, ...extra] };
+  }
   async function pintarCal(sincro) {
     const tab = $("#ed-tab-cal"); if (!tab) return;
     tab.hidden = !(GA && GA.beta);
     if ($("#pane-cal").hidden) return;
-    $("#ed-cal-sin").hidden = G.ok; $("#ed-cal-con").hidden = !G.ok;
-    if (!G.ok) return;
+    if (CAL.subidos == null && window.Cuenta && Cuenta.activo) { CAL.subidos = []; try { if (await Cuenta.usuario()) CAL.subidos = await leerSubidos(); } catch (e) {} }
+    const hay = G.ok || (CAL.subidos && CAL.subidos.length);
+    $("#ed-cal-sin").hidden = G.ok; $("#ed-cal-con").hidden = !hay;
+    if (!hay) return;
     const dias = rejilla(), rango = dias[0] + "|" + dias[41], msg = $("#ed-cal-msg");
     $("#ed-cal-mes").textContent = CAL.mes.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
     if (!CAL.datos || CAL.rango !== rango || sincro) {
       CAL.rango = rango; dibujarCal(dias);
-      msg.textContent = "Checking your Garmin calendar…";
-      if (sincro || !CAL.datos) await GA.sincronizar(dias[0], dias[41]);
-      try { CAL.datos = await GA.calendario(dias[0], dias[41]); msg.textContent = ""; }
-      catch (e) { msg.textContent = String(e); CAL.datos = { entrenos: [], actividades: [] }; }
+      if (G.ok) {
+        msg.textContent = "Checking your Garmin calendar…";
+        if (sincro || !CAL.datos) await GA.sincronizar(dias[0], dias[41]);
+        try { CAL.datos = await GA.calendario(dias[0], dias[41]); msg.textContent = ""; }
+        catch (e) { msg.textContent = String(e); CAL.datos = { entrenos: [], actividades: [] }; }
+      } else CAL.datos = { entrenos: [], actividades: [] };
+      CAL.datos = conSubidos(CAL.datos, dias[0], dias[41]);
       if (CAL.rango !== rango) return;   /* has cambiado de mes mientras cargaba */
     }
     dibujarCal(dias);
@@ -718,12 +747,13 @@
     const f = CAL.dia, d = new Date(f + "T12:00:00"), it = delDia(f), hoy = iso(new Date());
     $("#ed-dia").innerHTML = `<h3>${d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</h3>` +
       (it.length ? `<ul class="ed-hl">${it.map(r => `<li class="${r.c}"><div class="t"><span class="n">${esc(r.n)}</span><span class="e ${r.c === "lib" ? "ok" : r.c}">${r.e}</span></div>` +
-        (r.a ? fichaAct(r.a, r.x) + `<details class="an" data-an="${esc(r.a.summary_id)}" data-plan="${r.x ? r.x.id : ""}"><summary>See workout analysis</summary><div class="an-b">Analysing…</div></details><button type="button" class="ed-share" data-compartir="${esc(r.a.summary_id)}">Share my workout ↗</button>` : "") +
+        (r.a && r.a.origen ? `<div class="d ed-orig">Uploaded by you</div>` + fichaAct(r.a, r.x) + `<button type="button" class="ed-share" data-compartir="${esc(r.a.summary_id)}">Share my workout ↗</button>` : "") +
+        (r.a && !r.a.origen ? fichaAct(r.a, r.x) + `<details class="an" data-an="${esc(r.a.summary_id)}" data-plan="${r.x ? r.x.id : ""}"><summary>See workout analysis</summary><div class="an-b">Analysing…</div></details><button type="button" class="ed-share" data-compartir="${esc(r.a.summary_id)}">Share my workout ↗</button>` : "") +
         (r.x && r.x.desglose ? `<div class="d">${r.a ? "Planned: " : ""}${esc(r.x.desglose)}</div>` : r.x ? `<div class="d">${DEPG[r.x.deporte] || ""}${r.x.minutos ? " · " + r.x.minutos + " min" : ""}</div>` : "") +
         (r.x && r.x.autor ? `<div class="d"><b>From your coach</b>${r.x.notas ? ": " + esc(r.x.notas) : ""}</div>` : "") +
         (r.x ? `<div class="ac">${r.x.editor && !r.x.editor.v ? `<button type="button" class="ed-mini" data-cal-ed="${r.x.id}">Edit workout</button>` : ""}<input type="date" value="${r.x.fecha}" data-cal-f="${r.x.id}" aria-label="New date"><button type="button" class="ed-mini" data-cal-mv="${r.x.id}">Move</button><button type="button" class="ed-mini ed-del" data-cal-del="${r.x.id}">Delete</button></div>` : "") +
         `</li>`).join("")}</ul>` : `<p class="ed-para" style="margin:0 0 12px">${f < hoy ? "Nothing on this day." : "Rest day."}</p>`) +
-      (f >= hoy ? `<button type="button" class="button button-outline" data-cal-nuevo style="margin-top:14px">+ Add a workout on this day</button>` : "") +
+      (G.ok && f >= hoy ? `<button type="button" class="button button-outline" data-cal-nuevo style="margin-top:14px">+ Add a workout on this day</button>` : "") +
       `<p class="ed-msg" id="ed-dia-msg" aria-live="polite"></p>`;
   }
   /* Análisis escrito de un entreno hecho (gratis: resumen y zona; el resto, vista previa de LAB PRO) */
