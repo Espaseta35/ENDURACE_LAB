@@ -17,8 +17,9 @@
 
   const esRecuperacion = h.get("type") === "recovery";
 
-  async function iniciar() {
+  async function iniciar(recien) {
     let u = null;
+    if (location.hash.includes("access_token")) recien = true;   /* vuelta del enlace del correo o de Google */
     try { u = await C.usuario(); } catch (e) { console.error(e); if (!$("#acc-login-msg").textContent || /Entrando|Creando/.test($("#acc-login-msg").textContent)) $("#acc-login-msg").textContent = C.mensaje(e); }
     if (location.hash.includes("access_token") || location.hash.includes("error")) history.replaceState(null, "", location.pathname + location.search);
     if (u && esRecuperacion) { $("#acc-recover").hidden = false; $("#acc-newpass").focus(); return; }
@@ -26,6 +27,7 @@
     if (u && volver === "pro") { location.replace("pro"); return; }
     if (u && volver === "entrenos") { location.replace("entrenos"); return; }
     if (u && volver === "entrenador") { location.replace("entrenador"); return; }
+    if (u && (volver === "hoy" || (recien && !volver && !esRecuperacion))) { location.replace("hoy"); return; }   /* al entrar, a tu día */
     u ? dentro(u) : fuera();
   }
 
@@ -68,9 +70,9 @@
     if (pass.length < (modo === "crear" ? 8 : 1)) { msg.textContent = modo === "crear" ? "The password needs at least 8 characters." : "Enter your password."; $("#acc-pass").focus(); return; }
     btn.disabled = true; msg.textContent = modo === "entrar" ? "Logging in…" : "Creating your account…";
     try {
-      if (modo === "entrar") { await C.entrarPassword(email, pass); msg.textContent = ""; return await iniciar(); }
+      if (modo === "entrar") { await C.entrarPassword(email, pass); msg.textContent = ""; return await iniciar(true); }
       const r = await C.registrar(email, pass, volver, $("#acc-novedades").checked);
-      if (r.sesion) { msg.textContent = ""; return await iniciar(); }
+      if (r.sesion) { msg.textContent = ""; return await iniciar(true); }
       msg.innerHTML = `<b>Account created!</b> I've sent an email to ${esc(email)} to confirm it. Open it and you'll be able to log in with your password.`;
     } catch (err) { fallo(err, msg); }
     finally { btn.disabled = false; }
@@ -145,6 +147,8 @@
     if (location.hash.slice(1) !== k) history.replaceState(null, "", location.pathname + location.search + "#" + k);
   }
   document.querySelectorAll("[data-dtab]").forEach(b => b.addEventListener("click", () => tab(b.dataset.dtab)));
+  /* Enlaces del menú (mi-cuenta#graficos…) estando ya en Mi cuenta: cambiar de pestaña sin recargar */
+  addEventListener("hashchange", () => { const b = document.getElementById("dt-" + location.hash.slice(1)); if (b && b.getAttribute("aria-selected") !== "true" && !$("#acc-dash").hidden) b.click(); });
   document.addEventListener("click", e => { const a = e.target.closest("[data-goto]"); if (a) { e.preventDefault(); tab(a.dataset.goto); scrollTo({ top: 0, behavior: "smooth" }); } });
 
   let estado = { u: null, d: {}, perfil: null, lista: [] };

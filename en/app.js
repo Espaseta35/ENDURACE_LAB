@@ -15,7 +15,11 @@
   // dónde estamos: pestaña marcada, título y adónde vuelve la flecha
   const CALC = { "calculadora-ritmo-maraton": "Predictor", "calculadora-zonas-entrenamiento": "Zones", "calculadora-nutricion-carrera": "Nutrition", "cuenta-atras-carrera": "Countdown", "calculadora-ritmo-tiempo": "Pace and time", "calculadora-vo2max": "VO2max", "calculadora-tiempo-triatlon": "Triathlon" };
   let tab = "", titulo = "", vuelve = "";
-  if (pagina === "laboratorio") tab = "lab";
+  /* Con sesión iniciada, la barra de abajo es la de tu app: Hoy · Calendario · Entrenar · Progreso · Tú */
+  const SES = (() => { try { return Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k)); } catch (e) { return false; } })();
+  const tabSes = () => { const h = location.hash.slice(1); return pagina === "hoy" ? "hoy" : pagina === "entrenos" ? (h === "cal" ? "cal" : "ent") : pagina === "mi-cuenta" && h === "graficos" ? "pro" : ""; };
+  if (pagina === "hoy") { tab = "hoy"; titulo = L("Today", "Today"); }
+  else if (pagina === "laboratorio") tab = "lab";
   else if (CALC[pagina]) { tab = "lab"; titulo = CALC[pagina]; vuelve = "/laboratorio"; }
   else if (pagina === "blog") tab = "blog";
   else if (/\/blog\//.test(ruta)) { tab = "blog"; titulo = "Blog"; vuelve = "/blog"; }
@@ -35,7 +39,27 @@
     ${tab === "cuenta" ? "" : `<a class="app-user" href="${P}/mi-cuenta" aria-label="${L("My account", "My account")}">${svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>', ' width="22" height="22"')}</a>`}
   </header>`);
   const cur = t => t === tab ? ' aria-current="page"' : "";
-  document.body.insertAdjacentHTML("beforeend", `<nav class="tabbar" aria-label="${L("App navigation", "App navigation")}">
+  if (SES) { tab = tabSes() || tab; document.body.insertAdjacentHTML("beforeend", `<nav class="tabbar" aria-label="${L("Tu app", "Your app")}">
+    <a href="${P}/hoy" data-tab="hoy"${cur("hoy")}>${svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>')}<span>${L("Today", "Today")}</span></a>
+    <a href="${P}/entrenos#cal" data-tab="cal"${cur("cal")}>${svg('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>')}<span>${L("Calendario", "Calendar")}</span></a>
+    <a href="${P}/entrenos#planes" data-tab="ent"${cur("ent")}>${svg('<path d="M4 18h3l3-12 4 16 3-8h3"/>')}<span>${L("Entrenar", "Train")}</span></a>
+    <a href="${P}/mi-cuenta#graficos" data-tab="pro"${cur("pro")}>${svg('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>')}<span>${L("Progreso", "Progress")}</span></a>
+    <button type="button" data-tab="mas" aria-haspopup="dialog" aria-expanded="false">${svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>')}<span>${L("Tú", "You")}</span></button>
+  </nav>
+  <div class="sheet-bg" hidden></div>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="${L("Tú", "You")}" hidden>
+    <span class="sheet-grip" aria-hidden="true"></span>
+    <a href="${P}/mi-cuenta#resumen">${L("My account", "My account")}</a><a href="${P}/mi-cuenta#datos">${L("Mis datos", "My data")}</a><a href="${P}/mi-cuenta#calendario">${L("Objetivos", "Goals")}</a><a href="${P}/mi-cuenta#historial">${L("Historial", "History")}</a><a href="${P}/mi-cuenta#ajustes">${L("Conexiones y ajustes", "Connections and settings")}</a>
+    <a href="${P}/laboratorio">${L("Herramientas", "Tools")}</a><a href="${P}/laboratorio#informe">${L("Añadir datos", "Add data")}</a><a href="${P}/blog">Blog</a><a href="${P}/">${L("ENDURACE LAB website", "ENDURACE LAB website")}</a>
+    <a href="${otroIdioma}" hreflang="${EN ? "es" : "en"}" lang="${EN ? "es" : "en"}" data-idioma="${EN ? "es" : "en"}">${EN ? "Español" : "English"}</a>
+    <button type="button" class="sheet-salir" data-app-salir>${L("Cerrar sesión", "Log out")}</button>
+    <p class="sheet-legal"><a href="${P}/privacidad">${L("Privacy", "Privacy")}</a> · <a href="${P}/aviso-legal">${L("Legal notice", "Legal notice")}</a> · <a href="${P}/condiciones">${L("Terms", "Terms")}</a></p>
+  </div>`);
+    addEventListener("hashchange", () => { const t = tabSes(); qa(".tabbar [data-tab]").forEach(a => a.dataset.tab === t ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")); });
+    document.addEventListener("click", async e => { if (!(e.target.closest && e.target.closest("[data-app-salir]"))) return;
+      try { if (window.Cuenta && Cuenta.salir) await Cuenta.salir(); else Object.keys(localStorage).filter(k => /^sb-.+-auth-token$/.test(k)).forEach(k => localStorage.removeItem(k)); localStorage.removeItem("endurace-foto"); } catch (_) {}
+      location.href = P + "/"; });
+  } else document.body.insertAdjacentHTML("beforeend", `<nav class="tabbar" aria-label="${L("App navigation", "App navigation")}">
     <a href="${P}/laboratorio" data-tab="lab"${cur("lab")}>${svg('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>')}<span>Lab</span></a>
     <a href="${P}/entrenos" data-tab="entrenos"${cur("entrenos")}>${svg('<rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 6l1-4h4l1 4M9 18l1 4h4l1-4M12 10v2l1.5 1.5"/>')}<span>${L("Workouts", "Workouts")}</span></a>
     <a href="${P}/blog" data-tab="blog"${cur("blog")}>${svg('<path d="M5 4h11l3 3v13H5z"/><path d="M8 10h8M8 14h8M8 18h5"/>')}<span>Blog</span></a>
@@ -141,7 +165,7 @@
   addEventListener("hashchange", e => { e.stopImmediatePropagation(); pinta(location.hash.slice(1)); }, true);
   addEventListener("popstate", () => pinta(location.hash.slice(1)));
   back.addEventListener("click", inicio);
-  q('.tabbar [data-tab="lab"]').addEventListener("click", e => { e.preventDefault(); if (body.classList.contains("app-open")) inicio(); else scrollTo({ top: 0, behavior: "smooth" }); });
+  q('.tabbar [data-tab="lab"]') && q('.tabbar [data-tab="lab"]').addEventListener("click", e => { e.preventDefault(); if (body.classList.contains("app-open")) inicio(); else scrollTo({ top: 0, behavior: "smooth" }); });
 
   const k0 = window.__h0 || "";
   if (TABS.includes(k0)) { history.replaceState(null, "", location.pathname + location.search + "#" + k0); pinta(k0); }

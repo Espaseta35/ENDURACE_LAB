@@ -632,6 +632,8 @@
   /* ---------- Calendario (día a día): lo que te pones y lo que haces, sincronizado con Garmin ---------- */
   const CAL = { mes: null, dia: iso(new Date()), datos: null, rango: "", edit: null, previo: null };
   CAL.mes = new Date(); CAL.mes.setDate(1);
+  /* entrenos?dia=AAAA-MM-DD#cal abre el calendario en ese día (desde «Hoy») */
+  { const q = new URLSearchParams(location.search).get("dia"); if (q && /^\d{4}-\d{2}-\d{2}$/.test(q)) { CAL.dia = q; const d = new Date(q + "T12:00:00"); CAL.mes = new Date(d.getFullYear(), d.getMonth(), 1); } }
   const snap = x => ({ dep: x.dep, tipo: x.tipo, min: x.min, nivel: x.nivel, nombre: x.nombre || "", pasos: x.pasos, propio: !!x.propio });
   const paraCal = x => ({ desglose: desglose(x), editor: snap(x) });
   const famG = t => /SWIM/.test(t) ? "LAP_SWIMMING" : /RUN/.test(t) ? "RUNNING" : /CYCL|BIK|RIDE/.test(t) ? "CYCLING" : t;
@@ -848,6 +850,7 @@
     store.set("endurace-entrenos-pest", k);
     if (sube) $(".ed-tabs").scrollIntoView({ behavior: "smooth", block: "start" });
   }
+  addEventListener("hashchange", () => { const k = location.hash.slice(1); if (PEST.includes(k)) verPestana(k); });
   $(".ed-tabs").addEventListener("click", e => { const b = e.target.closest("[data-pest]"); if (!b) return; verPestana(b.dataset.pest); history.replaceState(null, "", "#" + b.dataset.pest); });
   const puntoReloj = () => { const d = $("#ed-tab-dot"); if (d) d.hidden = !(clave() || G.ok); };
 

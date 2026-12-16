@@ -68,9 +68,9 @@ def head(title, desc, path, pre="", jsonld=None, og_type="website"):
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{pre}style.css?v=8">
   <link rel="stylesheet" href="{pre}lab.css?v=25">
-  <link rel="stylesheet" href="{pre}app.css?v=6">
+  <link rel="stylesheet" href="{pre}app.css?v=7">
   <script>window.__h0=location.hash.slice(1);if(matchMedia("(max-width:820px)").matches)document.documentElement.classList.add("app")</script>{ld}
-  <link rel="stylesheet" href="{pre}diseno.css?v=11">
+  <link rel="stylesheet" href="{pre}diseno.css?v=12">
 </head>
 <body>
 """
@@ -115,7 +115,7 @@ def footer(pre="", scripts=()):
     tg.addEventListener("click", () => {{ const o = tg.getAttribute("aria-expanded") === "true"; tg.setAttribute("aria-expanded", String(!o)); nv.classList.toggle("open", !o); }});
   </script>{sc}
   <script src="{pre}fx.js" defer></script>
-  <script src="{pre}app.js?v=11"></script>
+  <script src="{pre}app.js?v=12"></script>
 </body>
 </html>
 """
@@ -399,7 +399,7 @@ for c in CALCS:
 
 # ---------------------------------------------------------------- entrenos (planes, editor, calendario y reloj) · visible en Google
 from editor_page import EDITOR  # noqa: E402
-_ed = head("Planes de entrenamiento gratis y entrenos para tu reloj | ENDURACE LAB", "Planes de semana gratis para empezar a correr, 10K, media maratón, triatlón, bici y natación. Crea tu entreno con tus ritmos y mándalo a tu Garmin, Coros, Suunto o Wahoo con un toque.", "entrenos.html") + nav(current="Entrenos") + EDITOR + footer(scripts=["cuenta-config.js?v=3", "cuenta.js?v=21", "garmin.js?v=7", "analisis.js?v=4", "compartir.js?v=2", "editor.js?v=17"])
+_ed = head("Planes de entrenamiento gratis y entrenos para tu reloj | ENDURACE LAB", "Planes de semana gratis para empezar a correr, 10K, media maratón, triatlón, bici y natación. Crea tu entreno con tus ritmos y mándalo a tu Garmin, Coros, Suunto o Wahoo con un toque.", "entrenos.html") + nav(current="Entrenos") + EDITOR + footer(scripts=["cuenta-config.js?v=3", "cuenta.js?v=21", "garmin.js?v=7", "analisis.js?v=4", "compartir.js?v=2", "editor.js?v=18"])
 open("entrenos.html", "w", encoding="utf-8").write(limpia(_ed))
 print("ok entrenos.html")
 

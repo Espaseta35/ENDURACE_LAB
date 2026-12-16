@@ -85,3 +85,4 @@
 .app .tile-grupo{display:block;grid-column:1/-1;margin:14px 2px -2px;font:700 .72rem var(--font-body);letter-spacing:.16em;text-transform:uppercase;color:#8d959b}
 .app .tile-grupo[style*="order:0"]{margin-top:0}
 .app #t-cuenta{grid-column:1/-1}
+.sheet .sheet-salir{display:block;width:100%;text-align:left;background:none;border:0;color:var(--muted);font:inherit;padding:14px 4px;border-top:1px solid rgba(255,255,255,.08);cursor:pointer}
