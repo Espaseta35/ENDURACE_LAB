@@ -6,6 +6,15 @@
   <title>Página no encontrada | ENDURACE LAB</title>
   <meta name="robots" content="noindex">
   <script>
+    /* Formulario de captación de un entrenador: endurace-lab.com/c/<slug> se abre con c.html sin cambiar la dirección */
+    (function () {
+      if (!/^\/c\/[a-z0-9-]{3,40}\/?$/i.test(location.pathname)) return;
+      document.documentElement.style.background = "#09090a"; document.documentElement.style.visibility = "hidden";
+      fetch("/c.html", { cache: "no-cache" }).then(function (r) { return r.text(); }).then(function (t) { document.open(); document.write(t); document.close(); })
+        .catch(function () { document.documentElement.style.visibility = ""; });
+    })();
+  </script>
+  <script>
     /* Una página en inglés que aún no existe (por ejemplo, un artículo nuevo del blog): se abre en español */
     (function () { var p = location.pathname; if (/^\/en(\/|$)/.test(p)) location.replace((p.replace(/^\/en(\/|$)/, "/") || "/") + (location.search ? location.search + "&" : "?") + "lang=es" + location.hash); })();
   </script>

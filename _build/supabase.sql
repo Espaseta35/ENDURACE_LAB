@@ -396,6 +396,93 @@ revoke all on public.biblioteca from anon;
 grant select, insert, update, delete on public.biblioteca to authenticated;
 
 -- ============================================================
+-- Captación de clientes para entrenadores (fase 1)
+-- Formulario público por entrenador en /c/<slug>. Las solicitudes solo entran por la función «captacion»
+-- (comprueba Turnstile, valida y manda los correos); el entrenador solo ve, cambia y borra las suyas.
+-- ENDURACE LAB guarda estos datos por encargo de cada entrenador (él es el responsable del tratamiento).
+create table if not exists public.captacion (
+  entrenador  uuid primary key references auth.users (id) on delete cascade,
+  slug        text not null unique check (slug ~ '^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$'),
+  nombre      text not null check (char_length(nombre) between 2 and 80),
+  titular     text check (char_length(titular) <= 140),
+  intro       text check (char_length(intro) <= 400),
+  foto        text check (octet_length(foto) < 150000),          -- imagen pequeña (data:image/jpeg;base64,…)
+  preguntas   jsonb,                                              -- fase 3: orden y preguntas activas
+  aviso_email text check (aviso_email is null or aviso_email ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
+  activo      boolean not null default true,
+  creado      timestamptz not null default now()
+);
+alter table public.captacion enable row level security;
+drop policy if exists "captacion propia" on public.captacion;
+create policy "captacion propia" on public.captacion
+  for all to authenticated using (entrenador = auth.uid()) with check (entrenador = auth.uid());
+revoke all on public.captacion from anon;
+grant select, insert, update, delete on public.captacion to authenticated;
+
+create table if not exists public.solicitudes (
+  id            uuid primary key default gen_random_uuid(),
+  entrenador    uuid not null references auth.users (id) on delete cascade,
+  creado        timestamptz not null default now(),
+  estado        text not null default 'nuevo' check (estado in ('nuevo', 'contactado', 'llamada', 'cliente', 'descartado')),
+  nombre        text not null check (char_length(nombre) <= 120),
+  email         text not null check (char_length(email) <= 254),
+  contacto      text check (char_length(contacto) <= 120),       -- teléfono o @instagram
+  edad          smallint check (edad between 10 and 100),
+  deporte       text check (char_length(deporte) <= 40),
+  objetivo      text check (char_length(objetivo) <= 1000),
+  prueba        text check (char_length(prueba) <= 200),
+  fecha_prueba  date,
+  experiencia   text check (char_length(experiencia) <= 60),
+  horas         text check (char_length(horas) <= 60),
+  lesiones      text check (char_length(lesiones) <= 1000),      -- dato de salud: con consentimiento expreso
+  presupuesto   text check (char_length(presupuesto) <= 60),
+  conocio       text check (char_length(conocio) <= 60),
+  respuestas    jsonb,                                            -- preguntas extra (fase 3)
+  utm           jsonb,                                            -- utm_source, utm_medium, utm_campaign, utm_content, utm_term
+  referrer      text check (char_length(referrer) <= 300),
+  ip_hash       text not null,
+  consentimiento text not null,                                   -- versión del texto que aceptó
+  consentimiento_at timestamptz not null default now(),
+  notas         text check (char_length(notas) <= 5000),
+  atleta        uuid references auth.users (id) on delete set null,
+  convertido    timestamptz
+);
+create index if not exists solicitudes_entrenador on public.solicitudes (entrenador, creado desc);
+create index if not exists solicitudes_ip on public.solicitudes (ip_hash, creado);
+alter table public.solicitudes enable row level security;
+drop policy if exists "solicitudes propias ver" on public.solicitudes;
+create policy "solicitudes propias ver" on public.solicitudes for select to authenticated using (entrenador = auth.uid());
+drop policy if exists "solicitudes propias cambiar" on public.solicitudes;
+create policy "solicitudes propias cambiar" on public.solicitudes for update to authenticated using (entrenador = auth.uid()) with check (entrenador = auth.uid());
+drop policy if exists "solicitudes propias borrar" on public.solicitudes;
+create policy "solicitudes propias borrar" on public.solicitudes for delete to authenticated using (entrenador = auth.uid());
+revoke all on public.solicitudes from anon, authenticated;
+grant select, delete on public.solicitudes to authenticated;
+grant update (estado, notas) on public.solicitudes to authenticated;   -- el resto de campos no se puede tocar
+
+-- Visitas al formulario: un contador por día y origen (sin cookies ni datos personales)
+create table if not exists public.captacion_visitas (
+  entrenador uuid not null references auth.users (id) on delete cascade,
+  dia        date not null default current_date,
+  origen     text not null default '' check (char_length(origen) <= 60),
+  n          integer not null default 0,
+  primary key (entrenador, dia, origen)
+);
+alter table public.captacion_visitas enable row level security;
+drop policy if exists "visitas propias" on public.captacion_visitas;
+create policy "visitas propias" on public.captacion_visitas for select to authenticated using (entrenador = auth.uid());
+revoke all on public.captacion_visitas from anon, authenticated;
+grant select on public.captacion_visitas to authenticated;
+
+create or replace function public.sumar_visita(e uuid, o text) returns void
+language sql security definer set search_path = '' as $$
+  insert into public.captacion_visitas (entrenador, dia, origen, n) values (e, current_date, left(coalesce(o, ''), 60), 1)
+  on conflict (entrenador, dia, origen) do update set n = public.captacion_visitas.n + 1;
+$$;
+revoke all on function public.sumar_visita(uuid, text) from public, anon, authenticated;
+grant execute on function public.sumar_visita(uuid, text) to service_role;
+
+-- ============================================================
 -- ⚠️ NO EJECUTAR TODAVÍA: se activa el mismo día que los pagos (y en pagos.js → mesGratis: true).
 -- Mes de LAB PRO gratis al registrarse (prueba). Al pasar la fecha, la cuenta vuelve sola al plan gratis
 -- (es_pro() y la web miran pro_hasta). Si la persona paga, Stripe lo sustituye por su suscripción.

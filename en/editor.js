@@ -790,7 +790,7 @@
     const L = (CAL.carreras || []).slice(); if (i >= 0) L[i] = c; else L.push(c);
     f.querySelector("button[type=submit]").disabled = true;
     try { await guardarCarreras(L); CAL.editRace = null; CAL.dia = c.d; const d = new Date(c.d + "T12:00:00"); if (d.getMonth() !== CAL.mes.getMonth() || d.getFullYear() !== CAL.mes.getFullYear()) { CAL.mes = new Date(d.getFullYear(), d.getMonth(), 1); pintarCal(); } else dibujarCal(rejilla()); $("#ed-dia-msg").textContent = i >= 0 ? "Changes saved ✓" : "Race added ✓"; }
-    catch (err) { console.error(err); $("#ed-dia-msg").textContent = "Couldn't save. Try again."; f.querySelector("button[type=submit]").disabled = false; }
+    catch (err) { console.error(err); $("#ed-dia-msg").textContent = "Could not save. Please try again."; f.querySelector("button[type=submit]").disabled = false; }
   });
   document.addEventListener("click", e => {
     const b = e.target.closest && e.target.closest("[data-compartir-dia]"); if (!b || !CAL.datos || !window.Compartir) return;

@@ -9,7 +9,7 @@ Las páginas en inglés usan <base href="/">, así que los enlaces relativos sig
 import json, re, sys, glob, os
 
 SITE = "https://www.endurace-lab.com/"
-SIN_VERSION = {"ig.html", "vacio.html", "herramientas.html", "404.html"}
+SIN_VERSION = {"ig.html", "vacio.html", "herramientas.html", "404.html", "c.html"}
 LETRAS = re.compile(r"[A-Za-zÁÉÍÓÚáéíóúñ]{2}")
 sys.path.insert(0, "_build"); sys.path.insert(0, "_build/i18n")
 from jslit import recorrer
@@ -80,7 +80,7 @@ def main():
     # 1) JavaScript
     js_trad = set()
     for f in sorted(glob.glob("*.js")):
-        if f in ("sw.js", "cuenta-config.js"): continue
+        if f in ("sw.js", "cuenta-config.js", "c.js"): continue
         falta = set(); code = open(f, encoding="utf-8").read()
         t = traducir_js(code, TJ, NO, falta)
         if falta: falta_total[f] = sorted(falta)

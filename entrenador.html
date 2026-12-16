@@ -122,6 +122,22 @@
       .ed-mini:hover{border-color:var(--orange);color:var(--orange)}.ed-mini.ed-del:hover{border-color:#e5484d;color:#f0a58a}
       .ed-hl .ac input[type=date]{font:inherit;color:var(--white);background:#0b0e12;border:1px solid #3a4148;border-radius:10px}
       .en-inv label{display:grid;gap:6px;font-size:.72rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin:14px 0}
+      .cap{margin:0 0 22px}.cap h2{margin:0 0 8px}
+      .cap-cab{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px}
+      .cap-n{color:var(--muted);font-size:.9rem}.cap-n b{color:var(--orange)}
+      .cap-link{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:6px 0 8px}
+      .cap-link a{font:700 1.05rem var(--font-body);color:var(--white);word-break:break-all;margin-right:6px}
+      .cap-nota{font-size:.86rem;margin:0}.cap-nota code{font-size:.8rem;color:var(--orange)}
+      .cap-ed{margin-top:14px}.cap-ed summary{cursor:pointer;color:var(--orange);font-weight:600;font-size:.9rem}
+      .cap-f{display:grid;gap:12px;max-width:560px;margin-top:12px}
+      .cap-f label{display:grid;gap:6px;font-size:.7rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+      .cap-f label small{text-transform:none;letter-spacing:0;font-weight:500}
+      .cap-f input:not([type=checkbox]),.cap-f textarea{font:inherit;font-size:.95rem;letter-spacing:0;text-transform:none;color:var(--white);background:#0b0e12;border:1px solid #3a4148;padding:10px 12px;border-radius:10px;min-width:0;width:100%}
+      .cap-url{display:flex;align-items:center;background:#0b0e12;border:1px solid #3a4148;border-radius:10px;padding-left:12px;text-transform:none;letter-spacing:0;font-size:.9rem;font-weight:500;color:var(--muted)}
+      .cap-url>span{white-space:nowrap;flex:none}
+      .cap-url input{border:0 !important;background:none !important;padding-left:2px !important;flex:1;width:auto !important}
+      .cap-f .cap-chk{display:flex;align-items:center;gap:10px;text-transform:none;letter-spacing:0;font-size:.92rem;color:var(--white);font-weight:500}
+      .cap-f .en-acc{margin:4px 0 0}
   </style>
   <main class="lab-page en-page">
     <section class="section section-dark lab-top"><div class="container">
@@ -143,6 +159,7 @@
       </div>
       <div class="ed-card" id="en-entra" hidden><h2>ENTRA EN TU CUENTA</h2><p class="ed-para" style="margin:0 0 14px">El panel de entrenador está dentro de tu cuenta de ENDURACE LAB.</p><a class="button button-orange" href="mi-cuenta?volver=entrenador">Entrar</a></div>
       <div id="en-panel" hidden>
+        <div class="ed-card cap" id="cap" hidden></div>
         <div class="en-acc"><button type="button" class="button button-orange" id="en-crear">+ Crear entreno</button></div>
         <ul class="en-lista" id="en-lista"></ul>
         <p class="en-hint" id="en-hint" hidden>Toca un atleta para ver su calendario y su informe.</p>
@@ -238,6 +255,7 @@
   <script src="garmin.js?v=7"></script>
   <script src="creador.js?v=1"></script>
   <script src="entrenador.js?v=2"></script>
+  <script src="captacion-panel.js?v=1"></script>
   <script src="fx.js" defer></script>
   <script src="app.js?v=14"></script>
 </body>

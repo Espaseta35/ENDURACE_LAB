@@ -8,5 +8,8 @@ window.ENDURACE_CUENTA = {
   /* Nombre interno (slug) de la función de Garmin en Supabase → Edge Functions */
   garmin: "rapid-endpoint",
   /* Nombre interno (slug) de la función de pagos (LAB PRO). Si Supabase le pone otro, cámbialo aquí */
-  pagos: "pagos"
+  pagos: "pagos",
+  /* Captación de clientes de entrenadores (/c/<slug>): nombre de la función y clave PÚBLICA (site key) de Cloudflare Turnstile */
+  captacion: "captacion",
+  turnstile: ""
 };

@@ -164,3 +164,30 @@ Cada vez que cambies un texto en español (página o .js), añade su traducción
 Una página con más de 5 textos sin traducir (p. ej. un artículo nuevo del blog) no se publica en inglés:
 quien la pida en inglés va a la versión en español (404.html). La tarea diaria del blog ya ejecuta traducir.py.
 El idioma elegido se recuerda (fx.js): con inglés elegido, las páginas en español llevan a su versión inglesa.
+
+=== Captación de clientes para entrenadores (fase 1) ===
+Cada entrenador tiene su formulario público en endurace-lab.com/c/<su-dirección> (una pregunta por pantalla, para el
+link de la bio de Instagram). Las solicitudes se guardan en Supabase («solicitudes») y llegan por correo al entrenador;
+el deportista recibe una confirmación. El entrenador crea su formulario en /entrenador → «Tu formulario de captación».
+- Página: c.html + c.js + c.css (solo en español). /c/<slug> no existe en GitHub Pages: lo abre 404.html sin cambiar la
+  dirección (la página responde 404 por dentro; para la gente no se nota).
+- Servidor: función de Supabase «captacion» (_build/supabase/functions/captacion/index.ts). Comprueba Turnstile y el
+  honeypot, valida, limita a 5 envíos por hora y por IP (guarda solo una huella de la IP), guarda y manda los correos.
+- Privacidad: privacidad.html#captacion. El entrenador es el responsable; ENDURACE LAB, encargado. Las solicitudes que no
+  acaban en «cliente» se borran a los 12 meses (lo hace la propia función al recibir solicitudes).
+Puesta en marcha:
+1. Supabase → SQL Editor: ejecuta el bloque «Captación de clientes para entrenadores (fase 1)» de _build/supabase.sql.
+2. Cloudflare → Turnstile → Add widget: nombre «Captación», dominios www.endurace-lab.com y endurace-lab.com, modo
+   «Managed». La «Site key» es pública: va en cuenta-config.js → turnstile. La «Secret key», al paso 4.
+3. resend.com → Domains → Add domain endurace-lab.com (región EU). Añade en Cloudflare → DNS los registros que te dé
+   (TXT de DKIM y los de «send»; no tocan tu correo actual) y espera a «Verified». API Keys → Create (Sending access).
+4. Supabase → Edge Functions → Secrets:
+     TURNSTILE_SECRET = Secret key de Turnstile
+     RESEND_API_KEY   = re_… de Resend
+     IP_SALT          = un texto aleatorio largo (en el Terminal: openssl rand -hex 32)
+     MAIL_FROM        = opcional, por defecto «ENDURACE LAB <avisos@endurace-lab.com>»
+5. Edge Functions → nueva función «captacion»: pega _build/supabase/functions/captacion/index.ts, DESACTIVA «Verify JWT»
+   y Deploy. Si Supabase le pone otro nombre interno, cámbialo en cuenta-config.js → captacion.
+Mientras falte TURNSTILE_SECRET, el formulario se ve pero no deja enviar («aún no está configurado»).
+Probar: entra en /entrenador?entrenador=1 con tu cuenta, crea tu formulario, abre el enlace en el móvil y envía una
+solicitud de prueba: te tienen que llegar los dos correos y salir «1 solicitud · 1 nueva» en el panel.
