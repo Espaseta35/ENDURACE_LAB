@@ -726,19 +726,13 @@
     });
   }
 
-  /* Conexiones: Intervals.icu (clave solo en este dispositivo) */
-  function conex(nombre) {
-    const IVc = window.Importar && Importar.intervals; if (!IVc) { $("#d-conex").hidden = true; return; }
-    const on = !!IVc.clave();
-    $("#dc-form").hidden = on; $("#dc-on").hidden = !on; $("#dc-ok").hidden = !on;
-    $("#dc-ok").textContent = "Connected to Intervals.icu" + (nombre ? " as " + nombre : "") + " ✓";
+  /* Conexiones: solo el resumen; se gestionan en Entrenos → Mi reloj */
+  async function conex() {
+    let iv = false; try { iv = !!localStorage.getItem("endurace-intervals"); } catch (e) {}
+    $("#cx-i").innerHTML = iv ? '<em class="si">Connected ✓</em>' : "Not connected";
+    let g = null; try { g = window.Garmin ? await Garmin.estado() : null; } catch (e) {}
+    $("#cx-g").innerHTML = g && g.conectado ? '<em class="si">Connected ✓</em>' : "Not connected";
   }
-  $("#dc-form").addEventListener("submit", async e => {
-    e.preventDefault(); const m = $("#dc-msg"); m.textContent = "Checking your key…";
-    try { const r = await Importar.intervals.probar($("#dc-key").value); $("#dc-key").value = ""; m.textContent = ""; conex(r.nombre); }
-    catch (err) { console.error(err); m.textContent = typeof err === "string" ? err : "I couldn't connect to Intervals.icu."; }
-  });
-  $("#dc-off").addEventListener("click", () => { Importar.intervals.borrar(); $("#dc-msg").textContent = "Disconnected. Your key has been deleted from this device."; conex(); });
   conex();
 
   iniciar();

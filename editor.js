@@ -677,6 +677,38 @@
         segundos: Math.round(+f[I.h] * 3600), metros: +f[I.m] || 0, fc_media: Math.round(+f[I.hr]) || null, potencia: Math.round(+f[I.pw]) || null }));
     } catch (e) { console.warn("subidos", e); return []; }
   }
+  /* ---------- Tus carreras (las mismas que Mi cuenta → Objetivos) dentro del calendario ---------- */
+  const DISTC = { corta: "5K–10K", media: "Media maratón", maraton: "Maratón", h70: "Medio Ironman", im: "Ironman", otra: "Otra distancia" };
+  const FASESC = { corta: [1, 4, 6], media: [2, 5, 7], maraton: [3, 6, 8], h70: [2, 6, 8], im: [3, 8, 10], otra: [2, 5, 7] };
+  const NFASEC = ["Base", "Desarrollo", "Específico", "Puesta a punto"];
+  async function leerCarreras() {
+    try {
+      const d = await Cuenta.datos(); if (Array.isArray(d.carreras)) return d.carreras.filter(c => c && c.d);
+      const p = await Cuenta.perfil().catch(() => null); return p && p.carrera && p.carrera.d ? [{ n: p.carrera.n || "", d: p.carrera.d, k: p.carrera.k || "maraton", p: "A" }] : [];
+    } catch (e) { return []; }
+  }
+  /* Fase de entrenamiento de un día respecto a la próxima carrera A */
+  function faseDe(f) {
+    const L = (CAL.carreras || []).filter(c => c.p === "A" && c.d >= f).sort((a, b) => a.d.localeCompare(b.d)), c = L[0]; if (!c) return -1;
+    const sem = (new Date(c.d + "T12:00:00") - new Date(f + "T12:00:00")) / 6048e5, [t, e, b] = FASESC[c.k] || FASESC.otra;
+    return sem <= t ? 3 : sem <= t + e ? 2 : sem <= t + e + b ? 1 : sem <= t + e + b + 8 ? 0 : -1;
+  }
+  async function guardarCarreras(lista) {
+    lista = lista.slice().sort((a, b) => a.d.localeCompare(b.d)).slice(-24);
+    const d = await Cuenta.datos(); await Cuenta.guardarDatos({ ...d, carreras: lista }); CAL.carreras = lista;
+    try {   /* la próxima carrera A también va a tu perfil (la usan la cuenta atrás y LAB PRO) */
+      const p = await Cuenta.perfil(); const hoy = iso(new Date()), fut = lista.filter(c => c.d >= hoy), sig = fut.find(c => c.p === "A") || fut[0];
+      if (p && p.consentimiento) await Cuenta.guardarPerfil({ carrera: sig ? { n: sig.n, d: sig.d, k: sig.k } : null });
+    } catch (e) {}
+  }
+  function formCarrera(f, i) {
+    const c = i >= 0 ? CAL.carreras[i] : { n: "", d: f, k: "maraton", p: "A" };
+    return `<form class="ed-race-f" data-race-i="${i}"><label>Nombre<input name="n" value="${esc(c.n || "")}" maxlength="80" placeholder="Ej.: Maratón de Valencia" required></label>
+      <div class="ed-race-r"><label>Día<input name="d" type="date" value="${esc(c.d)}" required></label><label>Distancia<select name="k">${Object.entries(DISTC).map(([k, n]) => `<option value="${k}"${c.k === k ? " selected" : ""}>${n}</option>`).join("")}</select></label></div>
+      <div class="ed-race-p" role="radiogroup" aria-label="Prioridad">${[["A", "Principal"], ["B", "Importante"], ["C", "Preparación"]].map(([k, n]) => `<label><input type="radio" name="p" value="${k}"${c.p === k ? " checked" : ""}><b>${k}</b> ${n}</label>`).join("")}</div>
+      <div class="ac"><button type="submit" class="ed-mini">${i >= 0 ? "Guardar cambios" : "Añadir carrera"}</button><button type="button" class="ed-mini" data-race-cancel>Cancelar</button></div></form>`;
+  }
+
   /* Junta lo de Garmin con lo subido, sin repetir (mismo día y casi la misma duración) */
   function conSubidos(datos, desde, hasta) {
     const g = datos.actividades, extra = (CAL.subidos || []).filter(a => a.fecha >= desde && a.fecha <= hasta && !g.some(x => x.fecha === a.fecha && (Math.abs((x.segundos || 0) - a.segundos) <= 300 || (famG(x.deporte) === famG(a.deporte) && a.metros > 0 && Math.abs((x.metros || 0) - a.metros) <= a.metros * .03))));
@@ -686,8 +718,8 @@
     const tab = $("#ed-tab-cal"); if (!tab) return;
     tab.hidden = !(GA && GA.beta);
     if ($("#pane-cal").hidden) return;
-    if (CAL.subidos == null && window.Cuenta && Cuenta.activo) { CAL.subidos = []; try { if (await Cuenta.usuario()) CAL.subidos = await leerSubidos(); } catch (e) {} }
-    const hay = G.ok || (CAL.subidos && CAL.subidos.length);
+    if (CAL.subidos == null && window.Cuenta && Cuenta.activo) { CAL.subidos = []; CAL.carreras = []; try { if (await Cuenta.usuario()) { [CAL.subidos, CAL.carreras] = await Promise.all([leerSubidos(), leerCarreras()]); CAL.sesion = true; } } catch (e) {} }
+    const hay = G.ok || (CAL.subidos && CAL.subidos.length) || CAL.sesion;
     $("#ed-cal-sin").hidden = G.ok; $("#ed-cal-con").hidden = !hay;
     if (!hay) return;
     const dias = rejilla(), rango = dias[0] + "|" + dias[41], msg = $("#ed-cal-msg");
@@ -708,9 +740,12 @@
   function dibujarCal(dias) {
     const hoy = iso(new Date()), mes = CAL.mes.getMonth();
     $("#ed-cal").innerHTML = DIAS.map(d => `<span class="dn">${d}</span>`).join("") + dias.map(f => {
-      const d = new Date(f + "T12:00:00"), it = delDia(f);
-      return `<button type="button" data-dia="${f}" class="${d.getMonth() !== mes ? "fuera" : ""}${f === hoy ? " hoy" : ""}" aria-pressed="${f === CAL.dia}" aria-label="${d.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" })}${it.length ? ", " + it.length + " entreno" + (it.length > 1 ? "s" : "") : ""}"><span class="num">${d.getDate()}</span>${it.map(r => `<span class="ev ${r.c}">${esc(r.n)}</span>`).join("")}</button>`;
+      const d = new Date(f + "T12:00:00"), it = delDia(f), fa = faseDe(f), rc = (CAL.carreras || []).filter(c => c.d === f);
+      return `<button type="button" data-dia="${f}" class="${d.getMonth() !== mes ? "fuera" : ""}${f === hoy ? " hoy" : ""}${fa >= 0 ? " ph" + fa : ""}" aria-pressed="${f === CAL.dia}" aria-label="${d.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" })}${it.length ? ", " + it.length + " entreno" + (it.length > 1 ? "s" : "") : ""}"><span class="num">${d.getDate()}</span>${rc.map(c => `<span class="ev race p-${esc(c.p)}">🏁 ${esc(c.n || DISTC[c.k] || "Carrera")}</span>`).join("")}${it.map(r => `<span class="ev ${r.c}">${esc(r.n)}</span>`).join("")}</button>`;
     }).join("");
+    let ley = $("#ed-cal-ley"); if (!ley) { ley = document.createElement("div"); ley.id = "ed-cal-ley"; ley.className = "ed-cal-ley"; $("#ed-cal").after(ley); }
+    const sigA = (CAL.carreras || []).filter(c => c.p === "A" && c.d >= hoy).sort((a, b) => a.d.localeCompare(b.d))[0];
+    ley.innerHTML = sigA ? NFASEC.map((n, i) => `<span class="ph${i}"><i></i>${n}</span>`).join("") + `<span class="mute">hasta ${esc(sigA.n || "tu carrera A")}</span>` : CAL.sesion ? `<span class="mute">Toca un día y añade tu carrera: verás aquí tus fases de entrenamiento.</span>` : "";
     pintarDia();
   }
   /* Lo que hiciste ese día: tus números en tarjetas y, si había entreno previsto, cuánto lo cumpliste */
@@ -739,6 +774,24 @@
     const a = CAL.datos.actividades.filter(x => x.fecha >= ini && x.fecha <= fin), m = Math.round(a.reduce((t, x) => t + (x.segundos || 0), 0) / 60);
     return { n: a.length, h: m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}` : `${m} min` };
   }
+  document.addEventListener("click", async e => {
+    const t = e.target.closest && e.target.closest("[data-race-add],[data-race-ed],[data-race-del],[data-race-cancel]"); if (!t) return;
+    if (t.matches("[data-race-add]")) { CAL.editRace = -1; pintarDia(); return; }
+    if (t.matches("[data-race-cancel]")) { CAL.editRace = null; pintarDia(); return; }
+    if (t.matches("[data-race-ed]")) { CAL.editRace = +t.dataset.raceEd; pintarDia(); return; }
+    const i = +t.dataset.raceDel, c = CAL.carreras[i]; if (!c || !confirm(`¿Borrar «${c.n || "esta carrera"}» de tus objetivos?`)) return;
+    try { await guardarCarreras(CAL.carreras.filter((_, k) => k !== i)); CAL.editRace = null; dibujarCal(rejilla()); } catch (err) { $("#ed-dia-msg").textContent = "No se ha podido borrar. Inténtalo de nuevo."; }
+  });
+  document.addEventListener("submit", async e => {
+    const f = e.target.closest && e.target.closest(".ed-race-f"); if (!f) return; e.preventDefault();
+    const c = { n: f.n.value.trim(), d: f.d.value, k: f.k.value, p: (f.querySelector("input[name=p]:checked") || {}).value || "A" }, i = +f.dataset.raceI;
+    if (!c.n) { f.n.focus(); return; }
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(c.d)) { f.d.focus(); return; }
+    const L = (CAL.carreras || []).slice(); if (i >= 0) L[i] = c; else L.push(c);
+    f.querySelector("button[type=submit]").disabled = true;
+    try { await guardarCarreras(L); CAL.editRace = null; CAL.dia = c.d; const d = new Date(c.d + "T12:00:00"); if (d.getMonth() !== CAL.mes.getMonth() || d.getFullYear() !== CAL.mes.getFullYear()) { CAL.mes = new Date(d.getFullYear(), d.getMonth(), 1); pintarCal(); } else dibujarCal(rejilla()); $("#ed-dia-msg").textContent = i >= 0 ? "Cambios guardados ✓" : "Carrera añadida ✓"; }
+    catch (err) { console.error(err); $("#ed-dia-msg").textContent = "No se ha podido guardar. Inténtalo de nuevo."; f.querySelector("button[type=submit]").disabled = false; }
+  });
   document.addEventListener("click", e => {
     const b = e.target.closest && e.target.closest("[data-compartir-dia]"); if (!b || !CAL.datos || !window.Compartir) return;
     const acts = CAL.datos.actividades.filter(x => x.fecha === b.dataset.compartirDia); if (acts.length) Compartir.abrir({ fecha: b.dataset.compartirDia, acts, semana: semanaDe(b.dataset.compartirDia) });
@@ -751,7 +804,10 @@
   });
   function pintarDia() {
     const f = CAL.dia, d = new Date(f + "T12:00:00"), it = delDia(f), hoy = iso(new Date());
-    $("#ed-dia").innerHTML = `<h3>${d.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" })}</h3>` +
+    const rc = (CAL.carreras || []).map((c, i) => ({ c, i })).filter(x => x.c.d === f);
+    const carrerasHtml = rc.map(({ c, i }) => CAL.editRace === i ? formCarrera(f, i) : `<div class="ed-race p-${esc(c.p)}"><span class="ed-race-b">${esc(c.p)}</span><div><b>🏁 ${esc(c.n || "Carrera")}</b><small>${c.p === "A" ? "Carrera principal" : c.p === "B" ? "Carrera importante" : "Carrera de preparación"} · ${esc(DISTC[c.k] || "")}</small></div><span class="ac"><button type="button" class="ed-mini" data-race-ed="${i}">Editar</button><button type="button" class="ed-mini ed-del" data-race-del="${i}">Borrar</button></span></div>`).join("")
+      + (CAL.editRace === -1 ? formCarrera(f, -1) : "");
+    $("#ed-dia").innerHTML = `<h3>${d.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" })}${faseDe(f) >= 0 ? `<small class="ed-fase ph${faseDe(f)}">${NFASEC[faseDe(f)]}</small>` : ""}</h3>` + carrerasHtml +
       (it.length ? `<ul class="ed-hl">${it.map(r => `<li class="${r.c}"><div class="t"><span class="n">${esc(r.n)}</span><span class="e ${r.c === "lib" ? "ok" : r.c}">${r.e}</span></div>` +
         (r.a && r.a.origen ? `<div class="d ed-orig">Subido por ti</div>` + fichaAct(r.a, r.x) + `<button type="button" class="ed-share" data-compartir="${esc(r.a.summary_id)}">Compartir mi entreno ↗</button>` : "") +
         (r.a && !r.a.origen ? fichaAct(r.a, r.x) + `<details class="an" data-an="${esc(r.a.summary_id)}" data-plan="${r.x ? r.x.id : ""}"><summary>Ver análisis del entreno</summary><div class="an-b">Analizando…</div></details><button type="button" class="ed-share" data-compartir="${esc(r.a.summary_id)}">Compartir mi entreno ↗</button>` : "") +
@@ -760,6 +816,7 @@
         (r.x ? `<div class="ac">${r.x.editor && !r.x.editor.v ? `<button type="button" class="ed-mini" data-cal-ed="${r.x.id}">Cambiar entreno</button>` : ""}<input type="date" value="${r.x.fecha}" data-cal-f="${r.x.id}" aria-label="Nueva fecha"><button type="button" class="ed-mini" data-cal-mv="${r.x.id}">Mover</button><button type="button" class="ed-mini ed-del" data-cal-del="${r.x.id}">Borrar</button></div>` : "") +
         `</li>`).join("")}</ul>` : `<p class="ed-para" style="margin:0 0 12px">${f < hoy ? "Este día no tienes nada." : "Día libre."}</p>`) +
       (it.filter(r => r.a).length > 1 ? `<button type="button" class="ed-share ed-share-dia" data-compartir-dia="${f}">Compartir mi día entero ↗</button>` : "") +
+      (CAL.sesion && f >= hoy && !rc.length && CAL.editRace == null ? `<button type="button" class="ed-mini ed-race-add" data-race-add>🏁 Añadir una carrera este día</button>` : "") +
       (G.ok && f >= hoy ? `<button type="button" class="button button-outline" data-cal-nuevo style="margin-top:14px">+ Ponerme un entreno este día</button>` : "") +
       `<p class="ed-msg" id="ed-dia-msg" aria-live="polite"></p>`;
   }
@@ -807,7 +864,7 @@
     if (t.closest("#ed-cal-hoy")) { CAL.mes = new Date(); CAL.mes.setDate(1); CAL.dia = iso(new Date()); pintarCal(); return; }
     if (t.closest("[data-ir]")) { verPestana(t.closest("[data-ir]").dataset.ir, true); return; }
     const dia = t.closest("[data-dia]");
-    if (dia) { CAL.dia = dia.dataset.dia; const d = new Date(CAL.dia + "T12:00:00"); if (d.getMonth() !== CAL.mes.getMonth()) { CAL.mes = new Date(d.getFullYear(), d.getMonth(), 1); pintarCal(); } else { dibujarCal(rejilla()); $("#ed-dia").scrollIntoView({ behavior: "smooth", block: "nearest" }); } return; }
+    if (dia) { CAL.editRace = null; CAL.dia = dia.dataset.dia; const d = new Date(CAL.dia + "T12:00:00"); if (d.getMonth() !== CAL.mes.getMonth()) { CAL.mes = new Date(d.getFullYear(), d.getMonth(), 1); pintarCal(); } else { dibujarCal(rejilla()); $("#ed-dia").scrollIntoView({ behavior: "smooth", block: "nearest" }); } return; }
     if (t.closest("[data-cal-nuevo]")) { W.fecha = CAL.dia; store.set("endurace-editor-borrador", W); pintar(); verPestana("crear", true); history.replaceState(null, "", "#crear"); return; }
     const msgDia = () => $("#ed-dia-msg");
     const ed = t.closest("[data-cal-ed]"); if (ed) { const x = filaCal(ed.dataset.calEd); if (x) editarEnCal(x); return; }

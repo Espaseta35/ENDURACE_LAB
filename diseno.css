@@ -211,3 +211,33 @@ input,select,textarea{border-radius:var(--r-sm)}
   .ap-yo{margin-left:0}.ap-yo>button{display:none}
   .ap-menu{display:grid;position:static;width:auto;box-shadow:none;border:0;padding:6px 0 0;background:none;border-top:1px solid var(--line);border-radius:0}
 }
+.cx-res{list-style:none;margin:12px 0 16px;padding:0;display:grid;gap:8px}
+.cx-res li{display:flex;justify-content:space-between;gap:12px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.03);font-size:.92rem}
+.cx-res span{color:var(--muted)}.cx-res em{font-style:normal;color:#7fd9a0;font-weight:600}
+/* Calendario de Entrenos: tus carreras y tus fases */
+.ed-cal button.ph0,.ed-cal button.ph1,.ed-cal button.ph2,.ed-cal button.ph3{box-shadow:inset 0 3px 0 var(--fc)}
+.ed-cal button.ph0{--fc:#4f6274}.ed-cal button.ph1{--fc:#5e86a3}.ed-cal button.ph2{--fc:#ff8a3d}.ed-cal button.ph3{--fc:#3fd17a}
+.ed-cal button[aria-pressed="true"].ph0,.ed-cal button[aria-pressed="true"].ph1,.ed-cal button[aria-pressed="true"].ph2,.ed-cal button[aria-pressed="true"].ph3{box-shadow:inset 0 0 0 2px var(--orange),inset 0 5px 0 var(--fc)}
+.ed-cal .ev.race{background:rgba(255,91,31,.18);border-left-color:var(--orange);color:var(--white);font-weight:700}
+.ed-cal .ev.race.p-B{background:rgba(77,141,255,.16);border-left-color:#4d8dff}.ed-cal .ev.race.p-C{background:rgba(255,255,255,.06);border-left-color:#8d8b86}
+.ed-cal-ley{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 0;font-size:.76rem;color:var(--muted)}
+.ed-cal-ley i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:6px;vertical-align:2px}
+.ed-cal-ley .ph0 i{background:#4f6274}.ed-cal-ley .ph1 i{background:#5e86a3}.ed-cal-ley .ph2 i{background:#ff8a3d}.ed-cal-ley .ph3 i{background:#3fd17a}
+.ed-fase{margin-left:10px;font:700 .66rem var(--font-body);letter-spacing:.12em;text-transform:uppercase;padding:3px 9px;border-radius:999px;vertical-align:4px;border:1px solid var(--line2);color:var(--muted)}
+.ed-fase.ph2{color:#ffb27a;border-color:rgba(255,138,61,.5)}.ed-fase.ph3{color:#7fd9a0;border-color:#2f7d4f}.ed-fase.ph1{color:#9cc6f0;border-color:#2d5b8a}
+.ed-race{display:flex;align-items:center;gap:12px;padding:12px 14px;margin:0 0 10px;border-radius:14px;border:1px solid rgba(255,91,31,.45);background:linear-gradient(120deg,rgba(255,91,31,.14),transparent 70%)}
+.ed-race.p-B{border-color:rgba(77,141,255,.45);background:linear-gradient(120deg,rgba(77,141,255,.12),transparent 70%)}.ed-race.p-C{border-color:var(--line2);background:rgba(255,255,255,.03)}
+.ed-race>div{flex:1;min-width:0;display:grid;gap:2px}.ed-race small{color:var(--muted)}
+.ed-race-b{width:34px;height:34px;flex:none;display:grid;place-items:center;border-radius:10px;background:var(--orange);color:#140803;font:800 1rem var(--font-head)}
+.ed-race.p-B .ed-race-b{background:#4d8dff;color:#06122a}.ed-race.p-C .ed-race-b{background:#3a3d42;color:var(--white)}
+.ed-race .ac{display:flex;gap:6px;flex-wrap:wrap}
+.ed-race-add{margin:4px 0 10px}
+.ed-race-f{display:grid;gap:10px;padding:14px;margin:0 0 12px;border:1px solid var(--line2);border-radius:14px;background:rgba(255,255,255,.03)}
+.ed-race-f label{display:grid;gap:5px;font:700 .66rem var(--font-body);letter-spacing:.12em;text-transform:uppercase;color:var(--muted)}
+.ed-race-f input:not([type=radio]),.ed-race-f select{font:500 .92rem var(--font-body);letter-spacing:0;text-transform:none;color:var(--white);background:#0b0c0e;border:1px solid #33363b;border-radius:10px;padding:9px 10px;min-width:0}
+.ed-race-r{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ed-race-p{display:flex;flex-wrap:wrap;gap:8px}.ed-race-p label{display:flex;align-items:center;gap:6px;font:500 .86rem var(--font-body);letter-spacing:0;text-transform:none;color:var(--white);padding:7px 12px;border:1px solid var(--line2);border-radius:999px;cursor:pointer}
+.ed-race-p input{accent-color:var(--orange)}
+@media (max-width:600px){.ed-cal .ev.race{background:var(--orange) !important}.ed-race{flex-wrap:wrap}.ed-race-r{grid-template-columns:1fr}}
+.cx-nota{margin:0 0 16px;padding:12px 16px;border:1px solid rgba(255,91,31,.35);border-radius:14px;background:rgba(255,91,31,.07);font-size:.92rem;color:#c9c6c0}
+.cx-nota a{color:var(--orange)}

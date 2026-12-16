@@ -23,7 +23,7 @@
   <link rel="stylesheet" href="app.css?v=7">
   <script>window.__h0=location.hash.slice(1);if(matchMedia("(max-width:820px)").matches)document.documentElement.classList.add("app")</script>
   <style>.de-lista{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:8px}.de-lista li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-left:4px solid #3fb950}.de-lista li.pen{border-left-color:var(--orange)}.de-lista small{display:block;color:var(--muted);font-size:.82rem;margin-top:2px}.de-link{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:12px}.de-link small{grid-column:1/-1;color:var(--muted)}.de-link input{min-width:0}</style>
-  <link rel="stylesheet" href="diseno.css?v=12">
+  <link rel="stylesheet" href="diseno.css?v=13">
   <style>
     .gr-top{margin-bottom:22px}.gr-top h2{font-size:clamp(2rem,3.6vw,3.2rem);margin-top:10px}
     .gr-bar{display:flex;justify-content:space-between;align-items:center;gap:12px 20px;flex-wrap:wrap;min-height:44px;margin-bottom:18px}
@@ -192,6 +192,7 @@
       <!-- CALENDARIO -->
       <div class="dash-panel" id="dp-graficos" role="tabpanel" aria-labelledby="dt-graficos" hidden></div>
       <div class="dash-panel" id="dp-calendario" role="tabpanel" aria-labelledby="dt-calendario" hidden>
+        <p class="cx-nota">Your races also show in your <a href="en/entrenos#cal">Workouts calendar</a>, next to your workouts and with your training phases day by day. You can add and change them from there.</p>
         <div class="cal-wrap">
           <div class="cal">
             <div class="cal-head">
@@ -283,20 +284,9 @@
           <article><h3>Your account</h3><p>Logged in as <b id="acc-email-me"></b></p><button class="button dash-ghost" type="button" id="acc-logout" data-logout>Log out</button></article>
           <article id="d-planbox"></article>
           <article id="d-conex"><h3>Connections</h3>
-            <p><b>Intervals.icu</b> · load your Garmin, Coros, Polar, Suunto or Wahoo workouts into the lab in one click. Your key is saved only on this device.</p>
-            <p class="iv-ok" id="dc-ok" hidden></p>
-            <form id="dc-form" class="acc-form" novalidate>
-              <label for="dc-key">Intervals.icu API key <a href="https://intervals.icu/settings" target="_blank" rel="noopener">(Settings → Developer Settings)</a></label>
-              <div class="acc-row"><input id="dc-key" type="password" autocomplete="off" spellcheck="false" placeholder="Paste your key here"><button class="button button-orange" type="submit">Connect</button></div>
-            </form>
-            <div class="save-actions" id="dc-on" hidden><a class="button button-orange" href="en/laboratorio#informe">Load my workouts ↗</a><button class="text-link" type="button" id="dc-off">Disconnect</button></div>
-            <p class="acc-msg" id="dc-msg" aria-live="polite"></p>
-            <div id="dg" hidden style="margin-top:18px;padding-top:16px;border-top:1px solid var(--line)">
-              <p><b>Garmin Connect</b> · send the editor's workouts and your weekly plans straight to your Garmin calendar.</p>
-              <p class="iv-ok" id="dg-ok" hidden>Connected to Garmin ✓</p>
-              <div class="save-actions"><button class="button button-orange" type="button" id="dg-on">Connect Garmin</button><a class="button dash-ghost" href="en/entrenos" id="dg-ed" hidden>Go to the editor ↗</a><button class="text-link" type="button" id="dg-off" hidden>Disconnect Garmin</button></div>
-              <p class="acc-msg" id="dg-msg" aria-live="polite"></p>
-            </div>
+            <p>Your watch, Garmin and Intervals.icu are connected and managed in one place: <b>Workouts → My watch</b>.</p>
+            <ul class="cx-res"><li><b>Garmin Connect</b><span id="cx-g">Checking…</span></li><li><b>Intervals.icu</b><span id="cx-i">Checking…</span></li></ul>
+            <div class="save-actions"><a class="button button-orange" href="en/entrenos#reloj">Manage my connections ↗</a></div>
           </article>
           <article id="de" hidden><h3>Your coach</h3>
             <p>If you have a coach, invite them: they'll see your calendar day by day, your watch activities and your fitness and fatigue report. <b>They can only add workouts for you if you allow it</b>, and you can remove their access whenever you want.</p>
@@ -347,8 +337,8 @@ tg.addEventListener("click", () => { const o = tg.getAttribute("aria-expanded") 
   <script src="en/entrenador.js?v=2"></script>
   <script src="en/analisis.js?v=4"></script>
   <script src="en/graficos.js?v=6"></script>
-  <script src="en/mi-cuenta.js?v=33"></script>
+  <script src="en/mi-cuenta.js?v=34"></script>
   <script src="en/fx.js" defer></script>
-  <script src="en/app.js?v=12"></script>
+  <script src="en/app.js?v=13"></script>
 </body>
 </html>

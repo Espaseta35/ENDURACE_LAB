@@ -49,7 +49,7 @@
   <div class="sheet-bg" hidden></div>
   <div class="sheet" role="dialog" aria-modal="true" aria-label="${L("Tú", "You")}" hidden>
     <span class="sheet-grip" aria-hidden="true"></span>
-    <a href="${P}/mi-cuenta#resumen">${L("Mi cuenta", "My account")}</a><a href="${P}/mi-cuenta#datos">${L("Mis datos", "My data")}</a><a href="${P}/mi-cuenta#calendario">${L("Objetivos", "Goals")}</a><a href="${P}/mi-cuenta#historial">${L("Historial", "History")}</a><a href="${P}/mi-cuenta#ajustes">${L("Conexiones y ajustes", "Connections and settings")}</a>
+    <a href="${P}/mi-cuenta#resumen">${L("Mi cuenta", "My account")}</a><a href="${P}/mi-cuenta#datos">${L("Mis datos", "My data")}</a><a href="${P}/mi-cuenta#calendario">${L("Objetivos", "Goals")}</a><a href="${P}/mi-cuenta#historial">${L("Historial", "History")}</a><a href="${P}/entrenos#reloj">${L("Conexiones", "Connections")}</a><a href="${P}/mi-cuenta#ajustes">${L("Ajustes", "Settings")}</a>
     <a href="${P}/laboratorio">${L("Herramientas", "Tools")}</a><a href="${P}/laboratorio#informe">${L("Añadir datos", "Add data")}</a><a href="${P}/blog">Blog</a><a href="${P}/">${L("Web de ENDURACE LAB", "ENDURACE LAB website")}</a>
     <a href="${otroIdioma}" hreflang="${EN ? "es" : "en"}" lang="${EN ? "es" : "en"}" data-idioma="${EN ? "es" : "en"}">${EN ? "Español" : "English"}</a>
     <button type="button" class="sheet-salir" data-app-salir>${L("Cerrar sesión", "Log out")}</button>

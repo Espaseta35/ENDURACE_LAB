@@ -22,7 +22,7 @@
   <link rel="stylesheet" href="app.css?v=7">
   <script>window.__h0=location.hash.slice(1);if(matchMedia("(max-width:820px)").matches)document.documentElement.classList.add("app")</script>
   <style>.de-lista{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:8px}.de-lista li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-left:4px solid #3fb950}.de-lista li.pen{border-left-color:var(--orange)}.de-lista small{display:block;color:var(--muted);font-size:.82rem;margin-top:2px}.de-link{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:12px}.de-link small{grid-column:1/-1;color:var(--muted)}.de-link input{min-width:0}</style>
-  <link rel="stylesheet" href="diseno.css?v=12">
+  <link rel="stylesheet" href="diseno.css?v=13">
   <style>
     .gr-top{margin-bottom:22px}.gr-top h2{font-size:clamp(2rem,3.6vw,3.2rem);margin-top:10px}
     .gr-bar{display:flex;justify-content:space-between;align-items:center;gap:12px 20px;flex-wrap:wrap;min-height:44px;margin-bottom:18px}
@@ -191,6 +191,7 @@
       <!-- CALENDARIO -->
       <div class="dash-panel" id="dp-graficos" role="tabpanel" aria-labelledby="dt-graficos" hidden></div>
       <div class="dash-panel" id="dp-calendario" role="tabpanel" aria-labelledby="dt-calendario" hidden>
+        <p class="cx-nota">Tus carreras también salen en tu <a href="entrenos#cal">calendario de Entrenos</a>, junto a tus entrenos y con tus fases de entrenamiento día a día. Puedes añadirlas y cambiarlas desde ahí.</p>
         <div class="cal-wrap">
           <div class="cal">
             <div class="cal-head">
@@ -282,20 +283,9 @@
           <article><h3>Tu cuenta</h3><p>Has entrado como <b id="acc-email-me"></b></p><button class="button dash-ghost" type="button" id="acc-logout" data-logout>Cerrar sesión</button></article>
           <article id="d-planbox"></article>
           <article id="d-conex"><h3>Conexiones</h3>
-            <p><b>Intervals.icu</b> · carga tus entrenos de Garmin, Coros, Polar, Suunto o Wahoo en el laboratorio con un clic. Tu clave se guarda solo en este dispositivo.</p>
-            <p class="iv-ok" id="dc-ok" hidden></p>
-            <form id="dc-form" class="acc-form" novalidate>
-              <label for="dc-key">Clave de API de Intervals.icu <a href="https://intervals.icu/settings" target="_blank" rel="noopener">(Settings → Developer Settings)</a></label>
-              <div class="acc-row"><input id="dc-key" type="password" autocomplete="off" spellcheck="false" placeholder="Pega aquí tu clave"><button class="button button-orange" type="submit">Conectar</button></div>
-            </form>
-            <div class="save-actions" id="dc-on" hidden><a class="button button-orange" href="laboratorio#informe">Cargar mis entrenos ↗</a><button class="text-link" type="button" id="dc-off">Desconectar</button></div>
-            <p class="acc-msg" id="dc-msg" aria-live="polite"></p>
-            <div id="dg" hidden style="margin-top:18px;padding-top:16px;border-top:1px solid var(--line)">
-              <p><b>Garmin Connect</b> · envía los entrenos del editor y tus planes de semana directos al calendario de tu Garmin.</p>
-              <p class="iv-ok" id="dg-ok" hidden>Conectado a Garmin ✓</p>
-              <div class="save-actions"><button class="button button-orange" type="button" id="dg-on">Conectar Garmin</button><a class="button dash-ghost" href="entrenos" id="dg-ed" hidden>Ir al editor ↗</a><button class="text-link" type="button" id="dg-off" hidden>Desconectar Garmin</button></div>
-              <p class="acc-msg" id="dg-msg" aria-live="polite"></p>
-            </div>
+            <p>Tu reloj, Garmin e Intervals.icu se conectan y se gestionan en un solo sitio: <b>Entrenos → Mi reloj</b>.</p>
+            <ul class="cx-res"><li><b>Garmin Connect</b><span id="cx-g">Comprobando…</span></li><li><b>Intervals.icu</b><span id="cx-i">Comprobando…</span></li></ul>
+            <div class="save-actions"><a class="button button-orange" href="entrenos#reloj">Gestionar mis conexiones ↗</a></div>
           </article>
           <article id="de" hidden><h3>Tu entrenador</h3>
             <p>Si tienes entrenador, invítalo: verá tu calendario día a día, las actividades de tu reloj y tu informe de forma y fatiga. <b>Solo podrá ponerte entrenos si tú lo permites</b>, y puedes quitarle el acceso cuando quieras.</p>
@@ -346,8 +336,8 @@ tg.addEventListener("click", () => { const o = tg.getAttribute("aria-expanded") 
   <script src="entrenador.js?v=2"></script>
   <script src="analisis.js?v=4"></script>
   <script src="graficos.js?v=6"></script>
-  <script src="mi-cuenta.js?v=33"></script>
+  <script src="mi-cuenta.js?v=34"></script>
   <script src="fx.js" defer></script>
-  <script src="app.js?v=12"></script>
+  <script src="app.js?v=13"></script>
 </body>
 </html>

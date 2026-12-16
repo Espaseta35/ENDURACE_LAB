@@ -62,9 +62,10 @@
         + `<div class="ap-yo"><button type="button" aria-haspopup="true" aria-expanded="false" aria-label="${L("Tu cuenta", "Your account")}">${foto ? `<img class="nav-avatar" src="${foto}" alt="">` : `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>`}<span>${L("Tú", "You")}</span></button>
           <div class="ap-menu">
             <a href="${P}mi-cuenta#datos">${L("Mis datos", "My data")}<small>${L("pulso, FTP, ritmos", "HR, FTP, paces")}</small></a>
-            <a href="${P}mi-cuenta#calendario">${L("Objetivos", "Goals")}<small>${L("tus carreras", "your races")}</small></a>
+            <a href="${P}entrenos#cal">${L("Objetivos", "Goals")}<small>${L("tus carreras, en el calendario", "your races, in the calendar")}</small></a>
             <a href="${P}mi-cuenta#historial">${L("Historial", "History")}<small>${L("tus informes", "your reports")}</small></a>
-            <a href="${P}mi-cuenta#ajustes">${L("Conexiones y ajustes", "Connections and settings")}<small>Garmin · Intervals · ${L("plan", "plan")}</small></a>
+            <a href="${P}entrenos#reloj">${L("Conexiones", "Connections")}<small>Garmin · Intervals</small></a>
+            <a href="${P}mi-cuenta#ajustes">${L("Ajustes", "Settings")}<small>${L("plan, entrenador, cuenta", "plan, coach, account")}</small></a>
             <a href="${P}mi-cuenta#resumen">${L("My account", "My account")}</a>
             <hr><a href="${P}">${L("ENDURACE LAB website", "ENDURACE LAB website")}<small>blog, LAB PRO…</small></a>
             <a href="${P}blog">Blog</a><a href="${P}pro">LAB PRO</a>
