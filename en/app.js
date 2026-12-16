@@ -17,8 +17,9 @@
   let tab = "", titulo = "", vuelve = "";
   /* Con sesión iniciada, la barra de abajo es la de tu app: Hoy · Calendario · Entrenar · Progreso · Tú */
   const SES = (() => { try { return Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k)); } catch (e) { return false; } })();
-  const tabSes = () => { const h = location.hash.slice(1); return pagina === "hoy" ? "hoy" : pagina === "entrenos" ? (h === "cal" ? "cal" : "ent") : pagina === "mi-cuenta" && h === "graficos" ? "pro" : ""; };
+  const tabSes = () => { const h = location.hash.slice(1); return pagina === "hoy" ? "hoy" : pagina === "progreso" ? "pro" : pagina === "entrenos" ? (h === "cal" ? "cal" : "ent") : pagina === "mi-cuenta" && h === "graficos" ? "pro" : ""; };
   if (pagina === "hoy") { tab = "hoy"; titulo = L("Today", "Today"); }
+  else if (pagina === "progreso") { tab = "cuenta"; titulo = L("Progreso", "Progress"); }
   else if (pagina === "laboratorio") tab = "lab";
   else if (CALC[pagina]) { tab = "lab"; titulo = CALC[pagina]; vuelve = "/laboratorio"; }
   else if (pagina === "blog") tab = "blog";
@@ -43,7 +44,7 @@
     <a href="${P}/hoy" data-tab="hoy"${cur("hoy")}>${svg('<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>')}<span>${L("Today", "Today")}</span></a>
     <a href="${P}/entrenos#cal" data-tab="cal"${cur("cal")}>${svg('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>')}<span>${L("Calendario", "Calendar")}</span></a>
     <a href="${P}/entrenos#planes" data-tab="ent"${cur("ent")}>${svg('<path d="M4 18h3l3-12 4 16 3-8h3"/>')}<span>${L("Entrenar", "Train")}</span></a>
-    <a href="${P}/mi-cuenta#graficos" data-tab="pro"${cur("pro")}>${svg('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>')}<span>${L("Progreso", "Progress")}</span></a>
+    <a href="${P}/progreso" data-tab="pro"${cur("pro")}>${svg('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>')}<span>${L("Progreso", "Progress")}</span></a>
     <button type="button" data-tab="mas" aria-haspopup="dialog" aria-expanded="false">${svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>')}<span>${L("Tú", "You")}</span></button>
   </nav>
   <div class="sheet-bg" hidden></div>

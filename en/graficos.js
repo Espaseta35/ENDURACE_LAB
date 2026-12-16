@@ -57,8 +57,8 @@
         <div><b class="o">${a.n0(tss)}</b><small>of load${plan.length ? ` · ${hechos} of ${plan.length} from the plan` : ""}</small></div>
       </div>
       <div class="gr-grid">
-        ${tarjeta("gr-dias", "VOLUMEN", "Hours per day", "What you trained each day of the week, by sport.", false)}
-        ${tarjeta("gr-cargad", "CARGA", "Load per day", "The load (TSS) of each day.", false)}
+        ${tarjeta("gr-dias", "VOLUME", "Hours per day", "What you trained each day of the week, by sport.", false)}
+        ${tarjeta("gr-cargad", "LOAD", "Load per day", "The load (TSS) of each day.", false)}
         ${tarjeta("gr-pmcs", "FITNESS AND FATIGUE", "Fitness and fatigue this week", "How your fitness and fatigue change day by day.", false)}
         <article class="gr-card"><p class="eyebrow">WORKOUTS</p><h3>What you did</h3><ul class="gr-lista">${S.length ? S.map(s => `<li><span>${df(s.f).toLocaleDateString("en-GB", { weekday: "short", day: "numeric" })}</span><b>${a.esc(a.tipoNombre(s))}</b><small><i style="background:${a.COL[s.t]}"></i>${a.hm(s.h)}${s.km ? " · " + (s.t === "swim" ? a.n0(s.km * 1000) + " m" : a.n1(s.km) + " km") : ""}${s.hr ? " · " + a.n0(s.hr) + " bpm" : ""}</small></li>`).join("") : `<li class="gr-vacio">No saved workouts this week.</li>`}</ul></article>
       </div>`}`;
@@ -87,16 +87,16 @@
       <div class="gr-kpis">
         <div><b>${a.hm(horas / sem)}</b><small>hours per week</small></div>
         <div><b>${a.n1(S.length / sem)}</b><small>sessions per week</small></div>
-        <div><b>${a.n0(km)}</b><small>km ${sem === 1 ? "this week" : "en " + sem + " weeks"}</small></div>
+        <div><b>${a.n0(km)}</b><small>km ${sem === 1 ? "this week" : `in ${sem} weeks`}</small></div>
         <div><b class="o">${a.n0(ult.ctl)}</b><small>fitness (CTL) today</small></div>
       </div>
       <div class="gr-rep">${porDep.map(([k, h]) => `<span><i style="background:${a.COL[k]}"></i>${a.DEP[k]} <b>${Math.round(h / horas * 100)} %</b> · ${a.hm(h)}</span>`).join("")}</div>
       <div class="gr-grid">
-        ${tarjeta("gr-horas", "VOLUMEN", "Hours per week", "Training time each week, by sport.", false)}
+        ${tarjeta("gr-horas", "VOLUME", "Hours per week", "Training time each week, by sport.", false)}
         ${tarjeta("gr-pmc", "FITNESS AND FATIGUE", "Fitness, fatigue and form", "Fitness (42 days) rises slowly; fatigue (7 days) comes and goes. Form is the difference.", false)}
-        ${tarjeta("gr-carga", "CARGA", "Weekly load", "The sum of the load (TSS) of each week. Jumps of more than 30% usually take their toll.", !pro, "See whether your load is rising at a healthy rate, week by week.")}
+        ${tarjeta("gr-carga", "LOAD", "Weekly load", "The sum of the load (TSS) of each week. Jumps of more than 30% usually take their toll.", !pro, "See whether your load is rising at a healthy rate, week by week.")}
         ${tarjeta("gr-ef", "AEROBIC ENGINE", "Running efficiency", "Metres per minute for every heartbeat: if it rises, you run faster for the same effort.", !pro, "Check whether your aerobic engine improves over time.")}
-        ${tarjeta("gr-cumple", "CUMPLIMIENTO", "Planned workouts done", "Of the workouts you put in your calendar, how many you did each week.", !pro, "See week by week how much of your plan you complete.")}
+        ${tarjeta("gr-cumple", "COMPLIANCE", "Planned workouts done", "Of the workouts you put in your calendar, how many you did each week.", !pro, "See week by week how much of your plan you complete.")}
       </div>
       ${pro ? "" : `<p class="gr-free">With the free account you see your <b>last 6 weeks</b>. <a href="pro">LAB PRO</a> gives you your whole history and the load, efficiency and compliance charts.</p>`}
       <p class="gr-nota">${S.some(s => s.est) ? "Some workouts had no load (TSS): I estimated it from your heart rate, pace or power. " : ""}Sources: ${[...new Set(S.map(s => s.src === "garmin" ? "Garmin" : "your files and Intervals.icu"))].join(" y ")}.</p>`;

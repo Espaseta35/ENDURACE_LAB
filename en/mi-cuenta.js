@@ -27,6 +27,7 @@
     if (u && volver === "pro") { location.replace("pro"); return; }
     if (u && volver === "entrenos") { location.replace("entrenos"); return; }
     if (u && volver === "entrenador") { location.replace("entrenador"); return; }
+    if (u && volver === "progreso") { location.replace("progreso"); return; }
     if (u && (volver === "hoy" || (recien && !volver && !esRecuperacion))) { location.replace("hoy"); return; }   /* al entrar, a tu día */
     u ? dentro(u) : fuera();
   }

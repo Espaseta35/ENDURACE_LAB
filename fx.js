@@ -52,10 +52,10 @@
       const EN = document.documentElement.lang === "en", P = EN ? "/en/" : "/", L = (es, en) => EN ? en : es;
       const ruta = location.pathname.replace(/^\/en(\/|$)/, "/").replace(/\.html$/, "") || "/";
       const actual = () => { const h = location.hash.slice(1);
-        return ruta === "/hoy" ? "hoy" : ruta === "/entrenos" ? (h === "cal" ? "cal" : "ent") : ruta === "/mi-cuenta" && h === "graficos" ? "pro" : /^\/(laboratorio|calculadora-|cuenta-atras)/.test(ruta) ? "her" : ""; };
+        return ruta === "/hoy" ? "hoy" : ruta === "/entrenos" ? (h === "cal" ? "cal" : "ent") : ruta === "/progreso" || (ruta === "/mi-cuenta" && h === "graficos") ? "pro" : /^\/(laboratorio|calculadora-|cuenta-atras)/.test(ruta) ? "her" : ""; };
       const I = { hoy: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4 12H2M22 12h-2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"/>', cal: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
         ent: '<path d="M4 18h3l3-12 4 16 3-8h3"/>', pro: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>', her: '<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 7h8M8 12h2M14 12h2M8 16h2M14 16h2"/>' };
-      const T = [["hoy", "hoy", L("Hoy", "Today")], ["cal", "entrenos#cal", L("Calendario", "Calendar")], ["ent", "entrenos#planes", L("Entrenar", "Train")], ["pro", "mi-cuenta#graficos", L("Progreso", "Progress")], ["her", "laboratorio", L("Herramientas", "Tools")]];
+      const T = [["hoy", "hoy", L("Hoy", "Today")], ["cal", "entrenos#cal", L("Calendario", "Calendar")], ["ent", "entrenos#planes", L("Entrenar", "Train")], ["pro", "progreso", L("Progreso", "Progress")], ["her", "laboratorio", L("Herramientas", "Tools")]];
       const lang = nav.querySelector(".nav-lang"), foto = (() => { try { const f = localStorage.getItem("endurace-foto"); return f && /^data:image\//.test(f) ? f : ""; } catch (e) { return ""; } })();
       nav.innerHTML = T.map(([k, h, n]) => `<a class="ap-t" href="${P}${h}" data-ap="${k}" title="${n}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${I[k]}</svg><span>${n}</span></a>`).join("")
         + `<a class="nav-cta ap-add" href="${P}laboratorio#informe">${L("+ Añadir datos", "+ Add data")}</a>`

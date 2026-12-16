@@ -87,7 +87,7 @@
       <div class="gr-kpis">
         <div><b>${a.hm(horas / sem)}</b><small>horas por semana</small></div>
         <div><b>${a.n1(S.length / sem)}</b><small>sesiones por semana</small></div>
-        <div><b>${a.n0(km)}</b><small>km ${sem === 1 ? "esta semana" : "en " + sem + " semanas"}</small></div>
+        <div><b>${a.n0(km)}</b><small>km ${sem === 1 ? "esta semana" : `en ${sem} semanas`}</small></div>
         <div><b class="o">${a.n0(ult.ctl)}</b><small>forma (CTL) hoy</small></div>
       </div>
       <div class="gr-rep">${porDep.map(([k, h]) => `<span><i style="background:${a.COL[k]}"></i>${a.DEP[k]} <b>${Math.round(h / horas * 100)} %</b> · ${a.hm(h)}</span>`).join("")}</div>

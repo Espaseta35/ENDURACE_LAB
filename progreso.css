@@ -1,0 +1,30 @@
+/* pantalla Progreso (usa también hoy.css y graficos.css) */
+.prg-gr{margin-bottom:22px;min-width:0;max-width:100%}
+.prg-gr .gr-top{display:none}
+.prg-gr .gr-grid>*,.prg-gr .gr-kpis>*{min-width:0}
+.prg .hoy-top{margin-bottom:18px}
+@media(min-width:1101px){html.con-sesion .prg .hoy-top .button{display:none}}
+.prg-grid{margin-top:6px}
+.prg-inf{grid-column:span 7}
+.prg-add{grid-column:span 5}
+.prg-his{grid-column:span 12}
+.prg-inf h2{font-size:1.5rem}
+.prg-st{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border-radius:16px;overflow:hidden;margin:16px 0}
+.prg-st div{background:var(--panel2);padding:16px}
+.prg-st b{display:block;font:800 1.9rem/1 var(--font-head);font-stretch:110%}
+.prg-st small{color:var(--muted);font-size:.78rem}
+.prg-st i{font-style:normal;font-weight:600;margin-left:4px;white-space:nowrap}
+.prg-st i.up{color:#7fd9a0}.prg-st i.dn{color:#ff8a5c}.prg-st i.eq{color:var(--muted)}
+.prg-int{display:flex;gap:2px;height:10px;border-radius:6px;overflow:hidden;margin:4px 0 8px}
+.prg-int .b,.prg-ley .b{background:#3fb950}.prg-int .m,.prg-ley .m{background:#f2b84b}.prg-int .a,.prg-ley .a{background:var(--orange)}
+.prg-ley{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.84rem;color:#c9c6c0;margin:0 0 12px}
+.prg-ley i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.prg-inf .button{margin-top:10px}
+.prg-tb{display:grid;margin:4px 0 14px;font-size:.9rem}
+.prg-tb>div{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:10px;padding:10px 4px;border-bottom:1px solid var(--line)}
+.prg-tb>div span:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.prg-tb .h{color:var(--muted);font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;font-weight:700}
+.prg-lock{display:flex;gap:10px;align-items:center;margin:0 0 12px;padding:10px 12px;border-radius:12px;border:1px dashed rgba(255,91,31,.5);color:#c9c6c0 !important;text-decoration:none;font-size:.86rem}
+.prg-lock b{font:700 .64rem var(--font-body);letter-spacing:.14em;background:var(--orange);color:#0b0b0b;padding:4px 8px;border-radius:6px;white-space:nowrap}
+.prg-his .small a{color:var(--orange)}
+@media(max-width:900px){.prg-inf,.prg-add,.prg-his{grid-column:span 12}.prg-st{grid-template-columns:1fr 1fr}}
