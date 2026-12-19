@@ -31,7 +31,7 @@
     if (!ed || !Array.isArray(ed.pasos)) return [];
     const out = [], v2 = ed.v === 2;
     const uno = p => {
-      const q = { n: v2 ? NOM2[p.t] || "Step" : NOM1[p.tipo] || "Step", s: 0, m: 0, open: false, lo: 60, hi: 60, rampa: false, hrz: 0, cad: null, nota: p.nota || "" };
+      const q = { n: v2 ? p.n || NOM2[p.t] || "Step" : NOM1[p.tipo] || "Step", s: 0, m: 0, open: false, lo: 60, hi: 60, rampa: false, hrz: 0, cad: null, nota: p.nota || "" };
       if (p.dt === "dist") q.m = +p.dv || 0; else if (p.dt === "open") q.open = true; else q.s = +p.dv || 0;
       if (v2) {
         if (p.t === "desc") { q.lo = q.hi = 40; }
@@ -360,7 +360,27 @@
       <span class="ro-it-t"><b>${esc(x.nombre)}</b><small>${esc(x.sub || "")}${t && L.length ? (x.sub ? " · " : "") + hm(t) : ""}</small></span>
       ${x.ruta ? `<span class="ro-elev">${MT.perfilSvg(x.ruta)}</span>` : L.length ? `<span class="bars ro-bars">${barras(L)}</span>` : `<span class="ro-libre">No steps</span>`}</button>`;
   }
-  let LISTA = [], RUTAS_C = null;
+  let LISTA = [], RUTAS_C = null, I_SES = -1;
+  /* Entrenos para el rodillo (sesiones.js): eliges tipo y duración */
+  const SES = window.RodilloSesiones, LS_SES = "endurace-rodillo-ses";
+  const durH = m => m < 60 ? m + " min" : m % 60 ? `${Math.floor(m / 60)} h ${m % 60}` : `${m / 60} h`;
+  function sesionItem() {
+    const c = store.get(LS_SES, null) || { id: "ss", min: 60 }, t = SES.TIPOS.find(t => t.id === c.id) || SES.TIPOS[0], s = SES.crear(t.id, c.min);
+    return { key: `s:${t.id}:${c.min}`, nombre: s.nombre, sub: t.d, pasos: planos(s.ed), origen: "sesion", para: s.para };
+  }
+  function panelSesiones() {
+    const c = store.get(LS_SES, null) || { id: "ss", min: 60 };
+    return `<div class="ro-ses"><div class="ro-chips" role="group" aria-label="Tipo de entreno">${SES.TIPOS.map(t => `<button type="button" class="ro-chip" data-ses-t="${t.id}" aria-pressed="${t.id === c.id}">${t.nombre}</button>`).join("")}</div>
+      <div class="ro-chips ro-dur" role="group" aria-label="Duración">${SES.DURACIONES.map(m => `<button type="button" class="ro-chip" data-ses-m="${m}" aria-pressed="${m === c.min}">${durH(m)}</button>`).join("")}</div>
+      ${I_SES >= 0 ? fila(LISTA[I_SES], I_SES) : ""}</div>`;
+  }
+  function cambiarSesion(campo, v) {
+    const c = store.get(LS_SES, null) || { id: "ss", min: 60 }; c[campo] = v; store.set(LS_SES, c);
+    if (I_SES < 0) return;
+    LISTA[I_SES] = sesionItem();
+    const caja = document.querySelector(".ro-ses"); if (caja) caja.outerHTML = panelSesiones();
+    elegir(I_SES, true);
+  }
   /* ---------- Otros entrenos preparados: Intervals.icu y archivos (.zwo, .erg, .mrc) ---------- */
   const corto = f => new Date(f + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
   const cuando = f => f === iso(new Date()) ? "Today" : corto(f);
@@ -468,15 +488,17 @@
     ]);
     RUTAS_C = RUTAS_C || (MT ? MT.RUTAS.map(r => MT.construir(r)) : []);
     const rutas = RUTAS_C.map(R => ({ key: "m:" + R.id, nombre: R.nombre, sub: `${R.d} · ${kmTxt(R.total)} km · ${R.sube} m`, pasos: [], ruta: R, origen: "ruta" }));
-    LISTA = [...cal, ...plan, ...iv, ...delEditor, ...bib, ...rutas, ...archivos, ...rap, libre];
+    const ses = SES ? [sesionItem()] : [], tests = rap.filter(x => x.test);
+    LISTA = [...cal, ...plan, ...iv, ...delEditor, ...bib, ...ses, ...rutas, ...archivos, ...tests, libre];
+    I_SES = ses.length ? LISTA.indexOf(ses[0]) : -1;
     const grupo = (t, L, extra = "") => L.length || extra ? `<p class="k">${t}</p><div class="ro-g">${L.map(x => fila(x, LISTA.indexOf(x))).join("")}${extra}</div>` : "";
     const abrir = `<label class="ro-it ro-file"><span class="ro-it-t"><b>+ Open a workout file</b><small>.zwo, .erg or .mrc, from TrainingPeaks, Zwift and other apps</small></span><input type="file" id="ro-archivo" accept=".zwo,.erg,.mrc" hidden></label>`;
-    caja.innerHTML = grupo("From your calendar", cal) + grupo("From your weekly plan", plan) + grupo("From Intervals.icu", iv) + grupo("From your editor", delEditor) + grupo("From your library", bib) + grupo("Routes", rutas) +
-      grupo("Your files", archivos, abrir) + grupo("Quick sessions", rap) + grupo("No workout", [libre]) +
+    caja.innerHTML = grupo("From your calendar", cal) + grupo("From your weekly plan", plan) + grupo("From Intervals.icu", iv) + grupo("From your editor", delEditor) + grupo("From your library", bib) + (ses.length ? `<p class="k">Trainer workouts</p>${panelSesiones()}` : "") + grupo("Routes", rutas) +
+      grupo("Your files", archivos, abrir) + grupo("Tests", tests) + grupo("No workout", [libre]) +
       (cal.length || plan.length || iv.length ? "" : `<p class="ro-nota">The bike workouts in your calendar or weekly plan will show up here. <a href="entrenos#crear">Create one in Workouts</a>.</p>`);
     const pedido = new URLSearchParams(location.search).get("e"), prev = store.get("endurace-rodillo-sel", "");
     const x = (pedido && LISTA.find(x => x.key === pedido)) || LISTA.find(x => x.key === prev && x.origen === "archivo") || [...cal, ...plan, ...iv].find(x => x.fecha === hoy) || LISTA.find(x => x.key === prev);
-    if (x) elegir(LISTA.indexOf(x), true);
+    if (x) elegir(LISTA.indexOf(x), true); else if (I_SES >= 0) elegir(I_SES, true);
   }
   function elegir(i, sinScroll) {
     S.sel = LISTA[i]; if (!S.sel) return; store.set("endurace-rodillo-sel", S.sel.key);
@@ -486,6 +508,7 @@
     box.innerHTML = `<p class="k">Up next</p><h2>${esc(S.sel.nombre)}</h2>
       ${S.sel.ruta ? `<div class="ro-elev ro-elev-big">${MT.perfilSvg(S.sel.ruta, 400, 90)}</div><p class="ro-sum"><b>${kmTxt(S.sel.ruta.total)} km</b> · ${S.sel.ruta.sube} m of climbing · max ${String(S.sel.ruta.max).replace(".", ".")} %</p><p class="ro-sum">The trainer sets the gradient of each section. If it gets too hard, lower the difficulty during the ride.</p>` : L.length ? `<div class="bars ro-big">${barras(L)}</div><p class="ro-sum"><b>${hm(durTotal(L))}</b> · ${L.length} steps · with your FTP of ${FTP} W</p>
       <ol class="ro-pasos">${L.slice(0, 40).map(q => `<li><i style="background:${colorDe(pctMedio(q))}"></i><b>${durTxt(q)}</b><span>${esc(q.n)} · ${objTxt(q)}${q.cad ? ` · ${q.cad[0]}${q.cad[1] !== q.cad[0] ? "–" + q.cad[1] : ""} rpm` : ""}</span></li>`).join("")}${L.length > 40 ? `<li class="mute">and ${L.length - 40} more steps</li>` : ""}</ol>` : `<p class="ro-sum">Ride at your own pace. Change the gradient with the buttons or the arrow keys.</p>`}
+      ${S.sel.para ? `<p class="ro-nota">${esc(S.sel.para)}</p>` : ""}
       ${S.sel.notas ? `<p class="ro-nota"><b>From your coach</b> ${esc(S.sel.notas)}</p>` : ""}`;
     pintarEmpezar();
     if (!sinScroll && matchMedia("(max-width:900px)").matches) box.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -792,6 +815,8 @@ ${pts}
     $("ro-peso").addEventListener("change", e => { const v = +String(e.target.value).replace(",", "."); if (v >= 30 && v <= 160) { PESO = v; store.set(LS_PESO, v); } else e.target.value = PESO; });
     document.addEventListener("click", e => {
       const t = e.target.closest("button"); if (!t) return;
+      if (t.dataset.sesT) return cambiarSesion("id", t.dataset.sesT);
+      if (t.dataset.sesM) return cambiarSesion("min", +t.dataset.sesM);
       if (t.dataset.sel != null) return elegir(+t.dataset.sel);
       if (t.dataset.q) return desconectar(t.dataset.q);
       if (t.dataset.cambiar) { BUSCANDO[t.dataset.cambiar] = false; return elegirAparato(t.dataset.cambiar); }

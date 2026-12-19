@@ -144,3 +144,11 @@ html.ro-rodando .site-header,html.ro-rodando .footer,html.ro-rodando .app-bar,ht
 .ro-elev{display:block;height:38px}
 .ro-elev svg{width:100%;height:100%;display:block}
 .ro-elev-big{height:90px;margin:0 0 10px;background:rgba(255,255,255,.03);border-radius:12px;overflow:hidden}
+
+/* Entrenos por tipo y duración */
+.ro-ses{display:grid;gap:10px}
+.ro-chips{display:flex;flex-wrap:wrap;gap:6px}
+.ro-chip{border:1px solid var(--line2);background:var(--panel2);color:#c9c6c0;border-radius:999px;padding:7px 12px;font:600 .82rem var(--font-body);cursor:pointer}
+.ro-chip:hover{color:var(--white)}
+.ro-chip[aria-pressed="true"]{background:var(--orange);border-color:var(--orange);color:#0b0b0b}
+.ro-dur .ro-chip{padding:6px 10px;font-size:.78rem}
