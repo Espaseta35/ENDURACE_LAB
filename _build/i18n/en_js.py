@@ -3900,6 +3900,8 @@ NO |= {'entrenos?dia={0}#cal', '{0} | ENDURACE LAB', '5 min', '60 min', 'Workout
 
 TJ.update({'Cuánto cae tu rendimiento por latido de la primera mitad a la segunda. Tiene sentido en entrenos continuos: por debajo del 5 % en uno largo y suave, tu base aeróbica aguanta bien. En series o en progresivos sale negativo.': 'How much your output per heartbeat drops from the first half to the second. It is meaningful in steady workouts: under 5 % in a long, easy one means your aerobic base holds up well. In intervals or progressive runs it comes out negative.', 'Rindes más en la segunda mitad': 'You perform better in the second half'})
 
+TJ.update({'Para recuperar actividades anteriores, Garmin necesita el permiso de datos históricos. Desconecta Garmin, vuelve a conectarlo y deja marcadas todas las casillas.': 'To recover older activities, Garmin needs the historical data permission. Disconnect Garmin, connect it again and leave every box ticked.'})
+
 RAW_JS = [
     ('"es-ES"', '"en-GB"'), ("'es-ES'", "'en-GB'"), ('.replace(".", ",")', '.replace(".", ".")'),
 ]

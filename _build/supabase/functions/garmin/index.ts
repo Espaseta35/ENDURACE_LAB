@@ -318,6 +318,7 @@ Deno.serve(async (req) => {
         ]);
         if (r1 && !r1.ok && r1.status !== 409) console.error("recuperar", r1.status, JSON.stringify(r1.datos).slice(0, 200));
         if (r2 && !r2.ok && r2.status !== 409) console.error("recuperar detalle", r2.status, JSON.stringify(r2.datos).slice(0, 200));
+        if (r1 && r1.status === 412) throw new Aviso("Para recuperar actividades anteriores, Garmin necesita el permiso de datos históricos. Desconecta Garmin, vuelve a conectarlo y deja marcadas todas las casillas.", 412);
         if (!r1 || (!r1.ok && r1.status !== 409)) throw new Aviso("Garmin no ha aceptado la petición. Inténtalo de nuevo en un rato.", 502);
         return json(req, { ok: true, yaPedido: r1.status === 409 });
       }

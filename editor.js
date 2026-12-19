@@ -448,6 +448,7 @@
     $("#ed-enviar-garmin").hidden = !G.ok; puntoReloj();
     const sa = $("#ed-g-sinact"); if (sa) sa.hidden = !(G.ok && (e.permisos || []).length && !(e.permisos || []).includes("ACTIVITY_EXPORT"));
     const gp = $("#ed-g-gps"); if (gp) gp.checked = !!e.gps;
+    const per = e.permisos || [], sh = $("#ed-g-sinhist"); if (sh) sh.hidden = !(G.ok && per.length && !per.includes("HISTORICAL_DATA_EXPORT"));
     pintarCal();
     $("#ed-enviar").className = G.ok ? "button button-outline" : "button button-orange";
     $("#ed-enviar").textContent = G.ok ? "Enviar a Intervals.icu" : "Enviar a mi reloj ↗";

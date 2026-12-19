@@ -316,6 +316,7 @@
             <div id="ed-g-on" hidden><p style="margin:0">Tu cuenta de Garmin está conectada. Los entrenos llegan directos a tu calendario de Garmin Connect y de ahí al reloj. Cuando los haces, la actividad vuelve sola aquí y a tu informe.</p><p class="ed-help" id="ed-g-sinact" hidden>Para que vuelvan tus actividades, desconecta y vuelve a conectar Garmin y deja marcado <b>compartir actividades</b>.</p><div class="ed-g-extra">
               <label class="ed-g-gps"><input type="checkbox" id="ed-g-gps"><span><b>Guardar mis recorridos GPS</b><small>Para ver el mapa de cada entreno. En el mapa y en la imagen para compartir se ocultan los primeros y los últimos 200 m.</small></span></label>
               <div class="ed-g-rec"><button type="button" class="ed-mini" id="ed-g-recuperar">Recuperar mis actividades</button><small>¿Falta algún entreno? Garmin vuelve a mandar los de las últimas 2 semanas.</small></div>
+              <p class="ed-help" id="ed-g-sinhist" hidden>Para recuperar actividades anteriores, Garmin necesita el permiso de <b>datos históricos</b>. Desconecta Garmin, vuelve a conectarlo y deja marcadas todas las casillas.</p>
               <p class="ed-msg" id="ed-g-msg2" aria-live="polite"></p>
             </div><button type="button" class="text-link" id="ed-g-desconectar" style="background:none;border:0;padding:0;margin-top:8px;cursor:pointer">Desconectar Garmin</button></div>
             <div id="ed-g-off"><p style="margin:0 0 10px">Conecta tu cuenta de Garmin: envía los entrenos directos a tu reloj y, cuando los hagas, tus actividades vuelven solas a tu informe.</p><button type="button" class="button button-orange" id="ed-g-conectar">Conectar Garmin</button><p class="ed-help" id="ed-g-sin" hidden>Necesitas una cuenta de ENDURACE LAB (gratis): te llevamos a crearla y vuelves aquí.</p><p class="ed-help">Al conectar, guardamos en tu cuenta los entrenos que envías y tus actividades de Garmin (fecha, deporte, duración, distancia, pulso y potencia) para marcarlos como hechos y mostrarte tu informe. Al desconectar se borran. <a href="privacidad#garmin">Privacidad</a></p></div>
@@ -357,7 +358,7 @@
   <script src="garmin.js?v=9"></script>
   <script src="analisis.js?v=5"></script>
   <script src="compartir.js?v=3"></script>
-  <script src="editor.js?v=21"></script>
+  <script src="editor.js?v=22"></script>
   <script src="detalle.js?v=2"></script>
   <script src="fx.js" defer></script>
   <script src="app.js?v=15"></script>

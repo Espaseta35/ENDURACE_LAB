@@ -5967,3 +5967,6 @@ T.update({'Guardar mis recorridos GPS': 'Save my GPS routes', 'Para ver el mapa 
 
 # Página de entreno
 T.update({'Cargando tu entreno…': 'Loading your workout…', 'Entreno | ENDURACE LAB': 'Workout | ENDURACE LAB', 'Todos los datos de tu entreno: recorrido, gráficas, zonas, carga y vueltas.': 'All your workout data: route, charts, zones, load and laps.', '← Calendario': '← Calendar'})
+
+# Aviso de permiso de datos históricos de Garmin (Mi reloj)
+T.update({'Para recuperar actividades anteriores, Garmin necesita el permiso de': 'To recover older activities, Garmin needs the', 'datos históricos': 'historical data', '. Desconecta Garmin, vuelve a conectarlo y deja marcadas todas las casillas.': ' permission. Disconnect Garmin, connect it again and leave every box ticked.'})
