@@ -465,7 +465,14 @@
   });
   $("#ed-g-recuperar") && $("#ed-g-recuperar").addEventListener("click", async e => {
     const m = $("#ed-g-msg2"), b = e.target; b.disabled = true; m.textContent = "Asking Garmin…";
-    try { const r = await GA.recuperar(14); m.textContent = r && r.yaPedido ? "You asked recently. Garmin is sending them: check back in a few minutes." : "Done ✓ Garmin will send your activities from the last 2 weeks in a few minutes. Then reload the calendar."; }
+    try {
+      const r = await GA.recuperar(14) || {}, n = +r.plan || 0;
+      const plan = n ? (n === 1 ? "I brought back 1 planned workout from your Garmin calendar. " : `I brought back ${n} planned workouts from your Garmin calendar. `) : "";
+      m.textContent = r.historico === false ? plan + "To recover your older activities, Garmin needs the historical data permission. New ones will arrive on their own."
+        : r.yaPedido ? plan + "You asked recently. Garmin is sending them: check back in a few minutes."
+        : plan + "Done ✓ Garmin will send your activities from the last 2 weeks in a few minutes. Then reload the calendar.";
+      if (n) { CAL.datos = null; pintarCal(); }
+    }
     catch (err) { m.textContent = String(err); }
     finally { setTimeout(() => { b.disabled = false; }, 30000); }
   });

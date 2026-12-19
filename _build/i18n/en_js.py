@@ -3902,6 +3902,8 @@ TJ.update({'Cuánto cae tu rendimiento por latido de la primera mitad a la segun
 
 TJ.update({'Para recuperar actividades anteriores, Garmin necesita el permiso de datos históricos. Desconecta Garmin, vuelve a conectarlo y deja marcadas todas las casillas.': 'To recover older activities, Garmin needs the historical data permission. Disconnect Garmin, connect it again and leave every box ticked.'})
 
+TJ.update({'He vuelto a traer 1 entreno planificado de tu calendario de Garmin. ': 'I brought back 1 planned workout from your Garmin calendar. ', 'He vuelto a traer {0} entrenos planificados de tu calendario de Garmin. ': 'I brought back {0} planned workouts from your Garmin calendar. ', 'Para recuperar tus actividades anteriores, Garmin necesita el permiso de datos históricos. Las nuevas te llegarán solas.': 'To recover your older activities, Garmin needs the historical data permission. New ones will arrive on their own.'})
+
 RAW_JS = [
     ('"es-ES"', '"en-GB"'), ("'es-ES'", "'en-GB'"), ('.replace(".", ",")', '.replace(".", ".")'),
 ]

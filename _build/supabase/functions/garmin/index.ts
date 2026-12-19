@@ -168,6 +168,40 @@ async function guardarDetalle(userId: string, d: any, gps: boolean) {
   if (error) console.error("detalle", error);
 }
 
+/* Trae a la web los entrenos creados con ENDURACE LAB que siguen en el calendario de Garmin (por ejemplo, tras
+   desconectar y volver a conectar). Solo los nuestros (workoutProvider) y sin duplicar (schedule_id). */
+async function traerPlan(userId: string, tk: string) {
+  const hoy = new Date().toISOString().slice(0, 10);
+  const r = await garmin(tk, "GET", `/training-api/schedule?startDate=${masDias(hoy, -60)}&endDate=${masDias(hoy, 120)}`);
+  if (!r.ok || !Array.isArray(r.datos)) { console.error("traer plan", r.status, JSON.stringify(r.datos).slice(0, 200)); return 0; }
+  const { data: ya } = await admin.from("calendario").select("schedule_id").eq("user_id", userId).not("schedule_id", "is", null);
+  const tengo = new Set((ya || []).map((x: any) => entero(x.schedule_id)));
+  const entrenos = new Map<number, any>();
+  let n = 0, pedidos = 0;
+  for (const s of r.datos) {
+    const sid = entero(s?.scheduleId), wid = entero(s?.workoutId), fecha = String(s?.date || "").slice(0, 10);
+    if (!sid || !wid || tengo.has(sid) || !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) continue;
+    if (!entrenos.has(wid)) {
+      if (pedidos >= 60) break;   /* Garmin admite 100 peticiones por minuto: el resto, la próxima vez */
+      pedidos++;
+      const g = await garmin(tk, "GET", `/training-api/workout/v2/${wid}`);
+      entrenos.set(wid, g.ok ? g.datos : null);
+    }
+    const w = entrenos.get(wid);
+    if (!w || !/ENDURACE LAB/i.test(String(w.workoutProvider || "") + String(w.workoutSourceId || ""))) continue;
+    const fila = { user_id: userId, fecha, deporte: String(w.sport || "").slice(0, 40), nombre: String(w.workoutName || "Entreno").slice(0, 80), minutos: minutosPrevistos(w), workout_id: wid, schedule_id: sid };
+    const { data: nueva, error } = await admin.from("calendario").insert(fila).select("id").single();
+    if (error) { console.error("traer plan fila", error); continue; }
+    tengo.add(sid); n++;
+    /* Si la actividad de ese día ya está, se enlaza */
+    const { data: acts } = await admin.from("garmin_actividades").select("summary_id, deporte").eq("user_id", userId).eq("fecha", fecha);
+    const { data: usadas } = await admin.from("calendario").select("actividad").eq("user_id", userId).eq("fecha", fecha).not("actividad", "is", null);
+    const libres = (acts || []).filter((x: any) => familia(x.deporte) === fila.deporte && !(usadas || []).some((u: any) => u.actividad === x.summary_id));
+    if (libres.length && nueva) await admin.from("calendario").update({ actividad: libres[0].summary_id }).eq("id", nueva.id);
+  }
+  return n;
+}
+
 /* ---------- Avisos de Garmin (desconexión, permisos y actividades nuevas) ---------- */
 async function aviso(cuerpo: any) {
   for (const d of cuerpo.deregistrations || []) if (d.userId) {
@@ -291,6 +325,7 @@ Deno.serve(async (req) => {
           const bd = await garmin(t.access_token, "GET", `/wellness-api/rest/backfill/activityDetails?summaryStartTimeInSeconds=${ini}&summaryEndTimeInSeconds=${fin}`).catch(() => null);
           if (bd && !bd.ok && bd.status !== 409) console.error("backfill detalle", bd.status, JSON.stringify(bd.datos).slice(0, 200));
         }
+        await traerPlan(user.id, t.access_token).catch(e => console.error("traer plan", e));
         return json(req, { ok: true, permisos: per.datos?.permissions || [] });
       }
       case "estado": {
@@ -311,6 +346,7 @@ Deno.serve(async (req) => {
       case "recuperar": {   /* Pide a Garmin que vuelva a mandar las actividades (y su detalle) de los últimos días */
         const dias = Math.max(1, Math.min(30, entero(b.dias) || 14));
         const tk = await tokenDe(user.id), fin = Math.floor(Date.now() / 1000), ini = fin - dias * 86400;
+        const plan = await traerPlan(user.id, tk).catch(e => { console.error("traer plan", e); return 0; });
         const q = `summaryStartTimeInSeconds=${ini}&summaryEndTimeInSeconds=${fin}`;
         const [r1, r2] = await Promise.all([
           garmin(tk, "GET", `/wellness-api/rest/backfill/activities?${q}`).catch(() => null),
@@ -318,9 +354,10 @@ Deno.serve(async (req) => {
         ]);
         if (r1 && !r1.ok && r1.status !== 409) console.error("recuperar", r1.status, JSON.stringify(r1.datos).slice(0, 200));
         if (r2 && !r2.ok && r2.status !== 409) console.error("recuperar detalle", r2.status, JSON.stringify(r2.datos).slice(0, 200));
-        if (r1 && r1.status === 412) throw new Aviso("Para recuperar actividades anteriores, Garmin necesita el permiso de datos históricos. Desconecta Garmin, vuelve a conectarlo y deja marcadas todas las casillas.", 412);
+        if (r1 && r1.status === 412) return json(req, { ok: true, plan, historico: false });
+        if (r1 && r1.status === 429) throw new Aviso("Garmin está recibiendo demasiadas peticiones. Espera unos minutos y vuelve a probar.", 429);
         if (!r1 || (!r1.ok && r1.status !== 409)) throw new Aviso("Garmin no ha aceptado la petición. Inténtalo de nuevo en un rato.", 502);
-        return json(req, { ok: true, yaPedido: r1.status === 409 });
+        return json(req, { ok: true, plan, yaPedido: r1.status === 409 });
       }
       case "enviar": {
         const fecha = fechaOk(b.fecha);
