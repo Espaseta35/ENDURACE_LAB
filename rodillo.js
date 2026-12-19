@@ -44,7 +44,8 @@
       if (p.libre) q.libre = true;
       if (q.s || q.m || q.open) out.push(q);
     };
-    ed.pasos.forEach(b => b.k === "rep" ? Array.from({ length: Math.max(1, +b.n || 1) }, () => (b.pasos || []).forEach(uno)) : uno(b));
+    const recorrer = l => (l || []).forEach(b => b.k === "rep" ? Array.from({ length: Math.max(1, +b.n || 1) }, () => recorrer(b.pasos)) : uno(b));   /* bloques dentro de bloques */
+    recorrer(ed.pasos);
     return out;
   }
   /* Duración estimada de un paso (los de distancia, a unos 30 km/h) */
@@ -364,23 +365,26 @@
   /* Entrenos para el rodillo (sesiones.js): eliges tipo y duración */
   const SES = window.RodilloSesiones, LS_SES = "endurace-rodillo-ses";
   const durH = m => m < 60 ? m + " min" : m % 60 ? `${Math.floor(m / 60)} h ${m % 60}` : `${m / 60} h`;
-  function sesionItem() {
-    const c = store.get(LS_SES, null) || { id: "ss", min: 60 }, t = SES.TIPOS.find(t => t.id === c.id) || SES.TIPOS[0], s = SES.crear(t.id, c.min);
-    return { key: `s:${t.id}:${c.min}`, nombre: s.nombre, sub: t.d, pasos: planos(s.ed), origen: "sesion", para: s.para };
+  const elegido = () => store.get(LS_SES, null) || { id: "ss", min: 60 };
+  /* Los 12 tipos para la duración elegida */
+  function sesionItems() {
+    const c = elegido();
+    return SES.TIPOS.map(t => { const s = SES.crear(t.id, c.min); return { key: `s:${t.id}:${c.min}`, tipo: t.id, nombre: s.nombre, sub: t.nombre + " · " + t.d, pasos: planos(s.ed), origen: "sesion", para: s.para }; });
   }
   function panelSesiones() {
-    const c = store.get(LS_SES, null) || { id: "ss", min: 60 };
-    return `<div class="ro-ses"><div class="ro-chips" role="group" aria-label="Tipo de entreno">${SES.TIPOS.map(t => `<button type="button" class="ro-chip" data-ses-t="${t.id}" aria-pressed="${t.id === c.id}">${t.nombre}</button>`).join("")}</div>
-      <div class="ro-chips ro-dur" role="group" aria-label="Duración">${SES.DURACIONES.map(m => `<button type="button" class="ro-chip" data-ses-m="${m}" aria-pressed="${m === c.min}">${durH(m)}</button>`).join("")}</div>
-      ${I_SES >= 0 ? fila(LISTA[I_SES], I_SES) : ""}</div>`;
+    const c = elegido(), n = SES.TIPOS.length;
+    return `<div class="ro-ses"><div class="ro-chips ro-dur" role="group" aria-label="Duración">${SES.DURACIONES.map(m => `<button type="button" class="ro-chip" data-ses-m="${m}" aria-pressed="${m === c.min}">${durH(m)}</button>`).join("")}</div>
+      <div class="ro-g">${I_SES >= 0 ? LISTA.slice(I_SES, I_SES + n).map((x, k) => fila(x, I_SES + k)).join("") : ""}</div></div>`;
   }
   function cambiarSesion(campo, v) {
-    const c = store.get(LS_SES, null) || { id: "ss", min: 60 }; c[campo] = v; store.set(LS_SES, c);
+    const c = elegido(); c[campo] = v; store.set(LS_SES, c);
     if (I_SES < 0) return;
-    LISTA[I_SES] = sesionItem();
+    const nuevos = sesionItems(), estaba = S.sel && S.sel.origen === "sesion";
+    LISTA.splice(I_SES, nuevos.length, ...nuevos);
     const caja = document.querySelector(".ro-ses"); if (caja) caja.outerHTML = panelSesiones();
-    elegir(I_SES, true);
+    if (estaba) elegir(I_SES + Math.max(0, SES.TIPOS.findIndex(t => t.id === c.id)), true);
   }
+
   /* ---------- Otros entrenos preparados: Intervals.icu y archivos (.zwo, .erg, .mrc) ---------- */
   const corto = f => new Date(f + "T12:00:00").toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short" });
   const cuando = f => f === iso(new Date()) ? "Hoy" : corto(f);
@@ -488,7 +492,7 @@
     ]);
     RUTAS_C = RUTAS_C || (MT ? MT.RUTAS.map(r => MT.construir(r)) : []);
     const rutas = RUTAS_C.map(R => ({ key: "m:" + R.id, nombre: R.nombre, sub: `${R.d} · ${kmTxt(R.total)} km · ${R.sube} m`, pasos: [], ruta: R, origen: "ruta" }));
-    const ses = SES ? [sesionItem()] : [], tests = rap.filter(x => x.test);
+    const ses = SES ? sesionItems() : [], tests = rap.filter(x => x.test);
     LISTA = [...cal, ...plan, ...iv, ...delEditor, ...bib, ...ses, ...rutas, ...archivos, ...tests, libre];
     I_SES = ses.length ? LISTA.indexOf(ses[0]) : -1;
     const grupo = (t, L, extra = "") => L.length || extra ? `<p class="k">${t}</p><div class="ro-g">${L.map(x => fila(x, LISTA.indexOf(x))).join("")}${extra}</div>` : "";
@@ -498,10 +502,11 @@
       (cal.length || plan.length || iv.length ? "" : `<p class="ro-nota">Los entrenos de bici que tengas en tu calendario o en tu plan de semana saldrán aquí. <a href="entrenos#crear">Crea uno en Entrenos</a>.</p>`);
     const pedido = new URLSearchParams(location.search).get("e"), prev = store.get("endurace-rodillo-sel", "");
     const x = (pedido && LISTA.find(x => x.key === pedido)) || LISTA.find(x => x.key === prev && x.origen === "archivo") || [...cal, ...plan, ...iv].find(x => x.fecha === hoy) || LISTA.find(x => x.key === prev);
-    if (x) elegir(LISTA.indexOf(x), true); else if (I_SES >= 0) elegir(I_SES, true);
+    if (x) elegir(LISTA.indexOf(x), true); else if (I_SES >= 0) elegir(I_SES + Math.max(0, SES.TIPOS.findIndex(t => t.id === elegido().id)), true);
   }
   function elegir(i, sinScroll) {
     S.sel = LISTA[i]; if (!S.sel) return; store.set("endurace-rodillo-sel", S.sel.key);
+    if (S.sel.origen === "sesion") { const c = elegido(); c.id = S.sel.tipo; store.set(LS_SES, c); }
     document.querySelectorAll(".ro-it").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.sel === String(i))));
     const L = S.sel.pasos, box = $("ro-prev");
     box.hidden = false;
@@ -815,7 +820,6 @@ ${pts}
     $("ro-peso").addEventListener("change", e => { const v = +String(e.target.value).replace(",", "."); if (v >= 30 && v <= 160) { PESO = v; store.set(LS_PESO, v); } else e.target.value = PESO; });
     document.addEventListener("click", e => {
       const t = e.target.closest("button"); if (!t) return;
-      if (t.dataset.sesT) return cambiarSesion("id", t.dataset.sesT);
       if (t.dataset.sesM) return cambiarSesion("min", +t.dataset.sesM);
       if (t.dataset.sel != null) return elegir(+t.dataset.sel);
       if (t.dataset.q) return desconectar(t.dataset.q);
