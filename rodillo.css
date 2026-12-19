@@ -4,6 +4,9 @@
 .ro .b1:disabled,.ro .b2:disabled{opacity:.4;cursor:not-allowed}
 .ro .b1,.ro .b2{cursor:pointer}
 .ro-aviso{background:#1d120c;border:1px solid rgba(255,91,31,.45);border-radius:16px;padding:14px 18px;margin:0 0 16px;color:#e6e2da;font-size:.92rem}
+.ro-pro{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}
+.ro-lock{color:var(--muted);font-weight:600;font-size:.88rem}
+.ro-demo{flex-basis:100%;color:var(--muted);font-size:.8rem}
 .ro-rec{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}
 .ro-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px;align-items:start}
 .ro-col{display:grid;gap:16px}
@@ -31,6 +34,8 @@
 .ro-elige .k:first-child{margin-top:0}
 .ro-g{display:grid;gap:8px}
 .ro-it{display:grid;grid-template-columns:minmax(0,1fr) 38%;gap:14px;align-items:center;text-align:left;width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:12px 14px;color:var(--white);cursor:pointer;font:inherit}
+.ro-file{grid-template-columns:1fr;border-style:dashed}
+.ro-file b{color:var(--orange)}
 .ro-it:hover{border-color:var(--line2)}
 .ro-it[aria-pressed="true"]{border-color:var(--orange);background:linear-gradient(160deg,#1d120c,#17171a 60%)}
 .ro-it-t b{display:block;font-size:.95rem}

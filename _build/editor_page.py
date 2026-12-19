@@ -181,6 +181,7 @@ EDITOR = '''
         <button type="button" role="tab" data-pest="planes" aria-selected="true">Planes</button>
         <button type="button" role="tab" data-pest="crear" aria-selected="false">Crear entreno</button>
         <button type="button" role="tab" data-pest="reloj" aria-selected="false">Mi reloj<i id="ed-tab-dot" hidden></i></button>
+        <a class="ed-tab-rod" href="rodillo">Rodillo <span class="pro-badge">PRO</span></a>
       </div>
 
       <!-- PLANES DE SEMANA -->

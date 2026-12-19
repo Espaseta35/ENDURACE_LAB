@@ -143,6 +143,12 @@
   const recordar = (que, dev) => { const g = guardados(); g[que] = { id: dev.id, name: dev.name || "" }; store.set(LS_DISP, g); };
   const olvidar = que => { const g = guardados(); delete g[que]; store.set(LS_DISP, g); };
   const BUSCANDO = { rodillo: false, pulso: false };
+  /* El rodillo es de LAB PRO: sin PRO se ve todo y se puede probar la demo con el simulador */
+  let PRO = null, SESION = false;
+  async function comprobarPro() {
+    try { const u = window.Cuenta && Cuenta.activo ? await Cuenta.usuario() : null; SESION = !!u; PRO = !!(u && Cuenta.esPro && Cuenta.esPro(u)); } catch (e) { PRO = false; }
+    pintarDisp(); if (PRO) conectarGuardados();
+  }
   const FILTRO = { rodillo: { filters: [{ services: [UUID.ftms] }, { services: [UUID.cps] }], optionalServices: [UUID.ftms, UUID.cps, UUID.hrs] }, pulso: { filters: [{ services: [UUID.hrs] }] } };
   const ERROR = { rodillo: "No he podido conectar con tu rodillo. Comprueba que está encendido y que no lo tiene otra app (Zwift, la app de la marca…).", pulso: "No he podido conectar el pulsómetro. Si es una banda, mójala y póntela antes de conectar." };
 
@@ -160,7 +166,7 @@
   const usar = (que, dev) => que === "rodillo" ? usarRodillo(dev) : usarPulso(dev);
   /* Elegir en la lista del navegador. «solo»: buscar solo el aparato guardado (por su nombre) */
   async function elegirAparato(que, solo) {
-    const msg = $("ro-msg"); if (!BT) return;
+    const msg = $("ro-msg"); if (!BT || !PRO) return;
     const g = guardados()[que], opc = solo && g && g.name ? { filters: [{ name: g.name }], optionalServices: FILTRO.rodillo.optionalServices } : FILTRO[que];
     try {
       const dev = await navigator.bluetooth.requestDevice(opc);
@@ -171,6 +177,7 @@
   }
   /* Conectar el guardado: sin preguntar si el navegador lo recuerda; si no, la lista solo con ese aparato */
   async function conectarGuardado(que) {
+    if (!PRO) return;
     const g = guardados()[que]; if (!g) return elegirAparato(que);
     const dev = await aparatoRecordado(g);
     if (!dev) return elegirAparato(que, true);
@@ -301,6 +308,7 @@
   /* ---------- Textos ---------- */
   function objTxt(q) {
     if (!q) return "";
+    if (q.libre && q.n === "Libre") return "a tu ritmo";
     if (q.hrz) return q.hrPct ? `pulso ${q.hrPct[0]}${q.hrPct[1] !== q.hrPct[0] ? "–" + q.hrPct[1] : ""} % de tu umbral` : `pulso en zona ${q.hrz}`;
     const a = Math.round(FTP * q.lo / 100 * S.ajuste / 100), b = Math.round(FTP * q.hi / 100 * S.ajuste / 100);
     return a === b ? `${a} W` : q.rampa ? `${a} → ${b} W` : `${a}–${b} W`;
@@ -323,9 +331,16 @@
       if (g) return `<span class="row"><button type="button" class="${que === "rodillo" ? "b1" : "b2"}" data-guardado="${que}"${dis}>Conectar ${esc(n)}</button><button type="button" class="b2 sm" data-cambiar="${que}"${dis}>Elegir otro</button><button type="button" class="ro-olvidar" data-olvidar="${que}">Olvidar</button></span>`;
       return null;
     };
-    r.innerHTML = DEV.sim ? `<span class="ro-ok"><i></i>Simulador (sin rodillo)</span><button type="button" class="b2 sm" data-q="rodillo">Quitar</button>`
+    const caja0 = $("ro-pro"); if (caja0) { caja0.hidden = PRO !== false; caja0.querySelector("[data-entrar]").hidden = SESION; }
+    if (PRO !== true && !DEV.sim) {
+      r.innerHTML = `<span class="ro-lock">${PRO === null ? "Comprobando tu cuenta…" : "Con LAB PRO"}</span><button type="button" class="b2" id="ro-c-sim">Probar la demo</button>`;
+      h.innerHTML = `<span class="ro-lock">${PRO === null ? "" : "Con LAB PRO"}</span>`;
+      if (txt != null) $("ro-msg").textContent = txt;
+      pintarEmpezar(); return;
+    }
+    r.innerHTML = DEV.sim ? `<span class="ro-ok"><i></i>Simulador (sin rodillo)</span><button type="button" class="b2 sm" data-q="rodillo">Quitar</button>` + (PRO ? "" : `<span class="ro-demo">Demo con datos simulados</span>`)
       : (caja("rodillo", "Rodillo", DEV.rodillo && !DEV.cp ? " · solo potencia, sin modo ERG" : "") || `<button type="button" class="b1" id="ro-c-rod"${dis}>Conectar rodillo</button>`) + (DEV.rodillo || BUSCANDO.rodillo ? "" : `<button type="button" class="b2" id="ro-c-sim">Probar sin rodillo</button>`);
-    h.innerHTML = caja("pulso", "Pulsómetro") || `<button type="button" class="b2" id="ro-c-hr"${dis}>Conectar pulsómetro</button>`;
+    h.innerHTML = !PRO ? `<span class="ro-lock">Con LAB PRO</span>` : caja("pulso", "Pulsómetro") || `<button type="button" class="b2" id="ro-c-hr"${dis}>Conectar pulsómetro</button>`;
     if (txt != null) $("ro-msg").textContent = txt;
     pintarEmpezar();
     const rv = $("rv-disp"); if (rv) rv.textContent = DEV.rodillo || DEV.sim ? "" : "Rodillo desconectado";
@@ -342,28 +357,119 @@
       ${L.length ? `<span class="bars ro-bars">${barras(L)}</span>` : `<span class="ro-libre">Sin pasos</span>`}</button>`;
   }
   let LISTA = [];
+  /* ---------- Otros entrenos preparados: Intervals.icu y archivos (.zwo, .erg, .mrc) ---------- */
+  const corto = f => new Date(f + "T12:00:00").toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short" });
+  const cuando = f => f === iso(new Date()) ? "Hoy" : corto(f);
+  /* workout_doc de Intervals.icu → pasos (potencia en % FTP, vatios o zona; pulso en % umbral o zona) */
+  function deIntervals(doc) {
+    const out = [];
+    const uno = p => {
+      if (Array.isArray(p.steps) && p.steps.length) { for (let r = 0; r < Math.max(1, +p.reps || 1); r++) p.steps.forEach(uno); return; }
+      const q = { n: p.warmup ? "Calentamiento" : p.cooldown ? "Calma" : "Serie", s: +p.duration || 0, m: p.duration ? 0 : +p.distance || 0, open: false, lo: 60, hi: 60, rampa: false, hrz: 0, cad: null, nota: p.text || "" };
+      const v = (o, k) => +(o[k] ?? o.value ?? 0);
+      if (p.power) {
+        const a = v(p.power, "start"), b = v(p.power, "end"), u = p.power.units;
+        if (u === "w") { q.lo = a / FTP * 100; q.hi = b / FTP * 100; } else if (u === "power_zone") { [q.lo, q.hi] = ZW[Math.round(a)] || ZW[2]; } else { q.lo = a; q.hi = b; }
+        q.rampa = !!p.ramp && q.lo !== q.hi;
+      } else if (p.hr) {
+        const a = v(p.hr, "start"), b = v(p.hr, "end");
+        if (p.hr.units === "hr_zone") { [q.lo, q.hi] = ZH[Math.round(a)] || ZH[2]; q.hrz = Math.round(a) || 2; } else { q.lo = deHr(a)[0]; q.hi = deHr(b)[1]; q.hrz = 1; q.hrPct = [Math.round(a), Math.round(b)]; }
+      } else if (p.freeride) { q.libre = true; }
+      if (p.cadence) q.cad = [v(p.cadence, "start"), v(p.cadence, "end")];
+      if (q.s || q.m) out.push(q);
+    };
+    (doc && doc.steps || []).forEach(uno);
+    return out;
+  }
+  async function deIntervalsCal() {
+    const k = claveIV(); if (!k) return [];
+    try {
+      const d = new Date(), a = new Date(d), b = new Date(d); a.setDate(d.getDate() - 3); b.setDate(d.getDate() + 21);
+      const r = await fetch(`https://intervals.icu/api/v1/athlete/0/events?oldest=${iso(a)}&newest=${iso(b)}&category=WORKOUT`, { headers: { Authorization: "Basic " + btoa("API_KEY:" + k) } });
+      if (!r.ok) return [];
+      return (await r.json()).filter(e => /Ride/i.test(e.type || "") && e.workout_doc).map(e => ({ key: "iv:" + e.id, nombre: e.name || "Entreno de Intervals", sub: cuando(String(e.start_date_local).slice(0, 10)) + " · Intervals.icu", pasos: deIntervals(e.workout_doc), origen: "intervals", fecha: String(e.start_date_local).slice(0, 10) })).filter(x => x.pasos.length);
+    } catch (e) { return []; }
+  }
+  /* .zwo (Zwift, TrainingPeaks): potencias en tanto por uno del FTP */
+  function deZwo(txt) {
+    const doc = new DOMParser().parseFromString(txt, "application/xml"), w = doc.querySelector("workout"); if (!w) throw "zwo";
+    const out = [], n = x => +x || 0, at = (el, k) => el.getAttribute(k), cad = el => at(el, "Cadence") ? [n(at(el, "Cadence")), n(at(el, "Cadence"))] : null;
+    const paso = (nom, s, a, b, el, extra) => { if (s > 0) out.push(Object.assign({ n: nom, s, m: 0, open: false, lo: Math.round(a * 100), hi: Math.round(b * 100), rampa: Math.round(a * 100) !== Math.round(b * 100), hrz: 0, cad: cad(el), nota: "" }, extra || {})); };
+    for (const el of w.children) {
+      const t = el.tagName, s = n(at(el, "Duration"));
+      if (t === "Warmup" || t === "Cooldown" || t === "Ramp") paso(t === "Warmup" ? "Calentamiento" : t === "Cooldown" ? "Calma" : "Serie", s, n(at(el, "PowerLow")), n(at(el, "PowerHigh")), el);
+      else if (t === "SteadyState") paso("Serie", s, n(at(el, "Power") || at(el, "PowerLow")), n(at(el, "Power") || at(el, "PowerHigh")), el);
+      else if (t === "IntervalsT") { for (let r = 0; r < Math.max(1, n(at(el, "Repeat"))); r++) { const on = n(at(el, "OnPower") || at(el, "PowerOnHigh")), off = n(at(el, "OffPower") || at(el, "PowerOffLow")); paso("Serie", n(at(el, "OnDuration")), on, on, el); paso("Recuperación", n(at(el, "OffDuration")), off, off, el); } }
+      else if (t === "FreeRide" || t === "MaxEffort") paso("Libre", s, .6, .6, el, { libre: true });
+    }
+    return { nombre: (doc.querySelector("name") || {}).textContent || "", pasos: out };
+  }
+  /* .erg (vatios) y .mrc (% FTP): puntos minuto-valor; dos puntos seguidos distintos forman una rampa */
+  function deErg(txt) {
+    const vatios = /MINUTES\s+WATTS/i.test(txt), datos = (txt.split(/\[COURSE DATA\]/i)[1] || "").split(/\[END COURSE DATA\]/i)[0];
+    const P = datos.trim().split(/\r?\n/).map(l => l.trim().split(/\s+/).map(Number)).filter(x => x.length >= 2 && x.every(Number.isFinite));
+    if (P.length < 2) throw "erg";
+    const pct = v => vatios ? v / FTP * 100 : v, out = [];
+    for (let i = 0; i < P.length - 1; i++) {
+      const s = Math.round((P[i + 1][0] - P[i][0]) * 60); if (s <= 0) continue;
+      const a = Math.round(pct(P[i][1])), b = Math.round(pct(P[i + 1][1]));
+      out.push({ n: "Serie", s, m: 0, open: false, lo: a, hi: b, rampa: a !== b, hrz: 0, cad: null, nota: "" });
+    }
+    const nom = (txt.match(/(?:FILE NAME|DESCRIPTION)\s*=\s*(.+)/i) || [])[1];
+    return { nombre: nom ? nom.trim() : "", pasos: out };
+  }
+  const LS_ARCH = "endurace-rodillo-archivos";
+  async function abrirArchivo(file) {
+    const msg = $("ro-msg");
+    try {
+      if (file.size > 2e6) throw "grande";
+      const txt = await file.text(), ext = file.name.split(".").pop().toLowerCase();
+      const r = ext === "zwo" ? deZwo(txt) : deErg(txt);
+      if (!r.pasos.length) throw "vacio";
+      const x = { key: "f:" + file.name + ":" + file.size, nombre: (r.nombre || file.name.replace(/\.[^.]+$/, "")).slice(0, 80), sub: "Archivo " + ext.toUpperCase(), pasos: r.pasos, origen: "archivo" };
+      store.set(LS_ARCH, [x, ...store.get(LS_ARCH, []).filter(y => y.key !== x.key)].slice(0, 6));
+      store.set("endurace-rodillo-sel", x.key); msg.textContent = "";
+      await cargarLista();
+    } catch (e) { console.warn("archivo", e); msg.textContent = "No he podido leer ese archivo. Abre un entreno .zwo, .erg o .mrc."; }
+  }
+
   async function cargarLista() {
-    const caja = $("ro-lista"), hoy = iso(new Date());
+    const caja = $("ro-lista"), hoy = iso(new Date()), hace3 = iso(new Date(Date.now() - 3 * 864e5));
     const rap = RAPIDAS.map(r => ({ key: "r:" + r.id, nombre: r.nombre, sub: r.d, pasos: planos(r.ed), origen: "rapida", test: !!r.test }));
     const libre = { key: "libre", nombre: "Rodar libre", sub: "Sin pasos: tú eliges la pendiente", pasos: [], origen: "libre" };
     const ed = store.get("endurace-editor-borrador", null);
     const delEditor = ed && ed.dep === "Ride" && planos(ed).length ? [{ key: "editor", nombre: ed.nombre || "El entreno de tu editor", sub: "El que estás creando en Entrenos", pasos: planos(ed), origen: "editor" }] : [];
-    let cal = [];
-    try {
-      if (window.Garmin && window.Cuenta && Cuenta.activo && await Cuenta.usuario()) {
+    /* tu plan de semana (Entrenos → Planes): los días de bici */
+    const plan = (store.get("endurace-rodillo-plan", []) || []).filter(x => x && x.fecha >= hace3 && planos(x).length)
+      .map((x, i) => ({ key: "p:" + x.fecha + ":" + i, nombre: x.nombre || "Bici de tu plan", sub: cuando(x.fecha) + " · tu plan de semana", pasos: planos(x), origen: "plan", fecha: x.fecha }));
+    const archivos = store.get(LS_ARCH, []) || [];
+    let cal = [], bib = [], iv = [];
+    const u = window.Cuenta && Cuenta.activo ? await Cuenta.usuario().catch(() => null) : null;
+    await Promise.all([
+      (async () => { try {
+        if (!window.Garmin || !u) return;
         const d = new Date(), a = new Date(d), b = new Date(d); a.setDate(d.getDate() - 14); b.setDate(d.getDate() + 28);
         const r = await Garmin.calendario(iso(a), iso(b));
         cal = (r.entrenos || []).filter(x => /CYCL|BIK|RIDE/i.test(x.deporte || "") && x.editor && planos(x.editor).length)
           .sort((x, y) => (x.fecha === hoy ? -1 : 0) - (y.fecha === hoy ? -1 : 0) || x.fecha.localeCompare(y.fecha))
-          .map(x => ({ key: "c:" + x.id, nombre: x.nombre || "Entreno de bici", sub: (x.fecha === hoy ? "Hoy" : new Date(x.fecha + "T12:00:00").toLocaleDateString("es-ES", { weekday: "short", day: "numeric", month: "short" })) + (x.autor ? " · de tu entrenador" : ""), pasos: planos(x.editor), origen: "calendario", fecha: x.fecha, notas: x.notas || "" }));
-      }
-    } catch (e) { console.warn("calendario", e); }
-    LISTA = [...cal, ...delEditor, ...rap, libre];
-    const grupo = (t, L) => L.length ? `<p class="k">${t}</p><div class="ro-g">${L.map(x => fila(x, LISTA.indexOf(x))).join("")}</div>` : "";
-    caja.innerHTML = grupo("De tu calendario", cal) + grupo("De tu editor", delEditor) + grupo("Sesiones rápidas", rap) + grupo("Sin entreno", [libre]) +
-      (cal.length ? "" : `<p class="ro-nota">Los entrenos de bici que tengas en tu calendario saldrán aquí. <a href="entrenos#crear">Crea uno en Entrenos</a>.</p>`);
+          .map(x => ({ key: "c:" + x.id, nombre: x.nombre || "Entreno de bici", sub: cuando(x.fecha) + (x.autor ? " · de tu entrenador" : ""), pasos: planos(x.editor), origen: "calendario", fecha: x.fecha, notas: x.notas || "" }));
+      } catch (e) { console.warn("calendario", e); } })(),
+      (async () => { try {   /* tu biblioteca de entrenos (si eres entrenador) */
+        if (!u) return;
+        const { data, error } = await (await Cuenta.sb()).from("biblioteca").select("id,carpeta,nombre,datos").eq("user_id", u.id).eq("deporte", "CYCLING").order("carpeta").order("nombre");
+        if (error) return;
+        bib = (data || []).filter(x => planos(x.datos).length).map(x => ({ key: "b:" + x.id, nombre: x.nombre || "Entreno", sub: "Biblioteca · " + (x.carpeta || "General"), pasos: planos(x.datos), origen: "biblioteca" }));
+      } catch (e) {} })(),
+      (async () => { iv = await deIntervalsCal(); })(),
+    ]);
+    LISTA = [...cal, ...plan, ...iv, ...delEditor, ...bib, ...archivos, ...rap, libre];
+    const grupo = (t, L, extra = "") => L.length || extra ? `<p class="k">${t}</p><div class="ro-g">${L.map(x => fila(x, LISTA.indexOf(x))).join("")}${extra}</div>` : "";
+    const abrir = `<label class="ro-it ro-file"><span class="ro-it-t"><b>+ Abrir un archivo de entreno</b><small>.zwo, .erg o .mrc, de TrainingPeaks, Zwift y otras apps</small></span><input type="file" id="ro-archivo" accept=".zwo,.erg,.mrc" hidden></label>`;
+    caja.innerHTML = grupo("De tu calendario", cal) + grupo("De tu plan de semana", plan) + grupo("De Intervals.icu", iv) + grupo("De tu editor", delEditor) + grupo("De tu biblioteca", bib) +
+      grupo("Tus archivos", archivos, abrir) + grupo("Sesiones rápidas", rap) + grupo("Sin entreno", [libre]) +
+      (cal.length || plan.length || iv.length ? "" : `<p class="ro-nota">Los entrenos de bici que tengas en tu calendario o en tu plan de semana saldrán aquí. <a href="entrenos#crear">Crea uno en Entrenos</a>.</p>`);
     const pedido = new URLSearchParams(location.search).get("e"), prev = store.get("endurace-rodillo-sel", "");
-    const x = (pedido && LISTA.find(x => x.key === pedido)) || cal.find(x => x.fecha === hoy) || LISTA.find(x => x.key === prev);
+    const x = (pedido && LISTA.find(x => x.key === pedido)) || LISTA.find(x => x.key === prev && x.origen === "archivo") || [...cal, ...plan, ...iv].find(x => x.fecha === hoy) || LISTA.find(x => x.key === prev);
     if (x) elegir(LISTA.indexOf(x), true);
   }
   function elegir(i, sinScroll) {
@@ -382,8 +488,8 @@
   /* ---------- Pantalla 2: rodando ---------- */
   let lock = null;
   async function empezar() {
-    if (!S.sel || !(DEV.rodillo || DEV.sim)) return;
-    Object.assign(S, { corriendo: true, pausa: false, autoPausa: false, fin: false, enLibre: false, t: 0, i: 0, tPaso: 0, dPaso: 0, dist: 0, v: 0, muestras: [], inicio: Date.now(), ajuste: 100, pendiente: 0, quieto: 0 });
+    if (!S.sel || !(DEV.rodillo || DEV.sim) || (!PRO && !DEV.sim)) return;
+    Object.assign(S, { corriendo: true, pausa: false, autoPausa: false, fin: false, enLibre: false, t: 0, i: 0, tPaso: 0, dPaso: 0, dist: 0, v: 0, muestras: [], inicio: Date.now(), ajuste: 100, pendiente: 0, quieto: 0, demo: DEV.sim });
     try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); } catch (e) {}
     const conPasos = S.sel.pasos.length > 0;
     S.modo = conPasos && (DEV.cp || DEV.sim) ? "erg" : "libre";
@@ -564,7 +670,7 @@
   }
   let FIN = null;
   function resumen(rec) {
-    const R = rec || { nombre: S.sel.nombre, fecha: iso(new Date(S.inicio)), inicio: S.inicio, M: S.muestras, test: S.sel.test, ftp: FTP };
+    const R = rec || { nombre: S.sel.nombre, fecha: iso(new Date(S.inicio)), inicio: S.inicio, M: S.muestras, test: S.sel.test, ftp: FTP, demo: S.demo };
     FIN = R; FIN.st = stats(R.M, R.ftp || FTP);
     const st = FIN.st;
     $("ro-prep").hidden = true; $("ro-ride").hidden = true; $("ro-fin").hidden = false;
@@ -573,12 +679,14 @@
     const T = [["Tiempo", ft(st.s)], ["Potencia media", st.pw + " W"], ["Potencia normalizada", st.np + " W"], ["IF", st.IF.toFixed(2).replace(".", ",")], ["TSS", Math.round(st.tss)], ["Trabajo", st.kj + " kJ"],
       ["Pulso medio", st.hr ? st.hr + " ppm" : "–"], ["Cadencia media", st.cad ? st.cad + " rpm" : "–"], ["Distancia virtual", (st.d / 1000).toFixed(1).replace(".", ",") + " km"]];
     $("rf-st").innerHTML = T.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
-    const nuevo = R.test && st.mejor20 ? Math.round(st.mejor20 * .95) : 0;
+    const nuevo = R.test && st.mejor20 && !R.demo ? Math.round(st.mejor20 * .95) : 0;
     $("rf-test").hidden = !nuevo;
     if (nuevo) $("rf-test").innerHTML = `<p class="k">Tu test de FTP</p><p>Media de tus 20 minutos: <b>${st.mejor20} W</b>. Tu FTP estimado es <b>${nuevo} W</b>${R.ftp ? ` (antes ${R.ftp} W)` : ""}.</p><button type="button" class="b1" id="rf-ftp">Usar ${nuevo} W como mi FTP</button>`;
     $("rf-msg").textContent = "";
     $("rf-iv").hidden = !claveIV();
     $("rf-guardar").disabled = false; $("rf-guardar").textContent = "Guardar en mi cuenta";
+    $("rf-guardar").hidden = $("rf-tcx").hidden = !!R.demo; if (R.demo) $("rf-iv").hidden = true;
+    if (R.demo) $("rf-msg").innerHTML = PRO ? "Era una demo con datos simulados: no se guarda." : `Era una demo con datos simulados. Con <a href="pro#precios">LAB PRO</a> conectas tu rodillo y tu pulsómetro, y guardas tus entrenos.`;
     requestAnimationFrame(() => dibujarFin(R.M));
     window.scrollTo({ top: 0 });
   }
@@ -658,7 +766,7 @@ ${pts}
   }
   /* Copia de seguridad en el navegador por si se cierra la página a mitad */
   function guardarLocal() {
-    if (!S.muestras.length) return;
+    if (!S.muestras.length || S.demo) return;
     const M = S.muestras.length > 14400 ? S.muestras.slice(-14400) : S.muestras;
     store.set(LS_REC, { nombre: S.sel.nombre, fecha: iso(new Date(S.inicio)), inicio: S.inicio, M, test: S.sel.test, ftp: FTP, t: Date.now() });
   }
@@ -699,6 +807,7 @@ ${pts}
         case "ro-rec-no": store.set(LS_REC, null); $("ro-rec").hidden = true; return;
       }
     });
+    document.addEventListener("change", e => { if (e.target.id === "ro-archivo" && e.target.files[0]) abrirArchivo(e.target.files[0]); });
     document.addEventListener("keydown", e => {
       if ($("ro-ride").hidden || /input|select|textarea/i.test(e.target.tagName)) return;
       if (e.code === "Space") { e.preventDefault(); pausar(); }
@@ -710,7 +819,7 @@ ${pts}
     window.addEventListener("resize", () => { if (!$("ro-ride").hidden) dibujarPerfil(); if (!$("ro-fin").hidden && FIN) dibujarFin(FIN.M); });
     const rec = store.get(LS_REC, null);
     if (rec && rec.M && rec.M.length >= 60 && Date.now() - rec.t < 2 * 864e5) { $("ro-rec").hidden = false; $("ro-rec-txt").textContent = `${rec.nombre} · ${hm(rec.M.length)}`; }
-    pintarDisp(); cargarLista(); conectarGuardados();
+    pintarDisp(); cargarLista(); comprobarPro();
     /* el FTP y el peso de tu perfil, si los tienes y no has puesto otros aquí */
     (async () => { try { if (window.Cuenta && Cuenta.activo && await Cuenta.usuario()) { const d = (await Cuenta.datos()) || {};
       if (!store.get(LS_FTP, 0) && +d.ftp) { FTP = +d.ftp; $("ro-ftp").value = FTP; const i = LISTA.indexOf(S.sel); if (i >= 0) elegir(i, true); }

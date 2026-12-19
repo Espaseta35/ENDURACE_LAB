@@ -566,7 +566,7 @@
     const base = sesion(p.s[i], W.fecha);
     if (base.dep === W.dep && base.nombre === W.nombre && JSON.stringify(base.pasos) === JSON.stringify(W.pasos)) delete PL.cambios[i];
     else PL.cambios[i] = { dep: W.dep, tipo: W.tipo, min: W.min, nivel: W.nivel, nombre: W.nombre, pasos: W.pasos, propio: W.propio };
-    store.set("endurace-editor-plan", PL);
+    store.set("endurace-editor-plan", PL); paraRodillo();
     b.hidden = false;
     b.innerHTML = `<span>Estás cambiando el <b>${f.toLocaleDateString("es-ES", { weekday: "long", day: "numeric" })}</b> de tu plan «${p.n}». Toca un paso para cambiarlo; los cambios se guardan solos en el plan.</span><span class="ed-enplan-b"><button type="button" class="ed-mini" id="ed-enplan-volver">✓ Hecho</button><button type="button" class="ed-mini" id="ed-enplan-soltar">Deshacer cambios de este día</button></span>`;
     pintarPlanLista();
@@ -583,6 +583,7 @@
     $("#ed-planes").innerHTML = PLANES.map(p => `<button type="button" role="radio" data-plan="${p.k}" aria-checked="${PL.k === p.k}"><b>${p.n}</b><small>${p.dsc}</small></button>`).join("");
     const p = PLANES.find(p => p.k === PL.k); $("#ed-semana").hidden = !p;
     store.set("endurace-editor-plan", PL);
+    paraRodillo();
     if (!p) return;
     $("#ed-sem-ini").value = PL.ini; $("#ed-sem-para").textContent = p.para;
     $("#ed-sem-enviar").textContent = G.ok ? "Enviar la semana a mi Garmin ↗" : "Enviar la semana a mi reloj ↗";
@@ -595,6 +596,8 @@
     const t = x.pasos.map(b => b.k === "rep" ? `${b.n} × (${b.pasos.map(d).join(" + ")})` : uno(b)).join(" · ");
     W = W0; return t;
   }
+  /* Los días de bici del plan, listos para hacerlos en el rodillo (rodillo.js los lee) */
+  function paraRodillo() { try { store.set("endurace-rodillo-plan", PLANES.some(p => p.k === PL.k) ? semana().filter(x => x.dep === "Ride" && x.pasos.length).map(x => ({ dep: "Ride", nombre: x.nombre, fecha: x.fecha, pasos: x.pasos })) : []); } catch (e) {} }
   function pintarPlanLista() {
     if (!PLANES.some(p => p.k === PL.k)) return;
     const c = PL.cambios || {};
