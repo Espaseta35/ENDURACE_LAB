@@ -60,13 +60,13 @@
     const sb = await Cuenta.sb(), desde = masDias(iso(new Date()), -dias);
     const [e, a, c] = await Promise.all([
       sb.from("entrenos").select("csv").eq("user_id", u.id).maybeSingle(),
-      sb.from("garmin_actividades").select("summary_id,fecha,deporte,nombre,segundos,metros,fc_media,fc_max,potencia,desnivel").eq("user_id", u.id).gte("fecha", desde).order("fecha"),
+      sb.from("garmin_actividades").select("*").eq("user_id", u.id).gte("fecha", desde).order("fecha"),
       sb.from("calendario").select("id,fecha,deporte,nombre,minutos,desglose,actividad").eq("user_id", u.id).gte("fecha", desde).order("fecha"),
     ]);
     const p = (u.user_metadata && u.user_metadata.perfil) || {};
     let S = e.data && e.data.csv ? leerCSV(e.data.csv).filter(s => s.f >= desde) : [];
     for (const g of a.data || []) {
-      const s = { f: g.fecha, t: deporte(g.deporte), tipo: g.deporte || "", n: g.nombre || "", h: (g.segundos || 0) / 3600, km: (g.metros || 0) / 1000, hr: g.fc_media || 0, hrMax: g.fc_max || 0, pw: g.potencia || 0, sube: g.desnivel || 0, tss: 0, z: null, id: g.summary_id, src: "garmin" };
+      const s = { f: g.fecha, t: deporte(g.deporte), tipo: g.deporte || "", n: g.titulo || g.nombre || "", h: (g.segundos || 0) / 3600, km: (g.metros || 0) / 1000, hr: g.fc_media || 0, hrMax: g.fc_max || 0, pw: g.potencia || 0, sube: g.desnivel || 0, tss: 0, z: null, id: g.summary_id, src: "garmin" };
       if (!(s.h > 0)) continue;
       const igual = S.find(x => x.f === s.f && x.t === s.t && Math.abs(x.h - s.h) * 60 <= 3);
       if (igual) { igual.id = s.id; igual.hrMax = igual.hrMax || s.hrMax; igual.sube = s.sube; } else S.push(s);

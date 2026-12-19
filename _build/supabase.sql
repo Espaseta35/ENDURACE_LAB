@@ -483,6 +483,57 @@ revoke all on function public.sumar_visita(uuid, text) from public, anon, authen
 grant execute on function public.sumar_visita(uuid, text) to service_role;
 
 -- ============================================================
+-- Garmin: más datos de cada entreno (19-dic-2026)
+-- Más campos del resumen de cada actividad y una tabla con el detalle (series de pulso, ritmo, altitud, potencia,
+-- cadencia y temperatura, vueltas y, solo si la persona lo activa, el recorrido GPS). Lo escribe la función «garmin».
+alter table public.garmin_actividades
+  add column if not exists vel_media    real,       -- m/s
+  add column if not exists vel_max      real,       -- m/s
+  add column if not exists cad_media    real,       -- pasos/min (correr), rpm (bici) o brazadas/min (nado)
+  add column if not exists cad_max      real,
+  add column if not exists desnivel_neg real,
+  add column if not exists pasos        int,
+  add column if not exists largos       int,        -- largos de piscina
+  add column if not exists movimiento   int,        -- segundos en movimiento
+  add column if not exists lat          double precision,   -- punto de salida: solo con «Guardar mis recorridos GPS»
+  add column if not exists lon          double precision,
+  add column if not exists manual       boolean;
+
+-- Lo que pone la propia persona en cada entreno: su nombre, notas, esfuerzo percibido (RPE 1-10) y sensaciones (1-5).
+-- Solo esto se puede cambiar desde la web; el resto lo escribe la función «garmin».
+alter table public.garmin_actividades
+  add column if not exists titulo    text check (char_length(titulo) <= 120),
+  add column if not exists notas     text check (char_length(notas) <= 2000),
+  add column if not exists rpe       smallint check (rpe between 1 and 10),
+  add column if not exists sensacion smallint check (sensacion between 1 and 5);
+drop policy if exists "garmin actividades editar" on public.garmin_actividades;
+create policy "garmin actividades editar" on public.garmin_actividades
+  for update to authenticated using (user_id = auth.uid()) with check (user_id = auth.uid());
+grant update (titulo, notas, rpe, sensacion) on public.garmin_actividades to authenticated;
+
+-- Recorridos GPS: desactivado por defecto; se activa en Entrenos → Mi reloj
+alter table public.garmin_conexiones add column if not exists gps boolean not null default false;
+
+create table if not exists public.garmin_detalles (
+  user_id     uuid not null references auth.users (id) on delete cascade,
+  activity_id text not null,
+  series      jsonb,         -- { t:[s], d:[m], fc:[], v:[m/s], alt:[], pot:[], cad:[], temp:[] } (como mucho 600 puntos)
+  vueltas     jsonb,         -- [{ s, m, fc, v, pot }]
+  ruta        jsonb,         -- [[lat, lon], …] (como mucho 600 puntos) · null si no guarda recorridos
+  temp_media  real,
+  creado      timestamptz not null default now(),
+  primary key (user_id, activity_id),
+  constraint detalles_pequenos check (octet_length(coalesce(series::text, '')) + octet_length(coalesce(ruta::text, '')) < 200000)
+);
+alter table public.garmin_detalles enable row level security;
+drop policy if exists "detalles propios" on public.garmin_detalles;
+create policy "detalles propios" on public.garmin_detalles for select to authenticated using (user_id = auth.uid());
+drop policy if exists "entrenador ve detalles" on public.garmin_detalles;
+create policy "entrenador ve detalles" on public.garmin_detalles for select to authenticated using (public.es_mi_atleta(user_id));
+revoke all on public.garmin_detalles from anon, authenticated;
+grant select on public.garmin_detalles to authenticated;
+
+-- ============================================================
 -- ⚠️ NO EJECUTAR TODAVÍA: se activa el mismo día que los pagos (y en pagos.js → mesGratis: true).
 -- Mes de LAB PRO gratis al registrarse (prueba). Al pasar la fecha, la cuenta vuelve sola al plan gratis
 -- (es_pro() y la web miran pro_hasta). Si la persona paga, Stripe lo sustituye por su suscripción.

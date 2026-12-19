@@ -191,3 +191,20 @@ Puesta en marcha:
 Mientras falte TURNSTILE_SECRET, el formulario se ve pero no deja enviar («aún no está configurado»).
 Probar: entra en /entrenador?entrenador=1 con tu cuenta, crea tu formulario, abre el enlace en el móvil y envía una
 solicitud de prueba: te tienen que llegar los dos correos y salir «1 solicitud · 1 nueva» en el panel.
+
+=== Garmin: más datos de cada entreno y página de entreno (19-dic-2026) ===
+- Cada actividad guarda más datos del resumen (ritmo/velocidad máx., cadencia, desnivel −, pasos, largos, tiempo en
+  movimiento) y su detalle en «garmin_detalles»: series de pulso, ritmo, altitud, potencia, cadencia y temperatura
+  (como mucho 600 puntos), vueltas y, SOLO si la persona activa «Guardar mis recorridos GPS» (Entrenos → Mi reloj,
+  desactivado por defecto), el recorrido. Al desactivarlo se borran los recorridos.
+- Página entreno?id=<summary_id> (entreno.html + entreno.js + detalle.js): recorrido (sin los primeros y últimos 200 m),
+  gráficas sincronizadas, tiempo en zonas, carga (TSS/IF), análisis avanzado y mejores marcas (LAB PRO), vueltas,
+  todos los datos y notas (nombre propio, RPE, sensaciones, comentario). Se abre desde el día del calendario.
+- «Recuperar mis actividades» (Mi reloj): pide a Garmin que vuelva a mandar las actividades y su detalle de 14 días.
+Puesta en marcha (EN ESTE ORDEN):
+1. Supabase → SQL Editor: ejecuta el bloque «Garmin: más datos de cada entreno (19-dic-2026)» de _build/supabase.sql.
+2. Edge Functions → rapid-endpoint: pega _build/supabase/functions/garmin/index.ts y Deploy.
+   (Si se despliega antes del SQL no se pierde nada: guarda lo básico hasta que existan las columnas nuevas.)
+3. Portal de Garmin (Connect Developer Program → tu app → Endpoint Configuration): activa «Activity Details»
+   (push o ping) con la misma URL que «Activities»: https://jhkbfdeswjebuuqfevue.supabase.co/functions/v1/rapid-endpoint
+4. Entrenos → Mi reloj: activa «Guardar mis recorridos GPS» si quieres mapas y pulsa «Recuperar mis actividades».

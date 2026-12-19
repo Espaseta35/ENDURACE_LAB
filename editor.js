@@ -447,11 +447,26 @@
     $("#ed-g-sin").hidden = !e.sinCuenta;
     $("#ed-enviar-garmin").hidden = !G.ok; puntoReloj();
     const sa = $("#ed-g-sinact"); if (sa) sa.hidden = !(G.ok && (e.permisos || []).length && !(e.permisos || []).includes("ACTIVITY_EXPORT"));
+    const gp = $("#ed-g-gps"); if (gp) gp.checked = !!e.gps;
     pintarCal();
     $("#ed-enviar").className = G.ok ? "button button-outline" : "button button-orange";
     $("#ed-enviar").textContent = G.ok ? "Enviar a Intervals.icu" : "Enviar a mi reloj ↗";
     pintarPlan();
   }
+  /* Recorridos GPS (desactivado por defecto) y recuperar actividades que no llegaron */
+  $("#ed-g-gps") && $("#ed-g-gps").addEventListener("change", async e => {
+    const si = e.target.checked, m = $("#ed-g-msg2");
+    if (!si && !confirm("¿Dejar de guardar tus recorridos GPS? Se borrarán los que ya tenías guardados.")) { e.target.checked = true; return; }
+    m.textContent = "Guardando…";
+    try { await GA.gps(si); m.textContent = si ? "Hecho ✓ Los entrenos que lleguen desde ahora traerán su recorrido. Para los anteriores, pulsa «Recuperar mis actividades»." : "Hecho ✓ Ya no se guardan tus recorridos y se han borrado los que había."; }
+    catch (err) { e.target.checked = !si; m.textContent = String(err); }
+  });
+  $("#ed-g-recuperar") && $("#ed-g-recuperar").addEventListener("click", async e => {
+    const m = $("#ed-g-msg2"), b = e.target; b.disabled = true; m.textContent = "Pidiéndoselo a Garmin…";
+    try { const r = await GA.recuperar(14); m.textContent = r && r.yaPedido ? "Ya lo habías pedido hace poco. Garmin las está mandando: vuelve en unos minutos." : "Hecho ✓ Garmin mandará tus actividades de las últimas 2 semanas en unos minutos. Después recarga el calendario."; }
+    catch (err) { m.textContent = String(err); }
+    finally { setTimeout(() => { b.disabled = false; }, 30000); }
+  });
   $("#ed-g-conectar") && $("#ed-g-conectar").addEventListener("click", async () => { const m = $("#ed-g-msg"); m.textContent = "Abriendo Garmin…"; try { await GA.conectar("/entrenos"); } catch (e) { m.textContent = String(e); } });
   $("#ed-g-desconectar") && $("#ed-g-desconectar").addEventListener("click", async () => { if (!confirm("¿Desconectar tu cuenta de Garmin? Dejaremos de poder enviarle entrenos y se borrarán los entrenos y actividades de Garmin guardados en tu cuenta.")) return; try { await GA.desconectar(); } catch (e) { $("#ed-g-msg").textContent = String(e); } pintarGarmin(); });
   $("#ed-enviar-garmin") && $("#ed-enviar-garmin").addEventListener("click", async () => {
@@ -810,7 +825,7 @@
     $("#ed-dia").innerHTML = `<h3>${d.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" })}${faseDe(f) >= 0 ? `<small class="ed-fase ph${faseDe(f)}">${NFASEC[faseDe(f)]}</small>` : ""}</h3>` + carrerasHtml +
       (it.length ? `<ul class="ed-hl">${it.map(r => `<li class="${r.c}"><div class="t"><span class="n">${esc(r.n)}</span><span class="e ${r.c === "lib" ? "ok" : r.c}">${r.e}</span></div>` +
         (r.a && r.a.origen ? `<div class="d ed-orig">Subido por ti</div>` + fichaAct(r.a, r.x) + `<button type="button" class="ed-share" data-compartir="${esc(r.a.summary_id)}">Compartir mi entreno ↗</button>` : "") +
-        (r.a && !r.a.origen ? fichaAct(r.a, r.x) + `<details class="an" data-an="${esc(r.a.summary_id)}" data-plan="${r.x ? r.x.id : ""}"><summary>Ver análisis del entreno</summary><div class="an-b">Analizando…</div></details><button type="button" class="ed-share" data-compartir="${esc(r.a.summary_id)}">Compartir mi entreno ↗</button>` : "") +
+        (r.a && !r.a.origen ? fichaAct(r.a, r.x) + `<a class="ed-abrir" href="entreno?id=${encodeURIComponent(r.a.summary_id)}">Abrir el entreno: gráficas, zonas y más →</a><details class="an" data-an="${esc(r.a.summary_id)}" data-plan="${r.x ? r.x.id : ""}"><summary>Ver análisis del entreno</summary><div class="an-b">Analizando…</div></details><button type="button" class="ed-share" data-compartir="${esc(r.a.summary_id)}">Compartir mi entreno ↗</button>` : "") +
         (r.x && r.x.desglose ? `<div class="d">${r.a ? "Previsto: " : ""}${esc(r.x.desglose)}</div>` : r.x ? `<div class="d">${DEPG[r.x.deporte] || ""}${r.x.minutos ? " · " + r.x.minutos + " min" : ""}</div>` : "") +
         (r.x && r.x.autor ? `<div class="d"><b>De tu entrenador</b>${r.x.notas ? ": " + esc(r.x.notas) : ""}</div>` : "") +
         (r.x ? `<div class="ac">${r.x.editor && !r.x.editor.v ? `<button type="button" class="ed-mini" data-cal-ed="${r.x.id}">Cambiar entreno</button>` : ""}<input type="date" value="${r.x.fecha}" data-cal-f="${r.x.id}" aria-label="Nueva fecha"><button type="button" class="ed-mini" data-cal-mv="${r.x.id}">Mover</button><button type="button" class="ed-mini ed-del" data-cal-del="${r.x.id}">Borrar</button></div>` : "") +

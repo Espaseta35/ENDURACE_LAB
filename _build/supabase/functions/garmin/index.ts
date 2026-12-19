@@ -96,8 +96,9 @@ const entero = (v: any): number | null => v !== null && v !== "" && Number.isFin
 const real = (v: any): number | null => v !== null && v !== "" && Number.isFinite(+v) ? +v : null;
 
 /* Guarda una actividad (resumen) y la enlaza con el entreno enviado ese día del mismo deporte */
-async function guardarActividad(userId: string, a: any) {
+async function guardarActividad(userId: string, a: any, gps?: boolean) {
   if (!a?.summaryId || !Number.isFinite(+a.startTimeInSeconds)) return;
+  if (gps === undefined) gps = await conGps(userId);
   const ini = +a.startTimeInSeconds, local = new Date((ini + (+a.startTimeOffsetInSeconds || 0)) * 1000);
   const fecha = local.toISOString().slice(0, 10);
   const fila = {
@@ -108,14 +109,63 @@ async function guardarActividad(userId: string, a: any) {
     fc_media: entero(a.averageHeartRateInBeatsPerMinute), fc_max: entero(a.maxHeartRateInBeatsPerMinute),
     potencia: entero(a.averagePowerInWatts ?? a.averageBikePowerInWatts), kcal: entero(a.activeKilocalories),
     desnivel: real(a.totalElevationGainInMeters), dispositivo: a.deviceName ? String(a.deviceName).slice(0, 80) : null,
+    vel_media: real(a.averageSpeedInMetersPerSecond), vel_max: real(a.maxSpeedInMetersPerSecond),
+    cad_media: real(a.averageRunCadenceInStepsPerMinute ?? a.averageBikeCadenceInRoundsPerMinute ?? a.averageSwimCadenceInStrokesPerMinute),
+    cad_max: real(a.maxRunCadenceInStepsPerMinute ?? a.maxBikeCadenceInRoundsPerMinute),
+    desnivel_neg: real(a.totalElevationLossInMeters), pasos: entero(a.steps), largos: entero(a.numberOfActiveLengths),
+    movimiento: entero(a.movingDurationInSeconds), manual: typeof a.manual === "boolean" ? a.manual : null,
+    lat: gps ? real(a.startingLatitudeInDegree) : null, lon: gps ? real(a.startingLongitudeInDegree) : null,
   };
-  const { error } = await admin.from("garmin_actividades").upsert(fila, { onConflict: "summary_id" });
+  let { error } = await admin.from("garmin_actividades").upsert(fila, { onConflict: "summary_id" });
+  if (error && /column/i.test(error.message || "")) {   /* SQL de «más datos» aún sin ejecutar: se guarda lo básico */
+    const { vel_media, vel_max, cad_media, cad_max, desnivel_neg, pasos, largos, movimiento, manual, lat, lon, ...basico } = fila;
+    ({ error } = await admin.from("garmin_actividades").upsert(basico, { onConflict: "summary_id" }));
+  }
   if (error) { console.error("actividad", error); return; }
   const { data: ya } = await admin.from("calendario").select("id").eq("actividad", fila.summary_id).limit(1);
   if (ya?.length) return;
   const { data: e } = await admin.from("calendario").select("id").eq("user_id", userId).eq("fecha", fecha)
     .eq("deporte", familia(fila.deporte)).is("actividad", null).order("id").limit(1);
   if (e?.length) await admin.from("calendario").update({ actividad: fila.summary_id }).eq("id", e[0].id);
+}
+
+/* ¿Guarda esta persona sus recorridos GPS? (Entrenos → Mi reloj; desactivado por defecto) */
+async function conGps(userId: string) {
+  const { data, error } = await admin.from("garmin_conexiones").select("gps").eq("user_id", userId).maybeSingle();
+  return !error && !!data?.gps;
+}
+/* Detalle de una actividad: series (como mucho 600 puntos), vueltas y, si lo permite, el recorrido */
+const MAXP = 600;
+async function guardarDetalle(userId: string, d: any, gps: boolean) {
+  const sum = d?.summary || {}, aid = d?.activityId ?? sum.activityId;
+  if (aid == null) return;
+  /* Si el resumen aún no había llegado, se guarda con el del detalle (si ya está, no se toca) */
+  const { data: ya } = await admin.from("garmin_actividades").select("summary_id").eq("user_id", userId).eq("activity_id", String(aid)).limit(1);
+  if (!ya?.length && (sum.summaryId || d.summaryId)) await guardarActividad(userId, { ...sum, summaryId: sum.summaryId || String(d.summaryId).replace(/-detail$/, ""), activityId: aid }, gps);
+  const S: any[] = (Array.isArray(d.samples) ? d.samples : []).filter((x: any) => Number.isFinite(+x?.startTimeInSeconds)).sort((x: any, y: any) => x.startTimeInSeconds - y.startTimeInSeconds);
+  const t0 = S.length ? +S[0].startTimeInSeconds : +(sum.startTimeInSeconds || 0);
+  const paso = Math.max(1, Math.ceil(S.length / MAXP)), M = S.filter((_, i) => i % paso === 0);
+  const col = (k: string, dec = 0) => { const v = M.map((x: any) => Number.isFinite(+x[k]) && x[k] !== null ? +(+x[k]).toFixed(dec) : null); return v.some(x => x !== null) ? v : undefined; };
+  const series: Record<string, unknown> = { t: M.map((x: any) => +x.startTimeInSeconds - t0) };
+  for (const [k, campo, dec] of [["d", "totalDistanceInMeters", 0], ["fc", "heartRate", 0], ["v", "speedMetersPerSecond", 2], ["alt", "elevationInMeters", 1], ["pot", "powerInWatts", 0], ["cad", "stepsPerMinute", 0], ["temp", "airTemperatureCelcius", 1]] as [string, string, number][]) {
+    const v = col(campo, dec); if (v) series[k] = v;
+  }
+  if (!series.cad) { const v = col("bikeCadenceInRPM") || col("swimCadenceInStrokesPerMinute"); if (v) series.cad = v; }
+  /* Vueltas: se calculan con las muestras de cada tramo */
+  const inicios = (Array.isArray(d.laps) ? d.laps : []).map((l: any) => +l.startTimeInSeconds).filter(Number.isFinite).sort((x: number, y: number) => x - y);
+  const vueltas = inicios.length > 1 ? inicios.map((ini: number, i: number) => {
+    const fin = inicios[i + 1] ?? Infinity, tr = S.filter((x: any) => x.startTimeInSeconds >= ini && x.startTimeInSeconds < fin);
+    if (tr.length < 2) return null;
+    const media = (k: string) => { const v = tr.map((x: any) => +x[k]).filter((x: number) => Number.isFinite(x) && x > 0); return v.length ? Math.round(v.reduce((a: number, b: number) => a + b, 0) / v.length) : null; };
+    const dI = +tr[0].totalDistanceInMeters, dF = +tr[tr.length - 1].totalDistanceInMeters, sg = +tr[tr.length - 1].startTimeInSeconds - +tr[0].startTimeInSeconds;
+    const m = Number.isFinite(dI) && Number.isFinite(dF) ? Math.round(dF - dI) : null;
+    return { s: sg, m, fc: media("heartRate"), v: m && sg ? +(m / sg).toFixed(2) : null, pot: media("powerInWatts") };
+  }).filter(Boolean) : null;
+  const ruta = gps ? M.filter((x: any) => Number.isFinite(+x.latitudeInDegree) && Number.isFinite(+x.longitudeInDegree) && (+x.latitudeInDegree || +x.longitudeInDegree)).map((x: any) => [+(+x.latitudeInDegree).toFixed(5), +(+x.longitudeInDegree).toFixed(5)]) : [];
+  const temps = (series.temp as (number | null)[] | undefined)?.filter((x): x is number => x !== null) || [];
+  const fila = { user_id: userId, activity_id: String(aid), series: S.length ? series : null, vueltas: vueltas && vueltas.length > 1 ? vueltas : null, ruta: ruta.length > 1 ? ruta : null, temp_media: temps.length ? +(temps.reduce((a, b) => a + b, 0) / temps.length).toFixed(1) : null };
+  const { error } = await admin.from("garmin_detalles").upsert(fila, { onConflict: "user_id,activity_id" });
+  if (error) console.error("detalle", error);
 }
 
 /* ---------- Avisos de Garmin (desconexión, permisos y actividades nuevas) ---------- */
@@ -140,10 +190,26 @@ async function aviso(cuerpo: any) {
       } catch (e) { console.error("ping", e); }
     } else await guardarActividad(c.user_id, a);
   }
+  for (const d of cuerpo.activityDetails || []) {
+    if (!d?.userId) continue;
+    const { data: c } = await admin.from("garmin_conexiones").select("user_id").eq("garmin_user_id", d.userId).maybeSingle();
+    if (!c) continue;
+    const conG = await conGps(c.user_id);
+    if (d.callbackURL) {
+      if (!String(d.callbackURL).startsWith(API + "/")) { console.error("callback raro", d.callbackURL); continue; }
+      try {
+        const tk = await tokenDe(c.user_id);
+        const r = await fetch(d.callbackURL, { headers: { Authorization: "Bearer " + tk } });
+        const lista = r.ok ? await r.json() : [];
+        for (const x of Array.isArray(lista) ? lista : []) await guardarDetalle(c.user_id, x, conG);
+      } catch (e) { console.error("ping detalle", e); }
+    } else await guardarDetalle(c.user_id, d, conG);
+  }
 }
 /* Al desconectar (desde aquí o desde Garmin) se borra todo lo de Garmin de ese usuario */
 async function borrarDatos(userId: string) {
   await admin.from("garmin_actividades").delete().eq("user_id", userId);
+  await admin.from("garmin_detalles").delete().eq("user_id", userId);
   await admin.from("calendario").delete().eq("user_id", userId);
   await admin.from("garmin_conexiones").delete().eq("user_id", userId);
 }
@@ -222,12 +288,38 @@ Deno.serve(async (req) => {
           const fin = Math.floor(Date.now() / 1000), ini = fin - 30 * 86400;
           const bf = await garmin(t.access_token, "GET", `/wellness-api/rest/backfill/activities?summaryStartTimeInSeconds=${ini}&summaryEndTimeInSeconds=${fin}`).catch(() => null);
           if (bf && !bf.ok && bf.status !== 409) console.error("backfill", bf.status, JSON.stringify(bf.datos).slice(0, 200));
+          const bd = await garmin(t.access_token, "GET", `/wellness-api/rest/backfill/activityDetails?summaryStartTimeInSeconds=${ini}&summaryEndTimeInSeconds=${fin}`).catch(() => null);
+          if (bd && !bd.ok && bd.status !== 409) console.error("backfill detalle", bd.status, JSON.stringify(bd.datos).slice(0, 200));
         }
         return json(req, { ok: true, permisos: per.datos?.permissions || [] });
       }
       case "estado": {
-        const { data: c } = await admin.from("garmin_conexiones").select("permisos, actualizado").eq("user_id", user.id).maybeSingle();
-        return json(req, { conectado: !!c, permisos: c?.permisos || [] });
+        let { data: c, error } = await admin.from("garmin_conexiones").select("permisos, actualizado, gps").eq("user_id", user.id).maybeSingle();
+        if (error) ({ data: c } = await admin.from("garmin_conexiones").select("permisos, actualizado").eq("user_id", user.id).maybeSingle());   /* sin la columna gps todavía */
+        return json(req, { conectado: !!c, permisos: c?.permisos || [], gps: !!(c as any)?.gps });
+      }
+      case "gps": {   /* Guardar o no los recorridos GPS. Al desactivarlo se borran los que había */
+        const si = b.si === true;
+        const { error } = await admin.from("garmin_conexiones").update({ gps: si }).eq("user_id", user.id);
+        if (error) throw new Aviso("No se ha podido guardar.", 500);
+        if (!si) {
+          await admin.from("garmin_detalles").update({ ruta: null }).eq("user_id", user.id);
+          await admin.from("garmin_actividades").update({ lat: null, lon: null }).eq("user_id", user.id);
+        }
+        return json(req, { ok: true, gps: si });
+      }
+      case "recuperar": {   /* Pide a Garmin que vuelva a mandar las actividades (y su detalle) de los últimos días */
+        const dias = Math.max(1, Math.min(30, entero(b.dias) || 14));
+        const tk = await tokenDe(user.id), fin = Math.floor(Date.now() / 1000), ini = fin - dias * 86400;
+        const q = `summaryStartTimeInSeconds=${ini}&summaryEndTimeInSeconds=${fin}`;
+        const [r1, r2] = await Promise.all([
+          garmin(tk, "GET", `/wellness-api/rest/backfill/activities?${q}`).catch(() => null),
+          garmin(tk, "GET", `/wellness-api/rest/backfill/activityDetails?${q}`).catch(() => null),
+        ]);
+        if (r1 && !r1.ok && r1.status !== 409) console.error("recuperar", r1.status, JSON.stringify(r1.datos).slice(0, 200));
+        if (r2 && !r2.ok && r2.status !== 409) console.error("recuperar detalle", r2.status, JSON.stringify(r2.datos).slice(0, 200));
+        if (!r1 || (!r1.ok && r1.status !== 409)) throw new Aviso("Garmin no ha aceptado la petición. Inténtalo de nuevo en un rato.", 502);
+        return json(req, { ok: true, yaPedido: r1.status === 409 });
       }
       case "enviar": {
         const fecha = fechaOk(b.fecha);

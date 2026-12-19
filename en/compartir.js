@@ -148,6 +148,24 @@
     }
     /* pie con la marca */
     const fy = H - (post ? 70 : 130);
+    /* el recorrido, si lo guarda y cabe (sin los primeros y últimos 200 m) */
+    try {
+      const top = y + 40, bot = fy - (post ? 92 : 120) - 40;
+      if (bot - top >= 160 && a.activity_id != null && window.Garmin && Garmin.detalle && window.Detalle) {
+        const det = await Garmin.detalle(a.activity_id), r = det && det.ruta ? Detalle.recortar(det.ruta) : [];
+        if (r.length > 1) {
+          const la0 = r.reduce((t, p) => t + p[0], 0) / r.length, k = Math.cos(la0 * Math.PI / 180), Q = r.map(p => [p[1] * k, -p[0]]);
+          const xs = Q.map(p => p[0]), ys = Q.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0 || 1e-9, h = Math.max(...ys) - y0 || 1e-9;
+          const bw = W - 2 * P, bh = bot - top, e = Math.min(bw / w, bh / h), ox = P + (bw - w * e) / 2, oy = top + (bh - h * e) / 2;
+          const pts = Q.map(p => [(p[0] - x0) * e + ox, (p[1] - y0) * e + oy]);
+          const linea = () => { g.beginPath(); pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); };
+          g.lineJoin = "round"; g.lineCap = "round";
+          linea(); g.strokeStyle = "rgba(255,91,31,.22)"; g.lineWidth = 22; g.stroke();
+          linea(); g.strokeStyle = O; g.lineWidth = 8; g.stroke();
+          [[pts[0], OK], [pts[pts.length - 1], WH]].forEach(([p, col]) => { g.beginPath(); g.arc(p[0], p[1], 12, 0, Math.PI * 2); g.fillStyle = col; g.fill(); g.lineWidth = 5; g.strokeStyle = BG; g.stroke(); });
+        }
+      }
+    } catch (e) { /* sin recorrido */ }
     g.strokeStyle = "rgba(255,255,255,.12)"; g.lineWidth = 2; g.beginPath(); g.moveTo(P, fy - (post ? 92 : 120)); g.lineTo(W - P, fy - (post ? 92 : 120)); g.stroke();
     g.font = `600 ${post ? 26 : 30}px ${BODY}`; g.fillStyle = MU; g.fillText(L("Planes gratis directo a tu reloj y el análisis de tus datos", "Free plans straight to your watch and analysis of your data"), P, fy - (post ? 50 : 64));
     g.font = `800 54px ${HEAD}`; g.fillStyle = O; g.fillText("ENDURACE-LAB.COM", P, fy + 6);

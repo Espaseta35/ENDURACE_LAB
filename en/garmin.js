@@ -53,10 +53,11 @@
     const sb = await Cuenta.sb(), quien = de || u.id;
     const [e, a] = await Promise.all([
       sb.from("calendario").select("*").eq("user_id", quien).gte("fecha", desde).lte("fecha", hasta).order("fecha").order("id"),
-      sb.from("garmin_actividades").select("summary_id,fecha,inicio,deporte,nombre,segundos,metros,fc_media,potencia").eq("user_id", quien).gte("fecha", desde).lte("fecha", hasta).order("inicio"),
+      sb.from("garmin_actividades").select("*").eq("user_id", quien).gte("fecha", desde).lte("fecha", hasta).order("inicio"),
     ]);
     if (e.error || a.error) throw "I couldn't read your calendar.";
-    return { entrenos: e.data || [], actividades: a.data || [] };
+    /* El nombre que le haya puesto la persona manda sobre el de Garmin */
+    return { entrenos: e.data || [], actividades: (a.data || []).map(x => x.titulo ? { ...x, nombre_garmin: x.nombre, nombre: x.titulo } : x) };
   }
   const sincronizar = (desde, hasta) => llamar({ accion: "sincronizar", desde, hasta }).catch(() => ({ ok: false }));
   /* «para»: id de tu atleta (si eres su entrenador y te deja ponerle entrenos); sin él, tu propio calendario */
@@ -64,7 +65,30 @@
   const borrar = (id, para) => llamar({ accion: "borrar", id, para });
   const cambiar = (id, workout, extra) => llamar({ accion: "cambiar", id, workout, ...(extra || {}) });
 
-  window.Garmin = { beta, conectar, canjear, estado, desconectar, enviar, calendario, sincronizar, mover, borrar, cambiar };
+  /* Recorridos GPS (desactivado por defecto) y pedir a Garmin que vuelva a mandar las actividades */
+  const gps = si => llamar({ accion: "gps", si: !!si });
+  const recuperar = dias => llamar({ accion: "recuperar", dias });
+  /* Una actividad completa y su detalle (series, vueltas y recorrido). null si aún no hay */
+  async function actividad(summaryId) {
+    try { const { data } = await (await Cuenta.sb()).from("garmin_actividades").select("*").eq("summary_id", summaryId).maybeSingle(); return data || null; } catch (e) { return null; }
+  }
+  /* Cambiar el nombre, las notas, el RPE o las sensaciones de una actividad tuya */
+  async function editarActividad(summaryId, campos) {
+    const ok = {}; ["titulo", "notas", "rpe", "sensacion"].forEach(k => { if (k in campos) ok[k] = campos[k] === "" ? null : campos[k]; });
+    const { error } = await (await Cuenta.sb()).from("garmin_actividades").update(ok).eq("summary_id", summaryId);
+    if (error) throw /column|schema/i.test(error.message || "") ? "This feature is not active yet. Please try again later." : "Could not save. Please try again.";
+  }
+  async function detalle(activityId, userId) {
+    if (activityId == null) return null;
+    try {
+      let q = (await Cuenta.sb()).from("garmin_detalles").select("*").eq("activity_id", String(activityId));
+      if (userId) q = q.eq("user_id", userId);
+      const { data, error } = await q.limit(1);
+      return error ? null : (data && data[0]) || null;
+    } catch (e) { return null; }
+  }
+
+  window.Garmin = { beta, conectar, canjear, estado, desconectar, enviar, calendario, sincronizar, mover, borrar, cambiar, gps, recuperar, actividad, detalle, editarActividad };
 
   /* Bloque de Mi cuenta → Ajustes → Conexiones */
   async function montarCuenta() {
