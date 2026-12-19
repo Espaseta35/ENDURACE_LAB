@@ -30,7 +30,7 @@
   <script>window.__h0=location.hash.slice(1);if(matchMedia("(max-width:820px)").matches)document.documentElement.classList.add("app")</script>
   <link rel="stylesheet" href="diseno.css?v=15">
 <link rel="stylesheet" href="hoy.css?v=1">
-  <link rel="stylesheet" href="rodillo.css?v=2">
+  <link rel="stylesheet" href="rodillo.css?v=3">
 </head>
 <body>
   <header class="site-header">
@@ -51,6 +51,7 @@
   <main class="hoy-page ro-page">
     <div class="hoy ro">
       <section id="ro-prep">
+        <a class="ro-vol" id="ro-vol" href="en/entrenos">← Back</a>
         <div class="hoy-top">
           <div><p class="eyebrow">Train at home</p><h1>Indoor trainer</h1></div>
         </div>
@@ -86,6 +87,7 @@
 
       <section id="ro-ride" class="rv" hidden>
         <div class="rv-top">
+          <button type="button" class="b2 sm rv-salir" id="rv-salir">← Exit</button>
           <div class="rv-tt"><b id="rv-nombre"></b><span><span id="rv-t">0:00</span> <small id="rv-queda"></small></span></div>
           <span class="rv-estado" id="rv-estado"></span><span class="rv-estado" id="rv-disp"></span>
           <div class="row">
@@ -97,7 +99,7 @@
           <canvas id="rv-road" aria-hidden="true"></canvas>
           <p class="rv-aviso" id="rv-aviso" aria-live="polite"></p>
           <div class="rv-paso">
-            <p class="k">This step</p>
+            <p class="k" id="rv-paso-k">This step</p>
             <p class="rv-paso-t" id="rv-paso-t">0:00</p>
             <p class="rv-paso-n" id="rv-paso-n"></p>
             <p class="rv-paso-nota" id="rv-paso-nota"></p>
@@ -138,7 +140,7 @@
           </div>
           <p class="ro-msg" id="rf-msg" aria-live="polite"></p>
           <p class="ro-nota">You can upload the .TCX file to Strava, Garmin Connect or TrainingPeaks.</p>
-          <button type="button" class="b2" id="rf-otro">Do another workout</button>
+          <div class="row rf-fin"><button type="button" class="b2" id="rf-otro">Do another workout</button><a class="b2" href="en/entrenos">Back to Workouts</a></div>
         </section>
       </section>
     </div>
@@ -162,7 +164,8 @@
   <script src="cuenta-config.js?v=3"></script>
   <script src="en/cuenta.js?v=21"></script>
   <script src="en/garmin.js?v=9"></script>
-  <script src="en/rodillo.js?v=2"></script>
+  <script src="en/motor.js?v=1"></script>
+  <script src="en/rodillo.js?v=3"></script>
   <script src="en/fx.js" defer></script>
   <script src="en/app.js?v=16"></script>
 </body>

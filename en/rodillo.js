@@ -75,6 +75,8 @@
     t: 0, i: 0, tPaso: 0, dPaso: 0, dist: 0, v: 0,
     muestras: [], inicio: null, objetivo: 0, ultimoEnvio: { w: -1, g: null, t: 0 },
   };
+  const MT = window.RodilloMotor;
+  const kmTxt = m => (m / 1000).toLocaleString("en-GB", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const DEV = { rodillo: null, pulso: null, sim: false, ftms: false, cp: null, cola: Promise.resolve(), crank: null };
 
   /* ---------- Bluetooth ---------- */
@@ -235,7 +237,7 @@
   /* ---------- Física: velocidad virtual a partir de tu potencia ---------- */
   function velocidad(p, g) {
     const m = PESO + 9, sen = Math.sin(Math.atan(g / 100)), cos = Math.cos(Math.atan(g / 100)), F = v => .5 * 1.2 * .32 * v ** 3 + m * 9.81 * (.004 * cos + sen) * v - p * .97;
-    if (p <= 0) return Math.max(0, S.v - (g > 0 ? 1.2 : .5));
+    if (p <= 0 && g > -.5) return Math.max(0, S.v - (g > 0 ? 1.2 : .5));
     let a = 0, b = 30; for (let k = 0; k < 40; k++) { const c = (a + b) / 2; F(c) > 0 ? b = c : a = c; }
     return (a + b) / 2;
   }
@@ -255,8 +257,8 @@
     if (erg && S.corriendo && !S.pausa && S.objetivo) {
       if (forzar || (S.objetivo !== S.ultimoEnvio.w && ahora - S.ultimoEnvio.t > 900)) { ponerVatios(S.objetivo); S.ultimoEnvio = { w: S.objetivo, g: null, t: ahora }; }
     } else {
-      const g = S.corriendo && !S.pausa ? S.pendiente : 0;
-      if (forzar || g !== S.ultimoEnvio.g) { ponerPendiente(g); S.ultimoEnvio = { w: -1, g, t: ahora }; }
+      const R = S.sel && S.sel.ruta, g = !(S.corriendo && !S.pausa) ? 0 : R ? Math.round((S.rutaHecha ? 0 : MT.pendienteEn(R, S.dist)) * S.dificultad / 10) / 10 : S.pendiente;
+      if (forzar || (g !== S.ultimoEnvio.g && (!R || ahora - S.ultimoEnvio.t > 1500))) { ponerPendiente(g); S.ultimoEnvio = { w: -1, g, t: ahora }; }
     }
   }
   function siguientePaso() {
@@ -268,7 +270,7 @@
   }
   function tic() {
     simular();
-    const ahora = Date.now();
+    const ahora = Date.now(); S.ticTs = ahora;
     ["p", "cad", "hr"].forEach(k => { if (ahora - S.vistos[k] > 4000) S.vivo[k] = 0; });
     S.p3.push(S.vivo.p); if (S.p3.length > 3) S.p3.shift();
     if (S.corriendo && !S.pausa) {
@@ -280,9 +282,11 @@
       if (!S.autoPausa) {
         const q = paso();
         S.objetivo = q && !S.enLibre ? objetivoDe(q, S.tPaso) : 0;
-        S.v = velocidad(S.vivo.p, S.modo === "libre" ? S.pendiente : 0);
+        const R = S.sel.ruta, vt = velocidad(S.vivo.p, R ? (S.rutaHecha ? 0 : MT.pendienteEn(R, S.dist)) : S.modo === "libre" ? S.pendiente : 0);
+        S.v += (vt - S.v) * .45;
         S.t++; S.tPaso++; S.dist += S.v; S.dPaso += S.v;
-        S.muestras.push({ ts: ahora, p: S.vivo.p, hr: S.vivo.hr, cad: Math.round(S.vivo.cad), d: Math.round(S.dist), w: S.objetivo });
+        S.muestras.push({ ts: ahora, p: S.vivo.p, hr: S.vivo.hr, cad: Math.round(S.vivo.cad), d: Math.round(S.dist), w: S.objetivo, ...(R ? { alt: Math.round(MT.alturaEn(R, S.dist) * 10) / 10 } : {}) });
+        if (R && !R.vuelta && !S.rutaHecha && S.dist >= R.total) { S.rutaHecha = true; S.tRuta = S.t; aviso("Route completed in " + ft(S.t)); pitar(); enviarAlRodillo(true); }
         if (q && !S.enLibre) {
           const queda = q.s ? q.s - S.tPaso : q.m ? (q.m - S.dPaso) / Math.max(S.v, 1) : Infinity;
           if (queda <= 3.5 && queda > 2.5) pitar(.5);
@@ -354,9 +358,9 @@
     const L = x.pasos, t = durTotal(L);
     return `<button type="button" class="ro-it" data-sel="${i}" aria-pressed="${!!(S.sel && S.sel.key === x.key)}">
       <span class="ro-it-t"><b>${esc(x.nombre)}</b><small>${esc(x.sub || "")}${t && L.length ? (x.sub ? " · " : "") + hm(t) : ""}</small></span>
-      ${L.length ? `<span class="bars ro-bars">${barras(L)}</span>` : `<span class="ro-libre">No steps</span>`}</button>`;
+      ${x.ruta ? `<span class="ro-elev">${MT.perfilSvg(x.ruta)}</span>` : L.length ? `<span class="bars ro-bars">${barras(L)}</span>` : `<span class="ro-libre">No steps</span>`}</button>`;
   }
-  let LISTA = [];
+  let LISTA = [], RUTAS_C = null;
   /* ---------- Otros entrenos preparados: Intervals.icu y archivos (.zwo, .erg, .mrc) ---------- */
   const corto = f => new Date(f + "T12:00:00").toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" });
   const cuando = f => f === iso(new Date()) ? "Today" : corto(f);
@@ -462,10 +466,12 @@
       } catch (e) {} })(),
       (async () => { iv = await deIntervalsCal(); })(),
     ]);
-    LISTA = [...cal, ...plan, ...iv, ...delEditor, ...bib, ...archivos, ...rap, libre];
+    RUTAS_C = RUTAS_C || (MT ? MT.RUTAS.map(r => MT.construir(r)) : []);
+    const rutas = RUTAS_C.map(R => ({ key: "m:" + R.id, nombre: R.nombre, sub: `${R.d} · ${kmTxt(R.total)} km · ${R.sube} m`, pasos: [], ruta: R, origen: "ruta" }));
+    LISTA = [...cal, ...plan, ...iv, ...delEditor, ...bib, ...rutas, ...archivos, ...rap, libre];
     const grupo = (t, L, extra = "") => L.length || extra ? `<p class="k">${t}</p><div class="ro-g">${L.map(x => fila(x, LISTA.indexOf(x))).join("")}${extra}</div>` : "";
     const abrir = `<label class="ro-it ro-file"><span class="ro-it-t"><b>+ Open a workout file</b><small>.zwo, .erg or .mrc, from TrainingPeaks, Zwift and other apps</small></span><input type="file" id="ro-archivo" accept=".zwo,.erg,.mrc" hidden></label>`;
-    caja.innerHTML = grupo("From your calendar", cal) + grupo("From your weekly plan", plan) + grupo("From Intervals.icu", iv) + grupo("From your editor", delEditor) + grupo("From your library", bib) +
+    caja.innerHTML = grupo("From your calendar", cal) + grupo("From your weekly plan", plan) + grupo("From Intervals.icu", iv) + grupo("From your editor", delEditor) + grupo("From your library", bib) + grupo("Routes", rutas) +
       grupo("Your files", archivos, abrir) + grupo("Quick sessions", rap) + grupo("No workout", [libre]) +
       (cal.length || plan.length || iv.length ? "" : `<p class="ro-nota">The bike workouts in your calendar or weekly plan will show up here. <a href="entrenos#crear">Create one in Workouts</a>.</p>`);
     const pedido = new URLSearchParams(location.search).get("e"), prev = store.get("endurace-rodillo-sel", "");
@@ -478,7 +484,7 @@
     const L = S.sel.pasos, box = $("ro-prev");
     box.hidden = false;
     box.innerHTML = `<p class="k">Up next</p><h2>${esc(S.sel.nombre)}</h2>
-      ${L.length ? `<div class="bars ro-big">${barras(L)}</div><p class="ro-sum"><b>${hm(durTotal(L))}</b> · ${L.length} steps · with your FTP of ${FTP} W</p>
+      ${S.sel.ruta ? `<div class="ro-elev ro-elev-big">${MT.perfilSvg(S.sel.ruta, 400, 90)}</div><p class="ro-sum"><b>${kmTxt(S.sel.ruta.total)} km</b> · ${S.sel.ruta.sube} m of climbing · max ${String(S.sel.ruta.max).replace(".", ".")} %</p><p class="ro-sum">The trainer sets the gradient of each section. If it gets too hard, lower the difficulty during the ride.</p>` : L.length ? `<div class="bars ro-big">${barras(L)}</div><p class="ro-sum"><b>${hm(durTotal(L))}</b> · ${L.length} steps · with your FTP of ${FTP} W</p>
       <ol class="ro-pasos">${L.slice(0, 40).map(q => `<li><i style="background:${colorDe(pctMedio(q))}"></i><b>${durTxt(q)}</b><span>${esc(q.n)} · ${objTxt(q)}${q.cad ? ` · ${q.cad[0]}${q.cad[1] !== q.cad[0] ? "–" + q.cad[1] : ""} rpm` : ""}</span></li>`).join("")}${L.length > 40 ? `<li class="mute">and ${L.length - 40} more steps</li>` : ""}</ol>` : `<p class="ro-sum">Ride at your own pace. Change the gradient with the buttons or the arrow keys.</p>`}
       ${S.sel.notas ? `<p class="ro-nota"><b>From your coach</b> ${esc(S.sel.notas)}</p>` : ""}`;
     pintarEmpezar();
@@ -494,6 +500,7 @@
     const conPasos = S.sel.pasos.length > 0;
     S.modo = conPasos && (DEV.cp || DEV.sim) ? "erg" : "libre";
     if (!conPasos) S.enLibre = true;
+    S.dificultad = 100; S.rutaHecha = false; ESC = S.sel.ruta || (MT ? MT.circuito() : null);
     S.objetivo = conPasos ? objetivoDe(paso(), 0) : 0;
     $("ro-prep").hidden = true; $("ro-ride").hidden = false; $("ro-fin").hidden = true;
     $("rv-pausa").textContent = "Pause"; $("ro-ride").classList.remove("pausado");
@@ -502,7 +509,7 @@
     try { lock = await navigator.wakeLock.request("screen"); } catch (e) {}
     pintarRide(); enviarAlRodillo(true);
     if (conPasos && S.modo === "libre") aviso("Your trainer doesn't allow resistance control: follow the watts yourself");
-    else { const q = paso(); aviso(q ? q.n + " · " + objTxt(q) : "Let's ride"); }
+    else { const q = paso(); aviso(S.sel.ruta ? S.sel.nombre + " · " + kmTxt(S.sel.ruta.total) + " km" : q ? q.n + " · " + objTxt(q) : "Let's ride"); }
   }
   function pausar() {
     if (!S.corriendo) return;
@@ -522,7 +529,19 @@
     guardarLocal();
     resumen();
   }
+  /* Salir de la pantalla de rodar: con más de un minuto, al resumen (para guardarlo); si no, vuelta al principio */
+  function salir() {
+    if (!S.corriendo) return;
+    if (S.t >= 60) { if (confirm("Finish the workout? You can save it afterwards.")) terminar(); return; }
+    if (!confirm("Leave? You haven't ridden a minute yet: nothing will be saved.")) return;
+    S.corriendo = false; enviarAlRodillo(true);
+    try { lock && lock.release(); } catch (e) {} lock = null;
+    try { document.fullscreenElement && document.exitFullscreen(); } catch (e) {}
+    document.documentElement.classList.remove("ro-rodando");
+    $("ro-ride").hidden = true; $("ro-prep").hidden = false;
+  }
   function cambiarModo() {
+    if (S.sel.ruta) { aviso("On routes the trainer sets the gradient"); return; }
     if (!S.sel.pasos.length || S.enLibre) { aviso("No steps right now: you are in free mode"); return; }
     if (S.modo === "libre" && !DEV.cp && !DEV.sim) { aviso("Your trainer doesn't allow resistance control"); return; }
     S.modo = S.modo === "erg" ? "libre" : "erg"; enviarAlRodillo(true); pintarRide();
@@ -530,6 +549,7 @@
   }
   const ergActivo = () => S.modo === "erg" && !S.enLibre && S.sel.pasos.length > 0 && !(paso() && paso().libre);
   function ajustar(d) {
+    if (S.sel.ruta) { S.dificultad = lim(S.dificultad + d * 10, 0, 150); aviso(`Difficulty ${S.dificultad} %`); enviarAlRodillo(true); pintarRide(); return; }
     if (ergActivo()) { S.ajuste = lim(S.ajuste + d * 5, 50, 150); S.objetivo = objetivoDe(paso(), S.tPaso); aviso(`Intensity ${S.ajuste} %`); }
     else { S.pendiente = lim(Math.round((S.pendiente + d * .5) * 10) / 10, -5, 15); aviso(`Gradient ${S.pendiente.toLocaleString("en-GB")} %`); }
     enviarAlRodillo(true); pintarRide();
@@ -539,8 +559,10 @@
     const erg = ergActivo();
     $("rv-modo").textContent = erg ? "ERG" : "Free";
     $("rv-modo").setAttribute("aria-pressed", String(erg));
-    $("rv-aj-k").textContent = erg ? "Intensity" : "Planned";
-    $("rv-aj").textContent = erg ? S.ajuste + " %" : S.pendiente.toLocaleString("en-GB") + " %";
+    const ruta = !!S.sel.ruta;
+    $("rv-modo").hidden = ruta; $("rv-paso-k").textContent = ruta ? "Route" : "This step";
+    $("rv-aj-k").textContent = ruta ? "Difficulty" : erg ? "Intensity" : "Planned";
+    $("rv-aj").textContent = ruta ? S.dificultad + " %" : erg ? S.ajuste + " %" : S.pendiente.toLocaleString("en-GB") + " %";
     dibujarPerfil();
   }
   const p3 = () => S.p3.length ? Math.round(S.p3.reduce((a, b) => a + b, 0) / S.p3.length) : 0;
@@ -568,6 +590,16 @@
       $("rv-sig").innerHTML = sig ? `Next: <b>${durTxt(sig)}</b> ${esc(sig.n.toLowerCase())} · ${objTxt(sig)}` : "Last step";
       $("rv-paso-bar").style.width = (q.s ? lim(S.tPaso / q.s, 0, 1) : q.m ? lim(S.dPaso / q.m, 0, 1) : 0) * 100 + "%";
       $("rv-skip").hidden = false;
+    } else if (S.sel.ruta) {
+      const R = S.sel.ruta, g = S.rutaHecha ? 0 : MT.pendienteEn(R, S.dist), sc = S.rutaHecha ? null : MT.subidaCerca(R, S.dist), pc = v => v.toFixed(1).replace(".", ".");
+      obj.innerHTML = `gradient <b>${pc(g)} %</b>`;
+      $("rv-p-box").dataset.estado = "";
+      $("rv-paso-t").textContent = S.rutaHecha ? "Done!" : kmTxt(Math.max(0, R.total - S.dist)) + " km";
+      $("rv-paso-n").textContent = S.rutaHecha ? `Completed in ${ft(S.tRuta)}` : `gradient ${pc(g)} %`;
+      $("rv-paso-nota").textContent = "";
+      $("rv-sig").innerHTML = S.rutaHecha ? "Keep riding or press Finish" : !sc ? "No more climbs" : sc.enSubida ? `Climbing: <b>${kmTxt(sc.queda)} km</b> to go at ${pc(sc.media)} %` : sc.falta < 50 ? `A climb starts: <b>${kmTxt(sc.largo)} km</b> at ${pc(sc.media)} %` : `Climb in ${Math.round(sc.falta / 50) * 50} m: <b>${kmTxt(sc.largo)} km</b> at ${pc(sc.media)} %`;
+      $("rv-paso-bar").style.width = lim(S.dist / R.total, 0, 1) * 100 + "%";
+      $("rv-skip").hidden = true; $("rv-queda").textContent = "";
     } else {
       obj.innerHTML = `gradient <b>${S.pendiente.toLocaleString("en-GB")} %</b>`;
       $("rv-p-box").dataset.estado = "";
@@ -589,6 +621,7 @@
   function dibujarPerfil() {
     const c = $("rv-perfil"); if (!c || !c.offsetParent || !S.sel) return;
     const [x, W, H] = lienzo(c); x.clearRect(0, 0, W, H);
+    if (S.sel.ruta) { perfilRuta(x, W, H, S.sel.ruta); return; }
     const L = S.sel.pasos, plan = L.length ? durTotal(L) : 0, tot = Math.max(plan, S.t, 600);
     let pmax = 0; for (let k = Math.max(0, S.muestras.length - 3600); k < S.muestras.length; k++) pmax = Math.max(pmax, S.muestras[k].p);
     const top = Math.max(FTP * 1.6, pmax) * 1.05, Y = w => H - 4 - (w / top) * (H - 12), X = t => t / tot * W;
@@ -616,46 +649,24 @@
     x.beginPath(); x.arc(X(pos), 5, 4, 0, 7); x.fill();
   }
 
-  /* ---------- Carretera ---------- */
-  let ofs = 0, ultimo = 0;
-  const cuestas = Array.from({ length: 3 }, () => Array.from({ length: 24 }, () => Math.random()));
-  function carretera(ts) {
-    requestAnimationFrame(carretera);
-    const c = $("rv-road"); if (!c || !c.offsetParent) { ultimo = ts; return; }
+  /* ---------- Escena: el motor dibuja el recorrido (motor.js) ---------- */
+  let ESC = null, ultimo = 0;
+  function escena(ts) {
+    requestAnimationFrame(escena);
+    const c = $("rv-road"); if (!c || !c.offsetParent || !ESC || !MT) { ultimo = ts; return; }
     const dt = Math.min(.1, (ts - ultimo) / 1000 || 0); ultimo = ts;
-    const mov = S.corriendo && !S.pausa && !S.autoPausa ? S.v : 0; ofs += mov * dt;
-    const [x, W, H] = lienzo(c), hz = H * .42;
-    /* cielo y montañas, cada capa más rápida cuanto más cerca */
-    const g = x.createLinearGradient(0, 0, 0, hz); g.addColorStop(0, "#0c0d10"); g.addColorStop(1, "#1d1410"); x.fillStyle = g; x.fillRect(0, 0, W, hz);
-    cuestas.forEach((pts, k) => {
-      const f = [.6, 1.6, 3.6][k], amp = [.2, .14, .08][k] * H, base = hz - [.02, 0, -.005][k] * H, tramo = W / 6, avance = ofs * f, sx = -(avance % tramo), i0 = Math.floor(avance / tramo);
-      x.fillStyle = ["#17181c", "#131417", "#0f1012"][k]; x.beginPath(); x.moveTo(0, hz + 1);
-      for (let i = 0; i <= 7; i++) x.lineTo(sx + i * tramo, base - pts[(i + i0) % 24] * amp);
-      x.lineTo(W, hz + 1); x.closePath(); x.fill();
-    });
-    /* suelo */
-    const s = x.createLinearGradient(0, hz, 0, H); s.addColorStop(0, "#101113"); s.addColorStop(1, "#16171a"); x.fillStyle = s; x.fillRect(0, hz, W, H - hz);
-    /* calzada en perspectiva */
-    const cx = W / 2, anchoAbajo = W * .9, anchoArriba = W * .02;
-    x.fillStyle = "#1f2024"; x.beginPath(); x.moveTo(cx - anchoArriba, hz); x.lineTo(cx + anchoArriba, hz); x.lineTo(cx + anchoAbajo / 2, H); x.lineTo(cx - anchoAbajo / 2, H); x.closePath(); x.fill();
-    x.strokeStyle = "rgba(243,241,236,.35)"; x.lineWidth = 2;
-    [[-1, -.46], [1, .46]].forEach(([sg, b]) => { x.beginPath(); x.moveTo(cx + sg * anchoArriba * .9, hz); x.lineTo(cx + b * anchoAbajo, H); x.stroke(); });
-    /* línea central y postes: se mueven con tu velocidad */
-    const z1 = 60, prof = z => hz + (H - hz) / z;
-    for (let k = 0; k < 30; k++) {
-      const zA = ((k * 3 - ofs) % 90 + 90) % 90 + 1, zB = zA + 1.4; if (zA > z1) continue;
-      const yA = prof(zA), yB = prof(zB), wA = W * .012 / zA * 6, al = lim(1 - zA / z1, 0, 1);
-      x.fillStyle = `rgba(255,91,31,${.85 * al})`; x.beginPath();
-      x.moveTo(cx - wA, yA); x.lineTo(cx + wA, yA); x.lineTo(cx + wA * zA / zB, yB); x.lineTo(cx - wA * zA / zB, yB); x.closePath(); x.fill();
-    }
-    for (let k = 0; k < 14; k++) {
-      const z = ((k * 9 - ofs * .9) % 126 + 126) % 126 + 1; if (z > z1) continue;
-      const y = prof(z), half = anchoArriba + (anchoAbajo / 2 - anchoArriba) * (y - hz) / (H - hz), al = lim(1 - z / z1, 0, 1), h = (H - hz) * 1.6 / z, w = Math.max(1, h * .06);
-      x.fillStyle = `rgba(243,241,236,${.5 * al})`;
-      x.fillRect(cx - half * 1.08 - w, y - h, w, h); x.fillRect(cx + half * 1.08, y - h, w, h);
-    }
-    /* bruma en el horizonte */
-    const nb = x.createLinearGradient(0, hz - 10, 0, hz + (H - hz) * .3); nb.addColorStop(0, "rgba(29,20,16,.9)"); nb.addColorStop(1, "rgba(29,20,16,0)"); x.fillStyle = nb; x.fillRect(0, hz - 10, W, (H - hz) * .3 + 10);
+    const mov = S.corriendo && !S.pausa && !S.autoPausa, pos = S.dist + (mov ? S.v * Math.min(1, (Date.now() - (S.ticTs || 0)) / 1000) : 0);
+    const [x, W, H] = lienzo(c);
+    MT.dibujar(x, W, H, ESC, { pos: Math.max(0, pos), cad: S.vivo.cad, mov, dt, v: S.v });
+  }
+  /* Perfil del recorrido, coloreado por pendiente, con dónde vas */
+  function perfilRuta(x, W, H, R) {
+    const fin = Math.round(R.total / MT.SEG), n = Math.max(2, Math.min(fin, Math.round(W))), ys = [];
+    for (let k = 0; k <= n; k++) ys.push(R.y[Math.round(k / n * fin)]);
+    const mn = Math.min(...ys), mx = Math.max(...ys, mn + 40), Y = v => H - 4 - (v - mn) / (mx - mn) * (H - 14), hecho = S.dist / R.total;
+    for (let k = 0; k < n; k++) { const gi = R.g[Math.round(k / n * fin)]; x.fillStyle = gi >= 8 ? "#ff3b0a" : gi >= 5 ? "#ff5b1f" : gi >= 2.5 ? "#d9783c" : gi <= -2 ? "#4f6274" : "#5e86a3"; x.globalAlpha = k / n < hecho ? .4 : .9; x.fillRect(k / n * W, Y(ys[k]), W / n + .6, H - Y(ys[k])); }
+    x.globalAlpha = 1; const px = lim(hecho, 0, 1) * W;
+    x.fillStyle = "#f3f1ec"; x.fillRect(px - 1, 0, 2, H); x.beginPath(); x.arc(px, Y(MT.alturaEn(R, Math.min(S.dist, R.total))), 4, 0, 7); x.fill();
   }
 
   /* ---------- Pantalla 3: resumen ---------- */
@@ -665,8 +676,8 @@
     let np = pw; if (M.length >= 30) { let s = 0, sum4 = 0, c = 0; for (let i = 0; i < M.length; i++) { s += M[i].p; if (i >= 30) s -= M[i - 30].p; if (i >= 29) { sum4 += (s / 30) ** 4; c++; } } np = Math.round((sum4 / c) ** .25); }
     const IF = ftp ? np / ftp : 0, tss = ftp ? M.length * np * IF / (ftp * 36) : 0;
     let mejor20 = 0; if (M.length >= 1200) { let s = 0; for (let i = 0; i < M.length; i++) { s += M[i].p; if (i >= 1200) s -= M[i - 1200].p; if (i >= 1199) mejor20 = Math.max(mejor20, s / 1200); } mejor20 = Math.round(mejor20); }
-    let hrMax = 0, pMax = 0; M.forEach(m => { hrMax = Math.max(hrMax, m.hr || 0); pMax = Math.max(pMax, m.p); });
-    return { s: M.length, pw, np, IF, tss, hr: med("hr"), cad: med("cad"), hrMax, pMax, kj: Math.round(M.reduce((a, m) => a + m.p, 0) / 1000), d: M.length ? M[M.length - 1].d : 0, mejor20 };
+    let hrMax = 0, pMax = 0, sube = 0; M.forEach((m, i) => { hrMax = Math.max(hrMax, m.hr || 0); pMax = Math.max(pMax, m.p); if (i && m.alt != null && M[i - 1].alt != null && m.alt > M[i - 1].alt) sube += m.alt - M[i - 1].alt; });
+    return { s: M.length, pw, np, IF, tss, hr: med("hr"), cad: med("cad"), hrMax, pMax, kj: Math.round(M.reduce((a, m) => a + m.p, 0) / 1000), d: M.length ? M[M.length - 1].d : 0, mejor20, sube: Math.round(sube) };
   }
   let FIN = null;
   function resumen(rec) {
@@ -678,6 +689,7 @@
     $("rf-fecha").textContent = new Date(R.inicio).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
     const T = [["Time", ft(st.s)], ["Avg power", st.pw + " W"], ["Normalized power", st.np + " W"], ["IF", st.IF.toFixed(2).replace(".", ".")], ["TSS", Math.round(st.tss)], ["Work", st.kj + " kJ"],
       ["Avg HR", st.hr ? st.hr + " bpm" : "–"], ["Avg cadence", st.cad ? st.cad + " rpm" : "–"], ["Virtual distance", (st.d / 1000).toFixed(1).replace(".", ".") + " km"]];
+    if (st.sube) T.push(["Elevation", st.sube + " m"]);
     $("rf-st").innerHTML = T.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
     const nuevo = R.test && st.mejor20 && !R.demo ? Math.round(st.mejor20 * .95) : 0;
     $("rf-test").hidden = !nuevo;
@@ -707,7 +719,7 @@
   /* ---------- Archivo .TCX (lo aceptan Strava, Garmin Connect, Intervals.icu y TrainingPeaks) ---------- */
   function tcx(R) {
     const M = R.M, st = R.st, t0 = new Date(R.inicio).toISOString();
-    const pts = M.map(m => `<Trackpoint><Time>${new Date(m.ts).toISOString()}</Time><DistanceMeters>${m.d}</DistanceMeters>${m.hr ? `<HeartRateBpm><Value>${m.hr}</Value></HeartRateBpm>` : ""}${m.cad ? `<Cadence>${m.cad}</Cadence>` : ""}<Extensions><ns3:TPX><ns3:Watts>${m.p}</ns3:Watts></ns3:TPX></Extensions></Trackpoint>`).join("\n");
+    const pts = M.map(m => `<Trackpoint><Time>${new Date(m.ts).toISOString()}</Time><DistanceMeters>${m.d}</DistanceMeters>${m.alt != null ? `<AltitudeMeters>${m.alt}</AltitudeMeters>` : ""}${m.hr ? `<HeartRateBpm><Value>${m.hr}</Value></HeartRateBpm>` : ""}${m.cad ? `<Cadence>${m.cad}</Cadence>` : ""}<Extensions><ns3:TPX><ns3:Watts>${m.p}</ns3:Watts></ns3:TPX></Extensions></Trackpoint>`).join("\n");
     return `<?xml version="1.0" encoding="UTF-8"?>
 <TrainingCenterDatabase xmlns="http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2" xmlns:ns3="http://www.garmin.com/xmlschemas/ActivityExtension/v2" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
 <Activities><Activity Sport="Biking"><Id>${t0}</Id><Lap StartTime="${t0}"><TotalTimeSeconds>${st.s}</TotalTimeSeconds><DistanceMeters>${st.d}</DistanceMeters><Calories>${st.kj}</Calories>${st.hr ? `<AverageHeartRateBpm><Value>${st.hr}</Value></AverageHeartRateBpm><MaximumHeartRateBpm><Value>${st.hrMax}</Value></MaximumHeartRateBpm>` : ""}<Intensity>Active</Intensity>${st.cad ? `<Cadence>${st.cad}</Cadence>` : ""}<TriggerMethod>Manual</TriggerMethod><Track>
@@ -792,6 +804,7 @@ ${pts}
         case "ro-empezar": return empezar();
         case "rv-pausa": return pausar();
         case "rv-fin": return terminar();
+        case "rv-salir": return salir();
         case "rv-skip": return siguientePaso();
         case "rv-modo": return cambiarModo();
         case "rv-menos": return ajustar(-1);
@@ -807,10 +820,12 @@ ${pts}
         case "ro-rec-no": store.set(LS_REC, null); $("ro-rec").hidden = true; return;
       }
     });
+    $("ro-vol").addEventListener("click", e => { try { if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) { e.preventDefault(); history.back(); } } catch (_) {} });
     document.addEventListener("change", e => { if (e.target.id === "ro-archivo" && e.target.files[0]) abrirArchivo(e.target.files[0]); });
     document.addEventListener("keydown", e => {
       if ($("ro-ride").hidden || /input|select|textarea/i.test(e.target.tagName)) return;
       if (e.code === "Space") { e.preventDefault(); pausar(); }
+      else if (e.key === "Escape") salir();
       else if (e.key === "ArrowUp" || e.key === "ArrowRight") { e.preventDefault(); ajustar(1); }
       else if (e.key === "ArrowDown" || e.key === "ArrowLeft") { e.preventDefault(); ajustar(-1); }
     });
@@ -825,7 +840,7 @@ ${pts}
       if (!store.get(LS_FTP, 0) && +d.ftp) { FTP = +d.ftp; $("ro-ftp").value = FTP; const i = LISTA.indexOf(S.sel); if (i >= 0) elegir(i, true); }
       if (!store.get(LS_PESO, 0) && +d.peso) { PESO = +d.peso; $("ro-peso").value = PESO; } } } catch (e) {} })();
     setInterval(tic, 1000);
-    requestAnimationFrame(carretera);
+    requestAnimationFrame(escena);
   }
   iniciar();
 })();

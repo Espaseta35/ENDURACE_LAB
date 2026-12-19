@@ -5976,3 +5976,6 @@ T.update({'Para recuperar actividades anteriores, Garmin necesita el permiso de'
 
 # Rodillo: LAB PRO
 T.update({'Tus entrenos de bici en casa, con modo ERG': 'Your bike workouts at home, with ERG mode', 'Comparador e informes en PDF': 'Comparison and PDF reports', 'Conecta tu rodillo y tu pulsómetro y haz tus entrenos de bici en casa: el rodillo pone los vatios de cada paso.': 'Connect your trainer and heart rate monitor and do your bike workouts at home: the trainer sets the watts of each step.', 'Dos periodos lado a lado, con lo que ha cambiado, y tu historial en PDF para guardarlo o enseñárselo a tu entrenador.': 'Two periods side by side, with what has changed, and your history as a PDF to keep or show your coach.', 'Pruébalo': 'Try it', 'Rodillo con modo ERG': 'Indoor trainer with ERG mode', 'con modo ERG y tus entrenos': 'with ERG mode and your workouts', 'El rodillo es de LAB PRO.': 'The indoor trainer is part of LAB PRO.', 'Hazte PRO': 'Go PRO', 'Prueba la demo con datos simulados para ver cómo funciona.': 'Try the demo with simulated data to see how it works.'})
+
+# Rodillo: salidas
+T.update({'Volver a Entrenos': 'Back to Workouts', '← Salir': '← Exit', '← Volver': '← Back'})
