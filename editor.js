@@ -256,6 +256,7 @@
     pintarVista();
     $("#ed-nombre").value = W.nombre; $("#ed-fecha").value = W.fecha;
     $("#ed-rit-wrap").hidden = W.dep === "Ride";
+    const rod = $("#ed-rodillo"); if (rod) rod.hidden = W.dep !== "Ride" || !W.pasos.length;
     $("#ed-ref-k").textContent = d.ref || ""; $("#ed-ref").placeholder = d.ph || "";
     const r = resumen();
     $("#ed-txt").textContent = texto() || "—";
@@ -829,6 +830,7 @@
         (r.a && !r.a.origen ? fichaAct(r.a, r.x) + `<a class="ed-abrir" href="entreno?id=${encodeURIComponent(r.a.summary_id)}">Abrir el entreno: gráficas, zonas y más →</a><details class="an" data-an="${esc(r.a.summary_id)}" data-plan="${r.x ? r.x.id : ""}"><summary>Ver análisis del entreno</summary><div class="an-b">Analizando…</div></details><button type="button" class="ed-share" data-compartir="${esc(r.a.summary_id)}">Compartir mi entreno ↗</button>` : "") +
         (r.x && r.x.desglose ? `<div class="d">${r.a ? "Previsto: " : ""}${esc(r.x.desglose)}</div>` : r.x ? `<div class="d">${DEPG[r.x.deporte] || ""}${r.x.minutos ? " · " + r.x.minutos + " min" : ""}</div>` : "") +
         (r.x && r.x.autor ? `<div class="d"><b>De tu entrenador</b>${r.x.notas ? ": " + esc(r.x.notas) : ""}</div>` : "") +
+        (r.x && !r.a && famG(r.x.deporte) === "CYCLING" && r.x.editor ? `<a class="ed-abrir" href="rodillo?e=c:${encodeURIComponent(r.x.id)}">Hacerlo en el rodillo →</a>` : "") +
         (r.x ? `<div class="ac">${r.x.editor && !r.x.editor.v ? `<button type="button" class="ed-mini" data-cal-ed="${r.x.id}">Cambiar entreno</button>` : ""}<input type="date" value="${r.x.fecha}" data-cal-f="${r.x.id}" aria-label="Nueva fecha"><button type="button" class="ed-mini" data-cal-mv="${r.x.id}">Mover</button><button type="button" class="ed-mini ed-del" data-cal-del="${r.x.id}">Borrar</button></div>` : "") +
         `</li>`).join("")}</ul>` : `<p class="ed-para" style="margin:0 0 12px">${f < hoy ? "Este día no tienes nada." : "Día libre."}</p>`) +
       (it.filter(r => r.a).length > 1 ? `<button type="button" class="ed-share ed-share-dia" data-compartir-dia="${f}">Compartir mi día entero ↗</button>` : "") +

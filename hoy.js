@@ -49,7 +49,7 @@
       <p class="ent-n">${esc(e.nombre)}</p>${e.desglose ? `<p class="ent-d">${esc(e.desglose)}</p>` : ""}
       <div class="meta">${e.minutos ? `<span><b>${hm(e.minutos)}</b> aprox.</span>` : ""}${e.schedule_id ? `<span>En tu reloj <b>✓</b></span>` : ""}${e.autor ? `<span>De tu entrenador</span>` : ""}${hecho ? `<span class="ok">✓ Hecho</span>` : ""}</div>
       ${barras(e.editor) ? `<div class="bars" aria-hidden="true">${barras(e.editor)}</div>` : ""}
-      <div class="row"><a class="b1" href="entrenos?dia=${HOY}#cal">Ver el entreno</a><a class="b2" href="entrenos?dia=${HOY}#cal">Cambiar de día</a>${hecho ? "" : `<button type="button" class="b2" id="hoy-no" data-id="${e.id}">Hoy no puedo</button>`}</div><p class="msg" id="hoy-msg" aria-live="polite"></p>`;
+      <div class="row"><a class="b1" href="entrenos?dia=${HOY}#cal">Ver el entreno</a><a class="b2" href="entrenos?dia=${HOY}#cal">Cambiar de día</a>${!hecho && FAMG(e.deporte) === "CYCLING" && e.editor ? `<a class="b2" href="rodillo?e=c:${e.id}">Hacerlo en el rodillo</a>` : ""}${hecho ? "" : `<button type="button" class="b2" id="hoy-no" data-id="${e.id}">Hoy no puedo</button>`}</div><p class="msg" id="hoy-msg" aria-live="polite"></p>`;
   }
   function ultimoCard(S) {
     const box = $("hoy-ult"), s = S.filter(x => x.f <= HOY).slice(-1)[0];

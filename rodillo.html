@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rodillo | ENDURACE LAB</title>
+  <meta name="description" content="Haz tus entrenos de bici en casa con tu rodillo inteligente: modo ERG, potencia, pulso y cadencia en directo.">
+  <meta name="robots" content="noindex,nofollow">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="ENDURACE LAB">
+  <meta property="og:locale" content="es_ES">
+  
+  
+  <meta property="og:url" content="https://www.endurace-lab.com/rodillo">
+  <meta property="og:image" content="https://www.endurace-lab.com/og-image.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#090b0e">
+  <link rel="icon" type="image/svg+xml" href="logo.svg">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=8">
+  <link rel="stylesheet" href="lab.css?v=25">
+  <link rel="stylesheet" href="app.css?v=7">
+  <script>window.__h0=location.hash.slice(1);if(matchMedia("(max-width:820px)").matches)document.documentElement.classList.add("app")</script>
+  <link rel="stylesheet" href="diseno.css?v=15">
+<link rel="stylesheet" href="hoy.css?v=1">
+  <link rel="stylesheet" href="rodillo.css?v=1">
+</head>
+<body>
+  <header class="site-header">
+    <div class="container nav">
+      <a class="brand" href="/" aria-label="ENDURACE LAB, inicio">
+        <img src="logo.svg" alt="" width="46" height="46">
+        <span>ENDURACE<span class="orange">_LAB</span></span>
+      </a>
+      <button class="menu-toggle" aria-label="Abrir menú" aria-expanded="false">☰</button>
+      <nav class="main-nav" aria-label="Navegación principal">
+        <a href="laboratorio">Laboratorio</a><a href="entrenos" >Entrenos</a><a href="como-funciona">Cómo funciona</a><a href="pro">LAB PRO</a><a href="blog">Blog</a><a href="sobre">Sobre mí</a>
+        <a class="nav-login" href="mi-cuenta" data-nav-cuenta><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg><span>Entrar</span></a>
+        <a class="nav-cta" href="laboratorio#informe">Analiza tus datos <span>↗</span></a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="hoy-page ro-page">
+    <div class="hoy ro">
+      <section id="ro-prep">
+        <div class="hoy-top">
+          <div><p class="eyebrow">Entrenar en casa</p><h1>Rodillo</h1></div>
+        </div>
+        <p class="ro-intro">Conecta tu rodillo, elige el entreno y pedalea. En modo ERG el rodillo pone los vatios de cada paso por ti.</p>
+        <div class="ro-aviso" id="ro-bt" hidden><b>Tu navegador no puede conectarse por Bluetooth.</b> Abre esta página en Chrome o Edge, en el ordenador o en un móvil Android. En iPhone y iPad todavía no funciona.</div>
+        <div class="ro-aviso ro-rec" id="ro-rec" hidden><span>Tienes un entreno sin guardar: <b id="ro-rec-txt"></b></span><span class="row"><button type="button" class="b1 sm" id="ro-rec-ver">Ver y guardar</button><button type="button" class="b2 sm" id="ro-rec-no">Descartar</button></span></div>
+        <div class="ro-grid">
+          <div class="ro-col">
+            <section class="cd">
+              <p class="k">Tus aparatos</p>
+              <div class="ro-disp"><span class="ro-dn">Rodillo o potenciómetro</span><div class="row" id="ro-rod"></div></div>
+              <div class="ro-disp"><span class="ro-dn">Pulsómetro <small>opcional</small></span><div class="row" id="ro-hr"></div></div>
+              <p class="ro-msg" id="ro-msg" aria-live="polite"></p>
+              <div class="ro-datos">
+                <label>Tu FTP<span><input id="ro-ftp" type="number" inputmode="numeric" min="60" max="600"> W</span></label>
+                <label>Tu peso<span><input id="ro-peso" type="number" inputmode="decimal" min="30" max="160" step="0.5"> kg</span></label>
+              </div>
+              <p class="ro-nota">Con tu FTP calculo los vatios de cada paso. El peso solo sirve para la velocidad virtual.</p>
+            </section>
+            <section class="cd ro-prev" id="ro-prev" hidden></section>
+            <div class="ro-go">
+              <button type="button" class="b1 ro-empezar" id="ro-empezar" disabled>Empezar</button>
+              <span class="ro-falta" id="ro-falta"></span>
+            </div>
+          </div>
+          <section class="cd ro-elige">
+            <p class="k">Elige el entreno</p>
+            <div id="ro-lista"><p class="mute">Cargando tus entrenos…</p></div>
+          </section>
+        </div>
+      </section>
+
+      <section id="ro-ride" class="rv" hidden>
+        <div class="rv-top">
+          <div class="rv-tt"><b id="rv-nombre"></b><span><span id="rv-t">0:00</span> <small id="rv-queda"></small></span></div>
+          <span class="rv-estado" id="rv-estado"></span><span class="rv-estado" id="rv-disp"></span>
+          <div class="row">
+            <button type="button" class="b2 sm" id="rv-pausa">Pausa</button>
+            <button type="button" class="b2 sm" id="rv-fin">Terminar</button>
+          </div>
+        </div>
+        <div class="rv-escena">
+          <canvas id="rv-road" aria-hidden="true"></canvas>
+          <p class="rv-aviso" id="rv-aviso" aria-live="polite"></p>
+          <div class="rv-paso">
+            <p class="k">Este paso</p>
+            <p class="rv-paso-t" id="rv-paso-t">0:00</p>
+            <p class="rv-paso-n" id="rv-paso-n"></p>
+            <p class="rv-paso-nota" id="rv-paso-nota"></p>
+            <div class="rv-pb"><i id="rv-paso-bar"></i></div>
+            <p class="rv-sig" id="rv-sig"></p>
+            <button type="button" class="b2 sm" id="rv-skip">Saltar paso ›</button>
+          </div>
+        </div>
+        <dl class="rv-datos">
+          <div class="rv-d rv-pot" id="rv-p-box"><dt>Potencia</dt><dd class="rv-n"><span id="rv-p">0</span><small>W</small></dd><dd><p id="rv-obj"></p></dd></div>
+          <div class="rv-d"><dt>Pulso</dt><dd class="rv-n"><span id="rv-hr">–</span><small>ppm</small></dd></div>
+          <div class="rv-d"><dt>Cadencia</dt><dd class="rv-n"><span id="rv-cad">–</span><small>rpm</small></dd></div>
+          <div class="rv-d"><dt>Velocidad</dt><dd class="rv-n"><span id="rv-v">0</span><small>km/h</small></dd><dd><p><span id="rv-d">0</span> km</p></dd></div>
+          <div class="rv-d rv-aj">
+            <dt id="rv-aj-k">Intensidad</dt>
+            <dd class="rv-ajb"><button type="button" class="rv-rd" id="rv-menos" aria-label="Menos">−</button><b id="rv-aj">100 %</b><button type="button" class="rv-rd" id="rv-mas" aria-label="Más">+</button></dd>
+            <dd><button type="button" class="rv-modo" id="rv-modo" aria-pressed="true">ERG</button></dd>
+          </div>
+        </dl>
+        <canvas id="rv-perfil" class="rv-perfil" aria-label="Perfil del entreno con tu potencia"></canvas>
+      </section>
+
+      <section id="ro-fin" hidden>
+        <div class="hoy-top"><div><p class="eyebrow" id="rf-fecha"></p><h1 id="rf-nombre"></h1></div></div>
+        <section class="cd">
+          <p class="k">Tu entreno</p>
+          <dl class="st rf-st" id="rf-st"></dl>
+          <canvas id="rf-graf" class="rf-graf" aria-label="Tu potencia durante el entreno"></canvas>
+          <p class="ro-nota"><i class="lg lg-p"></i>Tu potencia <i class="lg lg-o"></i>Objetivo <i class="lg lg-h"></i>Pulso</p>
+        </section>
+        <section class="cd rf-test" id="rf-test" hidden></section>
+        <section class="cd">
+          <p class="k">Guárdalo</p>
+          <div class="row">
+            <button type="button" class="b1" id="rf-guardar">Guardar en mi cuenta</button>
+            <button type="button" class="b2" id="rf-iv" hidden>Subir a Intervals.icu</button>
+            <button type="button" class="b2" id="rf-tcx">Descargar archivo .TCX</button>
+          </div>
+          <p class="ro-msg" id="rf-msg" aria-live="polite"></p>
+          <p class="ro-nota">El archivo .TCX lo puedes subir a Strava, Garmin Connect o TrainingPeaks.</p>
+          <button type="button" class="b2" id="rf-otro">Hacer otro entreno</button>
+        </section>
+      </section>
+    </div>
+  </main>
+  <footer class="footer">
+    <div class="container footer-top">
+      <a class="brand" href="/"><img src="logo.svg" alt="" width="40" height="40"><span>ENDURACE<span class="orange">_LAB</span></span></a>
+      <div class="footer-links"><a href="laboratorio">Laboratorio</a><a href="entrenos">Entrenos</a><a href="como-funciona">Cómo funciona</a><a href="blog">Blog</a><a href="pro">LAB PRO</a><a href="mi-cuenta">Mi cuenta</a><a href="sobre">Sobre mí</a><a href="mailto:info@endurace-lab.com">Contacto</a><span class="footer-social"><a href="https://www.instagram.com/endurace_lab/" target="_blank" rel="noopener" aria-label="Instagram de ENDURACE LAB"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg></a><a href="https://www.tiktok.com/@endurace_lab" target="_blank" rel="noopener" aria-label="TikTok de ENDURACE LAB"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M16.6 3c.3 2.2 1.6 3.6 3.9 3.8v3.1c-1.4.1-2.6-.3-3.9-1.1v5.9c0 3.4-2.3 5.8-5.7 5.8S5 17.9 5.2 14.6c.2-3 2.8-5.2 6-4.8v3.2c-1.4-.3-2.8.5-2.9 1.9-.1 1.5 1 2.6 2.4 2.6 1.5 0 2.5-1.1 2.5-2.8V3h3.4z"/></svg></a></span></div>
+    </div>
+    <div class="container footer-bottom">
+      <p>© <span id="year"></span> ENDURACE LAB. Todos los derechos reservados.</p>
+      <p>El entrenamiento físico conlleva riesgos. La información de esta web no sustituye una valoración médica, fisioterapéutica ni nutricional. Consulta con profesionales sanitarios cuando corresponda.</p>
+      <p><a href="privacidad">Privacidad</a> · <a href="aviso-legal">Aviso legal</a> · <a href="condiciones">Condiciones de contratación</a></p>
+    </div>
+  </footer>
+  <script>
+    document.getElementById("year").textContent = new Date().getFullYear();
+    const tg = document.querySelector(".menu-toggle"), nv = document.querySelector(".main-nav");
+    tg.addEventListener("click", () => { const o = tg.getAttribute("aria-expanded") === "true"; tg.setAttribute("aria-expanded", String(!o)); nv.classList.toggle("open", !o); });
+  </script>
+  <script src="cuenta-config.js?v=3"></script>
+  <script src="cuenta.js?v=21"></script>
+  <script src="garmin.js?v=9"></script>
+  <script src="rodillo.js?v=1"></script>
+  <script src="fx.js" defer></script>
+  <script src="app.js?v=16"></script>
+</body>
+</html>

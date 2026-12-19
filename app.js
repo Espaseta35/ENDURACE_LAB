@@ -17,10 +17,11 @@
   let tab = "", titulo = "", vuelve = "";
   /* Con sesión iniciada, la barra de abajo es la de tu app: Hoy · Calendario · Entrenar · Progreso · Tú */
   const SES = (() => { try { return Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k)); } catch (e) { return false; } })();
-  const tabSes = () => { const h = location.hash.slice(1); return pagina === "hoy" ? "hoy" : pagina === "progreso" ? "pro" : pagina === "entreno" ? "cal" : pagina === "entrenos" ? (h === "cal" ? "cal" : "ent") : pagina === "mi-cuenta" && h === "graficos" ? "pro" : ""; };
+  const tabSes = () => { const h = location.hash.slice(1); return pagina === "hoy" ? "hoy" : pagina === "progreso" ? "pro" : pagina === "entreno" ? "cal" : pagina === "rodillo" ? "ent" : pagina === "entrenos" ? (h === "cal" ? "cal" : "ent") : pagina === "mi-cuenta" && h === "graficos" ? "pro" : ""; };
   if (pagina === "hoy") { tab = "hoy"; titulo = L("Hoy", "Today"); }
   else if (pagina === "progreso") { tab = "cuenta"; titulo = L("Progreso", "Progress"); }
   else if (pagina === "entreno") { tab = "entrenos"; titulo = L("Entreno", "Workout"); vuelve = "/entrenos#cal"; }
+  else if (pagina === "rodillo") { tab = "entrenos"; titulo = L("Rodillo", "Indoor trainer"); vuelve = "/entrenos"; }
   else if (pagina === "laboratorio") tab = "lab";
   else if (CALC[pagina]) { tab = "lab"; titulo = CALC[pagina]; vuelve = "/laboratorio"; }
   else if (pagina === "blog") tab = "blog";

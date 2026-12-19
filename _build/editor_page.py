@@ -254,6 +254,7 @@ EDITOR = '''
             <button type="button" class="button button-orange" id="ed-enviar-garmin" style="width:100%;margin-top:16px" hidden>Enviar a mi Garmin ↗</button>
             <button type="button" class="button button-orange" id="ed-enviar" style="width:100%;margin-top:10px">Enviar a mi reloj ↗</button>
             <p class="ed-msg" id="ed-msg" aria-live="polite"></p>
+            <a class="button button-outline ed-rodillo" id="ed-rodillo" href="rodillo?e=editor" style="width:100%;margin-top:10px" hidden>Hacerlo ahora en el rodillo</a>
           </div>
           </div>
         </div>
