@@ -266,11 +266,13 @@
     img.src = lienzo.toDataURL("image/png"); img.style.opacity = "1";
   }
   async function descargar() {
+    if (window.Medir) Medir("imagen_compartida", { tipo: actual && actual.acts ? "dia" : "entreno", formato, modo: "descarga" });
     const b = await blob(), u = URL.createObjectURL(b), a = document.createElement("a");
     a.href = u; a.download = nombreArchivo(); document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
     dlg.querySelector(".sh-msg").textContent = L("Imagen descargada ✓ Súbela a tu historia o a tu publicación.", "Image downloaded ✓ Post it to your story or feed.");
   }
   async function compartir() {
+    if (window.Medir) Medir("imagen_compartida", { tipo: actual && actual.acts ? "dia" : "entreno", formato, modo: "compartir" });
     const msg = dlg.querySelector(".sh-msg"), f = new File([await blob()], nombreArchivo(), { type: "image/png" });
     const texto = L("Mi entreno con ENDURACE LAB · Planes gratis directo a tu reloj: https://www.endurace-lab.com", "My workout with ENDURACE LAB · Free plans straight to your watch: https://www.endurace-lab.com/en/");
     if (navigator.canShare && navigator.canShare({ files: [f] })) { try { await navigator.share({ files: [f], title: L("Mi entreno", "My workout"), text: texto }); } catch (e) {} return; }

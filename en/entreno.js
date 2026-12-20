@@ -9,8 +9,8 @@
   const LOC = document.documentElement.lang === "en" ? "en-GB" : "en-GB";
   const num = (n, d = 0) => (+n).toLocaleString(LOC, { minimumFractionDigits: d, maximumFractionDigits: d });
   const seg = t => { const p = String(t || "").trim().split(":").map(Number); return p.length === 2 && p.every(x => !isNaN(x)) ? p[0] * 60 + p[1] : 0; };
-  const sid = new URLSearchParams(location.search).get("id");
-  let A = null, DET = null, P = {}, PRO = false, PROPIO = false, PLAN = null, EJE = "km";
+  const Q = new URLSearchParams(location.search), sid = Q.get("id"), ivId = Q.get("iv");
+  let A = null, DET = null, P = {}, PRO = false, PROPIO = false, EDIT = false, PLAN = null, EJE = "km";
 
   /* ---------- Cálculos con las series ---------- */
   /* Duración de cada muestra (s), sin contar pausas largas */
@@ -104,7 +104,7 @@
     const f = new Date(a.fecha + "T12:00:00").toLocaleDateString(LOC, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
     const nombre = a.titulo || a.nombre || "Workout";
     return `<p class="eyebrow">${esc(f.toUpperCase())}${a.inicio ? " · " + new Date(a.inicio).toLocaleTimeString(LOC, { hour: "2-digit", minute: "2-digit" }) : ""}${a.dispositivo ? " · " + esc(a.dispositivo) : ""}</p>
-      <div class="ent-tit"><h1 id="ent-nombre">${esc(nombre)}</h1>${PROPIO ? `<button type="button" class="ent-ed" id="ent-renombrar" aria-label="Cambiar el nombre" title="Cambiar el nombre">✎</button>` : ""}</div>
+      <div class="ent-tit"><h1 id="ent-nombre">${esc(nombre)}</h1>${EDIT ? `<button type="button" class="ent-ed" id="ent-renombrar" aria-label="Cambiar el nombre" title="Cambiar el nombre">✎</button>` : ""}</div>
       <form class="ent-ren" id="ent-ren" hidden><input id="ent-ren-in" maxlength="120" value="${esc(nombre)}" aria-label="Workout name"><button class="button button-orange" type="submit">Save</button><button type="button" class="text-link" id="ent-ren-no">Cancel</button>${a.titulo ? `<button type="button" class="text-link" id="ent-ren-orig">Back to «${esc(a.nombre || "Garmin")}»</button>` : ""}</form>
       <p class="ed-msg" id="ent-ren-msg" aria-live="polite"></p>`;
   }
@@ -151,6 +151,7 @@
   const RPE = ["", "Very, very easy", "Very easy", "Easy", "Moderate", "Somewhat hard", "Hard", "Very hard", "Very, very hard", "Near maximal", "Maximal"];
   const SENS = ["", "Very bad", "Bad", "Normal", "Good", "Very good"];
   function notas(a) {
+    if (ivId) return `<p class="ent-nota">This workout comes from Intervals.icu: change its name and your notes there.</p>`;
     if (!PROPIO) return a.notas || a.rpe ? `<section class="ent-sec"><h2>Athlete's notes</h2><p>${a.rpe ? `Perceived effort: <b>${a.rpe}/10</b> (${esc(RPE[a.rpe])}). ` : ""}${a.sensacion ? `Feeling: <b>${esc(SENS[a.sensacion])}</b>.` : ""}</p>${a.notas ? `<p class="ent-nt">${esc(a.notas)}</p>` : ""}</section>` : "";
     return `<section class="ent-sec"><h2>Your notes</h2><form class="ent-notas" id="ent-notas">
       <label>Perceived effort (RPE) <output id="ent-rpe-o">${a.rpe ? `${a.rpe} · ${esc(RPE[a.rpe])}` : "Not set"}</output><input type="range" id="ent-rpe" min="0" max="10" step="1" value="${a.rpe || 0}"></label>
@@ -170,14 +171,14 @@
     const m = DET && DET.ruta ? X().mapa(DET.ruta) : "";
     $("ent").innerHTML = cabecera(a) + plan(a) + resumen(a, c)
       + (m ? `<section class="ent-sec"><h2>Route</h2>${m}</section>` : "")
-      + (s ? graficasHtml() : `<section class="ent-sec"><p class="ent-nota">Charts, zones and laps arrive a few minutes after you sync your watch. If the workout is older, tap «Recover my activities» in <a href="entrenos#reloj">My watch</a>.</p></section>`)
+      + (s ? graficasHtml() : ivId ? "" : `<section class="ent-sec"><p class="ent-nota">Charts, zones and laps arrive a few minutes after you sync your watch. If the workout is older, tap «Recover my activities» in <a href="entrenos#reloj">My watch</a>.</p></section>`)
       + (c && c.zonas.length ? `<section class="ent-sec"><h2>Time in each zone</h2><div class="ezs">${c.zonas.map(zonasHtml).join("")}</div>${!P.fcmax || !P.fcrep ? `<p class="ent-nota">Add your maximum and resting heart rate in <a href="mi-cuenta#datos">My data</a> to see your heart rate zones.</p>` : ""}</section>`
         : c && PROPIO ? `<section class="ent-sec"><h2>Time in each zone</h2><p class="ent-nota">Add your maximum and resting heart rate, FTP or threshold pace in <a href="mi-cuenta#datos">My data</a> to see your zones.</p></section>` : "")
       + (c ? avanzado(c) + marcas(c) : "")
       + (DET && DET.vueltas ? `<section class="ent-sec"><h2>Laps</h2>${X().vueltas(a, DET)}</section>` : "")
       + `<section class="ent-sec"><h2>All the data</h2>${X().datos(a, DET)}</section>`
       + notas(a)
-      + (!DET || !DET.ruta ? (PROPIO && X().tipo(a.deporte) !== "otro" ? `<p class="ent-nota">Want to see the route? Turn on «Save my GPS routes» in <a href="entrenos#reloj">My watch</a>.</p>` : "") : "");
+      + (!DET || !DET.ruta ? (PROPIO && !ivId && X().tipo(a.deporte) !== "otro" ? `<p class="ent-nota">Want to see the route? Turn on «Save my GPS routes» in <a href="entrenos#reloj">My watch</a>.</p>` : "") : "");
     enlazar();
   }
 
@@ -214,10 +215,11 @@
     if (!window.Cuenta || !Cuenta.activo || !window.Garmin || !window.Detalle) { $("ent-cargando").textContent = "I couldn't load the workout."; return; }
     const u = await Cuenta.usuario().catch(() => null);
     if (!u) { location.replace("mi-cuenta?volver=entrenos"); return; }
+    if (ivId) return desdeIntervals(u);
     if (!sid) { $("ent-cargando").textContent = "The workout is missing. Open it from your calendar."; return; }
     A = await Garmin.actividad(sid);
     if (!A) { $("ent-cargando").innerHTML = `I couldn't find this workout. <a href="entrenos#cal">Back to your calendar</a>.`; return; }
-    PROPIO = A.user_id === u.id; PRO = !!(Cuenta.esPro && Cuenta.esPro(u));
+    PROPIO = A.user_id === u.id; EDIT = PROPIO; PRO = !!(Cuenta.esPro && Cuenta.esPro(u));
     $("ent-vol").href = `entrenos?dia=${A.fecha}#cal`;
     if (!PROPIO) $("ent-vol").href = "entrenador";
     const sb = await Cuenta.sb();
@@ -231,6 +233,21 @@
     document.title = `${A.titulo || A.nombre || "Workout"} | ENDURACE LAB`;
     $("ent-cargando").hidden = true; $("ent").hidden = false;
     pintar();
+  }
+  /* Un entreno de Intervals.icu: se lee en directo con tu clave (no se guarda en ENDURACE LAB) */
+  async function desdeIntervals(u) {
+    if (!window.Intervals || !Intervals.clave()) { $("ent-cargando").innerHTML = `To see this workout, connect Intervals.icu in <a href="entrenos#reloj">Workouts → My watch</a>.`; return; }
+    try { A = await Intervals.actividad(ivId); } catch (e) { $("ent-cargando").textContent = String(e); return; }
+    if (!A) { $("ent-cargando").innerHTML = `I couldn't find this workout in Intervals.icu. <a href="entrenos#cal">Back to your calendar</a>.`; return; }
+    PROPIO = true; EDIT = false; PRO = !!(Cuenta.esPro && Cuenta.esPro(u));
+    P = (u.user_metadata && u.user_metadata.perfil) || {};
+    $("ent-vol").href = `entrenos?dia=${A.fecha}#cal`;
+    DET = await Intervals.detalle(ivId).catch(() => null);
+    if (DET && !DET.series && !DET.vueltas && !DET.ruta) DET = null;
+    document.title = `${A.nombre || "Workout"} | ENDURACE LAB`;
+    $("ent-cargando").hidden = true; $("ent").hidden = false;
+    pintar();
+    if (!DET && /strava/i.test(A.fuente || "")) $("ent").insertAdjacentHTML("beforeend", `<p class="ent-nota">This workout reached Intervals.icu from Strava, and Strava does not allow sharing its data: connect your watch directly to Intervals.icu to see the charts.</p>`);
   }
   document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", arrancar) : arrancar();
 })();

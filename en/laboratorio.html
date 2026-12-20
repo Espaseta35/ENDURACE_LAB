@@ -605,7 +605,7 @@ datos:{entrenos:S.length,horas:r1(tot),horas_semana:r1(tot/sem),km:Math.round(km
 ctl:p?r1(p.ctl):null,atl:p?r1(p.atl):null,tsb:p?r1(p.tsb):null,ramp:p?r1(p.ramp):null,
 intensidad:lastInt?{baja:r1(lastInt.lo),media:r1(lastInt.mo),alta:r1(lastInt.hi)}:null,
 eficiencia:lastEF.map(e=>({t:e.t,cambio:r1(e.chg),inicio:r1(e.y0,3),fin:r1(e.y1,3),sesiones:e.P.length}))}}}
-function run(text,name){lastText=text;if(name!==undefined)lastName=name;$("#err").textContent="";try{render(analyze(text))}catch(e){$("#out").hidden=true;$("#err").textContent=typeof e=="string"?e:"I couldn't read the file.";console.error(e);
+function run(text,name){lastText=text;if(name!==undefined)lastName=name;$("#err").textContent="";try{render(analyze(text));if(window.Medir)Medir("informe_creado")}catch(e){$("#out").hidden=true;$("#err").textContent=typeof e=="string"?e:"I couldn't read the file.";console.error(e);
 /* Pocos entrenos (por ejemplo, un .FIT suelto): con cuenta, se suman a tus entrenos guardados y a los de Garmin */
 if(typeof e=="string"&&/pocos/.test(e)&&window.Cuenta&&Cuenta.sumarPocos){$("#err").textContent="Adding this file to your saved workouts…";Cuenta.sumarPocos(text,name).then(r=>{if(r===true)return;$("#err").textContent=r==="sin-cuenta"?"This file has fewer than 5 workouts. Log in to your account and it'll be added to your saved and Garmin workouts; or upload several at once.":"With this file and what you have saved you still don't reach 5 workouts. Upload a few more or connect your Garmin."})}}}
 /* Carga de archivos: cualquier plataforma pasa por importar.js y llega aquí como CSV de TrainingPeaks */

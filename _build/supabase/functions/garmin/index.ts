@@ -177,7 +177,7 @@ async function traerPlan(userId: string, tk: string) {
   const { data: ya } = await admin.from("calendario").select("schedule_id").eq("user_id", userId).not("schedule_id", "is", null);
   const tengo = new Set((ya || []).map((x: any) => entero(x.schedule_id)));
   const entrenos = new Map<number, any>();
-  let n = 0, pedidos = 0;
+  let n = 0, pedidos = 0, ajenos = 0, fallos = 0;
   for (const s of r.datos) {
     const sid = entero(s?.scheduleId), wid = entero(s?.workoutId), fecha = String(s?.date || "").slice(0, 10);
     if (!sid || !wid || tengo.has(sid) || !/^\d{4}-\d{2}-\d{2}$/.test(fecha)) continue;
@@ -185,10 +185,12 @@ async function traerPlan(userId: string, tk: string) {
       if (pedidos >= 60) break;   /* Garmin admite 100 peticiones por minuto: el resto, la próxima vez */
       pedidos++;
       const g = await garmin(tk, "GET", `/training-api/workout/v2/${wid}`);
+      if (!g.ok) { fallos++; if (fallos <= 2) console.error("traer plan entreno", wid, g.status, JSON.stringify(g.datos).slice(0, 200)); }
       entrenos.set(wid, g.ok ? g.datos : null);
     }
     const w = entrenos.get(wid);
-    if (!w || !/ENDURACE LAB/i.test(String(w.workoutProvider || "") + String(w.workoutSourceId || ""))) continue;
+    /* Nuestros entrenos: por el proveedor o por la descripción («Creado con ENDURACE LAB») */
+    if (!w || !/ENDURACE LAB/i.test(String(w.workoutProvider || "") + String(w.workoutSourceId || "") + String(w.description || ""))) { if (w) ajenos++; continue; }
     const fila = { user_id: userId, fecha, deporte: String(w.sport || "").slice(0, 40), nombre: String(w.workoutName || "Entreno").slice(0, 80), minutos: minutosPrevistos(w), workout_id: wid, schedule_id: sid };
     const { data: nueva, error } = await admin.from("calendario").insert(fila).select("id").single();
     if (error) { console.error("traer plan fila", error); continue; }
@@ -199,6 +201,7 @@ async function traerPlan(userId: string, tk: string) {
     const libres = (acts || []).filter((x: any) => familia(x.deporte) === fila.deporte && !(usadas || []).some((u: any) => u.actividad === x.summary_id));
     if (libres.length && nueva) await admin.from("calendario").update({ actividad: libres[0].summary_id }).eq("id", nueva.id);
   }
+  console.log("traer plan", JSON.stringify({ enGarmin: r.datos.length, yaEstaban: tengo.size - n, traidos: n, deOtrasApps: ajenos, fallos }));
   return n;
 }
 

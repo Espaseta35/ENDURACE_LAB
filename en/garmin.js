@@ -38,12 +38,13 @@
     if (!code) throw "The Garmin code is missing. Try again from the editor.";
     if (!p || p.state !== state || Date.now() - p.t > 30 * 60 * 1000) { guarda(null); throw "The connection has expired or doesn't match. Try again from the editor."; }
     const r = await llamar({ accion: "canjear", code, verifier: p.verifier });
+    if (window.Medir) Medir("garmin_conectado");
     guarda(null);
     return { ...r, volver: p.volver || "/entrenos" };
   }
   const estado = async () => { try { if (!(await Cuenta.usuario())) return { conectado: false, sinCuenta: true }; return await llamar({ accion: "estado" }); } catch (e) { return { conectado: false, error: String(e) }; } };
   const desconectar = () => llamar({ accion: "desconectar" });
-  const enviar = (workout, fecha, extra) => llamar({ accion: "enviar", workout, fecha, ...(extra || {}) });
+  const enviar = (workout, fecha, extra) => llamar({ accion: "enviar", workout, fecha, ...(extra || {}) }).then(r => { if (window.Medir) Medir("entreno_enviado", { deporte: workout && workout.sport, para_atleta: !!(extra && extra.para) }); return r; });
 
   /* Tu calendario (entrenos enviados) y tus actividades de Garmin entre dos fechas (cada uno solo ve lo suyo) */
   /* «de»: id de otra cuenta (un atleta tuyo, si eres su entrenador); por defecto, la tuya */

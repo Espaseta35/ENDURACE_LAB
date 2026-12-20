@@ -126,6 +126,7 @@
     const { data, error } = await conTiempo((await sb()).auth.signUp({ email, password, options: { emailRedirectTo: destino(volver), data: novedadesDatos(novedades) } }));
     if (error) throw error;
     if (data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) throw new Error("User already registered");
+    if (window.Medir) Medir("cuenta_creada");
     return data.session ? { sesion: true } : { confirmar: true };
   }
   async function recuperar(email) {

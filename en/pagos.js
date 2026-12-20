@@ -33,7 +33,7 @@ window.ENDURACE_PAGOS = {
     /* Tu suscripción guardada (plan, estado, renovación, baja programada) */
     estado: () => llamar({ accion: "estado" }),
     /* Ir a pagar: mensual, anual o fundador */
-    checkout: async plan => { const r = await llamar({ accion: "checkout", plan }); location.href = r.url; },
+    checkout: async plan => { if (window.Medir) Medir("pro_pago_iniciado", { plan }); const r = await llamar({ accion: "checkout", plan }); location.href = r.url; },
     /* Portal de Stripe: cambiar tarjeta, cambiar de plan, ver facturas o darse de baja */
     portal: async () => { const r = await llamar({ accion: "portal" }); location.href = r.url; },
   };

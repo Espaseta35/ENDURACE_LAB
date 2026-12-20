@@ -679,8 +679,14 @@
     if (!CAL.datos) return [];
     const hoy = iso(new Date()), porId = new Map(CAL.datos.actividades.map(a => [a.summary_id, a]));
     const usadas = new Set(CAL.datos.entrenos.map(x => x.actividad).filter(Boolean));
+    /* Un entreno planificado sin actividad de Garmin cuenta como hecho si ese día hay una de Intervals o subida del mismo deporte */
+    const enlace = new Map();
+    CAL.datos.entrenos.filter(x => x.fecha === f && !x.actividad).forEach(x => {
+      const a = CAL.datos.actividades.find(a => a.fecha === f && a.origen && !usadas.has(a.summary_id) && famG(a.deporte) === famG(x.deporte));
+      if (a) { enlace.set(x.id, a); usadas.add(a.summary_id); }
+    });
     return [
-      ...CAL.datos.entrenos.filter(x => x.fecha === f).map(x => { const a = x.actividad && porId.get(x.actividad);
+      ...CAL.datos.entrenos.filter(x => x.fecha === f).map(x => { const a = (x.actividad && porId.get(x.actividad)) || enlace.get(x.id);
         return { x, a, c: a ? "ok" : f < hoy ? "no" : "pen", e: a ? "✓ Hecho" : f < hoy ? "No hecho" : f === hoy ? "Hoy" : "Pendiente", n: x.nombre }; }),
       ...CAL.datos.actividades.filter(a => a.fecha === f && !usadas.has(a.summary_id)).map(a => ({ a, c: "lib", e: "Hecho", n: a.nombre || DEPG[famG(a.deporte)] || "Actividad" })),
     ];
@@ -736,6 +742,14 @@
       <div class="ac"><button type="submit" class="ed-mini">${i >= 0 ? "Guardar cambios" : "Añadir carrera"}</button><button type="button" class="ed-mini" data-race-cancel>Cancelar</button></div></form>`;
   }
 
+  /* Tus actividades de Intervals.icu: las que no estén ya por Garmin; si coinciden con un entreno subido con archivo,
+     manda la de Intervals (tiene página de detalle) */
+  function conIntervals(datos, iv) {
+    const igual = (x, a) => x.fecha === a.fecha && Math.abs((x.segundos || 0) - a.segundos) <= 300;
+    const nuevas = iv.filter(a => !datos.actividades.some(x => !x.origen && igual(x, a)));
+    const resto = datos.actividades.filter(x => x.origen !== "archivo" || !nuevas.some(a => igual(x, a)));
+    return { ...datos, actividades: [...resto, ...nuevas] };
+  }
   /* Junta lo de Garmin con lo subido, sin repetir (mismo día y casi la misma duración) */
   function conSubidos(datos, desde, hasta) {
     const g = datos.actividades, extra = (CAL.subidos || []).filter(a => a.fecha >= desde && a.fecha <= hasta && !g.some(x => x.fecha === a.fecha && (Math.abs((x.segundos || 0) - a.segundos) <= 300 || (famG(x.deporte) === famG(a.deporte) && a.metros > 0 && Math.abs((x.metros || 0) - a.metros) <= a.metros * .03))));
@@ -746,7 +760,7 @@
     tab.hidden = !(GA && GA.beta);
     if ($("#pane-cal").hidden) return;
     if (CAL.subidos == null && window.Cuenta && Cuenta.activo) { CAL.subidos = []; CAL.carreras = []; try { if (await Cuenta.usuario()) { [CAL.subidos, CAL.carreras] = await Promise.all([leerSubidos(), leerCarreras()]); CAL.sesion = true; } } catch (e) {} }
-    const hay = G.ok || (CAL.subidos && CAL.subidos.length) || CAL.sesion;
+    const hay = G.ok || (CAL.subidos && CAL.subidos.length) || CAL.sesion || (window.Intervals && Intervals.clave());
     $("#ed-cal-sin").hidden = G.ok; $("#ed-cal-con").hidden = !hay;
     if (!hay) return;
     const dias = rejilla(), rango = dias[0] + "|" + dias[41], msg = $("#ed-cal-msg");
@@ -760,6 +774,7 @@
         catch (e) { msg.textContent = String(e); CAL.datos = { entrenos: [], actividades: [] }; }
       } else CAL.datos = { entrenos: [], actividades: [] };
       CAL.datos = conSubidos(CAL.datos, dias[0], dias[41]);
+      if (window.Intervals && Intervals.clave()) { try { CAL.datos = conIntervals(CAL.datos, await Intervals.actividades(dias[0], dias[41])); } catch (e) { console.warn("intervals", e); } }
       if (CAL.rango !== rango) return;   /* has cambiado de mes mientras cargaba */
     }
     dibujarCal(dias);
@@ -836,7 +851,8 @@
       + (CAL.editRace === -1 ? formCarrera(f, -1) : "");
     $("#ed-dia").innerHTML = `<h3>${d.toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" })}${faseDe(f) >= 0 ? `<small class="ed-fase ph${faseDe(f)}">${NFASEC[faseDe(f)]}</small>` : ""}</h3>` + carrerasHtml +
       (it.length ? `<ul class="ed-hl">${it.map(r => `<li class="${r.c}"><div class="t"><span class="n">${esc(r.n)}</span><span class="e ${r.c === "lib" ? "ok" : r.c}">${r.e}</span></div>` +
-        (r.a && r.a.origen ? `<div class="d ed-orig">Subido por ti</div>` + fichaAct(r.a, r.x) + `<button type="button" class="ed-share" data-compartir="${esc(r.a.summary_id)}">Compartir mi entreno ↗</button>` : "") +
+        (r.a && r.a.origen === "intervals" ? `<div class="d ed-orig">De Intervals.icu</div>` + fichaAct(r.a, r.x) + `<a class="ed-abrir" href="entreno?iv=${encodeURIComponent(r.a.iv_id)}">Abrir el entreno: gráficas, zonas y más →</a><button type="button" class="ed-share" data-compartir="${esc(r.a.summary_id)}">Compartir mi entreno ↗</button>` : "") +
+        (r.a && r.a.origen && r.a.origen !== "intervals" ? `<div class="d ed-orig">Subido por ti</div>` + fichaAct(r.a, r.x) + `<button type="button" class="ed-share" data-compartir="${esc(r.a.summary_id)}">Compartir mi entreno ↗</button>` : "") +
         (r.a && !r.a.origen ? fichaAct(r.a, r.x) + `<a class="ed-abrir" href="entreno?id=${encodeURIComponent(r.a.summary_id)}">Abrir el entreno: gráficas, zonas y más →</a><details class="an" data-an="${esc(r.a.summary_id)}" data-plan="${r.x ? r.x.id : ""}"><summary>Ver análisis del entreno</summary><div class="an-b">Analizando…</div></details><button type="button" class="ed-share" data-compartir="${esc(r.a.summary_id)}">Compartir mi entreno ↗</button>` : "") +
         (r.x && r.x.desglose ? `<div class="d">${r.a ? "Previsto: " : ""}${esc(r.x.desglose)}</div>` : r.x ? `<div class="d">${DEPG[r.x.deporte] || ""}${r.x.minutos ? " · " + r.x.minutos + " min" : ""}</div>` : "") +
         (r.x && r.x.autor ? `<div class="d"><b>De tu entrenador</b>${r.x.notas ? ": " + esc(r.x.notas) : ""}</div>` : "") +

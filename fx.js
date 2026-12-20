@@ -158,3 +158,6 @@
     addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
   }
 })();
+
+/* Analítica de uso con PostHog en la UE, sin cookies ni grabaciones (analitica.js) */
+(() => { if (document.querySelector('script[src*="analitica.js"]')) return; const s = document.createElement("script"); s.src = "/analitica.js?v=1"; s.async = true; document.head.appendChild(s); })();

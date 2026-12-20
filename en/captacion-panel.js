@@ -67,6 +67,7 @@
     try {
       const { error } = await (await sb()).from("captacion").upsert(fila, { onConflict: "entrenador" });
       if (error) throw error;
+      if (!F && window.Medir) Medir("captacion_creada");
       await cargar();
     } catch (err) { console.error(err); m.textContent = errorTexto(err); }
   }

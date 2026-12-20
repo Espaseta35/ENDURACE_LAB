@@ -80,7 +80,7 @@ def main():
     # 1) JavaScript
     js_trad = set()
     for f in sorted(glob.glob("*.js")):
-        if f in ("sw.js", "cuenta-config.js", "c.js"): continue
+        if f in ("sw.js", "cuenta-config.js", "c.js", "analitica.js"): continue
         falta = set(); code = open(f, encoding="utf-8").read()
         t = traducir_js(code, TJ, NO, falta)
         if falta: falta_total[f] = sorted(falta)

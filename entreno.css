@@ -61,3 +61,4 @@
 @media(max-width:600px){.ez-f{grid-template-columns:minmax(0,1.2fr) .8fr auto}.et b{font-size:1.45rem}}
 .ent .dt-mapa svg{max-height:420px}
 .ent .dt-dl{background:none;gap:8px}.ent .dt-dl div{border-radius:12px;border:1px solid var(--line)}
+.ets{background:none;gap:8px;border-radius:0}.et{border-radius:14px;border:1px solid var(--line)}
