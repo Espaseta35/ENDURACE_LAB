@@ -73,5 +73,36 @@
     return { nombre: m.nombre === tipo.nombre ? `${tipo.nombre} ${min >= 60 ? (min % 60 ? `${Math.floor(min / 60)} h ${min % 60}` : `${min / 60} h`) : min + " min"}` : m.nombre, ed: { v: 2, dep: "Ride", base: "power", pasos }, para: tipo.para };
   }
 
-  window.RodilloSesiones = { TIPOS, DURACIONES, crear };
+  /* ---------- Planes de varias semanas (día 0 = lunes). t: tipo y min, ruta: recorrido, test: test de FTP ---------- */
+  const d = (dia, t, min) => ({ dia, t, min }), ruta = (dia, id) => ({ dia, ruta: id }), test = dia => ({ dia, test: true });
+  const PLANES = [
+    { id: "ftp", nombre: "Sube tu FTP", d: "6 semanas · 4 días · empieza y acaba con un test", semanas: [
+      [test(1), d(3, "z2", 60), d(5, "ss", 75), d(6, "z2", 90)],
+      [d(1, "ss", 60), d(3, "vo2", 60), d(5, "umbral", 75), d(6, "z2", 90)],
+      [d(1, "ss", 75), d(3, "sobre", 60), d(5, "umbral", 90), d(6, "mixto", 105)],
+      [d(1, "z2", 45), d(3, "cadencia", 45), d(5, "ss", 60), d(6, "z2", 60)],
+      [d(1, "umbral", 75), d(3, "vo2", 60), d(5, "sobre", 75), d(6, "mixto", 120)],
+      [d(1, "ss", 60), d(3, "3030", 45), d(5, "recup", 30), test(6)]] },
+    { id: "base", nombre: "Base aeróbica", d: "4 semanas · 3 o 4 días · el motor para toda la temporada", semanas: [
+      [d(1, "z2", 45), d(3, "cadencia", 45), d(5, "z2", 75), d(6, "recup", 30)],
+      [d(1, "z2", 60), d(3, "tempo", 45), d(5, "z2", 90)],
+      [d(1, "z2", 60), d(3, "tempo", 60), d(5, "mixto", 105), d(6, "recup", 30)],
+      [d(1, "z2", 45), d(3, "cadencia", 45), d(5, "z2", 60)]] },
+    { id: "puerto", nombre: "Prepara un puerto", d: "5 semanas · 3 o 4 días · con los recorridos de subidas", semanas: [
+      [d(1, "ss", 60), d(3, "z2", 60), ruta(5, "colinas")],
+      [d(1, "umbral", 60), d(3, "cadencia", 45), ruta(5, "cuervo")],
+      [d(1, "sobre", 60), d(3, "z2", 60), ruta(5, "desierto"), d(6, "z2", 90)],
+      [d(1, "umbral", 75), d(3, "vo2", 45), ruta(5, "cuervo"), d(6, "mixto", 90)],
+      [d(1, "ss", 45), d(3, "recup", 30), ruta(5, "muro")]] },
+    { id: "corto", nombre: "Poco tiempo", d: "4 semanas · 3 días de 30 a 45 min · intensidad bien dosificada", semanas: [
+      [d(1, "3030", 30), d(3, "ss", 45), d(5, "vo2", 45)],
+      [d(1, "sobre", 45), d(3, "z2", 30), d(5, "umbral", 45)],
+      [d(1, "3030", 45), d(3, "ss", 45), d(5, "piramide", 45)],
+      [d(1, "z2", 30), d(3, "cadencia", 30), d(5, "ss", 30)]] },
+    { id: "vuelta", nombre: "Vuelta a la bici", d: "3 semanas · 3 días · para volver después de un parón", semanas: [
+      [d(1, "z2", 30), d(3, "cadencia", 30), d(5, "z2", 45)],
+      [d(1, "z2", 45), d(3, "tempo", 30), d(5, "z2", 60)],
+      [d(1, "z2", 45), d(3, "ss", 45), d(5, "z2", 75)]] },
+  ];
+  window.RodilloSesiones = { TIPOS, DURACIONES, PLANES, crear };
 })();

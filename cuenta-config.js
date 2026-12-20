@@ -11,5 +11,7 @@ window.ENDURACE_CUENTA = {
   pagos: "pagos",
   /* Captación de clientes de entrenadores (/c/<slug>): nombre de la función y clave PÚBLICA (site key) de Cloudflare Turnstile */
   captacion: "captacion",
+  /* Rodillo: guarda las sesiones como actividad y marca el calendario */
+  rodillo: "bright-action",
   turnstile: "0x4AAAAAAGzVaDrVhnXFBBJQ"
 };
