@@ -5979,3 +5979,6 @@ T.update({'Tus entrenos de bici en casa, con modo ERG': 'Your bike workouts at h
 
 # Rodillo: salidas
 T.update({'Volver a Entrenos': 'Back to Workouts', '← Salir': '← Exit', '← Volver': '← Back'})
+
+# Rodillo: 3D
+T.update({"Gráficos 3D o 2D": "3D or 2D graphics"})

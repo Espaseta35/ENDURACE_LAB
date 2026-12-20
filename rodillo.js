@@ -271,7 +271,7 @@
       b.fase += b.cad / 60 * Math.PI * 2;
       /* si te alcanza o lo alcanzas, se aparta a un lado para pasar sin atravesarte */
       const rel = relativo(b.d), lv = b.lv == null ? b.lado : b.lv;
-      if (Math.abs(rel) < 6 && Math.abs(lv - LADO_YO) < .85) b.ladoObj = lim(LADO_YO + (lv >= LADO_YO ? .95 : -.95), -2.3, 2.3);
+      if (Math.abs(rel) < 6 && lv > LADO_YO - .85) b.ladoObj = lim(LADO_YO - 1, -2.6, 2.6);   /* adelanta o se deja adelantar por tu izquierda (la cámara va a tu derecha) */
       else if (Math.abs(rel) > 12) b.ladoObj = b.lado;
     }
   }
@@ -728,7 +728,7 @@
     S.modo = conPasos && (DEV.cp || DEV.sim) ? "erg" : "libre";
     if (!conPasos) S.enLibre = true;
     S.dificultad = 100; S.rutaHecha = false; ESC = S.sel.ruta || (MT ? MT.circuito() : null);
-    VIS.pos = null; S.traza = [0]; S.tramo = null; S.tramosHechos = []; S.tRueda = 0; S.fant = S.sel.ruta ? store.get(LS_FANT(S.sel.ruta.id), null) : null; S.fantAntes = S.fant; crearGrupo();
+    VIS.pos = null; activar3d(); S.traza = [0]; S.tramo = null; S.tramosHechos = []; S.tRueda = 0; S.fant = S.sel.ruta ? store.get(LS_FANT(S.sel.ruta.id), null) : null; S.fantAntes = S.fant; crearGrupo();
     S.objetivo = conPasos ? objetivoDe(paso(), 0) : 0;
     $("ro-prep").hidden = true; $("ro-ride").hidden = false; $("ro-fin").hidden = true;
     $("rv-pausa").textContent = "Pausa"; $("ro-ride").classList.remove("pausado");
@@ -887,7 +887,17 @@
   const tonoR = (hex, k) => { const n = parseInt(String(hex).slice(1), 16); if (isNaN(n)) return hex; const f = c => Math.max(0, Math.min(255, Math.round(k > 0 ? c + (255 - c) * k : c * (1 + k)))); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
   /* ---------- Escena: el motor dibuja el recorrido (motor.js) ---------- */
   let ESC = null, ultimo = 0;
-  const VIS = { pos: null, v: 0 };
+  const VIS = { pos: null, v: 0, fase: 0 };
+  /* Gráficos 3D (rodillo3d/motor3d.js, WebGL). Si no hay 3D o lo apagas, se dibuja en 2D */
+  const LS_GFX = "endurace-rodillo-graficos";
+  let M3 = null, USA3D = false;
+  function cargar3d() { if (M3 || store.get(LS_GFX, "3d") !== "3d") return; import("/rodillo3d/motor3d.js").then(m => { try { M3 = m.crear($("rv-3d")); } catch (e) { M3 = null; } if (S.corriendo && M3) activar3d(); }).catch(() => { M3 = null; }); }
+  function activar3d() {
+    USA3D = false;
+    if (M3 && ESC && store.get(LS_GFX, "3d") === "3d") { try { M3.mundo(ESC); USA3D = true; } catch (e) { console.warn("3d", e); USA3D = false; } }
+    const c3 = $("rv-3d"); if (c3) c3.hidden = !USA3D;
+    const b = $("rv-gfx"); if (b) { b.textContent = USA3D ? "3D" : "2D"; b.setAttribute("aria-pressed", String(USA3D)); }
+  }
   function escena(ts) {
     requestAnimationFrame(escena);
     const c = $("rv-road"); if (!c || !c.offsetParent || !ESC || !MT) { ultimo = ts; return; }
@@ -908,8 +918,14 @@
       return { d, lado: b.lv, color: b.color, casco: b.casco, estilo: b.estilo, nombre: b.nombre, fase: b.fv };
     });
     const otrosMapa = GRUPO.map(b => ({ pos: b.d }));
+    VIS.fase += mov ? (S.vivo.cad || 0) / 60 * Math.PI * 2 * dt : 0;
     const fp = S.sel && S.sel.ruta ? fantasmaEn(S.t + extra) : null;
     if (fp != null) { otros.push({ d: fp - pos, lado: .9, color: "#9cc3df", nombre: "Tu última vez", fase: performance.now() / 1000 * 9, alfa: .45, fantasma: true, estilo: { diseno: "liso", bici: "#9cc3df", casco: "#cfe3f1", culote: "#5e86a3", piel: "#cfe3f1", calcetin: "#cfe3f1", zapatilla: "#cfe3f1" } }); otrosMapa.push({ pos: fp, fantasma: true }); }
+    if (USA3D && M3) {
+      let etq = null; try { etq = M3.dibujar({ pos: Math.max(0, pos), otros, ladoYo: LADO_YO, fase: VIS.fase, v: V.v, dt, yo: ciclistaYo() }); } catch (err) { console.warn("3d", err); USA3D = false; activar3d(); }
+      MT.superponer(x, W, H, ESC, { pos: Math.max(0, pos), otrosMapa }, etq || []);
+      return;
+    }
     MT.dibujar(x, W, H, ESC, { pos: Math.max(0, pos), cad: S.vivo.cad, mov, dt, v: S.v, otros, otrosMapa, ladoYo: LADO_YO, yo: { ...ciclistaYo(), esfuerzo: lim(S.vivo.p / Math.max(FTP, 1), .4, 1.6) } });
   }
   /* Perfil del recorrido, coloreado por pendiente, con dónde vas */
@@ -1161,6 +1177,7 @@ ${pts}
         case "rv-pausa": return pausar();
         case "rv-fin": return terminar();
         case "rv-salir": return salir();
+        case "rv-gfx": store.set(LS_GFX, USA3D ? "2d" : "3d"); if (!M3) cargar3d(); activar3d(); return;
         case "rv-skip": return siguientePaso();
         case "rv-modo": return cambiarModo();
         case "rv-menos": return ajustar(-1);
@@ -1190,7 +1207,7 @@ ${pts}
     window.addEventListener("resize", () => { if (!$("ro-ride").hidden) dibujarPerfil(); if (!$("ro-fin").hidden && FIN) dibujarFin(FIN.M); });
     const rec = store.get(LS_REC, null);
     if (rec && rec.M && rec.M.length >= 60 && Date.now() - rec.t < 2 * 864e5) { $("ro-rec").hidden = false; $("ro-rec-txt").textContent = `${rec.nombre} · ${hm(rec.M.length)}`; }
-    pintarDisp(); cargarLista(); comprobarPro(); pintarNivel(); pintarPlanR(); traerProgreso();
+    pintarDisp(); cargarLista(); comprobarPro(); pintarNivel(); pintarPlanR(); traerProgreso(); cargar3d();
     /* el FTP y el peso de tu perfil, si los tienes y no has puesto otros aquí */
     (async () => { try { if (window.Cuenta && Cuenta.activo && await Cuenta.usuario()) { const d = (await Cuenta.datos()) || {};
       if (!store.get(LS_FTP, 0) && +d.ftp) { FTP = +d.ftp; $("ro-ftp").value = FTP; const i = LISTA.indexOf(S.sel); if (i >= 0) elegir(i, true); }

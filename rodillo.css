@@ -206,3 +206,6 @@ html.ro-rodando .site-header,html.ro-rodando .footer,html.ro-rodando .app-bar,ht
 .ro-dia{border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:6px 2px;color:var(--muted);font:600 .7rem var(--font-body);cursor:pointer;min-width:0}
 .ro-dia span{display:block}.ro-dia b{display:block;font:800 1rem var(--font-head);color:var(--white);margin:2px 0}.ro-dia small{display:block;font-size:.6rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ro-dia.lib{opacity:.35;cursor:default}.ro-dia.ok{border-color:#2f7d4f}.ro-dia.ok b{color:#7fd9a0}.ro-dia.no b{color:#8d8b86}.ro-dia.hoy{border-color:var(--orange);background:rgba(255,91,31,.1)}
+
+.rv-escena canvas[hidden]{display:none}
+.rv-gfx{min-width:44px}.rv-gfx[aria-pressed="true"]{border-color:var(--orange);color:var(--orange)}

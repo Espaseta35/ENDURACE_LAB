@@ -325,5 +325,17 @@
     const [u, v] = P(enMapa(R, e.pos)); x.fillStyle = "#ff5b1f"; x.strokeStyle = "#0b0b0b"; x.lineWidth = 2; x.beginPath(); x.arc(u, v, 5, 0, 7); x.fill(); x.stroke();
   }
 
-  window.RodilloMotor = { TEMAS, RUTAS, construir, circuito, pendienteEn, alturaEn, subidaCerca, perfilSvg, dibujar, SEG };
+  /* En modo 3D: este lienzo solo pone encima los nombres y el mapa */
+  function superponer(x, W, H, R, e, etq) {
+    x.clearRect(0, 0, W, H);
+    const puestas = [];
+    (etq || []).sort((p, q) => p.d - q.d).forEach(l => {
+      const fs = l.d < 25 ? 13 : l.d < 80 ? 11 : 10; x.font = `600 ${fs}px Inter,sans-serif`; const w = x.measureText(l.t).width + 12, h = fs + 8, r = { x: l.X - w / 2, y: l.Y - h, w, h };
+      if (puestas.some(q => r.x < q.x + q.w && q.x < r.x + r.w && r.y < q.y + q.h && q.y < r.y + r.h)) return; puestas.push(r);
+      x.globalAlpha = .85; x.fillStyle = "#0b0b0d"; x.beginPath(); x.roundRect ? x.roundRect(r.x, r.y, w, h, h / 2) : x.rect(r.x, r.y, w, h); x.fill();
+      x.fillStyle = l.fan ? "#9cc3df" : "#f3f1ec"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(l.t, l.X, r.y + h / 2 + .5); x.textBaseline = "alphabetic"; x.globalAlpha = 1;
+    });
+    if (e.mapa !== false) mapa(x, W, H, R, e);
+  }
+  window.RodilloMotor = { TEMAS, RUTAS, construir, circuito, pendienteEn, alturaEn, subidaCerca, perfilSvg, dibujar, superponer, SEG };
 })();
