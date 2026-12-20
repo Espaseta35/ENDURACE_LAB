@@ -3950,3 +3950,6 @@ NO |= {'data-plan-dia="{0}"'}
 # Rodillo: gráficas
 TJ.update({'<span class="{0}" title="{1}: {2} W de {3} W"><small>{4} {5}</small><b>{6} W</b><small>objetivo {7}</small></span>': '<span class="{0}" title="{1}: {2} W of {3} W"><small>{4} {5}</small><b>{6} W</b><small>target {7}</small></span>', 'objetivo ': 'target '})
 NO |= {'600 11px Inter,sans-serif', '700 10px Inter,sans-serif', 'FTP '}
+
+# Rodillo: cámaras
+TJ.update({"Cerca": "Close", "Cámara: ": "Camera: ", "Detrás": "Behind", "Lateral": "Side"})

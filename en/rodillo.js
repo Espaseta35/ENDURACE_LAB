@@ -728,6 +728,7 @@
     S.modo = conPasos && (DEV.cp || DEV.sim) ? "erg" : "libre";
     if (!conPasos) S.enLibre = true;
     S.dificultad = 100; S.rutaHecha = false; ESC = S.sel.ruta || (MT ? MT.circuito() : null);
+    { const salto = +new URLSearchParams(location.search).get("salto"); if (salto > 0) S.dist = salto; }   /* solo para pruebas: empezar en el metro que digas */
     VIS.pos = null; activar3d(); S.traza = [0]; S.tramo = null; S.tramosHechos = []; S.tRueda = 0; S.fant = S.sel.ruta ? store.get(LS_FANT(S.sel.ruta.id), null) : null; S.fantAntes = S.fant; crearGrupo();
     S.objetivo = conPasos ? objetivoDe(paso(), 0) : 0;
     $("ro-prep").hidden = true; $("ro-ride").hidden = false; $("ro-fin").hidden = true;
@@ -889,7 +890,10 @@
   let ESC = null, ultimo = 0;
   const VIS = { pos: null, v: 0, fase: 0 };
   /* Gráficos 3D (rodillo3d/motor3d.js, WebGL). Si no hay 3D o lo apagas, se dibuja en 2D */
-  const LS_GFX = "endurace-rodillo-graficos";
+  const LS_GFX = "endurace-rodillo-graficos", LS_CAM = "endurace-rodillo-camara", CAMARAS = [["detras", "Behind"], ["cerca", "Close"], ["lateral", "Side"], ["alta", "High"]];
+  const camaraYo = () => store.get(LS_CAM, "detras");
+  function pintarCam() { const b = $("rv-cam"); if (b) { b.textContent = "Camera: " + (CAMARAS.find(c => c[0] === camaraYo()) || CAMARAS[0])[1]; b.hidden = !USA3D; } }
+  function cambiarCam() { const i = CAMARAS.findIndex(c => c[0] === camaraYo()); store.set(LS_CAM, CAMARAS[(i + 1) % CAMARAS.length][0]); pintarCam(); aviso((CAMARAS.find(c => c[0] === camaraYo()) || CAMARAS[0])[1]); }
   let M3 = null, USA3D = false;
   function cargar3d() { if (M3 || store.get(LS_GFX, "3d") !== "3d") return; import("/rodillo3d/motor3d.js").then(m => { try { M3 = m.crear($("rv-3d")); } catch (e) { M3 = null; } if (S.corriendo && M3) activar3d(); }).catch(() => { M3 = null; }); }
   function activar3d() {
@@ -897,6 +901,7 @@
     if (M3 && ESC && store.get(LS_GFX, "3d") === "3d") { try { M3.mundo(ESC); USA3D = true; } catch (e) { console.warn("3d", e); USA3D = false; } }
     const c3 = $("rv-3d"); if (c3) c3.hidden = !USA3D;
     const b = $("rv-gfx"); if (b) { b.textContent = USA3D ? "3D" : "2D"; b.setAttribute("aria-pressed", String(USA3D)); }
+    pintarCam();
   }
   function escena(ts) {
     requestAnimationFrame(escena);
@@ -922,7 +927,7 @@
     const fp = S.sel && S.sel.ruta ? fantasmaEn(S.t + extra) : null;
     if (fp != null) { otros.push({ d: fp - pos, lado: .9, color: "#9cc3df", nombre: "Your last time", fase: performance.now() / 1000 * 9, alfa: .45, fantasma: true, estilo: { diseno: "liso", bici: "#9cc3df", casco: "#cfe3f1", culote: "#5e86a3", piel: "#cfe3f1", calcetin: "#cfe3f1", zapatilla: "#cfe3f1" } }); otrosMapa.push({ pos: fp, fantasma: true }); }
     if (USA3D && M3) {
-      let etq = null; try { etq = M3.dibujar({ pos: Math.max(0, pos), otros, ladoYo: LADO_YO, fase: VIS.fase, v: V.v, dt, yo: ciclistaYo() }); } catch (err) { console.warn("3d", err); USA3D = false; activar3d(); }
+      let etq = null; try { etq = M3.dibujar({ pos: Math.max(0, pos), otros, ladoYo: LADO_YO, fase: VIS.fase, v: V.v, dt, camara: camaraYo(), yo: { ...ciclistaYo(), esfuerzo: lim(S.vivo.p / Math.max(FTP, 1), .4, 1.6) } }); } catch (err) { console.warn("3d", err); USA3D = false; activar3d(); }
       MT.superponer(x, W, H, ESC, { pos: Math.max(0, pos), otrosMapa }, etq || []);
       return;
     }
@@ -1177,6 +1182,7 @@ ${pts}
         case "rv-pausa": return pausar();
         case "rv-fin": return terminar();
         case "rv-salir": return salir();
+        case "rv-cam": return cambiarCam();
         case "rv-gfx": store.set(LS_GFX, USA3D ? "2d" : "3d"); if (!M3) cargar3d(); activar3d(); return;
         case "rv-skip": return siguientePaso();
         case "rv-modo": return cambiarModo();
@@ -1199,6 +1205,7 @@ ${pts}
       if ($("ro-ride").hidden || /input|select|textarea/i.test(e.target.tagName)) return;
       if (e.code === "Space") { e.preventDefault(); pausar(); }
       else if (e.key === "Escape") salir();
+      else if ((e.key === "c" || e.key === "C") && USA3D) cambiarCam();
       else if (e.key === "ArrowUp" || e.key === "ArrowRight") { e.preventDefault(); ajustar(1); }
       else if (e.key === "ArrowDown" || e.key === "ArrowLeft") { e.preventDefault(); ajustar(-1); }
     });
