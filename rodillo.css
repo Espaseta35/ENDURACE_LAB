@@ -106,7 +106,7 @@ html.ro-rodando .site-header,html.ro-rodando .footer,html.ro-rodando .app-bar,ht
 #ro-fin:not([hidden]){display:grid;gap:16px}
 #ro-fin .hoy-top{margin-bottom:4px}
 .ro .rf-st{grid-template-columns:repeat(3,1fr)}
-.rf-graf{width:100%;height:180px;display:block;margin-top:6px}
+.rf-graf{width:100%;height:260px;display:block;margin-top:10px;cursor:crosshair}
 .lg{display:inline-block;width:14px;height:3px;border-radius:2px;margin:0 6px 3px 12px;vertical-align:middle}
 .lg:first-child{margin-left:0}
 .lg-p{background:#ff5b1f}.lg-o{background:rgba(243,241,236,.45)}.lg-h{background:#e0566b}
@@ -192,7 +192,7 @@ html.ro-rodando .site-header,html.ro-rodando .footer,html.ro-rodando .app-bar,ht
 /* Cumplimiento, mejores potencias y planes */
 .rf-cu{display:flex;align-items:center;gap:16px;margin:0 0 10px}.rf-cu>b{font:800 2.4rem/1 var(--font-head);color:var(--orange)}.rf-cu span{color:#c9c6c0;font-size:.9rem}.rf-cu span b{color:var(--white)}
 .rf-pasos{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px}.rf-pasos span{border-radius:10px;padding:6px 9px;background:var(--panel2);border:1px solid var(--line);font-size:.8rem;text-align:center;min-width:58px}
-.rf-pasos b{display:block;font-variant-numeric:tabular-nums}.rf-pasos small{color:var(--muted);font-size:.68rem}
+.rf-pasos b{display:block;font-variant-numeric:tabular-nums}.rf-pasos small{display:block;color:var(--muted);font-size:.66rem;text-transform:none;letter-spacing:0}
 .rf-pasos .ok{border-color:#2f7d4f}.rf-pasos .ok b{color:#7fd9a0}.rf-pasos .alto{border-color:rgba(255,91,31,.6)}.rf-pasos .alto b{color:var(--orange2)}.rf-pasos .bajo{border-color:#5e86a3}.rf-pasos .bajo b{color:#9cc3df}
 .rf-rec{color:var(--orange);font-weight:700;margin:0 0 6px}
 .rf-curva{width:100%;max-width:640px;height:auto;display:block;margin:0 0 8px}.rf-curva text{fill:var(--muted);font:600 10px Inter,sans-serif}

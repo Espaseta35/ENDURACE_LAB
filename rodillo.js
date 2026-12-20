@@ -247,14 +247,16 @@
   const NOMBRES_GRUPO = ["Marta", "Leo", "Nuria", "Iker", "Sara", "Pau", "Lucía", "Dani", "Irene", "Hugo", "Alba", "Marc", "Clara", "Rubén", "Aitana", "Bruno"];
   const COLORES_GRUPO = ["#2f6fd6", "#3fb27f", "#e0566b", "#f2c14e", "#9b6bd6", "#e9e5dc", "#14a3b8", "#ff8a3d", "#7fd9a0", "#c4432f"];
   let GRUPO = [];
+  const PIELES = ["#f1c9a5", "#e0ac84", "#c68a62", "#9a6440", "#6e4429"], DISENOS = ["liso", "franja", "lateral", "cuello", "rayas"], BICIS = ["#1c1d22", "#e9e5dc", "#c4432f", "#2f6fd6", "#3a3b42", "#d4af37"];
+  const estiloAzar = () => { const r = a => a[Math.floor(Math.random() * a.length)]; return { piel: r(PIELES), diseno: r(DISENOS), acento: r(["#0b0b0d", "#f3f1ec", "#ff5b1f", "#1c1d22"]), bici: r(BICIS), casco: r(["#f3f1ec", "#1c1d22", "#e9e5dc", "#2f6fd6"]), calcetin: r(["#f3f1ec", "#1c1d22", "#ff5b1f"]), zapatilla: r(["#f3f1ec", "#1c1d22"]), culote: r(["#141518", "#141518", "#1f2a44"]) }; };
   function crearGrupo() {
     const base = FTP / PESO, nombres = NOMBRES_GRUPO.slice().sort(() => Math.random() - .5);
     GRUPO = Array.from({ length: 9 }, (_, k) => ({ nombre: nombres[k], color: COLORES_GRUPO[k % COLORES_GRUPO.length], wkg: base * (.5 + Math.random() * .4), peso: 58 + Math.random() * 28,
-      d: (Math.random() - .4) * 260, v: 8, lado: (k % 2 ? 1 : -1) * (.4 + Math.random() * 1.6), fase: Math.random() * 6, cad: 80 + Math.random() * 14, ritmo: Math.random() * 6 }));
+      d: (Math.random() - .4) * 260, v: 8, lado: (k % 2 ? 1 : -1) * (.4 + Math.random() * 1.6), fase: Math.random() * 6, cad: 80 + Math.random() * 14, ritmo: Math.random() * 6, estilo: estiloAzar() }));
     /* Liebres: siempre al mismo W/kg (las tres más cerca de tu ritmo de fondo) */
     const ritmo = base * .68;
     [1.5, 2, 2.5, 3, 3.5, 4, 4.5].sort((a, b) => Math.abs(a - ritmo) - Math.abs(b - ritmo)).slice(0, 3).sort((a, b) => a - b).forEach((w, k) =>
-      GRUPO.push({ nombre: `Liebre ${String(w).replace(".", ",")} W/kg`, liebre: true, color: "#f3f1ec", casco: "#ff5b1f", wkg: w, peso: 72, d: 20 + k * 45, v: 8, lado: [-.6, .6, 0][k], fase: k, cad: 90, ritmo: 0 }));
+      GRUPO.push({ nombre: `Liebre ${String(w).replace(".", ",")} W/kg`, liebre: true, color: "#f3f1ec", casco: "#ff5b1f", wkg: w, peso: 72, d: 20 + k * 45, v: 8, lado: [-.6, .6, 0][k], fase: k, cad: 90, ritmo: 0, estilo: { ...estiloAzar(), diseno: "franja", acento: "#ff5b1f", bici: "#1c1d22" } }));
   }
   const largoVuelta = () => ESC && ESC.vuelta ? ESC.N * MT.SEG : 0;
   const relativo = d => { const L = largoVuelta(); if (!L) return d - S.dist; return (((d - S.dist) % L) + L * 1.5) % L - L / 2; };
@@ -847,30 +849,37 @@
     const L = S.sel.pasos, plan = L.length ? durTotal(L) : 0, tot = Math.max(plan, S.t, 600);
     let pmax = 0; for (let k = Math.max(0, S.muestras.length - 3600); k < S.muestras.length; k++) pmax = Math.max(pmax, S.muestras[k].p);
     const top = Math.max(FTP * 1.6, pmax) * 1.05, Y = w => H - 4 - (w / top) * (H - 12), X = t => t / tot * W;
-    /* línea del FTP */
-    x.strokeStyle = "rgba(255,255,255,.12)"; x.setLineDash([4, 6]); x.beginPath(); x.moveTo(0, Y(FTP)); x.lineTo(W, Y(FTP)); x.stroke(); x.setLineDash([]);
-    x.fillStyle = "rgba(255,255,255,.35)"; x.font = "600 10px Inter,sans-serif"; x.fillText("FTP", 4, Y(FTP) - 4);
+    /* marcas de tiempo y línea del FTP */
+    x.font = "600 10px Inter,sans-serif"; const tk = tot > 5400 ? 1800 : tot > 2400 ? 600 : 300;
+    for (let t = tk; t < tot; t += tk) { const xx = Math.round(X(t)) + .5; x.strokeStyle = "rgba(255,255,255,.06)"; x.beginPath(); x.moveTo(xx, 0); x.lineTo(xx, H); x.stroke(); x.fillStyle = "rgba(243,241,236,.35)"; x.textAlign = "center"; x.fillText(Math.round(t / 60) + "'", xx, H - 3); }
+    x.strokeStyle = "rgba(255,255,255,.16)"; x.setLineDash([3, 5]); x.beginPath(); x.moveTo(0, Y(FTP)); x.lineTo(W, Y(FTP)); x.stroke(); x.setLineDash([]);
+    x.fillStyle = "rgba(255,255,255,.45)"; x.textAlign = "left"; x.fillText("FTP " + FTP + " W", 6, Y(FTP) - 4);
     let t0 = 0;
     L.forEach((q, i) => {
       const d = segsDe(q), k = FTP / 100 * S.ajuste / 100, a = q.rampa ? q.lo * k : pctMedio(q) * k, b = q.rampa ? q.hi * k : a;
-      x.globalAlpha = i < S.i ? .35 : i === S.i ? 1 : .7; x.fillStyle = colorDe(pctMedio(q));
+      const col = colorDe(pctMedio(q)), gg = x.createLinearGradient(0, Math.min(Y(a), Y(b)), 0, H); gg.addColorStop(0, col); gg.addColorStop(1, tonoR(col, -.45));
+      x.globalAlpha = i < S.i ? .3 : i === S.i ? 1 : .78; x.fillStyle = gg;
       x.beginPath(); x.moveTo(X(t0) + .5, H); x.lineTo(X(t0) + .5, Y(a)); x.lineTo(X(t0 + d) - .5, Y(b)); x.lineTo(X(t0 + d) - .5, H); x.closePath(); x.fill();
+      if (i === S.i) { x.strokeStyle = "rgba(255,255,255,.55)"; x.lineWidth = 1; x.beginPath(); x.moveTo(X(t0) + .5, Y(a)); x.lineTo(X(t0 + d) - .5, Y(b)); x.stroke(); }
       t0 += d;
     });
     x.globalAlpha = 1;
     /* tu potencia (media de 5 s) */
     const M = S.muestras; if (M.length > 1) {
-      x.strokeStyle = "#f3f1ec"; x.lineWidth = 1.6; x.beginPath();
+      x.save(); x.shadowColor = "rgba(255,255,255,.55)"; x.shadowBlur = 6; x.strokeStyle = "#f3f1ec"; x.lineWidth = 1.7; x.beginPath();
       const salto = Math.max(1, Math.floor(M.length / W));
       for (let k = 0; k < M.length; k += salto) { const s = M.slice(Math.max(0, k - 4), k + 1), w = s.reduce((a, m) => a + m.p, 0) / s.length; k ? x.lineTo(X(k), Y(w)) : x.moveTo(X(k), Y(w)); }
-      x.stroke();
+      x.stroke(); x.restore();
     }
-    /* dónde vas */
-    const pos = L.length && !S.enLibre ? tiempoHecho() : S.t;
-    x.fillStyle = "#ff5b1f"; x.fillRect(X(pos) - 1, 0, 2, H);
-    x.beginPath(); x.arc(X(pos), 5, 4, 0, 7); x.fill();
+    /* dónde vas, con el tiempo */
+    const pos = L.length && !S.enLibre ? tiempoHecho() : S.t, px = X(pos);
+    x.fillStyle = "rgba(9,9,10,.35)"; x.fillRect(0, 0, px, H);
+    x.fillStyle = "#ff5b1f"; x.fillRect(px - 1, 0, 2, H);
+    const et = ft(S.t); x.font = "700 10px Inter,sans-serif"; const ew = x.measureText(et).width + 10, ex = Math.min(W - ew - 2, Math.max(2, px - ew / 2));
+    x.beginPath(); x.roundRect ? x.roundRect(ex, 2, ew, 15, 7) : x.rect(ex, 2, ew, 15); x.fill(); x.fillStyle = "#0b0b0b"; x.textAlign = "center"; x.fillText(et, ex + ew / 2, 13);
   }
 
+  const tonoR = (hex, k) => { const n = parseInt(String(hex).slice(1), 16); if (isNaN(n)) return hex; const f = c => Math.max(0, Math.min(255, Math.round(k > 0 ? c + (255 - c) * k : c * (1 + k)))); return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`; };
   /* ---------- Escena: el motor dibuja el recorrido (motor.js) ---------- */
   let ESC = null, ultimo = 0;
   function escena(ts) {
@@ -880,11 +889,11 @@
     const mov = S.corriendo && !S.pausa && !S.autoPausa, pos = S.dist + (mov ? S.v * Math.min(1, (Date.now() - (S.ticTs || 0)) / 1000) : 0);
     const [x, W, H] = lienzo(c);
     const extra = mov ? Math.min(1, (Date.now() - (S.ticTs || 0)) / 1000) : 0;
-    const otros = GRUPO.map(b => ({ d: relativo(b.d + b.v * extra) - (pos - S.dist), lado: b.lado, color: b.color, casco: b.casco, nombre: b.nombre, fase: b.fase + (mov ? b.cad / 60 * Math.PI * 2 * extra : 0) }));
+    const otros = GRUPO.map(b => ({ d: relativo(b.d + b.v * extra) - (pos - S.dist), lado: b.lado, color: b.color, casco: b.casco, estilo: b.estilo, nombre: b.nombre, fase: b.fase + (mov ? b.cad / 60 * Math.PI * 2 * extra : 0) }));
     const otrosMapa = GRUPO.map(b => ({ pos: b.d }));
     const fp = S.sel && S.sel.ruta ? fantasmaEn(S.t + extra) : null;
-    if (fp != null) { otros.push({ d: fp - pos, lado: .9, color: "#9cc3df", nombre: "Tu última vez", fase: S.t * 9, alfa: .45, fantasma: true }); otrosMapa.push({ pos: fp, fantasma: true }); }
-    MT.dibujar(x, W, H, ESC, { pos: Math.max(0, pos), cad: S.vivo.cad, mov, dt, v: S.v, otros, otrosMapa, yo: ciclistaYo() });
+    if (fp != null) { otros.push({ d: fp - pos, lado: .9, color: "#9cc3df", nombre: "Tu última vez", fase: S.t * 9, alfa: .45, fantasma: true, estilo: { diseno: "liso", bici: "#9cc3df", casco: "#cfe3f1", culote: "#5e86a3", piel: "#cfe3f1", calcetin: "#cfe3f1", zapatilla: "#cfe3f1" } }); otrosMapa.push({ pos: fp, fantasma: true }); }
+    MT.dibujar(x, W, H, ESC, { pos: Math.max(0, pos), cad: S.vivo.cad, mov, dt, v: S.v, otros, otrosMapa, yo: { ...ciclistaYo(), esfuerzo: lim(S.vivo.p / Math.max(FTP, 1), .4, 1.6) } });
   }
   /* Perfil del recorrido, coloreado por pendiente, con dónde vas */
   function perfilRuta(x, W, H, R) {
@@ -892,7 +901,10 @@
     for (let k = 0; k <= n; k++) ys.push(R.y[Math.round(k / n * fin)]);
     const mn = Math.min(...ys), mx = Math.max(...ys, mn + 40), Y = v => H - 4 - (v - mn) / (mx - mn) * (H - 14), hecho = S.dist / R.total;
     for (let k = 0; k < n; k++) { const gi = R.g[Math.round(k / n * fin)]; x.fillStyle = gi >= 8 ? "#ff3b0a" : gi >= 5 ? "#ff5b1f" : gi >= 2.5 ? "#d9783c" : gi <= -2 ? "#4f6274" : "#5e86a3"; x.globalAlpha = k / n < hecho ? .4 : .9; x.fillRect(k / n * W, Y(ys[k]), W / n + .6, H - Y(ys[k])); }
-    x.globalAlpha = 1; (R.tramos || []).forEach(t => { x.fillStyle = t.tipo === "sprint" ? "#3fb27f" : "#f3f1ec"; x.fillRect(t.ini / R.total * W, 1, Math.max(2, (t.fin - t.ini) / R.total * W), 3); });
+    x.globalAlpha = 1; x.font = "600 10px Inter,sans-serif"; x.fillStyle = "rgba(243,241,236,.4)";
+    const kmT = R.total > 15000 ? 5000 : 2000; for (let d = kmT; d < R.total; d += kmT) { x.textAlign = "center"; x.fillText(d / 1000 + " km", d / R.total * W, H - 3); }
+    x.textAlign = "left"; x.fillText(Math.round(mx - mn) + " m", 6, 14);
+    (R.tramos || []).forEach(t => { x.fillStyle = t.tipo === "sprint" ? "#3fb27f" : "#f3f1ec"; x.fillRect(t.ini / R.total * W, 1, Math.max(2, (t.fin - t.ini) / R.total * W), 3); });
     const px = lim(hecho, 0, 1) * W;
     x.fillStyle = "#f3f1ec"; x.fillRect(px - 1, 0, 2, H); x.beginPath(); x.arc(px, Y(MT.alturaEn(R, Math.min(S.dist, R.total))), 4, 0, 7); x.fill();
   }
@@ -940,7 +952,7 @@
       + (pg.nuevos.length ? `<div class="rf-lg">${pg.nuevos.map(k => `<span><b>✓</b>${LG(k)[1]}<small>${LG(k)[2]}</small></span>`).join("")}</div>` : "");
     const cu = cumplimiento(R);
     if (cu) h += `<p class="k">Cumplimiento del plan</p><div class="rf-cu"><b>${cu.total} %</b><span>Hiciste el <b>${cu.tiempo} %</b> del tiempo y estuviste en tu rango de potencia el <b>${cu.rango} %</b> del tiempo.</span></div>
-      <div class="rf-pasos">${cu.pasos.map(x => `<span class="${x.e}" title="${esc(x.n)}: ${x.real} W de ${x.obj} W"><b>${x.real}</b><small>de ${x.obj} W</small></span>`).join("")}</div>`;
+      <div class="rf-pasos">${cu.pasos.map(x => `<span class="${x.e}" title="${esc(x.n)}: ${x.real} W de ${x.obj} W"><small>${esc(x.n)} ${x.num}</small><b>${x.real} W</b><small>objetivo ${x.obj}</small></span>`).join("")}</div>`;
     if (pg && pg.mej) h += `<p class="k">Tus mejores potencias</p>${pg.mej.rec.length ? `<p class="rf-rec">¡Récord en ${pg.mej.rec.map(durN).join(", ")}!</p>` : ""}${curvaSvg(pg.mej.hoy, pg.mej.G)}
       <div class="rf-mej">${DURS.filter(d => pg.mej.hoy[d]).map(d => `<span class="${pg.mej.rec.includes(d) ? "rec" : ""}"><small>${durN(d)}</small><b>${pg.mej.hoy[d]} W</b><em>mejor ${pg.mej.G[d].w}</em></span>`).join("")}</div><p class="ro-nota"><i class="lg lg-p"></i>Hoy <i class="lg lg-o"></i>Tu mejor marca en el rodillo</p>`;
     if (tramos.length) h += `<p class="k">Tus tramos</p><ul class="rf-tr">${tramos.map(t => `<li><span>${esc(t.n)}</span><b>${ft(t.seg)}</b>${t.record ? `<em>Mejor marca</em>` : t.primero ? `<em class="pr0">Primera vez</em>` : `<small>tu mejor ${ft(t.mejor)}</small>`}</li>`).join("")}</ul>`;
@@ -957,7 +969,8 @@
     const pasos = [];
     L.forEach((q, i) => { if (q.lo < 76 && L.length > 8) return; const M = conObj.filter(m => m.i === i); if (M.length < 10) return;
       const real = Math.round(M.reduce((a, m) => a + m.p, 0) / M.length), obj = Math.round(M.reduce((a, m) => a + m.w, 0) / M.length), dif = (real - obj) / obj;
-      pasos.push({ n: q.n, real, obj, e: Math.abs(dif) <= .05 ? "ok" : dif > 0 ? "alto" : "bajo" }); });
+      const num = pasos.filter(y => y.n === q.n).length + 1;
+      pasos.push({ n: q.n, num, real, obj, e: Math.abs(dif) <= .05 ? "ok" : dif > 0 ? "alto" : "bajo" }); });
     return { tiempo, rango, total: Math.round((tiempo + rango) / 2), pasos: pasos.slice(0, 24) };
   }
   /* Carga y forma: cuánto cansa este entreno y cómo cambia tu forma (las mismas cuentas que tu informe) */
@@ -975,18 +988,51 @@
       box.innerHTML = `<p class="k">Carga y forma</p><p class="rf-carga"><b>${n0(tss)}</b> de carga (TSS)</p><dl class="st rf-pmc">${fila("Forma", hoy.ctl, ctl, "tu nivel de fondo")}${fila("Fatiga", hoy.atl, atl, "lo cansado que vas")}${fila("Frescura mañana", hoy.ctl - hoy.atl, tsb, "forma menos fatiga")}</dl><p class="ro-nota">${txt} Al guardar el entreno, cuenta en tu informe.</p>`;
     } catch (e) {}
   }
-  function dibujarFin(M) {
+  /* Gráfica del resumen: zonas de potencia de fondo, rejilla, potencia, objetivo, pulso y desnivel; al pasar el ratón, los valores */
+  const ZONAS_P = [[0, .55, "Z1"], [.55, .75, "Z2"], [.75, .9, "Z3"], [.9, 1.05, "Z4"], [1.05, 1.2, "Z5"], [1.2, 9, "Z6"]], COL_Z = ["#4f6274", "#5e86a3", "#a08a6a", "#d9783c", "#ff5b1f", "#ff3b0a"];
+  function dibujarFin(M, mira) {
     const c = $("rf-graf"); if (!c) return;
     const [x, W, H] = lienzo(c); x.clearRect(0, 0, W, H); if (M.length < 2) return;
-    let pmax = 0, hmx = 0; M.forEach(m => { pmax = Math.max(pmax, m.p); hmx = Math.max(hmx, m.hr || 0); });
-    const top = Math.max(FTP * 1.3, pmax) * 1.05, X = i => i / (M.length - 1) * W, Y = w => H - (w / top) * (H - 6);
-    const salto = Math.max(1, Math.floor(M.length / W));
-    x.fillStyle = "rgba(255,91,31,.22)"; x.strokeStyle = "#ff5b1f"; x.lineWidth = 1.5;
-    x.beginPath(); x.moveTo(0, H);
-    for (let k = 0; k < M.length; k += salto) { const s = M.slice(Math.max(0, k - 9), k + 1); x.lineTo(X(k), Y(s.reduce((a, m) => a + m.p, 0) / s.length)); }
-    x.lineTo(W, H); x.closePath(); x.fill(); x.stroke();
-    if (M.some(m => m.w)) { x.strokeStyle = "rgba(243,241,236,.45)"; x.lineWidth = 1; x.setLineDash([3, 4]); x.beginPath(); let a = false; M.forEach((m, k) => { if (k % salto || !m.w) return; a ? x.lineTo(X(k), Y(m.w)) : (x.moveTo(X(k), Y(m.w)), a = true); }); x.stroke(); x.setLineDash([]); }
-    if (hmx) { hmx *= 1.1; x.strokeStyle = "#e0566b"; x.lineWidth = 1.2; x.beginPath(); let a = false; M.forEach((m, k) => { if (k % salto || !m.hr) return; const y = H - m.hr / hmx * (H - 6); a ? x.lineTo(X(k), y) : (x.moveTo(X(k), y), a = true); }); x.stroke(); }
+    const ftp = (FIN && FIN.ftp) || FTP, n = M.length, suave = k => { let a = 0, m = 0; for (let j = Math.max(0, k - 9); j <= k; j++) { a += M[j].p; m++; } return a / m; };
+    let pmax = 0, hmx = 0, hmn = 999, amx = -1e9, amn = 1e9; M.forEach(m => { pmax = Math.max(pmax, m.p); if (m.hr) { hmx = Math.max(hmx, m.hr); hmn = Math.min(hmn, m.hr); } if (m.alt != null) { amx = Math.max(amx, m.alt); amn = Math.min(amn, m.alt); } });
+    const L = 42, Rm = hmx ? 38 : 12, T = 10, B = 24, w = W - L - Rm, h = H - T - B;
+    const paso = ftp >= 300 ? 100 : 50, top = Math.ceil(Math.max(ftp * 1.35, Math.min(pmax, ftp * 2.2)) / paso) * paso;
+    const X = i => L + i / (n - 1) * w, Y = v => T + h - Math.min(v, top) / top * h;
+    x.font = "600 10px Inter,sans-serif";
+    /* zonas */
+    ZONAS_P.forEach(([a, b, z], k) => { const y1 = Y(a * ftp), y2 = Y(Math.min(b * ftp, top)); if (y2 >= y1) return; x.fillStyle = COL_Z[k]; x.globalAlpha = .07; x.fillRect(L, y2, w, y1 - y2); x.globalAlpha = .6; x.fillStyle = COL_Z[k]; x.textAlign = "left"; x.fillText(z, L + 4, y2 + 11); x.globalAlpha = 1; });
+    /* rejilla y ejes */
+    x.strokeStyle = "rgba(255,255,255,.07)"; x.lineWidth = 1; x.fillStyle = "rgba(243,241,236,.5)"; x.textAlign = "right";
+    for (let v = 0; v <= top; v += paso) { const y = Math.round(Y(v)) + .5; x.beginPath(); x.moveTo(L, y); x.lineTo(L + w, y); x.stroke(); x.fillText(v + (v === top ? " W" : ""), L - 6, y + 3.5); }
+    const dur = n, tick = dur > 5400 ? 1800 : dur > 2400 ? 900 : dur > 900 ? 300 : 60; x.textAlign = "center";
+    for (let t = 0; t <= dur; t += tick) { const xx = Math.round(X(Math.min(t, n - 1))) + .5; x.beginPath(); x.moveTo(xx, T); x.lineTo(xx, T + h); x.stroke(); x.fillText(ft(t).replace(/^0:/, "0:"), xx, H - 7); }
+    x.strokeStyle = "rgba(243,241,236,.35)"; x.setLineDash([2, 4]); x.beginPath(); x.moveTo(L, Math.round(Y(ftp)) + .5); x.lineTo(L + w, Math.round(Y(ftp)) + .5); x.stroke(); x.setLineDash([]);
+    x.textAlign = "left"; x.fillStyle = "rgba(243,241,236,.6)"; x.fillText("FTP " + ftp, L + w - 52, Y(ftp) - 4);
+    /* desnivel de fondo */
+    const salto = Math.max(1, Math.floor(n / w));
+    if (amx > amn) { const Ya = a => T + h - (a - amn) / Math.max(30, amx - amn) * h * .32; x.fillStyle = "rgba(243,241,236,.06)"; x.beginPath(); x.moveTo(L, T + h); for (let k = 0; k < n; k += salto) if (M[k].alt != null) x.lineTo(X(k), Ya(M[k].alt)); x.lineTo(L + w, T + h); x.closePath(); x.fill(); }
+    /* potencia (media de 10 s) */
+    const g = x.createLinearGradient(0, T, 0, T + h); g.addColorStop(0, "rgba(255,91,31,.45)"); g.addColorStop(1, "rgba(255,91,31,.02)");
+    x.beginPath(); x.moveTo(L, T + h); for (let k = 0; k < n; k += salto) x.lineTo(X(k), Y(suave(k))); x.lineTo(X(n - 1), T + h); x.closePath(); x.fillStyle = g; x.fill();
+    x.beginPath(); for (let k = 0; k < n; k += salto) k ? x.lineTo(X(k), Y(suave(k))) : x.moveTo(X(k), Y(suave(k))); x.strokeStyle = "#ff5b1f"; x.lineWidth = 1.6; x.stroke();
+    /* objetivo */
+    if (M.some(m => m.w)) { x.strokeStyle = "rgba(243,241,236,.75)"; x.lineWidth = 1.2; x.beginPath(); let a = false; for (let k = 0; k < n; k += salto) { const m = M[k]; if (!m.w) { a = false; continue; } a ? x.lineTo(X(k), Y(m.w)) : (x.moveTo(X(k), Y(m.w)), a = true); } x.stroke(); }
+    /* pulso, con su eje a la derecha */
+    if (hmx) { const lo = Math.floor((hmn - 5) / 10) * 10, hi = Math.ceil((hmx + 5) / 10) * 10, Yh = v => T + h - (v - lo) / (hi - lo) * h;
+      x.strokeStyle = "#e0566b"; x.lineWidth = 1.3; x.beginPath(); let a = false; for (let k = 0; k < n; k += salto) { const m = M[k]; if (!m.hr) { a = false; continue; } a ? x.lineTo(X(k), Yh(m.hr)) : (x.moveTo(X(k), Yh(m.hr)), a = true); } x.stroke();
+      x.fillStyle = "rgba(224,86,107,.8)"; x.textAlign = "left"; for (let v = lo; v <= hi; v += Math.max(10, Math.round((hi - lo) / 40) * 10)) x.fillText(v, L + w + 6, Yh(v) + 3.5); }
+    /* mira con los valores */
+    if (mira != null && mira >= 0 && mira < n) {
+      const m = M[mira], xx = Math.round(X(mira)) + .5; x.strokeStyle = "rgba(243,241,236,.6)"; x.lineWidth = 1; x.beginPath(); x.moveTo(xx, T); x.lineTo(xx, T + h); x.stroke();
+      x.fillStyle = "#ff5b1f"; x.beginPath(); x.arc(xx, Y(suave(mira)), 3.5, 0, 7); x.fill();
+      const filas = [ft(mira), Math.round(suave(mira)) + " W", m.w ? "objetivo " + m.w + " W" : "", m.hr ? m.hr + " ppm" : "", m.cad ? m.cad + " rpm" : ""].filter(Boolean);
+      x.font = "600 11px Inter,sans-serif"; const bw = Math.max(...filas.map(t => x.measureText(t).width)) + 18, bh = filas.length * 16 + 10, bx = xx + 10 + bw > W ? xx - 10 - bw : xx + 10;
+      x.fillStyle = "rgba(9,9,10,.9)"; x.strokeStyle = "rgba(255,255,255,.16)"; x.beginPath(); x.roundRect ? x.roundRect(bx, T + 6, bw, bh, 8) : x.rect(bx, T + 6, bw, bh); x.fill(); x.stroke();
+      x.textAlign = "left"; filas.forEach((t, k) => { x.fillStyle = k === 0 ? "rgba(243,241,236,.6)" : k === 1 ? "#ff8a3d" : "#f3f1ec"; x.fillText(t, bx + 9, T + 22 + k * 16); });
+    }
+    if (!c._mira) { c._mira = 1;
+      const mover = ev => { if (!FIN) return; const r = c.getBoundingClientRect(), px = (ev.touches ? ev.touches[0].clientX : ev.clientX) - r.left; dibujarFin(FIN.M, Math.round((px - L) / w * (FIN.M.length - 1))); };
+      c.addEventListener("mousemove", mover); c.addEventListener("touchmove", mover, { passive: true }); c.addEventListener("mouseleave", () => FIN && dibujarFin(FIN.M)); }
   }
 
   /* ---------- Archivo .TCX (lo aceptan Strava, Garmin Connect, Intervals.icu y TrainingPeaks) ---------- */
