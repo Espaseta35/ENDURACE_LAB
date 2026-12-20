@@ -251,6 +251,10 @@
     const base = FTP / PESO, nombres = NOMBRES_GRUPO.slice().sort(() => Math.random() - .5);
     GRUPO = Array.from({ length: 9 }, (_, k) => ({ nombre: nombres[k], color: COLORES_GRUPO[k % COLORES_GRUPO.length], wkg: base * (.5 + Math.random() * .4), peso: 58 + Math.random() * 28,
       d: (Math.random() - .4) * 260, v: 8, lado: (k % 2 ? 1 : -1) * (.4 + Math.random() * 1.6), fase: Math.random() * 6, cad: 80 + Math.random() * 14, ritmo: Math.random() * 6 }));
+    /* Liebres: siempre al mismo W/kg (las tres más cerca de tu ritmo de fondo) */
+    const ritmo = base * .68;
+    [1.5, 2, 2.5, 3, 3.5, 4, 4.5].sort((a, b) => Math.abs(a - ritmo) - Math.abs(b - ritmo)).slice(0, 3).sort((a, b) => a - b).forEach((w, k) =>
+      GRUPO.push({ nombre: `Pacer ${String(w).replace(".", ".")} W/kg`, liebre: true, color: "#f3f1ec", casco: "#ff5b1f", wkg: w, peso: 72, d: 20 + k * 45, v: 8, lado: [-.6, .6, 0][k], fase: k, cad: 90, ritmo: 0 }));
   }
   const largoVuelta = () => ESC && ESC.vuelta ? ESC.N * MT.SEG : 0;
   const relativo = d => { const L = largoVuelta(); if (!L) return d - S.dist; return (((d - S.dist) % L) + L * 1.5) % L - L / 2; };
@@ -258,7 +262,7 @@
     if (!ESC) return;
     for (const b of GRUPO) {
       const g = ESC.vuelta ? 0 : MT.pendienteEn(ESC, b.d), cambio = 1 + .08 * Math.sin(S.t / 41 + b.ritmo) + .05 * Math.sin(S.t / 13 + b.ritmo * 2);
-      const p = b.wkg * b.peso * cambio * (g > 2 ? 1.15 : g < -2 ? .35 : 1);
+      const p = b.liebre ? b.wkg * b.peso : b.wkg * b.peso * cambio * (g > 2 ? 1.15 : g < -2 ? .35 : 1);
       b.v += (velocidad(p, g, b.peso + 8, b.v) - b.v) * .4;
       b.d += b.v; if (!ESC.vuelta) b.d = Math.min(b.d, ESC.total + 2800);
       b.fase += b.cad / 60 * Math.PI * 2;
@@ -281,6 +285,69 @@
     const v = Math.max(S.v, 3), gap = r => (r > 0 ? "+" : "−") + mmss(r / v);
     caja.innerHTML = `<p class="k">Near you</p>` + [...cerca.filter(f => f.rel > 0), { yo: true }, ...cerca.filter(f => f.rel <= 0)].map(f => f.yo ? `<div class="rg-f rg-yo"><i></i><span>Tú${S.rueda ? " · drafting" : ""}</span><b>${(S.v * 3.6).toFixed(1).replace(".", ".")} km/h</b></div>` : `<div class="rg-f"><i style="background:${f.c}"></i><span>${esc(f.n)}</span><b>${gap(f.rel)}</b></div>`).join("")
       + (S.fant && S.sel.ruta ? `<div class="rg-f rg-fan"><i></i><span>Last time</span><b>${gF == null ? (S.fant.t ? "finished in " + ft(S.fant.t) : "–") : (S.t - gF <= 0 ? "ahead by " : "behind by ") + mmss(S.t - gF)}</b></div>` : "");
+  }
+
+  /* ---------- Tramos con crono (las subidas y el sprint de cada recorrido) ---------- */
+  const LS_TRAMOS = "endurace-rodillo-tramos";
+  function vigilarTramos(R, antes) {
+    if (!R || !R.tramos || S.demo === undefined) return;
+    if (S.tramo) {
+      const t = R.tramos[S.tramo.i];
+      if (S.dist >= t.fin) {
+        const seg = S.t - S.tramo.t0, M = store.get(LS_TRAMOS, {}) || {}, k = R.id + ":" + S.tramo.i, mejor = M[k], record = !mejor || seg < mejor;
+        if (record && !S.demo) { M[k] = seg; store.set(LS_TRAMOS, M); }
+        S.tramosHechos.push({ n: t.n, tipo: t.tipo, seg, mejor, record: record && !!mejor, primero: !mejor });
+        aviso(record && mejor ? `${t.n}: ${ft(seg)} · personal best!` : mejor ? `${t.n}: ${ft(seg)} · your best ${ft(mejor)}` : `${t.n}: ${ft(seg)}`); pitar(); S.tramo = null;
+      }
+      return;
+    }
+    R.tramos.forEach((t, i) => { if (!S.tramo && antes < t.ini && S.dist >= t.ini && S.dist < t.fin) {
+      S.tramo = { i, t0: S.t }; const mejor = (store.get(LS_TRAMOS, {}) || {})[R.id + ":" + i];
+      aviso(`${t.tipo === "sprint" ? "Sprint" : "Climb"}: ${t.n}${mejor ? " · your best " + ft(mejor) : ""}`); pitar(.5); } });
+  }
+
+  /* ---------- Nivel, logros y tu ciclista (en este navegador y en tu cuenta) ---------- */
+  const LS_PROG = "endurace-rodillo-progreso", LS_YO = "endurace-rodillo-ciclista";
+  const LOGROS = [
+    ["primero", "First workout", "Your first trainer session"], ["diez", "10 workouts", "Ten sessions on the trainer"], ["hora", "One hour", "One hour in one go"], ["dos", "Two hours", "Two hours in one go"],
+    ["ruta", "First route", "Complete a route"], ["cuervo", "Raven Pass", "Summit Raven Pass"], ["muro", "The Wall", "Climb The Midnight Wall"], ["todas", "All five", "Complete all 5 routes"],
+    ["km100", "100 km", "100 km on the trainer"], ["km500", "500 km", "500 km on the trainer"], ["sube1000", "1.000 m", "1,000 m of total climbing"], ["sube5000", "5.000 m", "5,000 m of total climbing"],
+    ["marca", "Personal best", "Beat your best time on a segment"], ["fantasma", "Faster", "Beat your last time on a route"], ["rueda", "Drafting", "10 minutes drafting in one workout"], ["test", "Test done", "Do an FTP test"],
+  ];
+  const COLORES_YO = [["#ff5b1f", 1], ["#2f6fd6", 1], ["#3fb27f", 2], ["#f2c14e", 3], ["#e0566b", 4], ["#9b6bd6", 5], ["#14a3b8", 7], ["#f3f1ec", 9], ["#1c1d22", 12], ["#d4af37", 15]];
+  const CASCOS_YO = [["#f3f1ec", 1], ["#1c1d22", 1], ["#ff5b1f", 3], ["#2f6fd6", 6], ["#d4af37", 10]];
+  const progreso = () => Object.assign({ xp: 0, km: 0, sube: 0, n: 0, seg: 0, logros: {}, rutas: {} }, store.get(LS_PROG, {}) || {});
+  const nivelDe = xp => Math.floor((-1 + Math.sqrt(1 + 8 * xp / 100)) / 2) + 1, xpNivel = L => 100 * (L - 1) * L / 2;
+  const ciclistaYo = () => { const y = store.get(LS_YO, {}) || {}, L = nivelDe(progreso().xp), ok = (lista, c) => (lista.find(x => x[0] === c) || [0, 99])[1] <= L; return { maillot: ok(COLORES_YO, y.maillot) ? y.maillot : "#ff5b1f", casco: ok(CASCOS_YO, y.casco) ? y.casco : "#f3f1ec" }; };
+  function pintarNivel() {
+    const caja = $("ro-nivel"); if (!caja) return;
+    const P = progreso(), L = nivelDe(P.xp), a = xpNivel(L), b = xpNivel(L + 1), yo = ciclistaYo(), hechos = LOGROS.filter(l => P.logros[l[0]]).length;
+    const sw = (lista, tipo, actual) => lista.map(([c, n]) => `<button type="button" class="ro-sw" data-yo-${tipo}="${c}" style="--c:${c}" aria-pressed="${c === actual}" ${n > L ? `disabled title="Level ${n}"` : `title="${tipo === "m" ? "Jersey" : "Helmet"}"`}>${n > L ? n : ""}</button>`).join("");
+    caja.innerHTML = `<p class="k">Your trainer level</p>
+      <div class="ro-lv"><b>${L}</b><div><div class="ro-lvb"><i style="width:${Math.round((P.xp - a) / (b - a) * 100)}%"></i></div><small>${P.xp - a} of ${b - a} points to level ${L + 1}</small></div></div>
+      <p class="ro-tot"><span><b>${Math.round(P.km).toLocaleString("en-GB")}</b> km</span><span><b>${Math.round(P.sube).toLocaleString("en-GB")}</b> m climbed</span><span><b>${P.n}</b> workouts</span></p>
+      <p class="k">Your rider</p><div class="ro-yo"><span>Jersey</span><div class="ro-sws">${sw(COLORES_YO, "m", yo.maillot)}</div><span>Helmet</span><div class="ro-sws">${sw(CASCOS_YO, "c", yo.casco)}</div></div>
+      <details class="ro-logros"><summary>Achievements · ${hechos} of ${LOGROS.length}</summary><div>${LOGROS.map(([k, n, d]) => `<span class="ro-lg${P.logros[k] ? " ok" : ""}" title="${d}"><b>${P.logros[k] ? "✓" : "·"}</b>${n}<small>${d}</small></span>`).join("")}</div></details>`;
+  }
+  /* Al terminar: puntos, totales y logros nuevos (la demo no cuenta) */
+  function sumarProgreso(st) {
+    if (S.demo || st.s < 60) return null;
+    const P = progreso(), L0 = nivelDe(P.xp), km = st.d / 1000, R = S.sel.ruta, nuevos = [];
+    const xp = Math.round(km * 10 + (st.sube || 0) * .5 + st.s / 60);
+    Object.assign(P, { xp: P.xp + xp, km: P.km + km, sube: P.sube + (st.sube || 0), n: P.n + 1, seg: P.seg + st.s });
+    if (R && S.rutaHecha) P.rutas[R.id] = true;
+    const cumple = { primero: 1, diez: P.n >= 10, hora: st.s >= 3600, dos: st.s >= 7200, ruta: R && S.rutaHecha, cuervo: R && S.rutaHecha && R.id === "cuervo", muro: R && S.rutaHecha && R.id === "muro",
+      todas: (MT ? MT.RUTAS : []).every(r => P.rutas[r.id]), km100: P.km >= 100, km500: P.km >= 500, sube1000: P.sube >= 1000, sube5000: P.sube >= 5000,
+      marca: (S.tramosHechos || []).some(t => t.record), fantasma: S.fantAntes && S.fantAntes.t && S.rutaHecha && S.tRuta < S.fantAntes.t, rueda: (S.tRueda || 0) >= 600, test: S.sel.test && st.s >= 2400 };
+    for (const [k] of LOGROS) if (cumple[k] && !P.logros[k]) { P.logros[k] = iso(new Date()); nuevos.push(k); }
+    store.set(LS_PROG, P);
+    (async () => { try { if (window.Cuenta && Cuenta.activo && await Cuenta.usuario()) { const d = await Cuenta.datos(); await Cuenta.guardarDatos({ ...d, rodillo: P }); } } catch (e) {} })();
+    return { xp, L0, L: nivelDe(P.xp), nuevos };
+  }
+  /* El progreso guardado en tu cuenta (si en otro dispositivo has ido más lejos) */
+  async function traerProgreso() {
+    try { if (!(window.Cuenta && Cuenta.activo && await Cuenta.usuario())) return; const d = await Cuenta.datos(), r = d && d.rodillo;
+      if (r && (r.xp || 0) > progreso().xp) { store.set(LS_PROG, r); pintarNivel(); } } catch (e) {}
   }
 
   /* ---------- El entreno en marcha ---------- */
@@ -327,7 +394,10 @@
         S.rueda = delante != null && S.v > 5; if (S.rueda && !S.ruedaAntes) aviso("Drafting · saving energy"); S.ruedaAntes = S.rueda;
         const vt = velocidad(S.vivo.p, R ? (S.rutaHecha ? 0 : MT.pendienteEn(R, S.dist)) : S.modo === "libre" ? S.pendiente : 0, PESO + 9, S.v, S.rueda ? .68 : 1);
         S.v += (vt - S.v) * .45;
+        const antes = S.dist;
         S.t++; S.tPaso++; S.dist += S.v; S.dPaso += S.v;
+        if (S.rueda) S.tRueda = (S.tRueda || 0) + 1;
+        vigilarTramos(R, antes);
         S.muestras.push({ ts: ahora, p: S.vivo.p, hr: S.vivo.hr, cad: Math.round(S.vivo.cad), d: Math.round(S.dist), w: S.objetivo, ...(R ? { alt: Math.round(MT.alturaEn(R, S.dist) * 10) / 10 } : {}) });
         if (R && !R.vuelta && !S.rutaHecha && S.dist >= R.total) { S.rutaHecha = true; S.tRuta = S.t; aviso("Route completed in " + ft(S.t)); pitar(); enviarAlRodillo(true); }
         if (q && !S.enLibre) {
@@ -573,7 +643,7 @@
     S.modo = conPasos && (DEV.cp || DEV.sim) ? "erg" : "libre";
     if (!conPasos) S.enLibre = true;
     S.dificultad = 100; S.rutaHecha = false; ESC = S.sel.ruta || (MT ? MT.circuito() : null);
-    S.traza = [0]; S.fant = S.sel.ruta ? store.get(LS_FANT(S.sel.ruta.id), null) : null; S.fantAntes = S.fant; crearGrupo();
+    S.traza = [0]; S.tramo = null; S.tramosHechos = []; S.tRueda = 0; S.fant = S.sel.ruta ? store.get(LS_FANT(S.sel.ruta.id), null) : null; S.fantAntes = S.fant; crearGrupo();
     S.objetivo = conPasos ? objetivoDe(paso(), 0) : 0;
     $("ro-prep").hidden = true; $("ro-ride").hidden = false; $("ro-fin").hidden = true;
     $("rv-pausa").textContent = "Pause"; $("ro-ride").classList.remove("pausado");
@@ -670,7 +740,7 @@
       $("rv-paso-t").textContent = S.rutaHecha ? "Done!" : kmTxt(Math.max(0, R.total - S.dist)) + " km";
       $("rv-paso-n").textContent = S.rutaHecha ? `Completed in ${ft(S.tRuta)}` : `gradient ${pc(g)} %`;
       $("rv-paso-nota").textContent = "";
-      $("rv-sig").innerHTML = S.rutaHecha ? "Keep riding or press Finish" : !sc ? "No more climbs" : sc.enSubida ? `Climbing: <b>${kmTxt(sc.queda)} km</b> to go at ${pc(sc.media)} %` : sc.falta < 50 ? `A climb starts: <b>${kmTxt(sc.largo)} km</b> at ${pc(sc.media)} %` : `Climb in ${Math.round(sc.falta / 50) * 50} m: <b>${kmTxt(sc.largo)} km</b> at ${pc(sc.media)} %`;
+      $("rv-sig").innerHTML = S.tramo ? (() => { const t = R.tramos[S.tramo.i], mejor = (store.get(LS_TRAMOS, {}) || {})[R.id + ":" + S.tramo.i]; return `<b>${esc(t.n)}</b> · ${ft(S.t - S.tramo.t0)} · ${kmTxt(Math.max(0, t.fin - S.dist))} km to go${mejor ? ` · your best ${ft(mejor)}` : ""}`; })() : S.rutaHecha ? "Keep riding or press Finish" : !sc ? "No more climbs" : sc.enSubida ? `Climbing: <b>${kmTxt(sc.queda)} km</b> to go at ${pc(sc.media)} %` : sc.falta < 50 ? `A climb starts: <b>${kmTxt(sc.largo)} km</b> at ${pc(sc.media)} %` : `Climb in ${Math.round(sc.falta / 50) * 50} m: <b>${kmTxt(sc.largo)} km</b> at ${pc(sc.media)} %`;
       $("rv-paso-bar").style.width = lim(S.dist / R.total, 0, 1) * 100 + "%";
       $("rv-skip").hidden = true; $("rv-queda").textContent = "";
     } else {
@@ -732,11 +802,11 @@
     const mov = S.corriendo && !S.pausa && !S.autoPausa, pos = S.dist + (mov ? S.v * Math.min(1, (Date.now() - (S.ticTs || 0)) / 1000) : 0);
     const [x, W, H] = lienzo(c);
     const extra = mov ? Math.min(1, (Date.now() - (S.ticTs || 0)) / 1000) : 0;
-    const otros = GRUPO.map(b => ({ d: relativo(b.d + b.v * extra) - (pos - S.dist), lado: b.lado, color: b.color, nombre: b.nombre, fase: b.fase + (mov ? b.cad / 60 * Math.PI * 2 * extra : 0) }));
+    const otros = GRUPO.map(b => ({ d: relativo(b.d + b.v * extra) - (pos - S.dist), lado: b.lado, color: b.color, casco: b.casco, nombre: b.nombre, fase: b.fase + (mov ? b.cad / 60 * Math.PI * 2 * extra : 0) }));
     const otrosMapa = GRUPO.map(b => ({ pos: b.d }));
     const fp = S.sel && S.sel.ruta ? fantasmaEn(S.t + extra) : null;
     if (fp != null) { otros.push({ d: fp - pos, lado: .9, color: "#9cc3df", nombre: "Your last time", fase: S.t * 9, alfa: .45, fantasma: true }); otrosMapa.push({ pos: fp, fantasma: true }); }
-    MT.dibujar(x, W, H, ESC, { pos: Math.max(0, pos), cad: S.vivo.cad, mov, dt, v: S.v, otros, otrosMapa });
+    MT.dibujar(x, W, H, ESC, { pos: Math.max(0, pos), cad: S.vivo.cad, mov, dt, v: S.v, otros, otrosMapa, yo: ciclistaYo() });
   }
   /* Perfil del recorrido, coloreado por pendiente, con dónde vas */
   function perfilRuta(x, W, H, R) {
@@ -744,7 +814,8 @@
     for (let k = 0; k <= n; k++) ys.push(R.y[Math.round(k / n * fin)]);
     const mn = Math.min(...ys), mx = Math.max(...ys, mn + 40), Y = v => H - 4 - (v - mn) / (mx - mn) * (H - 14), hecho = S.dist / R.total;
     for (let k = 0; k < n; k++) { const gi = R.g[Math.round(k / n * fin)]; x.fillStyle = gi >= 8 ? "#ff3b0a" : gi >= 5 ? "#ff5b1f" : gi >= 2.5 ? "#d9783c" : gi <= -2 ? "#4f6274" : "#5e86a3"; x.globalAlpha = k / n < hecho ? .4 : .9; x.fillRect(k / n * W, Y(ys[k]), W / n + .6, H - Y(ys[k])); }
-    x.globalAlpha = 1; const px = lim(hecho, 0, 1) * W;
+    x.globalAlpha = 1; (R.tramos || []).forEach(t => { x.fillStyle = t.tipo === "sprint" ? "#3fb27f" : "#f3f1ec"; x.fillRect(t.ini / R.total * W, 1, Math.max(2, (t.fin - t.ini) / R.total * W), 3); });
+    const px = lim(hecho, 0, 1) * W;
     x.fillStyle = "#f3f1ec"; x.fillRect(px - 1, 0, 2, H); x.beginPath(); x.arc(px, Y(MT.alturaEn(R, Math.min(S.dist, R.total))), 4, 0, 7); x.fill();
   }
 
@@ -779,8 +850,35 @@
     $("rf-guardar").disabled = false; $("rf-guardar").textContent = "Save to my account";
     $("rf-guardar").hidden = $("rf-tcx").hidden = !!R.demo; if (R.demo) $("rf-iv").hidden = true;
     if (R.demo) $("rf-msg").innerHTML = PRO ? "That was a demo with simulated data: it isn't saved." : `That was a demo with simulated data. With <a href="pro#precios">LAB PRO</a> you connect your trainer and heart rate monitor, and save your workouts.`;
+    pintarExtra(rec ? null : sumarProgreso(st), rec ? [] : S.tramosHechos || [], st, R);
     requestAnimationFrame(() => dibujarFin(R.M));
     window.scrollTo({ top: 0 });
+  }
+  function pintarExtra(pg, tramos, st, R) {
+    const caja = $("rf-extra"); if (!caja) return;
+    const LG = k => LOGROS.find(l => l[0] === k);
+    let h = "";
+    if (pg) h += `<div class="rf-xp"><b>+${pg.xp}</b> points${pg.L > pg.L0 ? ` · <span class="rf-up">You reach level ${pg.L}!</span>` : ` · level ${pg.L}`}</div>`
+      + (pg.nuevos.length ? `<div class="rf-lg">${pg.nuevos.map(k => `<span><b>✓</b>${LG(k)[1]}<small>${LG(k)[2]}</small></span>`).join("")}</div>` : "");
+    if (tramos.length) h += `<p class="k">Your segments</p><ul class="rf-tr">${tramos.map(t => `<li><span>${esc(t.n)}</span><b>${ft(t.seg)}</b>${t.record ? `<em>Personal best</em>` : t.primero ? `<em class="pr0">First time</em>` : `<small>your best ${ft(t.mejor)}</small>`}</li>`).join("")}</ul>`;
+    h += `<div id="rf-forma"></div>`;
+    caja.innerHTML = h; caja.hidden = !h;
+    if (!R.demo && st.tss > 0) formaTras(st.tss);
+  }
+  /* Carga y forma: cuánto cansa este entreno y cómo cambia tu forma (las mismas cuentas que tu informe) */
+  async function formaTras(tss) {
+    const box = $("rf-forma"); if (!box) return;
+    const n0 = v => Math.round(v), explica = `<p class="ro-nota">Load (TSS) measures how tiring a session is: one hour flat out is 100.</p>`;
+    box.innerHTML = `<p class="k">Load and fitness</p><p class="rf-carga"><b>${n0(tss)}</b> load (TSS)</p>` + explica;
+    try {
+      if (!window.Analisis) return;
+      const A = await Analisis.cargar(200); if (!A || !A.S.length) return;
+      const P = Analisis.pmc(A.S), hoy = P[P.length - 1]; if (!hoy) return;
+      const ctl = hoy.ctl + tss / 42, atl = hoy.atl + tss / 7, tsb = ctl - atl;
+      const fila = (n, a, b, d) => `<div><dt>${n}</dt><dd>${n0(a)} → <b>${n0(b)}</b></dd><small>${d}</small></div>`;
+      const txt = tsb < -30 ? "Tomorrow, rest or something very easy." : tsb < -10 ? "You are building load: look after sleep and food." : tsb <= 5 ? "Balanced: a good time for your next key session." : "Fresh: ready to push or race.";
+      box.innerHTML = `<p class="k">Load and fitness</p><p class="rf-carga"><b>${n0(tss)}</b> load (TSS)</p><dl class="st rf-pmc">${fila("Fitness", hoy.ctl, ctl, "your base fitness")}${fila("Fatigue", hoy.atl, atl, "how tired you are")}${fila("Freshness tomorrow", hoy.ctl - hoy.atl, tsb, "fitness minus fatigue")}</dl><p class="ro-nota">${txt} Once you save the workout, it counts in your report.</p>`;
+    } catch (e) {}
   }
   function dibujarFin(M) {
     const c = $("rf-graf"); if (!c) return;
@@ -873,6 +971,7 @@ ${pts}
     document.addEventListener("click", e => {
       const t = e.target.closest("button"); if (!t) return;
       if (t.dataset.sesM) return cambiarSesion("min", +t.dataset.sesM);
+      if (t.dataset.yoM || t.dataset.yoC) { const y = store.get(LS_YO, {}) || {}; if (t.dataset.yoM) y.maillot = t.dataset.yoM; else y.casco = t.dataset.yoC; store.set(LS_YO, y); return pintarNivel(); }
       if (t.dataset.sel != null) return elegir(+t.dataset.sel);
       if (t.dataset.q) return desconectar(t.dataset.q);
       if (t.dataset.cambiar) { BUSCANDO[t.dataset.cambiar] = false; return elegirAparato(t.dataset.cambiar); }
@@ -896,7 +995,7 @@ ${pts}
         case "rf-ftp": { const v = Math.round(FIN.st.mejor20 * .95); FTP = v; store.set(LS_FTP, v); $("ro-ftp").value = v;
           (async () => { try { if (window.Cuenta && Cuenta.activo && await Cuenta.usuario()) { const d = await Cuenta.datos(); await Cuenta.guardarDatos({ ...d, ftp: v }); } } catch (e) {} })();
           t.textContent = `Your FTP is now ${v} W ✓`; t.disabled = true; return; }
-        case "rf-otro": $("ro-fin").hidden = true; $("ro-prep").hidden = false; FIN = null; cargarLista(); return;
+        case "rf-otro": $("ro-fin").hidden = true; $("ro-prep").hidden = false; FIN = null; cargarLista(); pintarNivel(); return;
         case "ro-rec-ver": { const r = store.get(LS_REC, null); $("ro-rec").hidden = true; if (r) resumen(r); return; }
         case "ro-rec-no": store.set(LS_REC, null); $("ro-rec").hidden = true; return;
       }
@@ -915,7 +1014,7 @@ ${pts}
     window.addEventListener("resize", () => { if (!$("ro-ride").hidden) dibujarPerfil(); if (!$("ro-fin").hidden && FIN) dibujarFin(FIN.M); });
     const rec = store.get(LS_REC, null);
     if (rec && rec.M && rec.M.length >= 60 && Date.now() - rec.t < 2 * 864e5) { $("ro-rec").hidden = false; $("ro-rec-txt").textContent = `${rec.nombre} · ${hm(rec.M.length)}`; }
-    pintarDisp(); cargarLista(); comprobarPro();
+    pintarDisp(); cargarLista(); comprobarPro(); pintarNivel(); traerProgreso();
     /* el FTP y el peso de tu perfil, si los tienes y no has puesto otros aquí */
     (async () => { try { if (window.Cuenta && Cuenta.activo && await Cuenta.usuario()) { const d = (await Cuenta.datos()) || {};
       if (!store.get(LS_FTP, 0) && +d.ftp) { FTP = +d.ftp; $("ro-ftp").value = FTP; const i = LISTA.indexOf(S.sel); if (i >= 0) elegir(i, true); }

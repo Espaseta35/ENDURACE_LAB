@@ -17,11 +17,11 @@
 
   /* ---------- Recorridos (inventados) ---------- */
   const RUTAS = [
-    { id: "costa", nombre: "Lighthouse Coast", d: "Flat with short kickers by the sea", tema: "costa", t: [[2000, 0], [800, 2.5], [600, -2], [3000, .5], [700, 3.5], [700, -3], [3500, 0], [1000, 2], [1200, -1.5], [2500, 0]] },
-    { id: "cuervo", nombre: "Raven Pass", d: "A proper long climb", tema: "alpes", t: [[2500, .5], [1000, 4], [2000, 6], [2000, 7.5], [1500, 8.5], [1000, 6.5], [500, 2], [3000, -6.5], [1500, 0]] },
-    { id: "colinas", nombre: "The Three Hills", d: "Three short climbs to push on", tema: "campo", t: [[2500, 0], [1500, 5], [1200, -4.5], [2000, .5], [2000, 6.5], [1500, -5.5], [1500, .5], [1200, 8], [1500, -6], [2000, 0]] },
-    { id: "desierto", nombre: "Red Desert", d: "Up and down all the way", tema: "desierto", t: [[1500, 0], [900, 3], [700, -2.5], [1100, 4], [900, -3.5], [1500, 1.5], [800, 5], [1000, -4], [1200, 2.5], [900, -2], [2000, 0]] },
-    { id: "muro", nombre: "The Midnight Wall", d: "Flat to warm up, then a kilometre at 11 %", tema: "noche", t: [[5000, 0], [500, 4], [1000, 11], [400, 3], [2500, -3], [1000, 0]] },
+    { id: "costa", nombre: "Lighthouse Coast", d: "Flat with short kickers by the sea", tema: "costa", subidas: ["Lighthouse Kicker", "Hermitage Climb", "Cliff Climb"], sprint: [12600, "Promenade Sprint"], t: [[2000, 0], [800, 2.5], [600, -2], [3000, .5], [700, 3.5], [700, -3], [3500, 0], [1000, 2], [1200, -1.5], [2500, 0]] },
+    { id: "cuervo", nombre: "Raven Pass", d: "A proper long climb", tema: "alpes", subidas: ["Raven Pass"], sprint: [1200, "Village Sprint"], t: [[2500, .5], [1000, 4], [2000, 6], [2000, 7.5], [1500, 8.5], [1000, 6.5], [500, 2], [3000, -6.5], [1500, 0]] },
+    { id: "colinas", nombre: "The Three Hills", d: "Three short climbs to push on", tema: "campo", subidas: ["First Hill", "Mill Hill", "The Last Hill"], sprint: [5900, "Farm Sprint"], t: [[2500, 0], [1500, 5], [1200, -4.5], [2000, .5], [2000, 6.5], [1500, -5.5], [1500, .5], [1200, 8], [1500, -6], [2000, 0]] },
+    { id: "desierto", nombre: "Red Desert", d: "Up and down all the way", tema: "desierto", subidas: ["Long Dune", "Canyon Pass", "Red Mesa", "Coyote Rise", "Final Rise"], sprint: [11000, "Oasis Sprint"], t: [[1500, 0], [900, 3], [700, -2.5], [1100, 4], [900, -3.5], [1500, 1.5], [800, 5], [1000, -4], [1200, 2.5], [900, -2], [2000, 0]] },
+    { id: "muro", nombre: "The Midnight Wall", d: "Flat to warm up, then a kilometre at 11 %", tema: "noche", subidas: ["The Wall"], sprint: [3000, "Streetlight Sprint"], t: [[5000, 0], [500, 4], [1000, 11], [400, 3], [2500, -3], [1000, 0]] },
   ];
   /* Circuito llano para los entrenos por vatios (el paisaje cambia cada día) */
   const circuito = () => { const k = Object.keys(TEMAS), tema = k[Math.floor(Date.now() / 864e5) % k.length]; return construir({ id: "circuito-" + tema, nombre: "", tema, t: [[24000, 0]] }, true); };
@@ -40,13 +40,22 @@
     const T = TEMAS[r.tema];
     for (let k = 6; k < N; k += 4 + Math.floor(R() * 9)) obj.push({ i: k, lado: R() < .5 ? -1 : 1, tipo: T.obj[Math.floor(R() * T.obj.length)], d: 1.2 + R() * 3, e: .8 + R() * .5 });
     if (!vuelta) obj.push({ i: Math.round(total / SEG), lado: 0, tipo: "meta" });
+    const tramos = [];
+    if (!vuelta) {
+      const finR = Math.round(total / SEG); let k = 0;
+      while (k < finR) { if (g[k] >= 2.2) { let j = k; while (j < finR && g[j] >= 1.2) j++; const largo = (j - k) * SEG; if (largo >= 300 && y[j] - y[k] >= 10) tramos.push({ tipo: "subida", ini: k * SEG, fin: j * SEG }); k = j; } else k++; }
+      tramos.forEach((t, n) => t.n = (r.subidas || [])[n] || "Climb " + (n + 1));
+      if (r.sprint) tramos.push({ tipo: "sprint", n: r.sprint[1], ini: r.sprint[0], fin: r.sprint[0] + 400 });
+      tramos.sort((a, b) => a.ini - b.ini);
+      tramos.forEach(t => { const color = t.tipo === "sprint" ? "#3fb27f" : "#c4432f"; obj.push({ i: Math.round(t.ini / SEG), lado: 0, tipo: "arco", texto: t.tipo === "sprint" ? "SPRINT" : "SUBIDA", color }, { i: Math.round(t.fin / SEG), lado: 0, tipo: "arco", texto: "FIN", color }); });
+    }
     obj.sort((a, b) => a.i - b.i);
     const porSeg = new Map(); obj.forEach(o => { if (!porSeg.has(o.i)) porSeg.set(o.i, []); porSeg.get(o.i).push(o); });
     let sube = 0, max = 0; for (let k = 0; k < Math.round(total / SEG); k++) { if (g[k] > 0) sube += g[k] / 100 * SEG; max = Math.max(max, g[k]); }
     const montes = [0, 1, 2].map(() => Array.from({ length: 24 }, () => R()));
     let ang = 0, mx = 0, my = 0; const mapa = [[0, 0]];
     for (let k = 0; k < N; k++) { ang += c[k] * .004; mx += Math.sin(ang) * SEG; my -= Math.cos(ang) * SEG; if (k % 8 === 7) mapa.push([mx, my]); }
-    return { ...r, total, N, g, y, c, obj, porSeg, mapa, vuelta: !!vuelta, sube: Math.round(sube), max: Math.round(max * 10) / 10, montes };
+    return { ...r, total, N, g, y, c, obj, porSeg, mapa, tramos, vuelta: !!vuelta, sube: Math.round(sube), max: Math.round(max * 10) / 10, montes };
   }
   const segDe = (R, d) => R.vuelta ? ((Math.floor(d / SEG) % R.N) + R.N) % R.N : lim(Math.floor(d / SEG), 0, R.N - 1);
   const pendienteEn = (R, d) => R.g[segDe(R, d)];
@@ -72,7 +81,7 @@
   }
 
   /* ---------- Dibujo ---------- */
-  function forma(x, tipo, X, Y, s, T, lado) {   /* s = píxeles por metro en esa distancia */
+  function forma(x, tipo, X, Y, s, T, lado, o) {   /* s = píxeles por metro en esa distancia */
     if (s * 6 < 1.2) return;
     x.save(); x.translate(X, Y);
     switch (tipo) {
@@ -84,13 +93,14 @@
       case "cactus": { x.fillStyle = "#3e6b3a"; x.fillRect(-.35 * s, -4.5 * s, .7 * s, 4.5 * s); x.fillRect(-1.4 * s, -3 * s, .5 * s, 1.6 * s); x.fillRect(-1.4 * s, -1.9 * s, 1.2 * s, .45 * s); x.fillRect(.9 * s, -3.6 * s, .5 * s, 1.6 * s); x.fillRect(.2 * s, -2.5 * s, 1.2 * s, .45 * s); break; }
       case "farola": { x.fillStyle = "#3a3b42"; x.fillRect(-.12 * s, -6 * s, .24 * s, 6 * s); x.fillRect(-lado * 1.4 * s, -6 * s, lado * 1.4 * s, .2 * s); const gx = -lado * 1.3 * s, g = x.createRadialGradient(gx, -5.8 * s, 0, gx, -5.8 * s, 3 * s); g.addColorStop(0, "rgba(255,170,90,.9)"); g.addColorStop(1, "rgba(255,120,40,0)"); x.fillStyle = g; x.beginPath(); x.arc(gx, -5.8 * s, 3 * s, 0, 7); x.fill(); break; }
       case "poste": { x.fillStyle = "#e9e5dc"; x.fillRect(-.1 * s, -1 * s, .2 * s, 1 * s); x.fillStyle = "#ff5b1f"; x.fillRect(-.1 * s, -.95 * s, .2 * s, .18 * s); break; }
+      case "arco": { const w = (ANCHO + .6) * s; x.fillStyle = "#e9e5dc"; x.fillRect(-w, -4.6 * s, .2 * s, 4.6 * s); x.fillRect(w - .2 * s, -4.6 * s, .2 * s, 4.6 * s); x.fillStyle = o.color; x.fillRect(-w, -5.1 * s, 2 * w, 1.1 * s); if (s > 4) { x.fillStyle = "#fff"; x.font = `800 ${Math.round(.75 * s)}px Archivo,Impact,sans-serif`; x.textAlign = "center"; x.fillText(o.texto, 0, -4.25 * s); } break; }
       case "meta": { const w = (ANCHO + .6) * s; x.fillStyle = "#e9e5dc"; x.fillRect(-w, -5 * s, .25 * s, 5 * s); x.fillRect(w - .25 * s, -5 * s, .25 * s, 5 * s); x.fillStyle = "#ff5b1f"; x.fillRect(-w, -5.6 * s, 2 * w, 1.3 * s); if (s > 4) { x.fillStyle = "#0b0b0b"; x.font = `800 ${Math.round(.9 * s)}px Archivo,Impact,sans-serif`; x.textAlign = "center"; x.fillText("META", 0, -4.6 * s); } break; }
     }
     x.restore();
   }
-  function ciclista(x, W, H, fase, inclina) { const s = H / 300; figura(x, W / 2, H - 6 * s, s, fase, inclina * .04, "#ff5b1f", 1); }
+  function ciclista(x, W, H, fase, inclina, yo) { const s = H / 300; figura(x, W / 2, H - 6 * s, s, fase, inclina * .04, (yo && yo.maillot) || "#ff5b1f", 1, yo && yo.casco); }
   /* Un ciclista visto desde atrás: s = escala (160 unidades ≈ 1,75 m) */
-  function figura(x, cx, by, s, fase, giro, color, alfa) {
+  function figura(x, cx, by, s, fase, giro, color, alfa, casco = "#f3f1ec") {
     x.save(); x.globalAlpha = alfa; x.translate(cx, by); x.rotate(giro);
     x.fillStyle = "rgba(0,0,0,.35)"; x.beginPath(); x.ellipse(0, 0, 26 * s, 6 * s, 0, 0, 7); x.fill();
     x.fillStyle = "#111215"; x.fillRect(-3 * s, -46 * s, 6 * s, 46 * s);   /* rueda de atrás, de canto */
@@ -102,7 +112,7 @@
     x.fillStyle = color; x.beginPath(); x.moveTo(-17 * s, -108 * s); x.lineTo(17 * s, -108 * s); x.lineTo(14 * s, -146 * s); x.lineTo(-14 * s, -146 * s); x.closePath(); x.fill();   /* maillot */
     x.fillStyle = "#0b0b0b"; x.fillRect(-17 * s, -122 * s, 34 * s, 4 * s);
     x.fillStyle = "#d9b08c"; x.fillRect(-22 * s, -140 * s, 6 * s, 20 * s); x.fillRect(16 * s, -140 * s, 6 * s, 20 * s);  /* brazos */
-    x.fillStyle = "#f3f1ec"; x.beginPath(); x.ellipse(0, -156 * s, 11 * s, 9 * s, 0, 0, 7); x.fill();                    /* casco */
+    x.fillStyle = casco; x.beginPath(); x.ellipse(0, -156 * s, 11 * s, 9 * s, 0, 0, 7); x.fill();                    /* casco */
     x.fillStyle = color; x.fillRect(-11 * s, -157 * s, 22 * s, 2.5 * s);
     x.restore();
   }
@@ -147,12 +157,12 @@
       if (alt) quad(T.linea, ca * .025, cb * .025);
       if (niebla > .02) { x.globalAlpha = niebla * .85; x.fillStyle = T.niebla; x.fillRect(0, b.Y, W, a.Y - b.Y + 1); x.globalAlpha = 1; }
       for (const o of R.porSeg.get(i) || []) {
-        if (o.tipo === "meta") forma(x, "meta", a.X, a.Y, a.s, T, 0);
+        if (o.tipo === "meta" || o.tipo === "arco") forma(x, o.tipo, a.X, a.Y, a.s, T, 0, o);
         else forma(x, o.tipo, a.X + o.lado * (ca * 1.12 + o.d * a.s), a.Y, a.s * o.e, T, o.lado);
       }
       for (const o of enTramo.get(n) || []) {
         const sc = a.s * 1.75 / 160; if (sc * 160 < 3) continue;
-        figura(x, a.X + o.lado * a.s, a.Y, sc, o.fase || 0, 0, o.color, (o.alfa || 1) * (1 - niebla * .8));
+        figura(x, a.X + o.lado * a.s, a.Y, sc, o.fase || 0, 0, o.color, (o.alfa || 1) * (1 - niebla * .8), o.casco);
         if (o.nombre && a.s > 9) { const fs = Math.min(13, Math.max(9, a.s * .45)); x.font = `600 ${fs}px Inter,sans-serif`; x.textAlign = "center"; const w = x.measureText(o.nombre).width + 10, ty = a.Y - sc * 175;
           x.globalAlpha = .8 * (1 - niebla); x.fillStyle = "#0b0b0d"; x.fillRect(a.X + o.lado * a.s - w / 2, ty - fs - 3, w, fs + 7); x.fillStyle = o.fantasma ? "#9cc3df" : "#f3f1ec"; x.fillText(o.nombre, a.X + o.lado * a.s, ty); x.globalAlpha = 1; }
       }
@@ -160,9 +170,9 @@
     /* los que van a tu altura, a tu lado */
     const s0 = H / 300;
     (e.otros || []).filter(o => o.d > -6 && o.d < SEG * .6).sort((a, b) => b.d - a.d).forEach(o => {
-      const k = 1 - o.d * .06; figura(x, W / 2 + Math.sign(o.lado || 1) * (W * .17 + Math.abs(o.lado) * W * .05) * k, H - 6 * s0 - o.d * H * .035, s0 * k, o.fase || 0, 0, o.color, o.alfa || 1);
+      const k = 1 - o.d * .06; figura(x, W / 2 + Math.sign(o.lado || 1) * (W * .17 + Math.abs(o.lado) * W * .05) * k, H - 6 * s0 - o.d * H * .035, s0 * k, o.fase || 0, 0, o.color, o.alfa || 1, o.casco);
     });
-    ciclista(x, W, H, fase, R.c[ix(2)]);
+    ciclista(x, W, H, fase, R.c[ix(2)], e.yo);
     if (e.mapa !== false) mapa(x, W, H, R, e);
   }
   /* Posición en el mapa a d metros del inicio */
