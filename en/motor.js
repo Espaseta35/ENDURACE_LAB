@@ -44,7 +44,9 @@
     const porSeg = new Map(); obj.forEach(o => { if (!porSeg.has(o.i)) porSeg.set(o.i, []); porSeg.get(o.i).push(o); });
     let sube = 0, max = 0; for (let k = 0; k < Math.round(total / SEG); k++) { if (g[k] > 0) sube += g[k] / 100 * SEG; max = Math.max(max, g[k]); }
     const montes = [0, 1, 2].map(() => Array.from({ length: 24 }, () => R()));
-    return { ...r, total, N, g, y, c, obj, porSeg, vuelta: !!vuelta, sube: Math.round(sube), max: Math.round(max * 10) / 10, montes };
+    let ang = 0, mx = 0, my = 0; const mapa = [[0, 0]];
+    for (let k = 0; k < N; k++) { ang += c[k] * .004; mx += Math.sin(ang) * SEG; my -= Math.cos(ang) * SEG; if (k % 8 === 7) mapa.push([mx, my]); }
+    return { ...r, total, N, g, y, c, obj, porSeg, mapa, vuelta: !!vuelta, sube: Math.round(sube), max: Math.round(max * 10) / 10, montes };
   }
   const segDe = (R, d) => R.vuelta ? ((Math.floor(d / SEG) % R.N) + R.N) % R.N : lim(Math.floor(d / SEG), 0, R.N - 1);
   const pendienteEn = (R, d) => R.g[segDe(R, d)];
@@ -86,9 +88,10 @@
     }
     x.restore();
   }
-  function ciclista(x, W, H, fase, inclina) {
-    const s = H / 300, cx = W / 2, by = H - 6 * s;
-    x.save(); x.translate(cx, by); x.rotate(inclina * .04);
+  function ciclista(x, W, H, fase, inclina) { const s = H / 300; figura(x, W / 2, H - 6 * s, s, fase, inclina * .04, "#ff5b1f", 1); }
+  /* Un ciclista visto desde atrás: s = escala (160 unidades ≈ 1,75 m) */
+  function figura(x, cx, by, s, fase, giro, color, alfa) {
+    x.save(); x.globalAlpha = alfa; x.translate(cx, by); x.rotate(giro);
     x.fillStyle = "rgba(0,0,0,.35)"; x.beginPath(); x.ellipse(0, 0, 26 * s, 6 * s, 0, 0, 7); x.fill();
     x.fillStyle = "#111215"; x.fillRect(-3 * s, -46 * s, 6 * s, 46 * s);   /* rueda de atrás, de canto */
     const pierna = (lado, a) => { const kx = lado * 9 * s, ky = -78 * s + Math.sin(a) * 10 * s, fy = -40 * s + Math.sin(a) * 14 * s;
@@ -96,11 +99,11 @@
       x.strokeStyle = "#d9b08c"; x.lineWidth = 6 * s; x.beginPath(); x.moveTo(kx, ky + 6 * s); x.lineTo(lado * 5 * s, fy - 4 * s); x.stroke(); };
     pierna(-1, fase); pierna(1, fase + Math.PI);
     x.fillStyle = "#16171b"; x.beginPath(); x.ellipse(0, -104 * s, 17 * s, 13 * s, 0, 0, 7); x.fill();                  /* culote */
-    x.fillStyle = "#ff5b1f"; x.beginPath(); x.moveTo(-17 * s, -108 * s); x.lineTo(17 * s, -108 * s); x.lineTo(14 * s, -146 * s); x.lineTo(-14 * s, -146 * s); x.closePath(); x.fill();   /* maillot */
+    x.fillStyle = color; x.beginPath(); x.moveTo(-17 * s, -108 * s); x.lineTo(17 * s, -108 * s); x.lineTo(14 * s, -146 * s); x.lineTo(-14 * s, -146 * s); x.closePath(); x.fill();   /* maillot */
     x.fillStyle = "#0b0b0b"; x.fillRect(-17 * s, -122 * s, 34 * s, 4 * s);
     x.fillStyle = "#d9b08c"; x.fillRect(-22 * s, -140 * s, 6 * s, 20 * s); x.fillRect(16 * s, -140 * s, 6 * s, 20 * s);  /* brazos */
     x.fillStyle = "#f3f1ec"; x.beginPath(); x.ellipse(0, -156 * s, 11 * s, 9 * s, 0, 0, 7); x.fill();                    /* casco */
-    x.fillStyle = "#ff5b1f"; x.fillRect(-11 * s, -157 * s, 22 * s, 2.5 * s);
+    x.fillStyle = color; x.fillRect(-11 * s, -157 * s, 22 * s, 2.5 * s);
     x.restore();
   }
   /* e: { pos (m), cad (rpm), mov (bool), dt (s) } */
@@ -131,6 +134,9 @@
       P.push({ a, b, i, n });
       xa += dx; dx += R.c[i] * .015;
     }
+    /* corredores (y tu fantasma) colocados en el tramo de carretera que les toca */
+    const enTramo = new Map();
+    for (const o of e.otros || []) { if (o.d < SEG * .6) continue; const n = Math.floor(o.d / SEG + frac); if (n < 0 || n >= VISTA) continue; if (!enTramo.has(n)) enTramo.set(n, []); enTramo.get(n).push(o); }
     for (let k = P.length - 1; k >= 0; k--) {
       const { a, b, i, n } = P[k];
       const alt = Math.floor((base + n) / 3) % 2, ca = a.s * ANCHO, cb = b.s * ANCHO;
@@ -144,8 +150,38 @@
         if (o.tipo === "meta") forma(x, "meta", a.X, a.Y, a.s, T, 0);
         else forma(x, o.tipo, a.X + o.lado * (ca * 1.12 + o.d * a.s), a.Y, a.s * o.e, T, o.lado);
       }
+      for (const o of enTramo.get(n) || []) {
+        const sc = a.s * 1.75 / 160; if (sc * 160 < 3) continue;
+        figura(x, a.X + o.lado * a.s, a.Y, sc, o.fase || 0, 0, o.color, (o.alfa || 1) * (1 - niebla * .8));
+        if (o.nombre && a.s > 9) { const fs = Math.min(13, Math.max(9, a.s * .45)); x.font = `600 ${fs}px Inter,sans-serif`; x.textAlign = "center"; const w = x.measureText(o.nombre).width + 10, ty = a.Y - sc * 175;
+          x.globalAlpha = .8 * (1 - niebla); x.fillStyle = "#0b0b0d"; x.fillRect(a.X + o.lado * a.s - w / 2, ty - fs - 3, w, fs + 7); x.fillStyle = o.fantasma ? "#9cc3df" : "#f3f1ec"; x.fillText(o.nombre, a.X + o.lado * a.s, ty); x.globalAlpha = 1; }
+      }
     }
+    /* los que van a tu altura, a tu lado */
+    const s0 = H / 300;
+    (e.otros || []).filter(o => o.d > -6 && o.d < SEG * .6).sort((a, b) => b.d - a.d).forEach(o => {
+      const k = 1 - o.d * .06; figura(x, W / 2 + Math.sign(o.lado || 1) * (W * .17 + Math.abs(o.lado) * W * .05) * k, H - 6 * s0 - o.d * H * .035, s0 * k, o.fase || 0, 0, o.color, o.alfa || 1);
+    });
     ciclista(x, W, H, fase, R.c[ix(2)]);
+    if (e.mapa !== false) mapa(x, W, H, R, e);
+  }
+  /* Posición en el mapa a d metros del inicio */
+  function enMapa(R, d) {
+    const L = R.vuelta ? R.N * SEG : R.total, dd = R.vuelta ? ((d % L) + L) % L : lim(d, 0, R.total), f = dd / (8 * SEG), i = Math.min(R.mapa.length - 2, Math.floor(f)), t = f - i;
+    const a = R.mapa[i], b = R.mapa[i + 1]; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  }
+  function mapa(x, W, H, R, e) {
+    const fin = R.vuelta ? R.mapa.length : Math.min(R.mapa.length, Math.round(R.total / (8 * SEG)) + 1), pts = R.mapa.slice(0, fin);
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const [a, b] of pts) { x0 = Math.min(x0, a); x1 = Math.max(x1, a); y0 = Math.min(y0, b); y1 = Math.max(y1, b); }
+    const bw = Math.min(190, W * .26), bh = bw * .72, bx = W - bw - 12, by = H - bh - 12, k = Math.min((bw - 24) / Math.max(1, x1 - x0), (bh - 24) / Math.max(1, y1 - y0));
+    const P = ([a, b]) => [bx + 12 + (a - x0) * k + ((bw - 24) - (x1 - x0) * k) / 2, by + 12 + (b - y0) * k + ((bh - 24) - (y1 - y0) * k) / 2];
+    x.fillStyle = "rgba(9,9,10,.72)"; x.strokeStyle = "rgba(255,255,255,.16)"; x.lineWidth = 1; x.beginPath(); x.roundRect ? x.roundRect(bx, by, bw, bh, 12) : x.rect(bx, by, bw, bh); x.fill(); x.stroke();
+    x.lineCap = "round"; x.lineJoin = "round";
+    x.strokeStyle = "rgba(243,241,236,.35)"; x.lineWidth = 3; x.beginPath(); pts.forEach((p, i) => { const [u, v] = P(p); i ? x.lineTo(u, v) : x.moveTo(u, v); }); x.stroke();
+    if (!R.vuelta) { const hasta = Math.min(pts.length, Math.floor(lim(e.pos, 0, R.total) / (8 * SEG)) + 1); x.strokeStyle = "#ff5b1f"; x.beginPath(); pts.slice(0, hasta).forEach((p, i) => { const [u, v] = P(p); i ? x.lineTo(u, v) : x.moveTo(u, v); }); const [u, v] = P(enMapa(R, e.pos)); x.lineTo(u, v); x.stroke();
+      const [mxp, myp] = P(pts[pts.length - 1]); x.fillStyle = "#f3f1ec"; x.fillRect(mxp - 3, myp - 3, 6, 6); }
+    for (const o of e.otrosMapa || []) { const [u, v] = P(enMapa(R, o.pos)); x.fillStyle = o.fantasma ? "#9cc3df" : "rgba(243,241,236,.85)"; x.beginPath(); x.arc(u, v, o.fantasma ? 3.5 : 2.5, 0, 7); x.fill(); }
+    const [u, v] = P(enMapa(R, e.pos)); x.fillStyle = "#ff5b1f"; x.strokeStyle = "#0b0b0b"; x.lineWidth = 2; x.beginPath(); x.arc(u, v, 5, 0, 7); x.fill(); x.stroke();
   }
 
   window.RodilloMotor = { TEMAS, RUTAS, construir, circuito, pendienteEn, alturaEn, subidaCerca, perfilSvg, dibujar, SEG };

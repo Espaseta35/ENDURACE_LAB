@@ -236,11 +236,51 @@
   }
 
   /* ---------- Física: velocidad virtual a partir de tu potencia ---------- */
-  function velocidad(p, g) {
-    const m = PESO + 9, sen = Math.sin(Math.atan(g / 100)), cos = Math.cos(Math.atan(g / 100)), F = v => .5 * 1.2 * .32 * v ** 3 + m * 9.81 * (.004 * cos + sen) * v - p * .97;
-    if (p <= 0 && g > -.5) return Math.max(0, S.v - (g > 0 ? 1.2 : .5));
+  function velocidad(p, g, masa = PESO + 9, vAntes = S.v, aire = 1) {
+    const m = masa, sen = Math.sin(Math.atan(g / 100)), cos = Math.cos(Math.atan(g / 100)), F = v => .5 * 1.2 * .32 * aire * v ** 3 + m * 9.81 * (.004 * cos + sen) * v - p * .97;
+    if (p <= 0 && g > -.5) return Math.max(0, vAntes - (g > 0 ? 1.2 : .5));
     let a = 0, b = 30; for (let k = 0; k < 40; k++) { const c = (a + b) / 2; F(c) > 0 ? b = c : a = c; }
     return (a + b) / 2;
+  }
+
+  /* ---------- Gente rodando contigo (y tu fantasma) ---------- */
+  const NOMBRES_GRUPO = ["Marta", "Leo", "Nuria", "Iker", "Sara", "Pau", "Lucía", "Dani", "Irene", "Hugo", "Alba", "Marc", "Clara", "Rubén", "Aitana", "Bruno"];
+  const COLORES_GRUPO = ["#2f6fd6", "#3fb27f", "#e0566b", "#f2c14e", "#9b6bd6", "#e9e5dc", "#14a3b8", "#ff8a3d", "#7fd9a0", "#c4432f"];
+  let GRUPO = [];
+  function crearGrupo() {
+    const base = FTP / PESO, nombres = NOMBRES_GRUPO.slice().sort(() => Math.random() - .5);
+    GRUPO = Array.from({ length: 9 }, (_, k) => ({ nombre: nombres[k], color: COLORES_GRUPO[k % COLORES_GRUPO.length], wkg: base * (.5 + Math.random() * .4), peso: 58 + Math.random() * 28,
+      d: (Math.random() - .4) * 260, v: 8, lado: (k % 2 ? 1 : -1) * (.4 + Math.random() * 1.6), fase: Math.random() * 6, cad: 80 + Math.random() * 14, ritmo: Math.random() * 6 }));
+  }
+  const largoVuelta = () => ESC && ESC.vuelta ? ESC.N * MT.SEG : 0;
+  const relativo = d => { const L = largoVuelta(); if (!L) return d - S.dist; return (((d - S.dist) % L) + L * 1.5) % L - L / 2; };
+  function moverGrupo() {
+    if (!ESC) return;
+    for (const b of GRUPO) {
+      const g = ESC.vuelta ? 0 : MT.pendienteEn(ESC, b.d), cambio = 1 + .08 * Math.sin(S.t / 41 + b.ritmo) + .05 * Math.sin(S.t / 13 + b.ritmo * 2);
+      const p = b.wkg * b.peso * cambio * (g > 2 ? 1.15 : g < -2 ? .35 : 1);
+      b.v += (velocidad(p, g, b.peso + 8, b.v) - b.v) * .4;
+      b.d += b.v; if (!ESC.vuelta) b.d = Math.min(b.d, ESC.total + 2800);
+      b.fase += b.cad / 60 * Math.PI * 2;
+    }
+  }
+  /* El fantasma: tu última vez en este recorrido (distancia cada 5 s, guardada en este navegador) */
+  const LS_FANT = id => "endurace-rodillo-fantasma-" + id;
+  function fantasmaEn(t) { const F = S.fant; if (!F) return null; const f = t / 5, i = Math.floor(f); if (i >= F.d.length - 1) return null; return F.d[i] + (F.d[i + 1] - F.d[i]) * (f - i); }
+  function tiempoFantasma(d) { const F = S.fant; if (!F || !F.d.length || d > F.d[F.d.length - 1]) return null; let lo = 0, hi = F.d.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; F.d[m] < d ? lo = m + 1 : hi = m; } if (!lo) return 0; const a = F.d[lo - 1], b = F.d[lo]; return (lo - 1 + (b > a ? (d - a) / (b - a) : 0)) * 5; }
+  function guardarFantasma() {
+    const R = S.sel && S.sel.ruta; if (!R || S.demo || S.dist < 500 || !S.traza || S.traza.length < 3) return;
+    store.set(LS_FANT(R.id), { fecha: iso(new Date(S.inicio)), t: S.rutaHecha ? S.tRuta : null, d: S.traza });
+  }
+  const mmss = s => { s = Math.round(Math.abs(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
+  function pintarGrupo() {
+    const caja = $("rv-grupo"); if (!caja) return;
+    const filas = GRUPO.map(b => ({ n: b.nombre, rel: relativo(b.d), c: b.color }));
+    const gF = S.fant && S.sel.ruta ? tiempoFantasma(S.dist) : null;
+    const cerca = filas.sort((a, b) => Math.abs(a.rel) - Math.abs(b.rel)).slice(0, 4).sort((a, b) => b.rel - a.rel);
+    const v = Math.max(S.v, 3), gap = r => (r > 0 ? "+" : "−") + mmss(r / v);
+    caja.innerHTML = `<p class="k">Near you</p>` + [...cerca.filter(f => f.rel > 0), { yo: true }, ...cerca.filter(f => f.rel <= 0)].map(f => f.yo ? `<div class="rg-f rg-yo"><i></i><span>Tú${S.rueda ? " · drafting" : ""}</span><b>${(S.v * 3.6).toFixed(1).replace(".", ".")} km/h</b></div>` : `<div class="rg-f"><i style="background:${f.c}"></i><span>${esc(f.n)}</span><b>${gap(f.rel)}</b></div>`).join("")
+      + (S.fant && S.sel.ruta ? `<div class="rg-f rg-fan"><i></i><span>Last time</span><b>${gF == null ? (S.fant.t ? "finished in " + ft(S.fant.t) : "–") : (S.t - gF <= 0 ? "ahead by " : "behind by ") + mmss(S.t - gF)}</b></div>` : "");
   }
 
   /* ---------- El entreno en marcha ---------- */
@@ -258,7 +298,7 @@
     if (erg && S.corriendo && !S.pausa && S.objetivo) {
       if (forzar || (S.objetivo !== S.ultimoEnvio.w && ahora - S.ultimoEnvio.t > 900)) { ponerVatios(S.objetivo); S.ultimoEnvio = { w: S.objetivo, g: null, t: ahora }; }
     } else {
-      const R = S.sel && S.sel.ruta, g = !(S.corriendo && !S.pausa) ? 0 : R ? Math.round((S.rutaHecha ? 0 : MT.pendienteEn(R, S.dist)) * S.dificultad / 10) / 10 : S.pendiente;
+      const R = S.sel && S.sel.ruta, g = !(S.corriendo && !S.pausa) ? 0 : R ? Math.round(((S.rutaHecha ? 0 : MT.pendienteEn(R, S.dist)) * S.dificultad / 100 - (S.rueda ? .8 : 0)) * 10) / 10 : S.pendiente;
       if (forzar || (g !== S.ultimoEnvio.g && (!R || ahora - S.ultimoEnvio.t > 1500))) { ponerPendiente(g); S.ultimoEnvio = { w: -1, g, t: ahora }; }
     }
   }
@@ -283,7 +323,9 @@
       if (!S.autoPausa) {
         const q = paso();
         S.objetivo = q && !S.enLibre ? objetivoDe(q, S.tPaso) : 0;
-        const R = S.sel.ruta, vt = velocidad(S.vivo.p, R ? (S.rutaHecha ? 0 : MT.pendienteEn(R, S.dist)) : S.modo === "libre" ? S.pendiente : 0);
+        const R = S.sel.ruta, delante = GRUPO.map(b => relativo(b.d)).filter(r => r > .5 && r < 9).sort((a, b) => a - b)[0];
+        S.rueda = delante != null && S.v > 5; if (S.rueda && !S.ruedaAntes) aviso("Drafting · saving energy"); S.ruedaAntes = S.rueda;
+        const vt = velocidad(S.vivo.p, R ? (S.rutaHecha ? 0 : MT.pendienteEn(R, S.dist)) : S.modo === "libre" ? S.pendiente : 0, PESO + 9, S.v, S.rueda ? .68 : 1);
         S.v += (vt - S.v) * .45;
         S.t++; S.tPaso++; S.dist += S.v; S.dPaso += S.v;
         S.muestras.push({ ts: ahora, p: S.vivo.p, hr: S.vivo.hr, cad: Math.round(S.vivo.cad), d: Math.round(S.dist), w: S.objetivo, ...(R ? { alt: Math.round(MT.alturaEn(R, S.dist) * 10) / 10 } : {}) });
@@ -294,6 +336,8 @@
           if ((q.s && S.tPaso >= q.s) || (q.m && S.dPaso >= q.m)) siguientePaso();
         }
         if (S.t % 15 === 0) guardarLocal();
+        moverGrupo();
+        if (R && S.t % 5 === 0) S.traza.push(Math.round(S.dist));
       }
     }
     enviarAlRodillo(false);
@@ -529,6 +573,7 @@
     S.modo = conPasos && (DEV.cp || DEV.sim) ? "erg" : "libre";
     if (!conPasos) S.enLibre = true;
     S.dificultad = 100; S.rutaHecha = false; ESC = S.sel.ruta || (MT ? MT.circuito() : null);
+    S.traza = [0]; S.fant = S.sel.ruta ? store.get(LS_FANT(S.sel.ruta.id), null) : null; S.fantAntes = S.fant; crearGrupo();
     S.objetivo = conPasos ? objetivoDe(paso(), 0) : 0;
     $("ro-prep").hidden = true; $("ro-ride").hidden = false; $("ro-fin").hidden = true;
     $("rv-pausa").textContent = "Pause"; $("ro-ride").classList.remove("pausado");
@@ -554,7 +599,7 @@
     try { lock && lock.release(); } catch (e) {} lock = null;
     try { document.fullscreenElement && document.exitFullscreen(); } catch (e) {}
     document.documentElement.classList.remove("ro-rodando");
-    guardarLocal();
+    guardarLocal(); guardarFantasma();
     resumen();
   }
   /* Salir de la pantalla de rodar: con más de un minuto, al resumen (para guardarlo); si no, vuelta al principio */
@@ -635,6 +680,7 @@
       $("rv-paso-nota").textContent = ""; $("rv-sig").textContent = ""; $("rv-paso-bar").style.width = "0"; $("rv-skip").hidden = true;
     }
     $("rv-estado").textContent = S.pausa ? "Paused" : S.autoPausa ? "Auto-pause" : "";
+    pintarGrupo();
     if (S.t % 2 === 0) dibujarPerfil();
   }
   /* Tiempo del plan ya recorrido (los pasos hechos + lo que llevas del actual) */
@@ -685,7 +731,12 @@
     const dt = Math.min(.1, (ts - ultimo) / 1000 || 0); ultimo = ts;
     const mov = S.corriendo && !S.pausa && !S.autoPausa, pos = S.dist + (mov ? S.v * Math.min(1, (Date.now() - (S.ticTs || 0)) / 1000) : 0);
     const [x, W, H] = lienzo(c);
-    MT.dibujar(x, W, H, ESC, { pos: Math.max(0, pos), cad: S.vivo.cad, mov, dt, v: S.v });
+    const extra = mov ? Math.min(1, (Date.now() - (S.ticTs || 0)) / 1000) : 0;
+    const otros = GRUPO.map(b => ({ d: relativo(b.d + b.v * extra) - (pos - S.dist), lado: b.lado, color: b.color, nombre: b.nombre, fase: b.fase + (mov ? b.cad / 60 * Math.PI * 2 * extra : 0) }));
+    const otrosMapa = GRUPO.map(b => ({ pos: b.d }));
+    const fp = S.sel && S.sel.ruta ? fantasmaEn(S.t + extra) : null;
+    if (fp != null) { otros.push({ d: fp - pos, lado: .9, color: "#9cc3df", nombre: "Your last time", fase: S.t * 9, alfa: .45, fantasma: true }); otrosMapa.push({ pos: fp, fantasma: true }); }
+    MT.dibujar(x, W, H, ESC, { pos: Math.max(0, pos), cad: S.vivo.cad, mov, dt, v: S.v, otros, otrosMapa });
   }
   /* Perfil del recorrido, coloreado por pendiente, con dónde vas */
   function perfilRuta(x, W, H, R) {
@@ -718,6 +769,7 @@
     const T = [["Time", ft(st.s)], ["Avg power", st.pw + " W"], ["Normalized power", st.np + " W"], ["IF", st.IF.toFixed(2).replace(".", ".")], ["TSS", Math.round(st.tss)], ["Work", st.kj + " kJ"],
       ["Avg HR", st.hr ? st.hr + " bpm" : "–"], ["Avg cadence", st.cad ? st.cad + " rpm" : "–"], ["Virtual distance", (st.d / 1000).toFixed(1).replace(".", ".") + " km"]];
     if (st.sube) T.push(["Elevation", st.sube + " m"]);
+    if (!rec && S.fantAntes && S.fantAntes.t && S.rutaHecha) { const dif = S.tRuta - S.fantAntes.t; T.push(["Versus your last time", (dif <= 0 ? "−" : "+") + mmss(dif)]); }
     $("rf-st").innerHTML = T.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
     const nuevo = R.test && st.mejor20 && !R.demo ? Math.round(st.mejor20 * .95) : 0;
     $("rf-test").hidden = !nuevo;
