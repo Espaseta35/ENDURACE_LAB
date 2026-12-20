@@ -895,7 +895,7 @@
   function pintarCam() { const b = $("rv-cam"); if (b) { b.textContent = "Cámara: " + (CAMARAS.find(c => c[0] === camaraYo()) || CAMARAS[0])[1]; b.hidden = !USA3D; } }
   function cambiarCam() { const i = CAMARAS.findIndex(c => c[0] === camaraYo()); store.set(LS_CAM, CAMARAS[(i + 1) % CAMARAS.length][0]); pintarCam(); aviso((CAMARAS.find(c => c[0] === camaraYo()) || CAMARAS[0])[1]); }
   let M3 = null, USA3D = false;
-  function cargar3d() { if (M3 || store.get(LS_GFX, "3d") !== "3d") return; import("/rodillo3d/motor3d.js").then(m => { try { M3 = m.crear($("rv-3d")); } catch (e) { M3 = null; } if (S.corriendo && M3) activar3d(); }).catch(() => { M3 = null; }); }
+  function cargar3d() { if (M3 || store.get(LS_GFX, "3d") !== "3d") return; import("/rodillo3d/motor3d.js?v=3").then(m => { try { M3 = m.crear($("rv-3d")); } catch (e) { M3 = null; } if (S.corriendo && M3) activar3d(); }).catch(() => { M3 = null; }); }
   function activar3d() {
     USA3D = false;
     if (M3 && ESC && store.get(LS_GFX, "3d") === "3d") { try { M3.mundo(ESC); USA3D = true; } catch (e) { console.warn("3d", e); USA3D = false; } }
