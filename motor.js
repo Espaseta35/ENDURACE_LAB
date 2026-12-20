@@ -3,7 +3,7 @@
    - dibujar() pinta cielo, montañas, carretera con relieve, objetos a los lados y un ciclista que pedalea a tu cadencia.
    Lo usa rodillo.js (window.RodilloMotor). */
 (() => {
-  const SEG = 5, ALTO = 1.6, EXAGERA = 3.2, ANCHO = 3.4, VISTA = 280, PROF = 1 / Math.tan(50 * Math.PI / 180);
+  const SEG = 5, ALTO = 2.5, EXAGERA = 3.2, ANCHO = 3.4, VISTA = 240, PROF = 1 / Math.tan(50 * Math.PI / 180);
   const lim = (x, a, b) => Math.max(a, Math.min(b, x));
 
   /* ---------- Paisajes ---------- */
@@ -167,9 +167,62 @@
     x.fillStyle = "#16171a"; x.fillRect(-6, -139.5, 12, 1.6);
     x.restore(); x.restore();
   }
+  /* ---------- Ciclista y bici en 3D (metros), proyectados con la cámara: se ven las dos ruedas, el cuadro y los pedales ---------- */
+  function bici3d(x, proy, X0, G0, Z0, sube, ppm, fase, o) {
+    const mai = o.maillot || "#ff5b1f", cas = o.casco || "#f3f1ec", piel = o.piel || "#d9a882", cul = o.culote || "#141518", cuadro = o.bici || "#26272c";
+    const cal = o.calcetin || "#f3f1ec", zap = o.zapatilla || "#f3f1ec", acento = o.acento || tono(mai, -.45), inc = sube;   /* el cuadro se inclina con la pendiente */
+    const P = (lx, ly, lz) => proy(X0 + lx, G0 + ly + inc * lz, Z0 + lz);
+    const lw = m => Math.max(1, m * ppm);
+    x.save(); x.globalAlpha = o.alfa == null ? 1 : o.alfa; x.lineCap = "round"; x.lineJoin = "round";
+    const linea = (pts, c, w) => { x.strokeStyle = c; x.lineWidth = lw(w); x.beginPath(); pts.forEach((p, k) => { const q = P(...p); k ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]); }); x.stroke(); };
+    /* sombra */
+    const sh = [[-.28, 0, -.25], [.28, 0, -.25], [.28, 0, 1.25], [-.28, 0, 1.25]].map(p => P(p[0], .001, p[2]));
+    x.fillStyle = "rgba(0,0,0,.32)"; x.beginPath(); sh.forEach((q, k) => k ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.closePath(); x.fill();
+    const rueda = (zc, delante) => {   /* rueda en el plano y-z */
+      const pts = []; for (let k = 0; k <= 24; k++) { const a = k / 24 * Math.PI * 2; pts.push([0, .34 + .34 * Math.sin(a), zc + .34 * Math.cos(a)]); }
+      linea(pts, "#0d0e11", .055); linea(pts.map(p => [p[0], .34 + (p[1] - .34) * .84, zc + (p[2] - zc) * .84]), delante ? "#5a5d64" : "#6b6e76", .022);
+      for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2; linea([[0, .34, zc], [0, .34 + .27 * Math.sin(a), zc + .27 * Math.cos(a)]], "rgba(160,165,175,.35)", .006); }   /* radios */
+      const c = P(0, .34, zc); x.fillStyle = "#8b8f97"; x.beginPath(); x.arc(c[0], c[1], lw(.03), 0, 7); x.fill();
+    };
+    const BB = [0, .29, .41], SC = [0, .78, .29], HT = [0, .84, .9], HB = [0, .66, .95], RA = [0, .34, 0], FA = [0, .34, 1.0];
+    rueda(1.0, true);
+    linea([HB, FA], cuadro, .035); linea([HT, HB], cuadro, .045);
+    linea([[-.21, .93, .97], [-.21, .97, .9], [0, .97, .9], [.21, .97, .9], [.21, .93, .97]], "#1a1b1f", .03);   /* manillar */
+    linea([BB, HB], cuadro, .05); linea([SC, HT], cuadro, .04);
+    /* piernas y bielas: primero la que queda más lejos de la cámara */
+    const pedal = (lado, a) => [lado * .1, BB[1] - .17 * Math.cos(a), BB[2] + .17 * Math.sin(a)];
+    const pierna = (lado, a) => {
+      const H = [lado * .085, .97, .27], F = pedal(lado, a), dy = F[1] - H[1], dz = F[2] - H[2], d = Math.hypot(dy, dz), L = .46, h = Math.sqrt(Math.max(0, L * L - (d / 2) ** 2));
+      const my = (H[1] + F[1]) / 2, mz = (H[2] + F[2]) / 2, py = dz / d, pz = -dy / d, K = [lado * .11, my + py * h * (pz < 0 ? -1 : 1), mz + Math.abs(pz) * h];
+      linea([BB, F], "#2b2d32", .025);
+      linea([H, K], cul, .15); linea([K, [F[0], F[1] + .1, F[2] - .02]], piel, .1);
+      linea([[F[0], F[1] + .12, F[2] - .02], [F[0], F[1] + .05, F[2]]], cal, .09);
+      linea([[F[0], F[1] + .02, F[2] - .07], [F[0], F[1], F[2] + .1]], zap, .07);
+    };
+    const lados = [[-1, fase], [1, fase + Math.PI]].sort((p, q) => Math.abs(X0 + q[0] * .1) - Math.abs(X0 + p[0] * .1));
+    pierna(...lados[0]);
+    rueda(0, false);
+    linea([RA, BB], cuadro, .03); linea([RA, SC], cuadro, .03); linea([BB, SC], cuadro, .045); linea([SC, [0, .92, .27]], "#2b2d32", .03);
+    linea([[0, .93, .2], [0, .93, .36]], "#121316", .07);   /* sillín */
+    pierna(...lados[1]);
+    /* cuerpo: culote, espalda inclinada hacia el manillar, brazos y casco */
+    const hL = P(-.15, 1.0, .25), hR = P(.15, 1.0, .25), sR = P(.2, 1.36, .66), sL = P(-.2, 1.36, .66), nk = P(0, 1.39, .7);
+    const quad = (pts, f) => { x.fillStyle = f; x.beginPath(); pts.forEach((q, k) => k ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.closePath(); x.fill(); };
+    quad([P(-.15, .9, .22), P(.15, .9, .22), hR, hL], cul);
+    const gq = x.createLinearGradient(hL[0], hL[1], sR[0], sR[1]); gq.addColorStop(0, tono(mai, -.25)); gq.addColorStop(.6, mai); gq.addColorStop(1, tono(mai, .2));
+    x.fillStyle = gq; x.beginPath(); x.moveTo(hL[0], hL[1]); x.lineTo(hR[0], hR[1]); x.quadraticCurveTo((hR[0] + sR[0]) / 2 + lw(.05), (hR[1] + sR[1]) / 2, sR[0], sR[1]); x.quadraticCurveTo(nk[0], nk[1] - lw(.04), sL[0], sL[1]); x.quadraticCurveTo((hL[0] + sL[0]) / 2 - lw(.05), (hL[1] + sL[1]) / 2, hL[0], hL[1]); x.fill();
+    if (o.diseno && o.diseno !== "liso") { const m1 = P(-.18, 1.2, .48), m2 = P(.18, 1.2, .48), m3 = P(.19, 1.26, .55), m4 = P(-.19, 1.26, .55); quad(o.diseno === "lateral" ? [hL, P(-.07, 1.0, .25), P(-.09, 1.36, .66), sL] : [m1, m2, m3, m4], acento);
+      if (o.diseno === "lateral") quad([hR, P(.07, 1.0, .25), P(.09, 1.36, .66), sR], acento); }
+    [-1, 1].forEach(l => { linea([[l * .2, 1.34, .65], [l * .23, 1.14, .79]], mai, .085); linea([[l * .23, 1.12, .8], [l * .21, .96, .97]], piel, .065); });
+    const hc = P(0, 1.47, .8), hr = lw(.135), hg = x.createRadialGradient(hc[0] - hr * .3, hc[1] - hr * .4, hr * .1, hc[0], hc[1], hr * 1.2); hg.addColorStop(0, tono(cas, .35)); hg.addColorStop(1, tono(cas, -.3));
+    x.fillStyle = hg; x.beginPath(); x.ellipse(hc[0], hc[1], hr, hr * .78, 0, 0, 7); x.fill();
+    if (hr > 5) { x.strokeStyle = "rgba(0,0,0,.4)"; x.lineWidth = Math.max(1, hr * .1); for (const k of [-.45, 0, .45]) { x.beginPath(); x.moveTo(hc[0] + k * hr, hc[1] - hr * .6); x.lineTo(hc[0] + k * hr * 1.1, hc[1] + hr * .1); x.stroke(); } }
+    x.restore();
+  }
   /* e: { pos (m), cad (rpm), mov (bool), dt (s) } */
   let fase = 0, cielo = 0;
   function dibujar(x, W, H, R, e) {
+    const ladoYo = e.ladoYo == null ? -.95 : e.ladoYo, camX = ladoYo + .8;   /* la cámara va detrás de ti y un poco a tu derecha */
     const T = TEMAS[R.tema], hz = H * .44, base = Math.floor(e.pos / SEG), frac = e.pos / SEG - base, camY = alturaEn(R, e.pos) * EXAGERA + ALTO;
     const ix = n => R.vuelta ? (base + n) % R.N : Math.min(R.N - 1, base + n);
     if (e.mov) cielo += R.c[ix(0)] * e.dt * (e.v || 0) * .02;
@@ -200,14 +253,23 @@
     for (let n = 0; n < VISTA; n++) {
       const i = ix(n), z1 = (n - frac) * SEG, z2 = z1 + SEG, iy = R.vuelta ? 0 : base + n;
       const y1 = (R.vuelta ? 0 : R.y[Math.min(R.N, iy)]) * EXAGERA, y2 = (R.vuelta ? 0 : R.y[Math.min(R.N, iy + 1)]) * EXAGERA;
-      const pr = (wx, wy, wz) => { const s = PROF / Math.max(.3, wz); return { X: W / 2 + s * wx * W / 2, Y: hz - s * (wy - camY) * W / 2, s: s * W / 2 }; };
+      const pr = (wx, wy, wz) => { const s = PROF / Math.max(.3, wz); return { X: W / 2 + s * (wx - camX) * W / 2, Y: hz - s * (wy - camY) * W / 2, s: s * W / 2 }; };
       const a = pr(xa, y1, z1), b = pr(xa + dx, y2, z2);
-      P.push({ a, b, i, n });
+      P.push({ a, b, i, n, xw1: xa, xw2: xa + dx, y1, y2 });
       xa += dx; dx += R.c[i] * .015;
     }
     /* corredores (y tu fantasma) colocados en el tramo de carretera que les toca */
+    /* Todos los ciclistas (tú incluido) con la misma perspectiva que la carretera: profundidad z desde la cámara */
+    const zTu = PROF * ALTO * (W / 2) / Math.max(40, H * .985 - hz);
+    const sueloEn = z => alturaEn(R, e.pos + z) * EXAGERA;
+    const centroEn = z => { const n = lim(Math.floor(z / SEG + frac), 0, P.length - 1), q = P[n], t = lim((z - (n - frac) * SEG) / SEG, 0, 1); return q.xw1 + (q.xw2 - q.xw1) * t; };
+    const proy = (wx, wy, wz) => { const sc = PROF / Math.max(.25, wz); return [W / 2 + sc * (wx - camX) * W / 2, hz - sc * (wy - camY) * W / 2, sc * W / 2]; };
+    const corredores = [{ z: zTu, lado: ladoYo, yo: true, o: { estilo: { ...(e.yo || {}), diseno: "lateral", acento: "#0b0b0d", bici: "#1c1d22" }, color: (e.yo && e.yo.maillot) || "#ff5b1f", casco: e.yo && e.yo.casco, fase } }];
+    /* los que vienen por detrás aparecen difuminados al ponerse a tu altura (no tapan la cámara) */
+    for (const o of e.otros || []) { const z = o.d + zTu, ve = lim((z - zTu * .55) / (zTu * .4), 0, 1); if (ve > 0 && z < VISTA * SEG * .9) corredores.push({ z, lado: o.lado, o: ve < 1 ? { ...o, alfa: (o.alfa || 1) * ve * ve } : o }); }
     const enTramo = new Map();
-    for (const o of e.otros || []) { if (o.d < SEG * .6) continue; const n = Math.floor(o.d / SEG + frac); if (n < 0 || n >= VISTA) continue; if (!enTramo.has(n)) enTramo.set(n, []); enTramo.get(n).push(o); }
+    corredores.forEach(c => { const n = lim(Math.floor(c.z / SEG + frac), 0, VISTA - 1); if (!enTramo.has(n)) enTramo.set(n, []); enTramo.get(n).push(c); });
+    enTramo.forEach(l => l.sort((p, q) => q.z - p.z));
     const etiquetas = [];
     for (let k = P.length - 1; k >= 0; k--) {
       const { a, b, i, n } = P[k];
@@ -222,10 +284,12 @@
         if (o.tipo === "meta" || o.tipo === "arco") forma(x, o.tipo, a.X, a.Y, a.s, T, 0, o);
         else forma(x, o.tipo, a.X + o.lado * (ca * 1.12 + o.d * a.s), a.Y, a.s * o.e, T, o.lado);
       }
-      for (const o of enTramo.get(n) || []) {
-        const sc = a.s * 1.75 / 160; if (sc * 160 < 3) continue;
-        figura(x, a.X + o.lado * a.s, a.Y, sc, o.fase || 0, 0, { ...o.estilo, maillot: o.color, casco: o.casco || (o.estilo || {}).casco, alfa: (o.alfa || 1) * (1 - niebla * .8) });
-        if (o.nombre && a.s > 9) etiquetas.push({ X: a.X + o.lado * a.s, Y: a.Y - sc * 165, fs: Math.min(13, Math.max(9, a.s * .45)), t: o.nombre, fan: o.fantasma, al: 1 - niebla });
+      for (const c of enTramo.get(n) || []) {
+        const o = c.o, z0 = c.z, x0 = centroEn(z0) + c.lado, g0 = sueloEn(z0), sube = sueloEn(z0 + 1) - g0, ppm = PROF / z0 * W / 2;
+        if (ppm * 1.6 < 4) continue;
+        const nb = c.yo ? 0 : niebla;
+        bici3d(x, proy, x0, g0, z0, sube, ppm, o.fase || 0, { ...(o.estilo || {}), maillot: o.color, casco: o.casco || (o.estilo || {}).casco, alfa: (o.alfa || 1) * (1 - nb * .8), esfuerzo: c.yo && e.yo ? e.yo.esfuerzo : 1 });
+        if (o.nombre && ppm > 9) { const [lx, ly] = proy(x0, g0 + 1.72, z0 + .7); etiquetas.push({ X: lx, Y: ly, fs: Math.min(13, Math.max(9, ppm * .09)), t: o.nombre, fan: o.fantasma, al: 1 - nb }); }
       }
     }
     /* nombres: primero los más cercanos; si dos se pisan, solo el del más cercano */
@@ -236,12 +300,7 @@
       x.globalAlpha = .82 * l.al; x.fillStyle = "#0b0b0d"; x.beginPath(); x.roundRect ? x.roundRect(r.x, r.y, w, h, h / 2) : x.rect(r.x, r.y, w, h); x.fill();
       x.fillStyle = l.fan ? "#9cc3df" : "#f3f1ec"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(l.t, l.X, r.y + h / 2 + .5); x.textBaseline = "alphabetic"; x.globalAlpha = 1;
     });
-    /* los que van a tu altura, a tu lado */
-    const s0 = H / 300;
-    (e.otros || []).filter(o => o.d > -6 && o.d < SEG * .6).sort((a, b) => b.d - a.d).forEach(o => {
-      const k = 1 - o.d * .06; figura(x, W / 2 + Math.sign(o.lado || 1) * (W * .17 + Math.abs(o.lado) * W * .05) * k, H - 6 * s0 - o.d * H * .035, s0 * k, o.fase || 0, 0, { ...o.estilo, maillot: o.color, casco: o.casco || (o.estilo || {}).casco, alfa: o.alfa || 1 });
-    });
-    ciclista(x, W, H, fase, R.c[ix(2)], e.yo);
+
     /* acabado de cine: esquinas un poco más oscuras */
     const vg = x.createRadialGradient(W / 2, H * .55, Math.min(W, H) * .35, W / 2, H * .55, Math.max(W, H) * .75); vg.addColorStop(0, "rgba(0,0,0,0)"); vg.addColorStop(1, "rgba(0,0,0,.38)");
     x.fillStyle = vg; x.fillRect(0, 0, W, H);
