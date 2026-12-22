@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Calculadora de ritmo | ENDURACE LAB</title>
+  <meta name="robots" content="noindex,follow">
+  <link rel="canonical" href="https://www.endurace-lab.com/calculadora-ritmo-tiempo">
+  <style>
+    /* Calculadora para poner en otras webs (clubes, carreras, entrenadores) con un iframe. Sin cookies ni medición. */
+    :root{--bg:#0b0d10;--panel:#14181d;--line:rgba(255,255,255,.12);--fg:#f4f2ee;--mu:#9a978f;--or:#ff5b1f}
+    *{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 Inter,system-ui,-apple-system,sans-serif}
+    .w{padding:16px;display:grid;gap:12px}
+    h1{font:800 1.05rem/1.1 system-ui,sans-serif;letter-spacing:.02em;text-transform:uppercase;margin:0}
+    .fila{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+    label{display:grid;gap:4px;font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:var(--mu)}
+    select,input{width:100%;font:600 1rem Inter,system-ui,sans-serif;color:var(--fg);background:var(--panel);border:1px solid var(--line);padding:9px 10px;border-radius:8px}
+    input:focus,select:focus{outline:2px solid var(--or);outline-offset:1px}
+    .res{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+    .c{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+    .c.me{border-color:var(--or)}
+    .c span{display:block;font-size:.68rem;letter-spacing:.08em;text-transform:uppercase;color:var(--mu)}
+    .c b{font:800 1.45rem/1.15 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+    .pie{font-size:.75rem;color:var(--mu);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+    .pie a{color:var(--or);text-decoration:none;font-weight:600}
+    .err{color:var(--mu);font-size:.85rem;margin:0}
+  </style>
+</head>
+<body>
+  <div class="w">
+    <h1>Calculadora de ritmo</h1>
+    <div class="fila">
+      <label for="d">Distancia
+        <select id="d">
+          <option value="5">5K</option><option value="10" selected>10K</option><option value="21.0975">Media maratón</option><option value="42.195">Maratón</option>
+        </select>
+      </label>
+      <label for="t">Tiempo objetivo<input id="t" value="50:00" inputmode="numeric" autocomplete="off" aria-describedby="ej"></label>
+    </div>
+    <div class="res" id="r" aria-live="polite"></div>
+    <div class="pie"><span id="ej">Escribe el tiempo como 45:00 o 1:45:00</span><a href="https://www.endurace-lab.com/ritmo/" target="_blank" rel="noopener">Ritmos y planes gratis · ENDURACE LAB ↗</a></div>
+  </div>
+  <script>
+    (function () {
+      var $ = function (i) { return document.getElementById(i); };
+      function ps(s) { var p = String(s).trim().split(":").map(Number); if (p.some(isNaN) || !p.length || p.length > 3) return 0; return p.reduce(function (a, b) { return a * 60 + b; }, 0) * (p.length === 1 ? 60 : 1); }
+      function ft(s) { s = Math.round(s); var h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : m) + ":" + String(x).padStart(2, "0"); }
+      function calc() {
+        var d = +$("d").value, t = ps($("t").value), r = $("r");
+        if (!t || t < 60) { r.innerHTML = '<p class="err">Escribe un tiempo válido, por ejemplo 50:00.</p>'; return; }
+        var otras = [[5, "5K"], [10, "10K"], [21.0975, "Media"], [42.195, "Maratón"]].filter(function (x) { return x[0] !== d; });
+        var html = '<div class="c me"><span>Ritmo por km</span><b>' + ft(t / d) + '</b></div><div class="c"><span>Velocidad</span><b>' + (d / (t / 3600)).toFixed(1).replace(".", ",") + ' km/h</b></div>';
+        html += otras.map(function (x) { return '<div class="c"><span>' + x[1] + ' equivalente</span><b>' + ft(t * Math.pow(x[0] / d, 1.06)) + '</b></div>'; }).join("");
+        r.innerHTML = html;
+      }
+      $("d").addEventListener("change", calc); $("t").addEventListener("input", calc); calc();
+    })();
+  </script>
+</body>
+</html>

@@ -27,7 +27,7 @@
      así, al volver de Garmin, de un pago o de un enlace del correo, sigues en tu idioma. El botón ES/EN cambia la preferencia. */
   try {
     const EN = document.documentElement.lang === "en", ruta = location.pathname.replace(/\.html$/, "").replace(/\/index$/, "/") || "/";
-    const SIN_EN = /^\/(ig|vacio|herramientas|404)$/;
+    const SIN_EN = /^\/(ig|vacio|herramientas|404|(ritmo|planes)(\/.*)?)$/;  /* ritmo/ y planes/ solo están en español */
     const LSI = "endurace-idioma", pon = v => { try { localStorage.setItem(LSI, v); } catch (e) {} }, pref = (() => { try { return localStorage.getItem(LSI); } catch (e) { return null; } })();
     if (EN) pon("en");
     else if (pref === "en" && !SIN_EN.test(ruta) && !/[?&]lang=es/.test(location.search)) { location.replace("/en" + (ruta === "/" ? "/" : ruta) + location.search + location.hash); return; }

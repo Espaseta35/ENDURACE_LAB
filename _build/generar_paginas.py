@@ -101,7 +101,7 @@ def footer(pre="", scripts=()):
     return f"""  <footer class="footer">
     <div class="container footer-top">
       <a class="brand" href="{pre}index.html"><img src="{pre}logo.svg" alt="" width="40" height="40"><span>ENDURACE<span class="orange">_LAB</span></span></a>
-      <div class="footer-links"><a href="{pre}laboratorio.html">Laboratorio</a><a href="{pre}entrenos">Entrenos</a><a href="{pre}como-funciona.html">Cómo funciona</a><a href="{pre}blog.html">Blog</a><a href="{pre}pro">LAB PRO</a><a href="{pre}mi-cuenta">Mi cuenta</a><a href="{pre}sobre.html">Sobre mí</a><a href="mailto:{MAIL}">Contacto</a><span class="footer-social"><a href="https://www.instagram.com/endurace_lab/" target="_blank" rel="noopener" aria-label="Instagram de ENDURACE LAB"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg></a><a href="https://www.tiktok.com/@endurace_lab" target="_blank" rel="noopener" aria-label="TikTok de ENDURACE LAB"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M16.6 3c.3 2.2 1.6 3.6 3.9 3.8v3.1c-1.4.1-2.6-.3-3.9-1.1v5.9c0 3.4-2.3 5.8-5.7 5.8S5 17.9 5.2 14.6c.2-3 2.8-5.2 6-4.8v3.2c-1.4-.3-2.8.5-2.9 1.9-.1 1.5 1 2.6 2.4 2.6 1.5 0 2.5-1.1 2.5-2.8V3h3.4z"/></svg></a></span></div>
+      <div class="footer-links"><a href="{pre}laboratorio.html">Laboratorio</a><a href="{pre}entrenos">Entrenos</a><a href="{pre}planes/">Planes</a><a href="{pre}ritmo/">Ritmos</a><a href="{pre}como-funciona.html">Cómo funciona</a><a href="{pre}blog.html">Blog</a><a href="{pre}pro">LAB PRO</a><a href="{pre}mi-cuenta">Mi cuenta</a><a href="{pre}sobre.html">Sobre mí</a><a href="mailto:{MAIL}">Contacto</a><span class="footer-social"><a href="https://www.instagram.com/endurace_lab/" target="_blank" rel="noopener" aria-label="Instagram de ENDURACE LAB"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor"/></svg></a><a href="https://www.tiktok.com/@endurace_lab" target="_blank" rel="noopener" aria-label="TikTok de ENDURACE LAB"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M16.6 3c.3 2.2 1.6 3.6 3.9 3.8v3.1c-1.4.1-2.6-.3-3.9-1.1v5.9c0 3.4-2.3 5.8-5.7 5.8S5 17.9 5.2 14.6c.2-3 2.8-5.2 6-4.8v3.2c-1.4-.3-2.8.5-2.9 1.9-.1 1.5 1 2.6 2.4 2.6 1.5 0 2.5-1.1 2.5-2.8V3h3.4z"/></svg></a></span></div>
     </div>
     <div class="container footer-bottom">
       <p>© <span id="year"></span> ENDURACE LAB. Todos los derechos reservados.</p>
@@ -382,6 +382,8 @@ for c in CALCS:
       <aside class="seo-aside">
         <p class="eyebrow">MÁS HERRAMIENTAS</p>
         {more_tools(c['file'])}
+        <a class="more-tool" href="ritmo/"><span class="tile-k">MARATÓN · MEDIA · 10K · 5K</span><b>Ritmo para tu objetivo</b><span class="tile-go" aria-hidden="true">↗</span></a>
+        <a class="more-tool" href="planes/"><span class="tile-k">RUNNING · TRIATLÓN · BICI · NATACIÓN</span><b>Planes gratis</b><span class="tile-go" aria-hidden="true">↗</span></a>
         <a class="quiz-mini" href="laboratorio.html#informe"><b>Analiza tus entrenos</b><span>Garmin, Strava o TrainingPeaks · gratis ↗</span></a>
       </aside>
     </div></section>
@@ -399,7 +401,7 @@ for c in CALCS:
 
 # ---------------------------------------------------------------- entrenos (planes, editor, calendario y reloj) · visible en Google
 from editor_page import EDITOR  # noqa: E402
-_ed = head("Planes de entrenamiento gratis y entrenos para tu reloj | ENDURACE LAB", "Planes de semana gratis para empezar a correr, 10K, media maratón, triatlón, bici y natación. Crea tu entreno con tus ritmos y mándalo a tu Garmin, Coros, Suunto o Wahoo con un toque.", "entrenos.html") + nav(current="Entrenos") + EDITOR + footer(scripts=["cuenta-config.js?v=3", "cuenta.js?v=21", "garmin.js?v=7", "analisis.js?v=4", "compartir.js?v=2", "editor.js?v=19"])
+_ed = head("Planes de entrenamiento gratis y entrenos para tu reloj | ENDURACE LAB", "Planes de semana gratis para empezar a correr, 10K, media maratón, triatlón, bici y natación. Crea tu entreno con tus ritmos y mándalo a tu Garmin, Coros, Suunto o Wahoo con un toque.", "entrenos.html") + nav(current="Entrenos") + EDITOR + footer(scripts=["cuenta-config.js?v=3", "cuenta.js?v=21", "garmin.js?v=7", "analisis.js?v=4", "compartir.js?v=2", "editor.js?v=25"])
 open("entrenos.html", "w", encoding="utf-8").write(limpia(_ed))
 print("ok entrenos.html")
 
@@ -580,6 +582,30 @@ fecha = lambda d: f"{int(d[8:])} de {MESES[int(d[5:7]) - 1]} de {d[:4]}"
 os.makedirs("blog", exist_ok=True)
 ARTICULOS.sort(key=lambda a: a["date"], reverse=True)
 
+# Enlaces de cada artículo a las páginas donde se pone en práctica (planes, ritmos, calculadoras), según de qué hable
+PRACTICA = [
+    (r"empezar a correr|desde cero|correr y caminar", "planes/plan-empezar-a-correr", "PLAN GRATIS · 3 DÍAS", "Empezar a correr"),
+    (r"media marat", "planes/plan-media-maraton", "PLAN GRATIS · 4 DÍAS", "Plan de media maratón"),
+    (r"\b10 ?K\b|10 km", "planes/plan-10k", "PLAN GRATIS · 3 DÍAS", "Mejora tu 10K"),
+    (r"triatl", "planes/plan-triatlon-principiantes", "PLAN GRATIS · 5 DÍAS", "Empezar en triatlón"),
+    (r"marat[oó]n", "ritmo/", "PARCIALES · RITMOS DE ENTRENO", "Ritmo para tu maratón"),
+    (r"zonas?\b|pulso|frecuencia cardiaca", "calculadora-zonas-entrenamiento.html", "PULSO · RITMO · POTENCIA", "Tus zonas"),
+    (r"geles|hidratos|nutrici", "calculadora-nutricion-carrera.html", "HIDRATOS · LÍQUIDO · SODIO", "Nutrición en carrera"),
+    (r"VO2", "calculadora-vo2max.html", "VDOT · RITMOS DE ENTRENO", "Tu VO2máx"),
+    (r"Garmin|reloj", "entrenos", "GARMIN · COROS · SUUNTO · WAHOO", "Tu entreno en tu reloj"),
+    (r".", "planes/", "RUNNING · TRIATLÓN · BICI · NATACIÓN", "Planes gratis"),
+]
+
+
+def practica(a):
+    texto, vistos, out = a["title"] + " " + re.sub(r"<[^>]+>", " ", a["body"]), set(), []
+    for pat, u, k, t in PRACTICA:
+        if len(out) == 3: break
+        if u not in vistos and re.search(pat, texto, re.I):
+            vistos.add(u); out.append(f'<a class="more-tool" href="../{u}"><span class="tile-k">{k}</span><b>{t}</b><span class="tile-go" aria-hidden="true">↗</span></a>')
+    return f'<div class="more-posts practica"><p class="eyebrow">PARA PONERLO EN PRÁCTICA</p><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px">{"".join(out)}</div></div>'
+
+
 for i, a in enumerate(ARTICULOS):
     path = f"blog/{a['slug']}.html"
     ld = [{"@context": "https://schema.org", "@type": "BlogPosting", "headline": a["title"], "description": a["summary"], "datePublished": a["date"],
@@ -596,6 +622,7 @@ for i, a in enumerate(ARTICULOS):
       <h1>{html.escape(a['title'])}</h1>
       <p class="post-lead">{html.escape(a['summary'])}</p>
       <article class="seo-text">{a['body']}</article>
+      {practica(a)}
       <div class="lab-cta"><div><p class="eyebrow">PRUÉBALO GRATIS</p><h2>TUS DATOS, TRADUCIDOS</h2><p>Sube tus entrenamientos de Garmin, Strava, Intervals.icu o TrainingPeaks y descubre tu forma, tu intensidad y si tu motor mejora.</p></div><div class="lab-cta-actions"><a class="button button-orange" href="../laboratorio.html">Abrir el laboratorio <span>↗</span></a><a class="text-link" href="../pro">Conoce LAB PRO <span>↗</span></a></div></div>
       <div class="more-posts"><p class="eyebrow">SIGUE LEYENDO</p>{more}</div>
     </div></section>
@@ -621,9 +648,6 @@ json.dump([{k: a[k] for k in ("slug", "date", "title", "summary")} | {"url": f"b
 print("ok blog.html + posts.json")
 
 # ---------------------------------------------------------------- sitemap
-urls = ["", "laboratorio.html", "entrenos.html", "como-funciona.html", "pro.html"] + [c["file"] for c in CALCS] + ["blog.html"] + [f"blog/{a['slug']}.html" for a in ARTICULOS] + ["sobre.html", "condiciones.html"]
-lastmod = {f"blog/{a['slug']}.html": a["date"] for a in ARTICULOS} | {"entrenos.html": "2026-12-08"}
-sm = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + "".join(
-    f"  <url><loc>{SITE}{u}</loc><lastmod>{lastmod.get(u, '2026-11-27')}</lastmod></url>\n" for u in urls) + "</urlset>\n"
-open("sitemap.xml", "w", encoding="utf-8").write(limpia(sm))
-print("ok sitemap.xml")
+# Todas las páginas indexables que existen (también /en/, ritmo/ y planes/), con su fecha real: ver sitemap.py
+import sitemap  # noqa: E402
+print("ok sitemap.xml:", sitemap.escribir(), "páginas")

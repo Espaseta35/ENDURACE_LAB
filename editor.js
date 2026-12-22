@@ -544,6 +544,8 @@
   const masDias = (f, n) => { const d = new Date(f + "T12:00:00"); d.setDate(d.getDate() + n); return iso(d); };
   let PL = store.get("endurace-editor-plan", null);
   if (!PL || !PLANES.some(p => p.k === PL.k) || !PL.ini || PL.ini < iso(new Date())) PL = Object.assign({ k: "", ini: lunes() }, PL && PLANES.some(p => p.k === PL.k) ? { k: PL.k } : {});
+  /* Desde las páginas de planes (/planes/…): entrenos?plan=10k#planes abre ese plan */
+  { const q = new URLSearchParams(location.search).get("plan"); if (q && PLANES.some(p => p.k === q) && PL.k !== q) PL = { k: q, ini: lunes() }; }
   /* Monta una sesión del plan sin tocar el entreno que tienes en el editor */
   function sesion(x, fecha, cambio) {
     const W0 = W, r0 = ritmos, ab0 = ab;

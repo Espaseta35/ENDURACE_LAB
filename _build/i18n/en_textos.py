@@ -5988,3 +5988,11 @@ T.update({'Ahora no se miden tus visitas en este navegador.': 'Your visits are n
 
 # Rodillo: cámaras
 T.update({"Cámara: Detrás": "Camera: Behind"})
+
+# SEO 22-dic-2026: enlaces a planes y ritmos (pie, calculadoras y «Para ponerlo en práctica» del blog)
+T.update({"Ritmos": "Paces", "Planes gratis": "Free plans", "Ritmo para tu objetivo": "Pace for your goal", "MARATÓN · MEDIA · 10K · 5K": "MARATHON · HALF · 10K · 5K",
+          "RUNNING · TRIATLÓN · BICI · NATACIÓN": "RUNNING · TRIATHLON · CYCLING · SWIMMING", "PARA PONERLO EN PRÁCTICA": "PUT IT INTO PRACTICE",
+          "PLAN GRATIS · 3 DÍAS": "FREE PLAN · 3 DAYS", "PLAN GRATIS · 4 DÍAS": "FREE PLAN · 4 DAYS", "PLAN GRATIS · 5 DÍAS": "FREE PLAN · 5 DAYS",
+          "Empezar a correr": "Start running", "Plan de media maratón": "Half marathon plan", "Mejora tu 10K": "Improve your 10K", "Empezar en triatlón": "Start triathlon",
+          "PARCIALES · RITMOS DE ENTRENO": "SPLITS · TRAINING PACES", "Ritmo para tu maratón": "Pace for your marathon", "Tus zonas": "Your zones",
+          "GARMIN · COROS · SUUNTO · WAHOO": "GARMIN · COROS · SUUNTO · WAHOO", "Tu entreno en tu reloj": "Your workout on your watch"})

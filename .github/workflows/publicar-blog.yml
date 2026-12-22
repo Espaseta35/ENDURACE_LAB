@@ -20,6 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # el sitemap usa la fecha del último cambio de cada página
 
       - uses: actions/setup-python@v5
         with:
@@ -36,6 +38,8 @@ jobs:
           git diff --name-only | grep -v -E '^(blog/|blog\.html$|posts\.json$|sitemap\.xml$)' | xargs -r git checkout HEAD --
           # versión en inglés (los artículos aún sin traducir se quedan solo en español)
           python3 _build/traducir.py
+          # sitemap otra vez, ya con las páginas en inglés nuevas
+          python3 _build/sitemap.py
 
       - name: Subir si hay artículo nuevo
         id: subir

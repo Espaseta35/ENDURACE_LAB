@@ -208,3 +208,14 @@ Puesta en marcha (EN ESTE ORDEN):
 3. Portal de Garmin (Connect Developer Program → tu app → Endpoint Configuration): activa «Activity Details»
    (push o ping) con la misma URL que «Activities»: https://jhkbfdeswjebuuqfevue.supabase.co/functions/v1/rapid-endpoint
 4. Entrenos → Mi reloj: activa «Guardar mis recorridos GPS» si quieres mapas y pulsa «Recuperar mis actividades».
+
+POSICIONAMIENTO EN GOOGLE (22-dic-2026)
+=======================================
+- sitemap.xml lo escribe _build/sitemap.py con TODAS las páginas indexables (también /en/, ritmo/ y planes/),
+  con su pareja en inglés y su fecha real. Lo llaman generar_paginas.py y la acción del blog.
+- ritmo/ (22 páginas «maratón en 3:30», «10K en 50 minutos»…) y planes/ (una página por plan de Entrenos) las genera
+  _build/generar_seo.py (solo en español). Si cambias los planes o sus textos en editor.js, vuelve a ejecutarlo:
+      python3 _build/generar_seo.py && python3 _build/sitemap.py
+- w/ritmo.html: calculadora para poner en otras webs (código en endurace-lab.com/ritmo/#tu-web).
+- Artículos del 24-dic al 15-ene: _build/articulos_enero.py (se suman a PROGRAMADOS).
+- Kit para pedir enlaces y pasos de Search Console: _build/enlaces_kit.txt.

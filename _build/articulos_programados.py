@@ -193,4 +193,29 @@ PROGRAMADOS = [
 <h2>¿Cuántos meses?</h2>
 <p>Lo ideal es de <strong>3 a 6 meses</strong>: es lo que hace falta para calcular bien tu forma y ver si tu eficiencia mejora.</p>
 <p>Sube lo que hayas descargado al <a href="../laboratorio.html">informe del laboratorio</a>. Se analiza en tu navegador y, si quieres, se guarda en tu cuenta para que la próxima vez salga directamente.</p>"""),
+
+    # Publicado a mano el 16-dic-2026 sin pasar por aquí: recuperado para que salga en el blog y en el sitemap
+    dict(slug="saltarse-un-entreno", date="2026-12-16",
+         title='Hoy no puedo entrenar: qué hacer con el entreno que te saltas',
+         summary='Moverlo, recortarlo o dejarlo pasar: cómo decidirlo según el tipo de sesión, y por qué un entreno perdido no cambia tu forma.',
+         body="""<p>Trabajo, niños, un catarro o simplemente un día sin fuerzas. Saltarse un entreno le pasa a todo el mundo y en cualquier plan. Lo que sí marca la diferencia es cómo reaccionas: querer recuperarlo todo metiendo dos sesiones duras seguidas suele salir peor que dejarlo pasar.</p>
+<h2>Un entreno no cambia tu forma</h2>
+<p>Tu forma (el CTL que ves en los gráficos) es la media de tu carga de las últimas seis semanas, más o menos. Una sesión perdida la baja apenas un par de puntos. En cambio, acumular fatiga para compensarla sí puede costarte la semana siguiente entera.</p>
+<h2>Primero, mira qué sesión era</h2>
+<ul><li><strong>Rodaje suave o recuperación:</strong> déjalo pasar. Es la que menos se echa de menos.</li>
+<li><strong>Sesión clave</strong> (series, umbral o tirada larga): muévela si puedes, mejor al siguiente día libre y sin dejar dos días duros seguidos.</li>
+<li><strong>Fuerza o técnica:</strong> pásala a un día suave. Combina bien con un rodaje corto.</li></ul>
+<h2>Tres reglas para moverlo</h2>
+<ul><li><strong>Nunca dos días duros seguidos.</strong> Entre unas series y la tirada larga, al menos un día suave o de descanso.</li>
+<li><strong>Lejos de la carrera.</strong> Si estás en la semana de la carrera, mejor saltarla que apretar de más.</li>
+<li><strong>Si la semana ya va justa, recorta.</strong> Hacer la mitad de una sesión clave, por ejemplo 3 series en vez de 6, vale más que nada y no te deja hundido para los días siguientes.</li></ul>
+<h2>Si es por cansancio o porque estás enfermo</h2>
+<p>A veces el cuerpo avisa: pulso en reposo cinco o más pulsaciones por encima de lo normal, sueño malo varios días o ninguna gana de entrenar. Ahí lo inteligente es descansar, no mover la sesión.</p>
+<p>Una pauta habitual con los catarros: si los síntomas son solo de cuello para arriba (mocos, algo de garganta), puedes moverte suave si te apetece; si son de cuello para abajo (fiebre, dolor muscular, pecho cargado), descanso. Si tienes fiebre o te notas mal de verdad, consulta con un profesional sanitario antes de volver.</p>
+<h2>Cómo hacerlo en ENDURACE LAB</h2>
+<p>Si tienes cuenta, en tu pantalla «Hoy» el botón <strong>«Hoy no puedo»</strong> pasa el entreno al siguiente día libre y lo cambia también en tu reloj. Desde el <a href="../entrenos#cal">calendario de Entrenos</a> puedes moverlo al día que quieras, y si aún no tienes plan, elige uno de los <a href="../entrenos#planes">planes de semana gratis</a>.</p>"""),
 ]
+
+# Del 24-dic-2026 al 15-ene-2027, uno cada 2 días (en un archivo aparte para que este no crezca tanto)
+from articulos_enero import ENERO  # noqa: E402
+PROGRAMADOS += ENERO

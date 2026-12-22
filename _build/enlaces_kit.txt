@@ -1,0 +1,80 @@
+ENDURACE LAB · KIT PARA CONSEGUIR ENLACES (22-dic-2026)
+========================================================
+Por qué: Google da más importancia a una web cuando otras webs de confianza la enlazan.
+Para una web pequeña, 5 o 10 enlaces de clubes y carreras de verdad valen más que cualquier truco.
+
+QUÉ OFRECER (no pedir un favor: ofrecer algo útil)
+- La calculadora de ritmo para su web: endurace-lab.com/ritmo/#tu-web (copiar y pegar, gratis, sin cookies).
+- Las tablas de ritmo de su carrera: endurace-lab.com/ritmo/ (maratón, media, 10K, 5K).
+- Los planes gratis para sus socios o inscritos: endurace-lab.com/planes/
+
+A QUIÉN ESCRIBIR (por orden de facilidad)
+1. Clubes de atletismo y triatlón de tu zona (Maresme, Barcelona) y aquellos en los que conozcas a alguien.
+2. Carreras populares con web propia: San Silvestres, medias y 10K locales, el Ironman de Calella
+   (su sección de «recursos para participantes» o «preparación»).
+3. Entrenadores que usen el formulario de captación (endurace-lab.com/c/…): que pongan la calculadora o el enlace en su web.
+4. Blogs y podcasts de running y triatlón en español: ofrécete a contar el Proyecto Calella con datos reales.
+5. Directorios: Intervals.icu tiene un foro con apps hechas por usuarios; publica allí cómo se conecta ENDURACE LAB.
+
+CÓMO
+- Desde info@endurace-lab.com, corto y personal. Uno a uno, no en copia.
+- Si no responden en una semana, un recordatorio. Si no, se pasa al siguiente.
+- Apunta a quién has escrito y qué ha dicho (una hoja sencilla basta).
+
+----------------------------------------------------------------
+MENSAJE 1 · CLUB
+Asunto: Una calculadora de ritmo gratis para la web del club
+
+Hola, [nombre]:
+
+Soy Joan, de ENDURACE LAB, una web gratuita de herramientas para corredores y triatletas.
+He hecho una calculadora de ritmo que cualquier club puede poner en su web copiando un código:
+cada socio ve su ritmo por kilómetro y sus marcas equivalentes en 5K, 10K, media y maratón.
+Es gratis, no tiene publicidad ni cookies.
+
+Aquí la podéis ver y copiar: https://www.endurace-lab.com/ritmo/#tu-web
+
+Si os encaja para la web o para el grupo del club, encantado. Y si queréis algo adaptado
+a vuestras carreras, decídmelo.
+
+Un saludo,
+Joan
+ENDURACE LAB · info@endurace-lab.com
+
+----------------------------------------------------------------
+MENSAJE 2 · CARRERA
+Asunto: Tabla de ritmos para los inscritos de [carrera]
+
+Hola:
+
+Soy Joan, de ENDURACE LAB. Tengo tablas gratuitas con el ritmo y los pasos de cada objetivo
+para [maratón / media / 10K] (por ejemplo: https://www.endurace-lab.com/ritmo/media-maraton-en-2-00)
+y una calculadora que podéis poner en vuestra web.
+
+Creo que les pueden servir a vuestros inscritos en la sección de preparación o en el correo previo
+a la carrera. Si os interesa, os preparo una página con los ritmos de vuestra carrera.
+
+Un saludo,
+Joan
+ENDURACE LAB · info@endurace-lab.com
+
+----------------------------------------------------------------
+MENSAJE 3 · ENTRENADOR
+Asunto: Tu formulario de captación y una calculadora para tu web
+
+Hola, [nombre]:
+
+Ya tienes tu formulario en endurace-lab.com/c/[slug]. Si quieres, también puedes poner en tu web
+la calculadora de ritmo (https://www.endurace-lab.com/ritmo/#tu-web): a tus futuros deportistas
+les sirve y a ti te da una razón más para que vuelvan a tu página.
+
+Un saludo,
+Joan
+
+----------------------------------------------------------------
+GOOGLE SEARCH CONSOLE (ya está verificado por DNS en Cloudflare)
+1. Entra en search.google.com/search-console con la cuenta con la que lo verificaste.
+2. Sitemaps → escribe «sitemap.xml» → Enviar. (El nuevo tiene 90 páginas en vez de 28.)
+3. Inspección de URLs → pega https://www.endurace-lab.com/ritmo/ y https://www.endurace-lab.com/planes/
+   → «Solicitar indexación». Lo mismo con 2 o 3 páginas de ritmo (maratón en 3:30, media en 2:00, 10K en 50).
+4. Cada 2 semanas: Rendimiento → mira qué búsquedas traen gente y pásamelas para escribir sobre ellas.
