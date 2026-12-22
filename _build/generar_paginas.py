@@ -156,7 +156,7 @@ CALCS = [
         title="Calculadora de tiempos y ritmos: 5K, 10K, media maratón y maratón | ENDURACE LAB",
         desc="Calcula gratis tu tiempo y tu ritmo por kilómetro en 5K, 10K, media maratón y maratón a partir de una marca reciente. Fórmula de Riegel, sin registro.",
         crumb="Calculadora de tiempos y ritmos",
-        h1='CALCULADORA DE<br><span class="orange">TIEMPOS Y RITMOS.</span>',
+        h1='CALCULADORA DE<br><span class="orange">TIEMPOS Y RITMOS</span>',
         intro="Mete una marca reciente y descubre cuánto harías en 5K, 10K, media maratón y maratón, con tu ritmo por kilómetro. Gratis, al instante y sin registrarte.",
         panel=("<!-- 02 · PREDICTOR -->", "<!-- 03 · ZONAS -->"),
     ),
@@ -165,7 +165,7 @@ CALCS = [
         title="Calculadora de zonas de entrenamiento: pulso, ritmo y potencia (FTP) | ENDURACE LAB",
         desc="Calcula gratis tus zonas de frecuencia cardiaca (Karvonen), tus zonas de ritmo de carrera y tus zonas de potencia en bici a partir de tu FTP.",
         crumb="Calculadora de zonas de entrenamiento",
-        h1='CALCULADORA DE<br><span class="orange">ZONAS DE ENTRENAMIENTO.</span>',
+        h1='CALCULADORA DE<br><span class="orange">ZONAS DE ENTRENAMIENTO</span>',
         intro="Tus zonas de pulso, de ritmo de carrera y de potencia en bici en segundos. Mueve las barras con tus valores y entrena cada sesión a la intensidad que toca.",
         panel=("<!-- 03 · ZONAS -->", "<!-- 04 · NUTRICIÓN -->"),
     ),
@@ -183,7 +183,7 @@ CALCS = [
         title="Cuenta atrás para tu carrera: semanas que faltan y fase de entrenamiento | ENDURACE LAB",
         desc="¿Cuántas semanas faltan para tu maratón o tu triatlón? Cuenta atrás gratuita que te dice en qué fase de preparación deberías estar y qué toca entrenar ahora.",
         crumb="Cuenta atrás para tu carrera",
-        h1='CUENTA ATRÁS<br><span class="orange">PARA TU CARRERA.</span>',
+        h1='CUENTA ATRÁS<br><span class="orange">PARA TU CARRERA</span>',
         intro="Pon la fecha de tu carrera y descubre cuántas semanas faltan, en qué fase deberías estar y qué toca entrenar ahora. Se guarda en tu navegador para cuando vuelvas.",
         panel=("<!-- 05 · CUENTA ATRÁS -->", "<!-- 06 · RITMO -->"),
     ),
@@ -192,7 +192,7 @@ CALCS = [
         title="Calculadora de ritmo de carrera: tiempo final y ritmo por km, con parciales | ENDURACE LAB",
         desc="Pon tu ritmo por kilómetro y mira tu tiempo final, o pon el tiempo que quieres hacer y mira a qué ritmo ir. 5K, 10K, media, maratón o cualquier distancia, con pasos intermedios.",
         crumb="Calculadora de ritmo y tiempo",
-        h1='CALCULADORA DE<br><span class="orange">RITMO Y TIEMPO.</span>',
+        h1='CALCULADORA DE<br><span class="orange">RITMO Y TIEMPO</span>',
         intro="Mueve tu ritmo por kilómetro y verás tu tiempo final al momento. O escribe el tiempo que quieres hacer y te dice a qué ritmo tienes que ir, con tus pasos por cada punto de la carrera.",
         panel=("<!-- 06 · RITMO -->", "<!-- 07 · VO2 -->"),
     ),
@@ -201,7 +201,7 @@ CALCS = [
         title="Calculadora de VO2máx con tu 5K, 10K, media o maratón (VDOT) | ENDURACE LAB",
         desc="Calcula gratis tu VO2máx estimado a partir de una marca de 5K, 10K, media maratón o maratón con la fórmula VDOT de Jack Daniels, y tus ritmos de rodaje, umbral y series.",
         crumb="Calculadora de VO2máx",
-        h1='CALCULADORA DE<br><span class="orange">VO2MÁX.</span>',
+        h1='CALCULADORA DE<br><span class="orange">VO2MÁX</span>',
         intro="Mete una marca reciente y descubre tu VO2máx estimado, tu nivel y a qué ritmo deberías hacer cada tipo de entreno: rodajes, umbral y series. Gratis y sin registrarte.",
         panel=("<!-- 07 · VO2 -->", "<!-- 08 · TRIATLON -->"),
     ),
@@ -210,7 +210,7 @@ CALCS = [
         title="Calculadora de tiempo en triatlón: sprint, olímpico, half e Ironman | ENDURACE LAB",
         desc="Calcula cuánto harías en un triatlón sprint, olímpico, medio Ironman o Ironman a partir de tu ritmo nadando, tu velocidad en bici y tu marca de 10K. Gratis y al momento.",
         crumb="Calculadora de tiempo en triatlón",
-        h1='CALCULADORA DE<br><span class="orange">TIEMPO EN TRIATLÓN.</span>',
+        h1='CALCULADORA DE<br><span class="orange">TIEMPO EN TRIATLÓN</span>',
         intro="Pon tu ritmo por 100 m nadando, tu velocidad media en bici y tu marca de 10K, y te dice cuánto harías en un sprint, un olímpico, un half o un Ironman, con el tiempo de cada segmento.",
         panel=("<!-- 08 · TRIATLON -->", "    </div></section>"),
     ),
@@ -281,7 +281,7 @@ TEXTOS = {
         body=f"""<h2>Ritmo, tiempo y distancia</h2>
 <p>Las tres cosas van unidas: <em>tiempo = ritmo × distancia</em>. Si sabes a qué ritmo puedes ir, sabes en cuánto acabarás; y si tienes un tiempo objetivo, sabes el ritmo que te exige. Esta calculadora lo hace en los dos sentidos y además te da tus pasos intermedios para controlar la carrera.</p>
 <h2>Ritmos para objetivos habituales</h2>
-<div class="scroll"><table><tr><th>Objetivo</th><th>Ritmo medio</th></tr>{{TABLA_OBJ}}</table></div>
+<div class="scroll"><table><tr><th>Objetivo</th><th>Ritmo medio</th></tr>{TABLA_OBJ}</table></div>
 <h2>Constante o segunda mitad más rápida</h2>
 <p>Salir demasiado rápido es el error más común: se paga con creces al final. La mayoría de las mejores marcas se consiguen con un ritmo constante o con la <strong>segunda mitad algo más rápida</strong> (lo que en inglés llaman <em>negative split</em>). Elige esa opción y verás cómo repartir el mismo tiempo final con una salida un poco más conservadora.</p>
 <h2>Cómo usar tus pasos intermedios</h2>
@@ -395,13 +395,13 @@ for c in CALCS:
 
     <section class="final-cta"><div class="container final-cta-inner"><p class="eyebrow">DEL DATO A LA DECISIÓN</p><h2>¿Y SI MIRAS<br>TUS <span>DATOS REALES?</span></h2><p>Sube tus entrenos de Garmin, Strava, Intervals.icu o TrainingPeaks y descubre tu forma, tu fatiga y si tu motor mejora. Gratis y en tu navegador.</p><div class="hero-actions" style="justify-content:center"><a class="button button-orange" href="laboratorio.html#informe">Analiza tus entrenos ↗</a><a class="text-link" href="pro">Conoce LAB PRO <span>↗</span></a></div></div></section>
   </main>
-""" + footer(scripts=["calc.js?v=5"])
+""" + footer(scripts=["calc.js?v=6"])
     open(c["file"], "w", encoding="utf-8").write(limpia(page))
     print("ok", c["file"])
 
 # ---------------------------------------------------------------- entrenos (planes, editor, calendario y reloj) · visible en Google
 from editor_page import EDITOR  # noqa: E402
-_ed = head("Planes de entrenamiento gratis y entrenos para tu reloj | ENDURACE LAB", "Planes de semana gratis para empezar a correr, 10K, media maratón, triatlón, bici y natación. Crea tu entreno con tus ritmos y mándalo a tu Garmin, Coros, Suunto o Wahoo con un toque.", "entrenos.html") + nav(current="Entrenos") + EDITOR + footer(scripts=["cuenta-config.js?v=3", "cuenta.js?v=21", "garmin.js?v=7", "analisis.js?v=4", "compartir.js?v=2", "editor.js?v=25"])
+_ed = head("Planes de entrenamiento gratis y entrenos para tu reloj | ENDURACE LAB", "Planes de semana gratis para empezar a correr, 10K, media maratón, triatlón, bici y natación. Crea tu entreno con tus ritmos y mándalo a tu Garmin, Coros, Suunto o Wahoo con un toque.", "entrenos.html") + nav(current="Entrenos") + EDITOR + footer(scripts=["cuenta-config.js?v=3", "cuenta.js?v=21", "garmin.js?v=7", "analisis.js?v=4", "compartir.js?v=2", "editor.js?v=26"])
 open("entrenos.html", "w", encoding="utf-8").write(limpia(_ed))
 print("ok entrenos.html")
 

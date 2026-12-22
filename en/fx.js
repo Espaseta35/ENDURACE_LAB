@@ -160,4 +160,10 @@
 })();
 
 /* Analítica de uso con PostHog en la UE, sin cookies ni grabaciones (analitica.js) */
-(() => { if (document.querySelector('script[src*="analitica.js"]')) return; const s = document.createElement("script"); s.src = "/analitica.js?v=1"; s.async = true; document.head.appendChild(s); })();
+(() => { if (document.querySelector('script[src*="analitica.js"]')) return; const s = document.createElement("script"); s.src = "/analitica.js?v=2"; s.async = true; document.head.appendChild(s); })();
+
+/* Clics en los botones que importan (data-medir="nombre", data-donde="sitio"): solo el nombre del botón, sin datos personales */
+document.addEventListener("click", e => {
+  const a = e.target.closest("[data-medir]"); if (!a || !window.Medir) return;
+  Medir(a.dataset.medir, { donde: a.dataset.donde || location.pathname });
+});

@@ -173,6 +173,21 @@
       .h-tools{grid-template-columns:1fr}.h-tool.x{grid-column:auto}.h-tool.x .v{font-size:52px}
       .h-kpis b{font-size:36px}.h-chart{min-height:280px}
     }
+    /* Elegir objetivo en la portada: un toque y estás en tu plan */
+    .h-pick{margin-top:30px}.h-pick-t{font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted,#9a968f);margin:0 0 12px;font-weight:700}
+    .h-pick-g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+    .h-pick-g a{position:relative;display:grid;gap:4px;padding:15px 34px 15px 16px;border-radius:14px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);color:inherit;text-decoration:none;transition:box-shadow .2s,background .2s,transform .2s}
+    .h-pick-g a:hover,.h-pick-g a:focus-visible{background:rgba(255,91,31,.1);box-shadow:inset 0 0 0 1px rgba(255,91,31,.7);transform:translateY(-2px)}
+    .h-pick-g a:first-child{background:linear-gradient(150deg,rgba(255,91,31,.2),rgba(255,91,31,.06));box-shadow:inset 0 0 0 1px rgba(255,91,31,.55)}
+    .h-pick-g b{font-size:.98rem;line-height:1.15}.h-pick-g small{font-size:.76rem;color:var(--muted,#9a968f)}
+    .h-pick-g i{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--orange,#ff5b1f);font-weight:700}
+    .h-pick + .h-mini{margin-top:22px;gap:6px 18px}
+    .h-mini .h-how{color:var(--orange,#ff5b1f);text-decoration:none;font-weight:600}
+    /* Botón fijo en el móvil cuando ya no se ven los objetivos */
+    .h-sticky{display:none}
+    @media(max-width:640px){.h-pick-g{grid-template-columns:1fr 1fr;gap:8px}.h-pick-g a{padding:13px 28px 13px 13px}.h-pick-g b{font-size:.92rem}.h-pick-g i{right:11px}
+      .h-sticky{display:flex;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:60;justify-content:center;align-items:center;gap:8px;padding:15px;border-radius:999px;background:var(--orange,#ff5b1f);color:#120a06;font-weight:800;text-decoration:none;box-shadow:0 10px 30px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.08);transform:translateY(140%);transition:transform .3s}
+      .h-sticky.on{transform:none}}
   </style>
   <link rel="stylesheet" href="diseno.css?v=15">
 </head>
@@ -197,9 +212,9 @@
         <div class="h-rv">
           <p class="h-e"><i></i>Running · Ciclismo · Triatlón</p>
           <h1 class="h-d">Tu plan,<span class="o">directo a tu reloj</span></h1>
-          <p class="h-lead">Elige tu objetivo, recibe cada entreno en tu reloj con tus ritmos y mira cómo mejora tu forma. Gratis y en español.</p>
-          <div class="h-ctas"><a class="button button-orange" href="entrenos#planes">Elige tu plan gratis <span>→</span></a><a class="button button-outline" href="#como">Cómo funciona</a></div>
-          <div class="h-mini"><span><b>6</b> planes de semana</span><span><b>8</b> herramientas</span><span>Garmin · Coros · Suunto · Wahoo</span></div>
+          <p class="h-lead">Elige tu objetivo y en un minuto tienes la semana en tu reloj, con tus ritmos. Gratis y en español.</p>
+          <div class="h-pick" id="objetivo"><p class="h-pick-t">¿Qué quieres conseguir?</p><div class="h-pick-g"><a href="entrenos?plan=empezar#planes" data-medir="objetivo_portada" data-donde="empezar"><b>Empezar a correr</b><small>Desde cero · 3 días</small><i aria-hidden="true">→</i></a><a href="entrenos?plan=10k#planes" data-medir="objetivo_portada" data-donde="10k"><b>Mejorar mi 10K</b><small>Ya corres · 3 días</small><i aria-hidden="true">→</i></a><a href="entrenos?plan=half#planes" data-medir="objetivo_portada" data-donde="half"><b>Media maratón</b><small>Ya corres · 4 días</small><i aria-hidden="true">→</i></a><a href="entrenos?plan=tri#planes" data-medir="objetivo_portada" data-donde="tri"><b>Empezar en triatlón</b><small>Nadar, bici y correr</small><i aria-hidden="true">→</i></a><a href="entrenos?plan=bici#planes" data-medir="objetivo_portada" data-donde="bici"><b>Mejorar en bici</b><small>Rodillo o carretera</small><i aria-hidden="true">→</i></a><a href="entrenos?plan=nado#planes" data-medir="objetivo_portada" data-donde="nado"><b>Nadar mejor</b><small>Piscina · 3 días</small><i aria-hidden="true">→</i></a></div></div>
+          <div class="h-mini"><span>Gratis</span><span>Sin registrarte</span><span>Garmin · Coros · Suunto · Wahoo</span><a href="#como" class="h-how">Cómo funciona ↓</a></div>
         </div>
         <div class="h-stage h-rv" aria-hidden="true">
           <div class="h-phone"><div class="h-scr">
@@ -244,7 +259,7 @@
             <h2 class="h-d" style="font-size:clamp(2.1rem,3.6vw,3.4rem);margin-top:20px">¿En forma<span class="o" style="display:block">o cansado?</span></h2>
             <p style="margin-top:18px;max-width:34ch">Forma, fatiga y frescura calculadas con tus propios entrenos de Garmin, Strava o TrainingPeaks. Sabes cuándo apretar y cuándo parar.</p>
             <div class="h-kpis"><div><b class="o">82</b><small>Forma</small></div><div><b>95</b><small>Fatiga</small></div><div><b>−13</b><small>Frescura</small></div><div><b class="o">+1,5</b><small>Forma en 7 días</small></div></div>
-            <p style="margin-top:28px"><a class="button button-outline" href="laboratorio#informe">Analiza tus entrenos gratis <span>→</span></a></p>
+            <p style="margin-top:28px"><a class="button button-outline" href="laboratorio#informe" data-medir="cta_portada" data-donde="informe">Analiza tus entrenos gratis <span>→</span></a></p>
           </div>
           <div class="h-card h-rv" id="graf">
             <div class="h-chart">
@@ -290,7 +305,7 @@
             <p class="h-e">Gratis</p>
             <p class="h-price">0 €<small>siempre</small></p>
             <ul><li data-mes-gratis hidden>Tu primer mes de LAB PRO, gratis</li><li>Planes de semana y entrenos a tu reloj</li><li>Informe completo de tus entrenos</li><li>Todas las calculadoras</li></ul>
-            <a class="button button-outline" href="entrenos#planes">Empezar ahora <span>→</span></a>
+            <a class="button button-outline" href="entrenos#planes" data-medir="cta_portada" data-donde="precio">Empezar ahora <span>→</span></a>
           </div>
         </div>
       </div>
@@ -311,7 +326,7 @@
       </div>
     </section>
     <section class="final-cta">
-      <div class="container final-cta-inner"><h2>¿QUÉ ENTRENAS <span>MAÑANA?</span></h2><p class="section-intro" style="margin:22px auto 34px;max-width:36ch">Elige tu plan en un minuto y tenlo mañana en tu reloj.</p><div class="hero-actions" style="justify-content:center"><a class="button button-orange" href="entrenos#planes">Empieza gratis <span>→</span></a><a class="button button-outline" href="laboratorio">Ver el laboratorio</a></div></div>
+      <div class="container final-cta-inner"><h2>¿QUÉ ENTRENAS <span>MAÑANA?</span></h2><p class="section-intro" style="margin:22px auto 34px;max-width:36ch">Elige tu plan en un minuto y tenlo mañana en tu reloj.</p><div class="hero-actions" style="justify-content:center"><a class="button button-orange" href="entrenos#planes" data-medir="cta_portada" data-donde="final">Empieza gratis <span>→</span></a><a class="button button-outline" href="laboratorio">Ver el laboratorio</a></div></div>
     </section>
   </main>
   <footer class="footer">
@@ -335,6 +350,17 @@
       const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { threshold: .12 });
       document.querySelectorAll('.h-rv').forEach(el => io.observe(el));
     } else document.querySelectorAll('.h-rv').forEach(el => el.classList.add('in'));
+  </script>
+  <a class="h-sticky" id="h-sticky" href="#objetivo" data-medir="cta_fijo">Elige tu plan gratis <span aria-hidden="true">→</span></a>
+  <script>
+    /* Aparece cuando los objetivos ya no se ven y se esconde al llegar al final (que ya tiene su botón) */
+    (() => { const b = document.getElementById("h-sticky"), o = document.getElementById("objetivo"), f = document.querySelector(".final-cta, .footer");
+      if (!b || !o || !("IntersectionObserver" in window)) return; let arriba = true, fin = false;
+      const pon = () => b.classList.toggle("on", !arriba && !fin);
+      new IntersectionObserver(([e]) => { arriba = e.isIntersecting || e.boundingClientRect.top > 0; pon(); }).observe(o);
+      if (f) new IntersectionObserver(([e]) => { fin = e.isIntersecting; pon(); }).observe(f);
+      b.addEventListener("click", e => { e.preventDefault(); o.scrollIntoView({ behavior: "smooth", block: "center" }); });
+    })();
   </script>
   <script src="fx.js" defer></script>
 </body>

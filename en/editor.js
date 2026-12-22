@@ -8,6 +8,13 @@
   const mmss = s => { s = Math.round(s); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
   const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (e) { return d; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
   const MIS = (() => { try { const k = Object.keys(localStorage).find(k => /^sb-.+-auth-token$/.test(k)); const v = k && JSON.parse(localStorage.getItem(k)); return (v && v.user && v.user.user_metadata && v.user.user_metadata.perfil) || {}; } catch (e) { return {}; } })();
+  /* Plan de semana: sesión iniciada y marcas que pide (van arriba porque pintarPlan se llama pronto) */
+  const SESION = (() => { try { return Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k)); } catch (e) { return false; } })();
+  const MR = {
+    Run: { n: "Tu 10K", ayuda: 'What you would run today, all out. Got a different race time? <a href="calculadora-ritmo-maraton">Convert it to 10K here</a>', ph: "50:00", ok: t => t >= 1500 && t <= 6000 },
+    Swim: { n: "Your pace per 100 m", ayuda: "What you can hold in an all-out 400", ph: "2:00", ok: t => t >= 60 && t <= 300 },
+  };
+  const medidoR = {};
 
   /* ---------- Deportes ---------- */
   const DEP = {
@@ -545,7 +552,8 @@
   let PL = store.get("endurace-editor-plan", null);
   if (!PL || !PLANES.some(p => p.k === PL.k) || !PL.ini || PL.ini < iso(new Date())) PL = Object.assign({ k: "", ini: lunes() }, PL && PLANES.some(p => p.k === PL.k) ? { k: PL.k } : {});
   /* Desde las páginas de planes (/planes/…): entrenos?plan=10k#planes abre ese plan */
-  { const q = new URLSearchParams(location.search).get("plan"); if (q && PLANES.some(p => p.k === q) && PL.k !== q) PL = { k: q, ini: lunes() }; }
+  const PLAN_URL = (() => { const q = new URLSearchParams(location.search).get("plan"); return q && PLANES.some(p => p.k === q) ? q : ""; })();
+  if (PLAN_URL && PL.k !== PLAN_URL) PL = { k: PLAN_URL, ini: lunes() };
   /* Monta una sesión del plan sin tocar el entreno que tienes en el editor */
   function sesion(x, fecha, cambio) {
     const W0 = W, r0 = ritmos, ab0 = ab;
@@ -585,7 +593,7 @@
     $("#ed-planes").innerHTML = PLANES.map(p => `<button type="button" role="radio" data-plan="${p.k}" aria-checked="${PL.k === p.k}"><b>${p.n}</b><small>${p.dsc}</small></button>`).join("");
     const p = PLANES.find(p => p.k === PL.k); $("#ed-semana").hidden = !p;
     store.set("endurace-editor-plan", PL);
-    paraRodillo();
+    paraRodillo(); pintarMisRitmos(); pintarInvita(false);
     if (!p) return;
     $("#ed-sem-ini").value = PL.ini; $("#ed-sem-para").textContent = p.para;
     $("#ed-sem-enviar").textContent = G.ok ? "Send the week to my Garmin ↗" : "Send the week to my watch ↗";
@@ -605,7 +613,48 @@
     const c = PL.cambios || {};
     $("#ed-sem-list").innerHTML = semana().map((x, i) => { const f = new Date(x.fecha + "T12:00:00"), r = Math.round((x.r.exacto && x.r.s ? x.r.s : x.seg || x.min * 60) / 60); return `<li${ligado() && W.plan.i === i ? ' class="on"' : ""}><span class="ed-sem-d">${DIAS[(f.getDay() + 6) % 7]}<small>${f.getDate()}</small></span><div><b>${esc(x.nombre || "Workout")}</b><small>${DEPN[x.dep]} · ${r >= 60 ? Math.floor(r / 60) + " h" + (r % 60 ? " " + r % 60 + " min" : "") : r + " min"}${c[i] ? ' · <em>changed by you</em>' : ""}</small><span class="ed-des">${esc(desglose(x))}</span></div><button type="button" class="ed-mini" data-sem="${i}">View and edit</button></li>`; }).join("");
   }
-  $("#ed-planes").addEventListener("click", e => { const b = e.target.closest("[data-plan]"); if (!b) return; PL.k = PL.k === b.dataset.plan ? "" : b.dataset.plan; PL.cambios = {}; $("#ed-sem-msg").textContent = ""; pintarPlan(); });
+  $("#ed-planes").addEventListener("click", e => { const b = e.target.closest("[data-plan]"); if (!b) return; PL.k = PL.k === b.dataset.plan ? "" : b.dataset.plan; PL.cambios = {}; $("#ed-sem-msg").textContent = ""; pintarPlan();
+    if (PL.k) { if (window.Medir) Medir("plan_elegido", { plan: PL.k, desde: "entrenos" }); alaSemana(); } });
+  function alaSemana() { setTimeout(() => { const s = $("#ed-semana"); if (s && !s.hidden) s.scrollIntoView({ behavior: "smooth", block: "start" }); }, 60); }
+
+  /* ---------- Tus ritmos dentro del plan: el plan dice «con tus ritmos», así que los pide aquí mismo ---------- */
+  function depsRitmo(p) { return [...new Set(p.s.map(x => x.dep))].filter(d => MR[d] && !(d === "Run" && p.k === "empezar")); }
+  function chipsRit(d, t) {
+    if (!t) return `<span class="mute">Add it and every workout this week will be at your pace.</span>`;
+    const r = ritmosDe(d, t), R = DEP[d].RIT;
+    return Object.keys(R).map(k => `<span><b>${R[k]}</b> ${mmss(r[k])}${d === "Swim" ? "/100" : ""}</span>`).join("");
+  }
+  function pintarMisRitmos() {
+    const box = $("#ed-misrit"), p = PLANES.find(p => p.k === PL.k); if (!box) return;
+    const ds = p ? depsRitmo(p) : []; box.hidden = !ds.length; if (!ds.length) return;
+    if (box.contains(document.activeElement)) return;   /* no repintar mientras escribes */
+    let falta = false;
+    box.innerHTML = ds.map(d => { const v = store.get("endurace-editor-ref-" + d, "") || DEP[d].def || "", t = ps(v), ok = MR[d].ok(t); if (!ok) falta = true;
+      return `<div class="ed-mr"><label for="ed-mr-${d}">${MR[d].n}<small>${MR[d].ayuda}</small></label><input id="ed-mr-${d}" data-mr="${d}" inputmode="numeric" autocomplete="off" placeholder="${MR[d].ph}" value="${esc(v)}"><div class="ed-rit" id="ed-mr-r-${d}">${chipsRit(d, ok ? t : 0)}</div></div>`; }).join("");
+    box.classList.toggle("falta", falta);
+  }
+  $("#ed-misrit").addEventListener("input", e => {
+    const i = e.target.closest("[data-mr]"); if (!i) return;
+    const d = i.dataset.mr, t = ps(i.value), ok = MR[d].ok(t);
+    store.set("endurace-editor-ref-" + d, i.value.trim());
+    $("#ed-mr-r-" + d).innerHTML = chipsRit(d, ok ? t : 0);
+    $("#ed-misrit").classList.toggle("falta", [...$("#ed-misrit").querySelectorAll("[data-mr]")].some(x => !MR[x.dataset.mr].ok(ps(x.value))));
+    if (!ok) return;
+    pintarPlanLista(); paraRodillo();
+    if (W.dep === d) { refInicial(); calcRitmos(); }
+    if (!medidoR[d]) { medidoR[d] = 1; if (window.Medir) Medir("ritmos_puestos", { dep: d, plan: PL.k }); }
+  });
+
+  /* ---------- Sin sesión: invitar a la cuenta justo cuando tiene sentido (ya tienes tu semana) ---------- */
+  function pintarInvita(enviado) {
+    const b = $("#ed-invita"); if (!b) return;
+    if (SESION || !PLANES.some(p => p.k === PL.k)) { b.hidden = true; return; }
+    b.hidden = false;
+    if (!b.dataset.visto || (enviado && b.dataset.visto !== "2")) { b.dataset.visto = enviado ? "2" : "1"; if (window.Medir) Medir("invitacion_cuenta_vista", { donde: "plan", enviado: !!enviado }); }
+    b.innerHTML = `<b>${enviado ? "Save your week to your account" : "Your plan, always with you"}</b>
+      <p>Create a free account: your paces and your race are saved on any phone, and <strong>Today</strong> shows how long until your race and what to train each day.</p>
+      <div class="fila"><a class="button button-orange" href="mi-cuenta?modo=crear&volver=entrenos" data-medir="invitacion_cuenta_clic" data-donde="plan">Create my free account <span>→</span></a><span class="ya">Already have one? <a href="mi-cuenta?modo=entrar&volver=entrenos">Log in</a></span></div>`;
+  }
   $("#ed-sem-ini").addEventListener("input", e => { if (e.target.value) { PL.ini = e.target.value; pintarPlan(); } });
   $("#ed-sem-list").addEventListener("click", e => {
     const b = e.target.closest("[data-sem]"); if (!b) return;
@@ -621,7 +670,7 @@
     if (G.ok) {
       const bt = $("#ed-sem-enviar"); bt.disabled = true; let ok = 0;
       try { for (const x of lista) { msg.textContent = `Sending to Garmin ${ok + 1} of ${lista.length}…`; await GA.enviar(x.garmin, x.fecha, paraCal(x)); ok++; } CAL.datos = null;
-        msg.textContent = `Week sent: ${ok} workouts in your Garmin Connect calendar ✓ Sync your watch.`; }
+        msg.textContent = `Week sent: ${ok} workouts in your Garmin Connect calendar ✓ Sync your watch.`; pintarInvita(true); if (window.Medir) Medir("semana_enviada", { plan: PL.k, n: ok }); }
       catch (e) { msg.textContent = (ok ? `${ok} of ${lista.length} were sent. ` : "") + String(e); }
       bt.disabled = false; return;
     }
@@ -638,7 +687,7 @@
         const ev = await res.json(); ok++;
         const hist = store.get("endurace-editor-enviados", []); hist.unshift({ id: ev.id, n: x.nombre, f: x.fecha, d: x.dep }); store.set("endurace-editor-enviados", hist.slice(0, 20));
       }
-      msg.innerHTML = `Week sent: ${ok} workouts in your Intervals.icu calendar ✓ <a href="https://intervals.icu/calendar" target="_blank" rel="noopener">See in Intervals</a>`;
+      msg.innerHTML = `Week sent: ${ok} workouts in your Intervals.icu calendar ✓ <a href="https://intervals.icu/calendar" target="_blank" rel="noopener">See in Intervals</a>`; pintarInvita(true); if (window.Medir) Medir("semana_enviada", { plan: PL.k, n: ok });
     } catch (e) { msg.textContent = (ok ? `${ok} of ${lista.length} were sent. ` : "") + (typeof e === "string" ? e : "I couldn't send it. Check your connection and try again."); }
     bt.disabled = false;
   });
@@ -965,6 +1014,7 @@
   verPestana(location.hash.slice(1) || store.get("endurace-entrenos-pest", "planes"));
   pintar();
   pintarPlan();
+  if (PLAN_URL) { const desde = document.referrer.includes(location.host) ? new URL(document.referrer).pathname : "fuera"; addEventListener("load", () => setTimeout(() => window.Medir && Medir("plan_elegido", { plan: PLAN_URL, desde }), 1500)); if ((location.hash.slice(1) || "planes") === "planes") alaSemana(); }
   if (W.plan && PL.k === W.plan.k && (location.hash.slice(1) || store.get("endurace-entrenos-pest", "planes")) === "planes") editarEnPlan(true);
   pintarGarmin();
 })();

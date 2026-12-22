@@ -22,6 +22,7 @@
     if (location.hash.includes("access_token")) recien = true;   /* vuelta del enlace del correo o de Google */
     try { u = await C.usuario(); } catch (e) { console.error(e); if (!$("#acc-login-msg").textContent || /Entrando|Creando/.test($("#acc-login-msg").textContent)) $("#acc-login-msg").textContent = C.mensaje(e); }
     if (location.hash.includes("access_token") || location.hash.includes("error")) history.replaceState(null, "", location.pathname + location.search);
+    if (u) { try { localStorage.setItem("endurace-ya-entro", "1"); } catch (e) {} await traerMarcas(u); }
     if (u && esRecuperacion) { $("#acc-recover").hidden = false; $("#acc-newpass").focus(); return; }
     if (u && volver === "laboratorio") { location.replace("laboratorio#informe"); return; }
     if (u && volver === "pro") { location.replace("pro"); return; }
@@ -30,6 +31,31 @@
     if (u && volver === "progreso") { location.replace("progreso"); return; }
     if (u && (volver === "hoy" || (recien && !volver && !esRecuperacion))) { location.replace("hoy"); return; }   /* al entrar, a tu día */
     u ? dentro(u) : fuera();
+  }
+
+  /* Las marcas que pusiste sin cuenta (en un plan o en una calculadora) pasan a «Mis datos» si allí no tienes ninguna */
+  async function traerMarcas(u) {
+    try {
+      const d = (u.user_metadata && u.user_metadata.perfil) || {}, lee = k => { try { return JSON.parse(localStorage.getItem(k)) || ""; } catch (e) { return ""; } };
+      const sg = s => { const p = String(s || "").trim().split(":").map(Number); return p.length > 1 && p.every(x => !isNaN(x)) ? p.reduce((a, v) => a * 60 + v, 0) : 0; };
+      const nuevo = { ...d }, r = lee("endurace-editor-ref-Run"), n = lee("endurace-editor-ref-Swim");
+      if (!d.m10k && sg(r) >= 1500 && sg(r) <= 6000) nuevo.m10k = r;
+      if (!d.nado && sg(n) >= 60 && sg(n) <= 300) nuevo.nado = n;
+      if (nuevo.m10k !== d.m10k || nuevo.nado !== d.nado) await Promise.race([C.guardarDatos(nuevo), new Promise(r => setTimeout(r, 4000))]);
+    } catch (e) { console.warn("marcas", e); }
+  }
+
+  /* Sin sesión: por qué merece la pena la cuenta, según de dónde vienes */
+  const DESDE = {
+    hoy: ["Tu día, en una pantalla", "Con tu cuenta, Hoy te dice qué toca entrenar, cuánto falta para tu carrera y cómo va tu forma."],
+    progreso: ["Mira cómo mejoras", "Con tu cuenta guardas cada informe y ves, mes a mes, si tu forma sube y tu motor mejora."],
+    entrenos: ["Guarda tu plan y tus ritmos", "Crea tu cuenta y lo tendrás todo en cualquier móvil: tus ritmos, tu carrera y lo que toca hoy."],
+    laboratorio: ["Guarda tus informes", "Crea tu cuenta y cada informe queda guardado para compararlo con el siguiente."],
+  };
+  function intro() {
+    const x = DESDE[volver]; if (!x) return;
+    $("#acc-top h1").innerHTML = x[0].replace(/^(\S+ \S+)\s(.*)$/, '$1<br><span class="orange">$2</span>');
+    $("#acc-intro").textContent = x[1];
   }
 
   /* ===== Entrar / crear cuenta ===== */
@@ -59,7 +85,9 @@
   function fuera() {
     $("#acc-dash").hidden = true; $("#acc-top").hidden = false; $("#acc-recover").hidden = true; $("#acc-login").hidden = false;
     if (C.google) $("#acc-google").hidden = false;
-    if (params.get("modo") === "crear") ponerModo("crear");
+    intro(); const v = $("#acc-ventajas"); if (v) v.hidden = false;
+    let ya = false; try { ya = !!localStorage.getItem("endurace-ya-entro"); } catch (e) {}
+    if (params.get("modo") === "crear" || (!ya && params.get("modo") !== "entrar")) ponerModo("crear");   /* quien no ha entrado nunca, casi siempre viene a crearla */
     if (errUrl) $("#acc-login-msg").textContent = /expired|invalid/i.test(errUrl) ? "El enlace ha caducado o ya se usó. Pide uno nuevo." : "No se ha podido entrar: " + errUrl;
   }
 

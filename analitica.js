@@ -37,7 +37,7 @@
     }
   } catch (e) {}
 
-  window.Medir = (evento, props) => { try { posthog.capture(evento, props || {}); } catch (e) {} };
+  window.Medir = (evento, props) => { try { posthog.capture(evento, props || {}, { send_instantly: true, transport: "sendBeacon" }); } catch (e) {} };  /* al momento: si es un enlace, la página cambia enseguida */
 })();
 
 /* Privacidad → «No medir mis visitas» / «Volver a medir» */

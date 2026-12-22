@@ -37,6 +37,13 @@
     .rc-zoom input{flex:1;accent-color:var(--orange)}
     .rc-acc{display:flex;gap:10px;justify-content:center;margin-top:20px;flex-wrap:wrap}
   </style>
+  <style>
+    /* Lo que ganas con la cuenta (solo sin sesión) */
+    .acc-ventajas{list-style:none;padding:0;margin:26px 0 0;display:grid;gap:10px;max-width:560px}
+    .acc-ventajas li{position:relative;padding:2px 0 2px 30px;color:var(--muted,#9a968f);font-size:.95rem;line-height:1.45}
+    .acc-ventajas li:before{content:"✓";position:absolute;left:0;top:1px;width:20px;height:20px;border-radius:50%;background:rgba(255,91,31,.15);color:var(--orange,#ff5b1f);font-size:.72rem;font-weight:800;display:grid;place-items:center}
+    .acc-ventajas b{display:block;color:var(--white,#f3f1ec);font-weight:700}
+  </style>
 </head>
 <body>
   <header class="site-header">
@@ -60,6 +67,11 @@
         <p class="eyebrow"><span class="dot"></span> MY ACCOUNT / FREE</p>
         <h1>SEE HOW<br><span class="orange">IMPROVES</span></h1>
         <p class="section-intro" id="acc-intro">Save each lab report and see, month by month, whether your fitness rises and your engine improves.</p>
+        <ul class="acc-ventajas" id="acc-ventajas" hidden>
+          <li><b>Today</b>What to train, how long until your race and how your fitness is going</li>
+          <li><b>Your paces</b>Enter your race time once and it fills in across plans and calculators</li>
+          <li><b>Your progress</b>Every report saved so you can see if you improve month by month</li>
+        </ul>
       </div>
 
       <div id="acc-off" class="acc-card" hidden>
@@ -290,7 +302,7 @@ tg.addEventListener("click", () => { const o = tg.getAttribute("aria-expanded") 
   <script src="en/entrenador.js?v=2"></script>
   <script src="en/analisis.js?v=5"></script>
   <script src="en/graficos.js?v=7"></script>
-  <script src="en/mi-cuenta.js?v=34"></script>
+  <script src="en/mi-cuenta.js?v=35"></script>
   <script src="en/fx.js" defer></script>
   <script src="en/app.js?v=15"></script>
 </body>

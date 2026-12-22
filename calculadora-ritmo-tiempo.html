@@ -56,7 +56,7 @@
       <nav class="crumbs" aria-label="Migas de pan"><a href="/">Inicio</a> / <a href="laboratorio">Laboratorio</a> / <span>Calculadora de ritmo y tiempo</span></nav>
       <div class="section-heading">
         <p class="eyebrow"><span class="dot"></span> CALCULADORA GRATIS</p>
-        <h1>CALCULADORA DE<br><span class="orange">RITMO Y TIEMPO.</span></h1>
+        <h1>CALCULADORA DE<br><span class="orange">RITMO Y TIEMPO</span></h1>
         <p class="section-intro">Mueve tu ritmo por kilómetro y verás tu tiempo final al momento. O escribe el tiempo que quieres hacer y te dice a qué ritmo tienes que ir, con tus pasos por cada punto de la carrera.</p>
       </div>
       <!-- 06 · RITMO -->
@@ -92,7 +92,7 @@
       <article class="seo-text"><h2>Ritmo, tiempo y distancia</h2>
 <p>Las tres cosas van unidas: <em>tiempo = ritmo × distancia</em>. Si sabes a qué ritmo puedes ir, sabes en cuánto acabarás; y si tienes un tiempo objetivo, sabes el ritmo que te exige. Esta calculadora lo hace en los dos sentidos y además te da tus pasos intermedios para controlar la carrera.</p>
 <h2>Ritmos para objetivos habituales</h2>
-<div class="scroll"><table><tr><th>Objetivo</th><th>Ritmo medio</th></tr>{TABLA_OBJ}</table></div>
+<div class="scroll"><table><tr><th>Objetivo</th><th>Ritmo medio</th></tr><tr><td>Maratón en 4:00</td><td>5:41 /km</td></tr><tr><td>Maratón en 3:30</td><td>4:59 /km</td></tr><tr><td>Maratón en 3:00</td><td>4:16 /km</td></tr><tr><td>Media en 2:00</td><td>5:41 /km</td></tr><tr><td>Media en 1:45</td><td>4:59 /km</td></tr><tr><td>10K en 50:00</td><td>5:00 /km</td></tr><tr><td>10K en 45:00</td><td>4:30 /km</td></tr></table></div>
 <h2>Constante o segunda mitad más rápida</h2>
 <p>Salir demasiado rápido es el error más común: se paga con creces al final. La mayoría de las mejores marcas se consiguen con un ritmo constante o con la <strong>segunda mitad algo más rápida</strong> (lo que en inglés llaman <em>negative split</em>). Elige esa opción y verás cómo repartir el mismo tiempo final con una salida un poco más conservadora.</p>
 <h2>Cómo usar tus pasos intermedios</h2>
@@ -131,7 +131,7 @@
     const tg = document.querySelector(".menu-toggle"), nv = document.querySelector(".main-nav");
     tg.addEventListener("click", () => { const o = tg.getAttribute("aria-expanded") === "true"; tg.setAttribute("aria-expanded", String(!o)); nv.classList.toggle("open", !o); });
   </script>
-  <script src="calc.js?v=5"></script>
+  <script src="calc.js?v=6"></script>
   <script src="fx.js" defer></script>
   <script src="app.js?v=15"></script>
 </body>
