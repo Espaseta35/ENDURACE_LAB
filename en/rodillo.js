@@ -81,7 +81,9 @@
   const DEV = { rodillo: null, pulso: null, sim: false, ftms: false, cp: null, cola: Promise.resolve(), crank: null };
 
   /* ---------- Bluetooth ---------- */
-  const UUID = { ftms: 0x1826, ibd: 0x2ad2, cpt: 0x2ad9, cps: 0x1818, cpm: 0x2a63, hrs: 0x180d, hrm: 0x2a37 };
+  /* Tres formas de controlar un rodillo: FTMS (el estándar), Wahoo antiguo (su canal propio) y Tacx antiguo (FE-C por Bluetooth) */
+  const UUID = { ftms: 0x1826, ibd: 0x2ad2, cpt: 0x2ad9, estado: 0x2ada, cps: 0x1818, cpm: 0x2a63, hrs: 0x180d, hrm: 0x2a37,
+    wahoo: "a026e005-0a7d-4ab3-97fa-f1500f9feb8b", fec: "6e40fec1-b5a3-f393-e0a9-e50e24dcca9e", fecRx: "6e40fec2-b5a3-f393-e0a9-e50e24dcca9e", fecTx: "6e40fec3-b5a3-f393-e0a9-e50e24dcca9e" };
   function escribir(bytes) {
     if (!DEV.cp) return Promise.resolve();
     const buf = new Uint8Array(bytes);
@@ -89,13 +91,39 @@
     return DEV.cola;
   }
   const i16 = v => { v = Math.round(v); return [v & 0xff, (v >> 8) & 0xff]; };
-  const ponerVatios = w => escribir([0x05, ...i16(lim(w, 0, 2000))]);
+  const u16 = v => { v = Math.max(0, Math.round(v)); return [v & 0xff, (v >> 8) & 0xff]; };
+  /* mensaje ANT (FE-C) con su suma de control */
+  const fec = pagina => { const m = [0xa4, 0x09, 0x4f, 0x05, ...pagina]; let c = 0; m.forEach(b => { c ^= b; }); return [...m, c]; };
+  function ponerVatios(w) {
+    w = lim(w, 0, 2000);
+    if (DEV.ctl === "wahoo") { DEV.wahooSim = false; return escribir([0x42, ...u16(w)]); }
+    if (DEV.ctl === "fec") return escribir(fec([0x31, 0xff, 0xff, 0xff, 0xff, 0xff, ...u16(w * 4)]));
+    return escribir([0x05, ...i16(w)]);
+  }
   /* Simulación: viento 0, pendiente en 0,01 %, rodadura 0,004 y aerodinámica 0,51 kg/m */
-  const ponerPendiente = g => escribir([0x11, 0, 0, ...i16(lim(g, -10, 20) * 100), 40, 51]);
+  function ponerPendiente(g) {
+    g = lim(g, -10, 20);
+    if (DEV.ctl === "wahoo") { if (!DEV.wahooSim) { DEV.wahooSim = true; escribir([0x43, ...u16((PESO + 9) * 100), ...u16(40), ...u16(510)]); } return escribir([0x46, ...u16((g / 100 + 1) * 32768)]); }
+    if (DEV.ctl === "fec") return escribir(fec([0x33, 0xff, 0xff, 0xff, 0xff, ...u16(g * 100 + 20000), 0xff]));
+    return escribir([0x11, 0, 0, ...i16(g * 100), 40, 51]);
+  }
+  /* Tacx FE-C: página 25 (potencia y cadencia) y 16 (velocidad) */
+  function leerFec(dv) {
+    if (dv.byteLength < 12 || dv.getUint8(0) !== 0xa4) return; const pg = dv.getUint8(4);
+    if (pg === 0x19) { const cad = dv.getUint8(6), w = dv.getUint8(9) | ((dv.getUint8(10) & 0x0f) << 8); S.vivo.cad = cad === 0xff ? 0 : cad; S.vivo.p = w === 0xfff ? 0 : w; S.vistos.p = S.vistos.cad = Date.now(); }
+    else if (pg === 0x10) { const v = dv.getUint16(8, true); if (v !== 0xffff) S.vivo.kmh = v / 1000 * 3.6; }
+  }
+  /* respuestas del rodillo FTMS: control denegado y calibración */
+  function respuestaFtms(dv) {
+    if (dv.byteLength < 3 || dv.getUint8(0) !== 0x80) return; const op = dv.getUint8(1), res = dv.getUint8(2);
+    if (op === 0x00 && res !== 1) { $("ro-msg").textContent = "Your trainer won't let me control it: close Zwift, the brand's app or any other connected app and connect it again."; aviso("The trainer won't accept control"); }
+    if (op === 0x13) calibracionRespuesta(res, dv);
+  }
+  function estadoFtms(dv) { if (dv.byteLength >= 2 && dv.getUint8(0) === 0x14) calibracionEstado(dv.getUint8(1)); }
 
   function leerBici(dv) {   /* Indoor Bike Data (FTMS) */
     const f = dv.getUint16(0, true); let o = 2;
-    if (!(f & 1)) o += 2;                 /* velocidad instantánea */
+    if (!(f & 1)) { S.vivo.kmh = dv.getUint16(o, true) / 100; o += 2; }   /* velocidad instantánea */
     if (f & 2) o += 2;                    /* velocidad media */
     if (f & 4) { S.vivo.cad = dv.getUint16(o, true) / 2; S.vistos.cad = Date.now(); o += 2; }
     if (f & 8) o += 2;                    /* cadencia media */
@@ -121,24 +149,61 @@
 
   async function abrirRodillo(dev) {
     const srv = await dev.gatt.connect();
-    let ftms = null; try { ftms = await srv.getPrimaryService(UUID.ftms); } catch (e) {}
+    DEV.cp = null; DEV.ctl = null; DEV.wahooSim = false;
+    let ftms = null, fecS = null; try { ftms = await srv.getPrimaryService(UUID.ftms); } catch (e) {}
+    if (!ftms) try { fecS = await srv.getPrimaryService(UUID.fec); } catch (e) {}
     if (ftms) {
       const datos = await ftms.getCharacteristic(UUID.ibd);
       datos.addEventListener("characteristicvaluechanged", e => leerBici(e.target.value));
       await datos.startNotifications();
+      try { const est = await ftms.getCharacteristic(UUID.estado); est.addEventListener("characteristicvaluechanged", e => estadoFtms(e.target.value)); await est.startNotifications(); } catch (e) {}
       try {
         DEV.cp = await ftms.getCharacteristic(UUID.cpt);
-        DEV.cp.addEventListener("characteristicvaluechanged", () => {});
-        await DEV.cp.startNotifications();
+        DEV.cp.addEventListener("characteristicvaluechanged", e => respuestaFtms(e.target.value));
+        await DEV.cp.startNotifications(); DEV.ctl = "ftms";
         await escribir([0x00]); await escribir([0x07]);   /* pedir el control y arrancar */
-      } catch (e) { DEV.cp = null; console.warn("rodillo sin control", e); }
+      } catch (e) { DEV.cp = null; DEV.ctl = null; console.warn("rodillo sin control", e); }
       DEV.ftms = true;
+    } else if (fecS) {   /* Tacx antiguo: FE-C por Bluetooth */
+      const rx = await fecS.getCharacteristic(UUID.fecRx); rx.addEventListener("characteristicvaluechanged", e => leerFec(e.target.value)); await rx.startNotifications();
+      DEV.cp = await fecS.getCharacteristic(UUID.fecTx); DEV.ctl = "fec"; DEV.ftms = false;
     } else {
       const cps = await srv.getPrimaryService(UUID.cps), m = await cps.getCharacteristic(UUID.cpm);
       m.addEventListener("characteristicvaluechanged", e => leerPotencia(e.target.value));
-      await m.startNotifications(); DEV.ftms = false; DEV.cp = null;
+      await m.startNotifications(); DEV.ftms = false;
+      try {   /* Wahoo antiguo: canal de control propio dentro del servicio de potencia */
+        DEV.cp = await cps.getCharacteristic(UUID.wahoo); try { await DEV.cp.startNotifications(); } catch (e) {}
+        DEV.ctl = "wahoo"; await escribir([0x20, 0xee, 0xfc]);
+      } catch (e) { DEV.cp = null; DEV.ctl = null; }
     }
-    S.ultimoEnvio = { w: -1, g: null, t: 0 };
+    S.ultimoEnvio = { w: -1, g: null, t: 0 }; S.ergW = null;
+  }
+  /* ---------- Calibración (spin-down, rodillos FTMS que la permiten) ---------- */
+  const CAL = { activo: false, lo: 0, hi: 0, t0: 0 };
+  function calibrar() {
+    const caja = $("ro-cal"); if (!caja) return;
+    caja.hidden = false;
+    if (DEV.ctl !== "ftms") { pintarCal("I can't calibrate this trainer from here. Do it in the brand's app (Wahoo, Tacx, Elite…) and come back.", "fin"); return; }
+    Object.assign(CAL, { activo: true, lo: 0, hi: 0, t0: Date.now(), fase: "pide" }); pintarCal("Getting calibration ready…", "pide");
+    escribir([0x13, 0x01]);
+    setTimeout(() => { if (CAL.activo && Date.now() - CAL.t0 > 89000) { CAL.activo = false; pintarCal("Calibration didn't finish. Try again.", "fin"); } }, 90000);
+  }
+  function calibracionRespuesta(res, dv) {
+    if (!CAL.activo) return;
+    if (res !== 1) { CAL.activo = false; pintarCal(res === 2 ? "Your trainer can't be calibrated from here. Do it in the brand's app." : "The trainer didn't accept the calibration. Stop pedalling for a moment and try again.", "fin"); return; }
+    if (dv.byteLength >= 7) { CAL.lo = dv.getUint16(3, true) / 100; CAL.hi = dv.getUint16(5, true) / 100; }
+    CAL.fase = "acelera"; pintarCal("", "acelera");
+  }
+  function calibracionEstado(e) {
+    if (!CAL.activo) return;
+    if (e === 4) { CAL.fase = "para"; pintarCal("Stop pedalling and wait for the wheel to stop.", "para"); }
+    else if (e === 2) { CAL.activo = false; pintarCal("Trainer calibrated ✓ It now measures power more accurately.", "fin"); }
+    else if (e === 3) { CAL.activo = false; pintarCal("Calibration failed. Try again without touching the pedals when asked.", "fin"); }
+  }
+  function pintarCal(txt, fase) {
+    const caja = $("ro-cal"); if (!caja) return;
+    const vel = fase === "acelera" ? `<p class="ro-cal-v"><b id="ro-cal-kmh">${(S.vivo.kmh || 0).toFixed(1).replace(".", ".")}</b> km/h</p><p>Pedal until you pass <b>${CAL.hi ? Math.ceil(CAL.hi) : 35} km/h</b> and then stop.</p>` : "";
+    caja.innerHTML = `<p class="k">Calibrate the trainer</p>${vel}${txt ? `<p>${txt}</p>` : ""}<button type="button" class="b2 sm" data-cal-cerrar>${fase === "fin" ? "Cerrar" : "Cancel"}</button>`;
   }
   /* ---------- Aparatos guardados: el rodillo y el pulsómetro que elegiste se conectan solos la próxima vez ---------- */
   const LS_DISP = "endurace-rodillo-aparatos";
@@ -152,7 +217,7 @@
     try { const u = window.Cuenta && Cuenta.activo ? await Cuenta.usuario() : null; SESION = !!u; PRO = !!(u && Cuenta.esPro && Cuenta.esPro(u)); } catch (e) { PRO = false; }
     pintarDisp(); if (PRO) conectarGuardados();
   }
-  const FILTRO = { rodillo: { filters: [{ services: [UUID.ftms] }, { services: [UUID.cps] }], optionalServices: [UUID.ftms, UUID.cps, UUID.hrs] }, pulso: { filters: [{ services: [UUID.hrs] }] } };
+  const FILTRO = { rodillo: { filters: [{ services: [UUID.ftms] }, { services: [UUID.fec] }, { services: [UUID.cps] }], optionalServices: [UUID.ftms, UUID.fec, UUID.cps, UUID.hrs] }, pulso: { filters: [{ services: [UUID.hrs] }] } };
   const ERROR = { rodillo: "I couldn't connect to your trainer. Check it's switched on and not connected to another app (Zwift, the brand's app…).", pulso: "I couldn't connect your heart rate monitor. If it's a chest strap, wet it and put it on before connecting." };
 
   async function usarRodillo(dev) {
@@ -209,18 +274,20 @@
     const G = guardados();
     for (const que of ["rodillo", "pulso"]) { if (!G[que] || DEV[que]) continue; const dev = await aparatoRecordado(G[que]); if (dev) conectarSolo(que, dev, false); }
   }
+  /* Si se corta, insiste: 6 intentos y, si estás rodando, sigue probando cada 5 s (la pausa automática para el crono) */
   async function reconectar(dev) {
-    if (DEV.rodillo !== dev) return;
-    DEV.cp = null; pintarDisp("Your trainer disconnected. Reconnecting…");
-    for (let k = 0; k < 5 && DEV.rodillo === dev; k++) {
-      await new Promise(r => setTimeout(r, 1500 * (k + 1)));
-      try { await abrirRodillo(dev); pintarDisp(""); if (S.corriendo) enviarAlRodillo(true); return; } catch (e) {}
+    if (DEV.rodillo !== dev || DEV.reconectando) return;
+    DEV.reconectando = true; DEV.cp = null; pintarDisp("Your trainer disconnected. Reconnecting…"); if (S.corriendo) aviso("Reconnecting your trainer…");
+    for (let k = 0; DEV.rodillo === dev && (k < 6 || S.corriendo); k++) {
+      await new Promise(r => setTimeout(r, Math.min(5000, 1200 * (k + 1))));
+      try { if (dev.gatt.connected) dev.gatt.disconnect(); await abrirRodillo(dev); DEV.reconectando = false; pintarDisp(""); if (S.corriendo) { enviarAlRodillo(true); aviso("Trainer reconnected ✓"); } return; } catch (e) {}
     }
+    DEV.reconectando = false;
     if (DEV.rodillo === dev) { DEV.rodillo = null; pintarDisp("I couldn't reconnect your trainer. Connect it again."); }
   }
   function desconectar(que) {
     const d = DEV[que]; DEV[que] = null; BUSCANDO[que] = false;
-    if (que === "rodillo") { DEV.cp = null; DEV.sim = false; }
+    if (que === "rodillo") { DEV.cp = null; DEV.ctl = null; DEV.sim = false; }
     try { d && d.gatt && d.gatt.connected && d.gatt.disconnect(); } catch (e) {}
     pintarDisp();
   }
@@ -254,9 +321,10 @@
     GRUPO = Array.from({ length: 9 }, (_, k) => ({ nombre: nombres[k], color: COLORES_GRUPO[k % COLORES_GRUPO.length], wkg: base * (.5 + Math.random() * .4), peso: 58 + Math.random() * 28,
       d: (Math.random() - .4) * 260, v: 8, lado: (k % 2 ? 1 : -1) * (.4 + Math.random() * 1.6), fase: Math.random() * 6, cad: 80 + Math.random() * 14, ritmo: Math.random() * 6, estilo: estiloAzar() }));
     /* Liebres: siempre al mismo W/kg (las tres más cerca de tu ritmo de fondo) */
+    if (S.carrera) GRUPO.forEach((b, k) => { b.d = -(k % 3) * 2.2; b.lado = -2.2 + (k % 5) * 1.1; b.wkg = base * (.6 + Math.random() * .35); });
     const ritmo = base * .68;
     [1.5, 2, 2.5, 3, 3.5, 4, 4.5].sort((a, b) => Math.abs(a - ritmo) - Math.abs(b - ritmo)).slice(0, 3).sort((a, b) => a - b).forEach((w, k) =>
-      GRUPO.push({ nombre: `Pacer ${String(w).replace(".", ".")} W/kg`, liebre: true, color: "#f3f1ec", casco: "#ff5b1f", wkg: w, peso: 72, d: 20 + k * 45, v: 8, lado: [-.6, .6, 0][k], fase: k, cad: 90, ritmo: 0, estilo: { ...estiloAzar(), diseno: "franja", acento: "#ff5b1f", bici: "#1c1d22" } }));
+      GRUPO.push({ nombre: `Pacer ${String(w).replace(".", ".")} W/kg`, liebre: true, color: "#f3f1ec", casco: "#ff5b1f", wkg: w, peso: 72, d: S.carrera ? -6 - k * 2 : 20 + k * 45, v: 8, lado: [-.6, .6, 0][k], fase: k, cad: 90, ritmo: 0, estilo: { ...estiloAzar(), diseno: "franja", acento: "#ff5b1f", bici: "#1c1d22" } }));
   }
   const LADO_YO = -.95;
   const largoVuelta = () => ESC && ESC.vuelta ? ESC.N * MT.SEG : 0;
@@ -268,6 +336,7 @@
       const p = b.liebre ? b.wkg * b.peso : b.wkg * b.peso * cambio * (g > 2 ? 1.15 : g < -2 ? .35 : 1);
       b.v += (velocidad(p, g, b.peso + 8, b.v) - b.v) * .4;
       b.d += b.v; if (!ESC.vuelta) b.d = Math.min(b.d, ESC.total + 2800);
+      if (S.carrera && !ESC.vuelta && !b.tFin && b.d >= ESC.total) b.tFin = S.t;
       b.fase += b.cad / 60 * Math.PI * 2;
       /* si te alcanza o lo alcanzas, se aparta a un lado para pasar sin atravesarte */
       const rel = relativo(b.d), lv = b.lv == null ? b.lado : b.lv;
@@ -286,12 +355,45 @@
   const mmss = s => { s = Math.round(Math.abs(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
   function pintarGrupo() {
     const caja = $("rv-grupo"); if (!caja) return;
-    const filas = GRUPO.map(b => ({ n: b.nombre, rel: relativo(b.d), c: b.color }));
+    const filas = [...GRUPO.map(b => ({ n: b.nombre, rel: relativo(b.d), c: b.color })), ...realesVivos().map(q => ({ n: q.alias + " ●", rel: relativo(q.d), c: q.color || "#3fb27f" }))];
     const gF = S.fant && S.sel.ruta ? tiempoFantasma(S.dist) : null;
     const cerca = filas.sort((a, b) => Math.abs(a.rel) - Math.abs(b.rel)).slice(0, 4).sort((a, b) => b.rel - a.rel);
     const v = Math.max(S.v, 3), gap = r => (r > 0 ? "+" : "−") + mmss(r / v);
     caja.innerHTML = `<p class="k">Near you</p>` + [...cerca.filter(f => f.rel > 0), { yo: true }, ...cerca.filter(f => f.rel <= 0)].map(f => f.yo ? `<div class="rg-f rg-yo"><i></i><span>Tú${S.rueda ? " · drafting" : ""}</span><b>${(S.v * 3.6).toFixed(1).replace(".", ".")} km/h</b></div>` : `<div class="rg-f"><i style="background:${f.c}"></i><span>${esc(f.n)}</span><b>${gap(f.rel)}</b></div>`).join("")
+      + (S.carrera && S.sel.ruta && !S.rutaHecha ? `<div class="rg-f rg-pos"><i></i><span>Position</span><b>${1 + GRUPO.filter(b => b.tFin || relativo(b.d) > 0).length + realesVivos().filter(q => relativo(q.d) > 0).length} of ${GRUPO.length + realesVivos().length + 1}</b></div>` : "")
       + (S.fant && S.sel.ruta ? `<div class="rg-f rg-fan"><i></i><span>Last time</span><b>${gF == null ? (S.fant.t ? "finished in " + ft(S.fant.t) : "–") : (S.t - gF <= 0 ? "ahead by " : "behind by ") + mmss(S.t - gF)}</b></div>` : "");
+  }
+
+  /* ---------- Social: tu nombre, clasificaciones y rodar con gente real (todo opcional) ---------- */
+  const LS_SOCIAL = "endurace-rodillo-social";
+  const social = () => Object.assign({ alias: "", clasif: false, real: false }, store.get(LS_SOCIAL, {}) || {});
+  const aliasYo = () => (social().alias || (META.nombre || "").split(" ")[0] || "Rider").slice(0, 20);
+  function guardarSocial(o) { store.set(LS_SOCIAL, o); (async () => { try { if (window.Cuenta && Cuenta.activo && await Cuenta.usuario()) { const x = await Cuenta.datos(); await Cuenta.guardarDatos({ ...x, rodilloSocial: o }); } } catch (e) {} })(); }
+  const MIID = Math.random().toString(36).slice(2, 10);
+  /* gente real: canal en directo de Supabase (solo nombre, color y posición; no se guarda) */
+  const REALES = new Map(); let CANAL = null;
+  async function abrirCanal(nombre) {
+    cerrarCanal(); const so = social(); if (!so.real || S.demo || !PRO || !window.Cuenta || !Cuenta.activo) return;
+    try { const sb = await Cuenta.sb(); CANAL = sb.channel(nombre, { config: { broadcast: { self: false } } });
+      CANAL.on("broadcast", { event: "pos" }, ({ payload: q }) => { if (q && q.id && q.id !== MIID && isFinite(q.d)) REALES.set(q.id, { ...q, visto: Date.now(), lado: q.lado != null ? q.lado : 1 }); }).subscribe(); } catch (e) { CANAL = null; }
+  }
+  function cerrarCanal() { try { CANAL && CANAL.unsubscribe(); } catch (e) {} CANAL = null; REALES.clear(); }
+  function enviarPos() { if (!CANAL) return; try { CANAL.send({ type: "broadcast", event: "pos", payload: { id: MIID, alias: aliasYo(), color: ciclistaYo().maillot, d: Math.round(S.dist), v: +S.v.toFixed(2), cad: Math.round(S.vivo.cad), lado: .6, salida: S.salida ? S.salida.id : null } }); } catch (e) {} }
+  const realesVivos = () => { const ahora = Date.now(); REALES.forEach((q, k) => { if (ahora - q.visto > 8000) REALES.delete(k); }); return [...REALES.values()]; };
+  /* clasificaciones de los tramos (tabla rodillo_marcas; solo LAB PRO y si quieres salir) */
+  async function subirMarca(clave, seg, vatios) {
+    const so = social(); if (!so.clasif || S.demo || !PRO) return;
+    try { const sb = await Cuenta.sb(), u = await Cuenta.usuario(); if (!u) return;
+      const { data: ya } = await sb.from("rodillo_marcas").select("segundos").eq("user_id", u.id).eq("tramo", clave).maybeSingle();
+      if (ya && ya.segundos <= seg) return;
+      await sb.from("rodillo_marcas").upsert({ user_id: u.id, tramo: clave, segundos: seg, alias: aliasYo(), vatios: Math.round(vatios) || null, wkg: vatios ? +(vatios / PESO).toFixed(2) : null, fecha: iso(new Date()) }, { onConflict: "user_id,tramo" });
+    } catch (e) {}
+  }
+  async function clasificacion(R) {
+    try { if (!window.Cuenta || !Cuenta.activo || !(await Cuenta.usuario())) return null; const sb = await Cuenta.sb(), claves = (R.tramos || []).map((t, i) => R.id + ":" + i); if (!claves.length) return null;
+      const { data, error } = await sb.from("rodillo_marcas").select("tramo,segundos,alias,wkg").in("tramo", claves).order("segundos").limit(200); if (error) return null;
+      return claves.map((k, i) => ({ t: R.tramos[i], filas: (data || []).filter(x => x.tramo === k).slice(0, 5) }));
+    } catch (e) { return null; }
   }
 
   /* ---------- Tramos con crono (las subidas y el sprint de cada recorrido) ---------- */
@@ -302,15 +404,16 @@
       const t = R.tramos[S.tramo.i];
       if (S.dist >= t.fin) {
         const seg = S.t - S.tramo.t0, M = store.get(LS_TRAMOS, {}) || {}, k = R.id + ":" + S.tramo.i, mejor = M[k], record = !mejor || seg < mejor;
-        if (record && !S.demo) { M[k] = seg; store.set(LS_TRAMOS, M); }
+        { const L = S.muestras.slice(-seg); subirMarca(k, seg, L.reduce((a, m) => a + m.p, 0) / Math.max(1, L.length)); }
+        if (record && !S.demo) { M[k] = seg; store.set(LS_TRAMOS, M); (async () => { try { if (window.Cuenta && Cuenta.activo && await Cuenta.usuario()) { const x = await Cuenta.datos(); await Cuenta.guardarDatos({ ...x, rodilloTramos: M }); } } catch (e) {} })(); }
         S.tramosHechos.push({ n: t.n, tipo: t.tipo, seg, mejor, record: record && !!mejor, primero: !mejor });
-        aviso(record && mejor ? `${t.n}: ${ft(seg)} · personal best!` : mejor ? `${t.n}: ${ft(seg)} · your best ${ft(mejor)}` : `${t.n}: ${ft(seg)}`); pitar(); S.tramo = null;
+        aviso(record && mejor ? `${t.n}: ${ft(seg)} · personal best!` : mejor ? `${t.n}: ${ft(seg)} · your best ${ft(mejor)}` : `${t.n}: ${ft(seg)}`); decir(record && mejor ? `${t.n}. Personal best.` : `${t.n} done.`); pitar(); S.tramo = null;
       }
       return;
     }
     R.tramos.forEach((t, i) => { if (!S.tramo && antes < t.ini && S.dist >= t.ini && S.dist < t.fin) {
       S.tramo = { i, t0: S.t }; const mejor = (store.get(LS_TRAMOS, {}) || {})[R.id + ":" + i];
-      aviso(`${t.tipo === "sprint" ? "Sprint" : "Climb"}: ${t.n}${mejor ? " · your best " + ft(mejor) : ""}`); pitar(.5); } });
+      aviso(`${t.tipo === "sprint" ? "Sprint" : "Climb"}: ${t.n}${mejor ? " · your best " + ft(mejor) : ""}`); decir(`${t.tipo === "sprint" ? "Sprint starts" : "Climb starts"}: ${t.n}.`); pitar(.5); } });
   }
 
   /* ---------- Nivel, logros y tu ciclista (en este navegador y en tu cuenta) ---------- */
@@ -334,6 +437,9 @@
       <div class="ro-lv"><b>${L}</b><div><div class="ro-lvb"><i style="width:${Math.round((P.xp - a) / (b - a) * 100)}%"></i></div><small>${P.xp - a} of ${b - a} points to level ${L + 1}</small></div></div>
       <p class="ro-tot"><span><b>${Math.round(P.km).toLocaleString("en-GB")}</b> km</span><span><b>${Math.round(P.sube).toLocaleString("en-GB")}</b> m climbed</span><span><b>${P.n}</b> workouts</span></p>
       <p class="k">Your rider</p><div class="ro-yo"><span>Jersey</span><div class="ro-sws">${sw(COLORES_YO, "m", yo.maillot)}</div><span>Helmet</span><div class="ro-sws">${sw(CASCOS_YO, "c", yo.casco)}</div></div>
+      <p class="k">With other people</p><div class="ro-soc"><label>Your name<input id="ro-alias" maxlength="20" value="${esc(social().alias)}" placeholder="${esc(aliasYo())}"></label>
+        <label class="ro-chk"><input type="checkbox" id="ro-clasif"${social().clasif ? " checked" : ""}> Show me in the segment leaderboards</label>
+        <label class="ro-chk"><input type="checkbox" id="ro-real"${social().real ? " checked" : ""}> Ride with real people (they see your name and where you are, nothing else)</label></div>
       <details class="ro-logros"><summary>Achievements · ${hechos} of ${LOGROS.length}</summary><div>${LOGROS.map(([k, n, d]) => `<span class="ro-lg${P.logros[k] ? " ok" : ""}" title="${d}"><b>${P.logros[k] ? "✓" : "·"}</b>${n}<small>${d}</small></span>`).join("")}</div></details>`;
   }
   /* Al terminar: puntos, totales y logros nuevos (la demo no cuenta) */
@@ -430,7 +536,10 @@
     try { if (!(window.Cuenta && Cuenta.activo && await Cuenta.usuario())) return; const d = await Cuenta.datos(), r = d && d.rodillo;
       if (r && (r.xp || 0) > progreso().xp) { store.set(LS_PROG, r); pintarNivel(); }
       if (d.rodilloPlan && !store.get(LS_PLANR, null)) { store.set(LS_PLANR, d.rodilloPlan); pintarPlanR(); cargarLista(); }
-      if (d.rodilloMejores && !store.get(LS_MEJ, null)) store.set(LS_MEJ, d.rodilloMejores); } catch (e) {}
+      if (d.rodilloMejores && !store.get(LS_MEJ, null)) store.set(LS_MEJ, d.rodilloMejores);
+      if (d.rodilloSocial && !store.get(LS_SOCIAL, null)) store.set(LS_SOCIAL, d.rodilloSocial);
+      if (Array.isArray(d.rodilloRutas) && !store.get(LS_MISRUTAS, null)) { store.set(LS_MISRUTAS, d.rodilloRutas); cargarLista(); }
+      if (d.rodilloTramos) { const M = store.get(LS_TRAMOS, {}) || {}; for (const k in d.rodilloTramos) if (!M[k] || d.rodilloTramos[k] < M[k]) M[k] = d.rodilloTramos[k]; store.set(LS_TRAMOS, M); } } catch (e) {}
   }
 
   /* ---------- El entreno en marcha ---------- */
@@ -446,7 +555,11 @@
     const ahora = Date.now();
     const q = paso(), erg = S.modo === "erg" && !(q && q.libre && !S.enLibre);
     if (erg && S.corriendo && !S.pausa && S.objetivo) {
-      if (forzar || (S.objetivo !== S.ultimoEnvio.w && ahora - S.ultimoEnvio.t > 900)) { ponerVatios(S.objetivo); S.ultimoEnvio = { w: S.objetivo, g: null, t: ahora }; }
+      /* suave: sube como mucho 35 W por segundo y, si la cadencia cae, el rodillo afloja para que no te claves */
+      const meta = Math.round(S.objetivo * (S.factorCad || 1)), seg = Math.max(.25, (ahora - (S.ultimoEnvio.t || 0)) / 1000);
+      S.ergW = S.ergW == null ? meta : S.ergW + lim(meta - S.ergW, -80 * seg, 35 * seg);
+      const w = Math.round(S.ergW);
+      if (forzar || (w !== S.ultimoEnvio.w && ahora - S.ultimoEnvio.t > 900)) { ponerVatios(w); S.ultimoEnvio = { w, g: null, t: ahora }; }
     } else {
       const R = S.sel && S.sel.ruta, g = !(S.corriendo && !S.pausa) ? 0 : R ? Math.round(((S.rutaHecha ? 0 : MT.pendienteEn(R, S.dist)) * S.dificultad / 100 - (S.rueda ? .8 : 0)) * 10) / 10 : S.pendiente;
       if (forzar || (g !== S.ultimoEnvio.g && (!R || ahora - S.ultimoEnvio.t > 1500))) { ponerPendiente(g); S.ultimoEnvio = { w: -1, g, t: ahora }; }
@@ -457,13 +570,23 @@
     S.i++; S.tPaso = 0; S.dPaso = 0;
     if (S.i >= S.sel.pasos.length) { S.i = S.sel.pasos.length; S.enLibre = true; aviso("Workout complete · keep riding or press Finish"); pintarRide(); }
     else { S.objetivo = objetivoDe(paso(), 0); aviso(paso().libre ? "No ERG · " + paso().n.toLowerCase() + " all out" : paso().n + " · " + objTxt(paso())); pintarRide(); }
+    if (S.i >= S.sel.pasos.length) decir("Workout complete. Well done.", true); else decirPaso(paso());
     pitar(); enviarAlRodillo(true);
   }
   function tic() {
     simular();
     const ahora = Date.now(); S.ticTs = ahora;
     ["p", "cad", "hr"].forEach(k => { if (ahora - S.vistos[k] > 4000) S.vivo[k] = 0; });
-    S.p3.push(S.vivo.p); if (S.p3.length > 3) S.p3.shift();
+    S.p3.push(S.vivo.p); if (S.p3.length > 10) S.p3.shift();
+    if (S.corriendo && S.esperaSalida > 0) {   /* esperando a que empiece la salida en grupo */
+      S.esperaSalida = Math.max(0, Math.round((new Date(S.salida.empieza) - Date.now()) / 1000)); const c = $("rv-cuenta");
+      if (c) { c.hidden = false; c.innerHTML = `<small>The ride starts in</small>${ft(S.esperaSalida)}<small>${realesVivos().length} at the start</small>`; }
+      enviarPos(); pintarVivo(); return;
+    }
+    if (S.corriendo && S.cuenta > 0) {   /* 3, 2, 1… */
+      S.cuenta--; const c = $("rv-cuenta"); if (c) { c.hidden = false; c.innerHTML = S.cuenta ? String(S.cuenta) : "¡YA!"; } if (S.cuenta) { decir(String(S.cuenta), true); pitar(.5); } else { decir("Ya", true); pitar(); setTimeout(() => { if (c) c.hidden = true; }, 900); }
+      enviarPos(); pintarVivo(); return;
+    }
     if (S.corriendo && !S.pausa) {
       /* pausa automática: si dejas de pedalear (solo con rodillo de verdad) */
       const parado = !DEV.sim && S.vivo.p === 0 && S.vivo.cad === 0;
@@ -473,7 +596,7 @@
       if (!S.autoPausa) {
         const q = paso();
         S.objetivo = q && !S.enLibre ? objetivoDe(q, S.tPaso) : 0;
-        const R = S.sel.ruta, delante = GRUPO.map(b => relativo(b.d)).filter(r => r > .5 && r < 9).sort((a, b) => a - b)[0];
+        const R = S.sel.ruta, delante = [...GRUPO.map(b => relativo(b.d)), ...realesVivos().map(q => relativo(q.d))].filter(r => r > .5 && r < 9).sort((a, b) => a - b)[0];
         S.rueda = delante != null && S.v > 5; if (S.rueda && !S.ruedaAntes) aviso("Drafting · saving energy"); S.ruedaAntes = S.rueda;
         const vt = velocidad(S.vivo.p, R ? (S.rutaHecha ? 0 : MT.pendienteEn(R, S.dist)) : S.modo === "libre" ? S.pendiente : 0, PESO + 9, S.v, S.rueda ? .68 : 1);
         S.v += (vt - S.v) * .45;
@@ -481,23 +604,52 @@
         S.t++; S.tPaso++; S.dist += S.v; S.dPaso += S.v;
         if (S.rueda) S.tRueda = (S.tRueda || 0) + 1;
         vigilarTramos(R, antes);
+        { const r = S.vivo.p / Math.max(1, FTP); let z = 0; while (z < 5 && r > ZBORDES[z]) z++; if (S.vivo.p > 0) S.zonas[z]++; }
         S.muestras.push({ ts: ahora, p: S.vivo.p, hr: S.vivo.hr, cad: Math.round(S.vivo.cad), d: Math.round(S.dist), w: S.objetivo, i: S.enLibre ? -1 : S.i, ...(R ? { alt: Math.round(MT.alturaEn(R, S.dist) * 10) / 10 } : {}) });
-        if (R && !R.vuelta && !S.rutaHecha && S.dist >= R.total) { S.rutaHecha = true; S.tRuta = S.t; aviso("Route completed in " + ft(S.t)); pitar(); enviarAlRodillo(true); }
+        if (R && !R.vuelta && !S.rutaHecha && S.dist >= R.total) { S.rutaHecha = true; S.tRuta = S.t; aviso("Route completed in " + ft(S.t)); decir("Route complete.", true); pitar(); enviarAlRodillo(true); }
         if (q && !S.enLibre) {
           const queda = q.s ? q.s - S.tPaso : q.m ? (q.m - S.dPaso) / Math.max(S.v, 1) : Infinity;
           if (queda <= 3.5 && queda > 2.5) pitar(.5);
+          if (q.s >= 40 && queda <= 10.5 && queda > 9.5) decir("Ten seconds");
+          if (q.s >= 240 && queda <= 60.5 && queda > 59.5) decir("Last minute");
           if ((q.s && S.tPaso >= q.s) || (q.m && S.dPaso >= q.m)) siguientePaso();
         }
         if (S.t % 15 === 0) guardarLocal();
+        enviarPos();
         moverGrupo();
         if (R && S.t % 5 === 0) S.traza.push(Math.round(S.dist));
       }
     }
+    /* cadencia baja en ERG: aviso y el rodillo afloja (y vuelve poco a poco) */
+    const ergYa = S.corriendo && !S.pausa && S.modo === "erg" && S.objetivo > 0 && !S.enLibre, baja = ergYa && S.vivo.cad > 0 && S.vivo.cad < 58;
+    S.tCadBaja = baja ? (S.tCadBaja || 0) + 1 : 0;
+    if (S.tCadBaja === 3) { aviso("Raise your cadence · the trainer eases off so you don't bog down"); decir("Raise your cadence", true); }
+    S.factorCad = S.tCadBaja >= 3 ? lim(S.vivo.cad / 80, .45, 1) : Math.min(1, (S.factorCad || 1) + .08);
+    /* si el rodillo deja de mandar datos a mitad, lo reconecto */
+    if (DEV.rodillo && !DEV.sim && S.corriendo && !DEV.reconectando && DEV.ctl && Date.now() - S.vistos.p > 7000) reconectar(DEV.rodillo);
+    if (CAL.activo) { const k = $("ro-cal-kmh"); if (k) k.textContent = (S.vivo.kmh || 0).toFixed(1).replace(".", "."); }
     enviarAlRodillo(false);
     pintarVivo();
   }
 
   /* ---------- Sonido corto al cambiar de paso ---------- */
+  /* ---------- Avisos por voz (la voz del propio navegador) ---------- */
+  const LS_VOZ = "endurace-rodillo-voz", EN = document.documentElement.lang === "en";
+  let vozOn = store.get(LS_VOZ, true) !== false;
+  function decir(t, urgente) {
+    if (!vozOn || !window.speechSynthesis || !t) return;
+    try { const u = new SpeechSynthesisUtterance(t); u.lang = EN ? "en-GB" : "en-GB"; u.rate = 1.05; const v = speechSynthesis.getVoices().find(x => x.lang && x.lang.toLowerCase().startsWith(EN ? "en" : "es")); if (v) u.voice = v; if (urgente) speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+  }
+  const durVoz = q => q.open ? "" : q.s ? (q.s >= 60 ? `${Math.round(q.s / 60)} ${Math.round(q.s / 60) === 1 ? "minuto" : "minutos"}` : `${q.s} seconds`) : `${(q.m / 1000).toLocaleString("en-GB", { maximumFractionDigits: 1 })} kilometres`;
+  function objVoz(q) {
+    if (q.hrz) return q.hrPct ? `heart rate at ${q.hrPct[0]} percent of threshold` : `heart rate zone ${q.hrz}`;
+    if (q.libre) return "all out";
+    const a = Math.round(FTP * q.lo / 100 * S.ajuste / 100), b = Math.round(FTP * q.hi / 100 * S.ajuste / 100);
+    return q.rampa ? `${a} to ${b} watts` : `${Math.round((a + b) / 2)} watts`;
+  }
+  const decirPaso = q => q && decir(`${q.n}. ${durVoz(q)}. ${objVoz(q)}.`, true);
+  function pintarVoz() { const b = $("rv-voz"); if (b) { b.textContent = vozOn ? "Voice" : "Voice off"; b.setAttribute("aria-pressed", String(vozOn)); } }
+  function cambiarVoz() { vozOn = !vozOn; store.set(LS_VOZ, vozOn); pintarVoz(); if (!vozOn && window.speechSynthesis) speechSynthesis.cancel(); else decir("Voice cues on", true); }
   let AC = null;
   function pitar(vol = 1) {
     try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const o = AC.createOscillator(), g = AC.createGain();
@@ -528,7 +680,7 @@
     const r = $("ro-rod"), h = $("ro-hr"), G = guardados(), dis = BT ? "" : " disabled";
     const caja = (que, nombre, extra) => {
       const g = G[que], n = g && g.name ? g.name : (que === "rodillo" ? "your trainer" : "your heart rate monitor");
-      if (DEV[que]) return `<span class="ro-ok"><i></i>${esc(DEV[que].name || nombre)}${extra || ""}</span><span class="row"><button type="button" class="b2 sm" data-cambiar="${que}">Change</button><button type="button" class="b2 sm" data-q="${que}">Disconnect</button></span>`;
+      if (DEV[que]) return `<span class="ro-ok"><i></i>${esc(DEV[que].name || nombre)}${extra || ""}</span><span class="row">${que === "rodillo" && DEV.cp ? `<button type="button" class="b2 sm" data-calibrar>Calibrate</button>` : ""}<button type="button" class="b2 sm" data-cambiar="${que}">Change</button><button type="button" class="b2 sm" data-q="${que}">Disconnect</button></span>`;
       if (BUSCANDO[que]) return `<span class="ro-busca"><i></i>Looking for ${esc(n)}… switch it on</span><button type="button" class="b2 sm" data-cambiar="${que}">Choose another</button>`;
       if (g) return `<span class="row"><button type="button" class="${que === "rodillo" ? "b1" : "b2"}" data-guardado="${que}"${dis}>Connect ${esc(n)}</button><button type="button" class="b2 sm" data-cambiar="${que}"${dis}>Choose another</button><button type="button" class="ro-olvidar" data-olvidar="${que}">Forget</button></span>`;
       return null;
@@ -559,6 +711,49 @@
       ${x.ruta ? `<span class="ro-elev">${MT.perfilSvg(x.ruta)}</span>` : L.length ? `<span class="bars ro-bars">${barras(L)}</span>` : `<span class="ro-libre">No steps</span>`}</button>`;
   }
   let LISTA = [], RUTAS_C = null, I_SES = -1;
+  /* ---------- Tus recorridos: los creas tú con tramos de distancia y pendiente ---------- */
+  const LS_MISRUTAS = "endurace-rodillo-misrutas";
+  const misRutas = () => (store.get(LS_MISRUTAS, []) || []).filter(r => r && Array.isArray(r.t) && r.t.length);
+  function guardarMisRutas(L) { store.set(LS_MISRUTAS, L.slice(0, 12)); (async () => { try { if (window.Cuenta && Cuenta.activo && await Cuenta.usuario()) { const x = await Cuenta.datos(); await Cuenta.guardarDatos({ ...x, rodilloRutas: L.slice(0, 12) }); } } catch (e) {} })(); }
+  const TEMAS_N = [["costa", "Coast"], ["campo", "Countryside"], ["alpes", "Mountains"], ["desierto", "Desert"], ["noche", "Night"]];
+  let EDITOR = null;
+  function editorRuta(r) {
+    EDITOR = r ? JSON.parse(JSON.stringify(r)) : { id: "u" + Date.now().toString(36), nombre: "", tema: "campo", t: [[3000, 0], [2000, 5], [2000, -4], [3000, 0]] };
+    pintarEditor();
+  }
+  function pintarEditor() {
+    const caja = $("ro-editor"); if (!caja) return; if (!EDITOR) { caja.hidden = true; caja.innerHTML = ""; return; }
+    const E = EDITOR, total = E.t.reduce((a, x) => a + x[0], 0); let prev = "";
+    try { prev = MT.perfilSvg(MT.construir({ ...E, id: E.id + "v" }), 400, 70); } catch (e) {}
+    caja.hidden = false;
+    caja.innerHTML = `<p class="k">Your route</p><div class="ro-ed-f"><label>Name<input id="ro-ed-n" maxlength="40" value="${esc(E.nombre)}" placeholder="My route"></label>
+      <label>Scenery<select id="ro-ed-t">${TEMAS_N.map(([k, n]) => `<option value="${k}"${E.tema === k ? " selected" : ""}>${n}</option>`).join("")}</select></label></div>
+      <div class="ro-elev ro-elev-big">${prev}</div><p class="ro-sum"><b>${kmTxt(total)} km</b> · ${E.t.length} sections</p>
+      <ol class="ro-ed-l">${E.t.map(([m, g], i) => `<li><label>km<input data-ed-m="${i}" value="${String(m / 1000).replace(".", ".")}" inputmode="decimal"></label><label>% gradient<input data-ed-g="${i}" value="${String(g).replace(".", ".")}" inputmode="decimal"></label><button type="button" class="ro-olvidar" data-ed-q="${i}">Remove</button></li>`).join("")}</ol>
+      <div class="row"><button type="button" class="b2 sm" data-ed-mas>+ Add section</button><button type="button" class="b1 sm" data-ed-ok>Save route</button><button type="button" class="b2 sm" data-ed-no>Cancel</button>${misRutas().some(r => r.id === E.id) ? `<button type="button" class="ro-olvidar" data-ed-borrar>Delete</button>` : ""}</div><p class="ro-msg" id="ro-ed-msg"></p>`;
+  }
+  function editorCambio(el) {
+    if (!EDITOR) return; const num = v => +String(v).replace(",", ".");
+    if (el.id === "ro-ed-n") EDITOR.nombre = el.value.slice(0, 40);
+    else if (el.id === "ro-ed-t") { EDITOR.tema = el.value; pintarEditor(); }
+    else if (el.dataset.edM != null) { const v = num(el.value); if (v > 0 && v <= 30) { EDITOR.t[+el.dataset.edM][0] = Math.round(v * 1000); pintarEditor(); } }
+    else if (el.dataset.edG != null) { const v = num(el.value); if (isFinite(v) && v >= -15 && v <= 20) { EDITOR.t[+el.dataset.edG][1] = Math.round(v * 10) / 10; pintarEditor(); } }
+  }
+
+  /* ---------- Salidas en grupo (tabla rodillo_salidas) ---------- */
+  let SALIDAS = [];
+  async function cargarSalidas() {
+    try { if (!window.Cuenta || !Cuenta.activo || !(await Cuenta.usuario())) return []; const sb = await Cuenta.sb();
+      const { data, error } = await sb.from("rodillo_salidas").select("id,nombre,ruta,empieza").gte("empieza", new Date(Date.now() - 30 * 60000).toISOString()).lte("empieza", new Date(Date.now() + 8 * 864e5).toISOString()).order("empieza").limit(20);
+      return error ? [] : data || []; } catch (e) { return []; }
+  }
+  async function crearSalida() {
+    const msg = $("ro-sal-msg"), n = ($("ro-sal-n").value || "").trim(), r = $("ro-sal-r").value, f = $("ro-sal-f").value;
+    if (n.length < 3 || !f) { msg.textContent = "Add a name, date and time."; return; }
+    const cuando = new Date(f); if (!(cuando > new Date())) { msg.textContent = "The ride has to be in the future."; return; }
+    try { const sb = await Cuenta.sb(); const { error } = await sb.from("rodillo_salidas").insert({ nombre: n.slice(0, 80), ruta: r, empieza: cuando.toISOString() }); if (error) throw error; msg.textContent = "Ride created ✓"; cargarLista(); }
+    catch (e) { msg.textContent = "I couldn't create it. Group rides are part of LAB PRO."; }
+  }
   /* Entrenos para el rodillo (sesiones.js): eliges tipo y duración */
   const SES = window.RodilloSesiones, LS_SES = "endurace-rodillo-ses";
   const durH = m => m < 60 ? m + " min" : m % 60 ? `${Math.floor(m / 60)} h ${m % 60}` : `${m / 60} h`;
@@ -688,15 +883,18 @@
       (async () => { iv = await deIntervalsCal(); })(),
     ]);
     RUTAS_C = RUTAS_C || (MT ? MT.RUTAS.map(r => MT.construir(r)) : []);
+    const mias = misRutas().map(r => { try { const R = MT.construir(r); return { key: "u:" + r.id, nombre: r.nombre || "My route", sub: `Yours · ${kmTxt(R.total)} km · ${R.sube} m`, pasos: [], ruta: R, origen: "mia", mia: r }; } catch (e) { return null; } }).filter(Boolean);
+    SALIDAS = await cargarSalidas();
+    const salidas = SALIDAS.map(x => { const R = RUTAS_C.find(r => r.id === x.ruta); if (!R) return null; const f = new Date(x.empieza); return { key: "g:" + x.id, nombre: x.nombre, sub: `${f.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })} · ${f.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} · ${R.nombre}`, pasos: [], ruta: R, origen: "salida", salida: x }; }).filter(Boolean);
     const rutas = RUTAS_C.map(R => ({ key: "m:" + R.id, nombre: R.nombre, sub: `${R.d} · ${kmTxt(R.total)} km · ${R.sube} m`, pasos: [], ruta: R, origen: "ruta" }));
     const ses = SES ? sesionItems() : [], tests = rap.filter(x => x.test);
     const PA = SES ? planActivo() : null, ini7 = lunesDe(hoy);
     const planR = PA ? diasPlan(PA).filter(x => x.fecha >= ini7 && x.fecha <= masD(ini7, 6)).map(itemPlan).filter(Boolean) : [];
-    LISTA = [...planR, ...cal, ...plan, ...iv, ...delEditor, ...bib, ...ses, ...rutas, ...archivos, ...tests, libre];
+    LISTA = [...planR, ...cal, ...plan, ...iv, ...delEditor, ...bib, ...salidas, ...ses, ...rutas, ...mias, ...archivos, ...tests, libre];
     I_SES = ses.length ? LISTA.indexOf(ses[0]) : -1;
     const grupo = (t, L, extra = "") => L.length || extra ? `<p class="k">${t}</p><div class="ro-g">${L.map(x => fila(x, LISTA.indexOf(x))).join("")}${extra}</div>` : "";
     const abrir = `<label class="ro-it ro-file"><span class="ro-it-t"><b>+ Open a workout file</b><small>.zwo, .erg or .mrc, from TrainingPeaks, Zwift and other apps</small></span><input type="file" id="ro-archivo" accept=".zwo,.erg,.mrc" hidden></label>`;
-    caja.innerHTML = grupo("Your trainer plan this week", planR) + grupo("From your calendar", cal) + grupo("From your weekly plan", plan) + grupo("From Intervals.icu", iv) + grupo("From your editor", delEditor) + grupo("From your library", bib) + (ses.length ? `<p class="k">Trainer workouts</p>${panelSesiones()}` : "") + grupo("Routes", rutas) +
+    caja.innerHTML = grupo("Your trainer plan this week", planR) + grupo("From your calendar", cal) + grupo("From your weekly plan", plan) + grupo("From Intervals.icu", iv) + grupo("From your editor", delEditor) + grupo("From your library", bib) + (ses.length ? `<p class="k">Trainer workouts</p>${panelSesiones()}` : "") + grupo("Group rides", salidas, PRO ? `<details class="ro-sal"><summary>+ Organise a group ride</summary><div class="ro-ed-f"><label>Name<input id="ro-sal-n" maxlength="80" placeholder="Thursday ride"></label><label>Route<select id="ro-sal-r">${RUTAS_C.map(R => `<option value="${R.id}">${esc(R.nombre)}</option>`).join("")}</select></label><label>Day and time<input id="ro-sal-f" type="datetime-local"></label></div><div class="row"><button type="button" class="b1 sm" data-sal-crear>Create ride</button></div><p class="ro-msg" id="ro-sal-msg"></p></details>` : "") + grupo("Routes", rutas) + grupo("Your routes", mias, `<button type="button" class="ro-it ro-file" data-ed-nuevo><span class="ro-it-t"><b>+ Create a route</b><small>You choose the sections: distance and gradient</small></span></button><div class="ro-editor cd" id="ro-editor" hidden></div>`) +
       grupo("Your files", archivos, abrir) + grupo("Tests", tests) + grupo("No workout", [libre]) +
       (cal.length || plan.length || iv.length ? "" : `<p class="ro-nota">The bike workouts in your calendar or weekly plan will show up here. <a href="entrenos#crear">Create one in Workouts</a>.</p>`);
     const pedido = new URLSearchParams(location.search).get("e"), prev = store.get("endurace-rodillo-sel", "");
@@ -713,8 +911,11 @@
       ${S.sel.ruta ? `<div class="ro-elev ro-elev-big">${MT.perfilSvg(S.sel.ruta, 400, 90)}</div><p class="ro-sum"><b>${kmTxt(S.sel.ruta.total)} km</b> · ${S.sel.ruta.sube} m of climbing · max ${String(S.sel.ruta.max).replace(".", ".")} %</p><p class="ro-sum">The trainer sets the gradient of each section. If it gets too hard, lower the difficulty during the ride.</p>` : L.length ? `<div class="bars ro-big">${barras(L)}</div><p class="ro-sum"><b>${hm(durTotal(L))}</b> · ${L.length} steps · with your FTP of ${FTP} W</p>
       <ol class="ro-pasos">${L.slice(0, 40).map(q => `<li><i style="background:${colorDe(pctMedio(q))}"></i><b>${durTxt(q)}</b><span>${esc(q.n)} · ${objTxt(q)}${q.cad ? ` · ${q.cad[0]}${q.cad[1] !== q.cad[0] ? "–" + q.cad[1] : ""} rpm` : ""}</span></li>`).join("")}${L.length > 40 ? `<li class="mute">and ${L.length - 40} more steps</li>` : ""}</ol>` : `<p class="ro-sum">Ride at your own pace. Change the gradient with the buttons or the arrow keys.</p>`}
       ${S.sel.para ? `<p class="ro-nota">${esc(S.sel.para)}</p>` : ""}
+      ${S.sel.ruta ? `<label class="ro-chk ro-carrera"><input type="checkbox" id="ro-carrera"${store.get("endurace-rodillo-carrera", false) || S.sel.salida ? " checked" : ""}${S.sel.salida ? " disabled" : ""}> <b>Race mode</b>: mass start with the group and pacers, and results at the finish</label><div id="ro-clasi"></div>` : ""}${S.sel.mia ? `<button type="button" class="b2 sm" data-ed-editar>Edit this route</button>` : ""}
       ${S.sel.notas ? `<p class="ro-nota"><b>From your coach</b> ${esc(S.sel.notas)}</p>` : ""}`;
     pintarEmpezar();
+    if (S.sel.ruta && (S.sel.ruta.tramos || []).length) clasificacion(S.sel.ruta).then(C => { const c = $("ro-clasi"); if (!c || !C || !C.some(x => x.filas.length)) return;
+      c.innerHTML = `<p class="k">Segment leaderboard</p>` + C.filter(x => x.filas.length).map(x => `<div class="ro-cl"><b>${esc(x.t.n)}</b><ol>${x.filas.map(f => `<li><span>${esc(f.alias)}</span><em>${ft(f.segundos)}</em></li>`).join("")}</ol></div>`).join(""); });
     if (!sinScroll && matchMedia("(max-width:900px)").matches) box.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -728,8 +929,11 @@
     S.modo = conPasos && (DEV.cp || DEV.sim) ? "erg" : "libre";
     if (!conPasos) S.enLibre = true;
     S.dificultad = 100; S.rutaHecha = false; ESC = S.sel.ruta || (MT ? MT.circuito() : null);
+    const ch = $("ro-carrera"); S.carrera = !!(S.sel.ruta && (S.sel.salida || (ch && ch.checked))); if (ch && !S.sel.salida) store.set("endurace-rodillo-carrera", ch.checked);
+    S.salida = S.sel.salida || null; S.cuenta = S.carrera ? 4 : 0; S.esperaSalida = S.salida ? Math.max(0, Math.round((new Date(S.salida.empieza) - Date.now()) / 1000)) : 0;
     { const salto = +new URLSearchParams(location.search).get("salto"); if (salto > 0) S.dist = salto; }   /* solo para pruebas: empezar en el metro que digas */
-    VIS.pos = null; activar3d(); S.traza = [0]; S.tramo = null; S.tramosHechos = []; S.tRueda = 0; S.fant = S.sel.ruta ? store.get(LS_FANT(S.sel.ruta.id), null) : null; S.fantAntes = S.fant; crearGrupo();
+    VIS.pos = null; activar3d(); S.zonas = [0, 0, 0, 0, 0, 0]; S.traza = [0];
+    abrirCanal(S.salida ? "rodillo-salida-" + S.salida.id : "rodillo-" + (S.sel.ruta ? S.sel.ruta.id : "circuito-" + (ESC ? ESC.tema : ""))); S.tramo = null; S.tramosHechos = []; S.tRueda = 0; S.fant = S.sel.ruta ? store.get(LS_FANT(S.sel.ruta.id), null) : null; S.fantAntes = S.fant; crearGrupo();
     S.objetivo = conPasos ? objetivoDe(paso(), 0) : 0;
     $("ro-prep").hidden = true; $("ro-ride").hidden = false; $("ro-fin").hidden = true;
     $("rv-pausa").textContent = "Pause"; $("ro-ride").classList.remove("pausado");
@@ -738,7 +942,8 @@
     try { lock = await navigator.wakeLock.request("screen"); } catch (e) {}
     pintarRide(); enviarAlRodillo(true);
     if (conPasos && S.modo === "libre") aviso("Your trainer doesn't allow resistance control: follow the watts yourself");
-    else { const q = paso(); aviso(S.sel.ruta ? S.sel.nombre + " · " + kmTxt(S.sel.ruta.total) + " km" : q ? q.n + " · " + objTxt(q) : "Let's ride"); }
+    else { const q = paso(); aviso(S.sel.ruta ? S.sel.nombre + " · " + kmTxt(S.sel.ruta.total) + " km" : q ? q.n + " · " + objTxt(q) : "Let's ride"); if (q && !S.sel.ruta) decirPaso(q); else decir(S.sel.nombre + ". A rodar.", true); }
+    pintarVoz(); pintarSuave();
   }
   function pausar() {
     if (!S.corriendo) return;
@@ -755,7 +960,7 @@
     try { lock && lock.release(); } catch (e) {} lock = null;
     try { document.fullscreenElement && document.exitFullscreen(); } catch (e) {}
     document.documentElement.classList.remove("ro-rodando");
-    guardarLocal(); guardarFantasma();
+    guardarLocal(); guardarFantasma(); cerrarCanal(); { const c = $("rv-cuenta"); if (c) c.hidden = true; }
     resumen();
   }
   /* Salir de la pantalla de rodar: con más de un minuto, al resumen (para guardarlo); si no, vuelta al principio */
@@ -769,6 +974,7 @@
     document.documentElement.classList.remove("ro-rodando");
     $("ro-ride").hidden = true; $("ro-prep").hidden = false;
   }
+  function ayuda() { const c = $("rv-teclas"); if (c) c.hidden = !c.hidden; }
   function cambiarModo() {
     if (S.sel.ruta) { aviso("On routes the trainer sets the gradient"); return; }
     if (!S.sel.pasos.length || S.enLibre) { aviso("No steps right now: you are in free mode"); return; }
@@ -794,13 +1000,22 @@
     $("rv-aj").textContent = ruta ? S.dificultad + " %" : erg ? S.ajuste + " %" : S.pendiente.toLocaleString("en-GB") + " %";
     dibujarPerfil();
   }
-  const p3 = () => S.p3.length ? Math.round(S.p3.reduce((a, b) => a + b, 0) / S.p3.length) : 0;
+  const LS_SUAVE = "endurace-rodillo-suave", SUAVES = [3, 10, 1];
+  const suaveN = () => SUAVES.includes(store.get(LS_SUAVE, 3)) ? store.get(LS_SUAVE, 3) : 3;
+  const p3 = () => { const L = S.p3.slice(-suaveN()); return L.length ? Math.round(L.reduce((a, b) => a + b, 0) / L.length) : 0; };
+  function pintarSuave() { const n = suaveN(), dt = $("rv-p-box") && $("rv-p-box").querySelector("dt"); if (dt) dt.textContent = "Power · " + (n === 1 ? "instant" : n + " s"); }
+  /* tiempo en cada zona de potencia durante la sesión */
+  const ZBORDES = [.55, .75, .9, 1.05, 1.2], COLZ = ["#4f6274", "#5e86a3", "#a08a6a", "#d9783c", "#ff5b1f", "#ff3b0a"];
+  function pintarZonas() {
+    const caja = $("rv-zonas"); if (!caja || !S.zonas) return; const tot = S.zonas.reduce((a, b) => a + b, 0); if (!tot) { caja.innerHTML = ""; return; }
+    caja.innerHTML = S.zonas.map((n, k) => n ? `<i style="flex:${n};background:${COLZ[k]}" title="Z${k + 1}: ${ft(n)}"></i>` : "").join("");
+  }
   function pintarVivo() {
     if ($("ro-ride").hidden) return;
     const q = paso(), libre = S.enLibre || !S.sel.pasos.length;
-    $("rv-p").textContent = p3();
+    $("rv-p").textContent = p3(); if (S.t % 5 === 0) pintarZonas();
     $("rv-hr").textContent = S.vivo.hr || "–";
-    $("rv-cad").textContent = S.vivo.cad ? Math.round(S.vivo.cad) : "–";
+    $("rv-cad").textContent = S.vivo.cad ? Math.round(S.vivo.cad) : "–"; $("rv-cad").closest(".rv-d").dataset.estado = S.tCadBaja >= 3 ? "bajo" : "";
     $("rv-v").textContent = (S.v * 3.6).toFixed(1).replace(".", ".");
     $("rv-d").textContent = (S.dist / 1000).toFixed(2).replace(".", ".");
     $("rv-t").textContent = ft(S.t);
@@ -895,7 +1110,7 @@
   function pintarCam() { const b = $("rv-cam"); if (b) { b.textContent = "Camera: " + (CAMARAS.find(c => c[0] === camaraYo()) || CAMARAS[0])[1]; b.hidden = !USA3D; } }
   function cambiarCam() { const i = CAMARAS.findIndex(c => c[0] === camaraYo()); store.set(LS_CAM, CAMARAS[(i + 1) % CAMARAS.length][0]); pintarCam(); aviso((CAMARAS.find(c => c[0] === camaraYo()) || CAMARAS[0])[1]); }
   let M3 = null, USA3D = false;
-  function cargar3d() { if (M3 || store.get(LS_GFX, "3d") !== "3d") return; import("/rodillo3d/motor3d.js?v=3").then(m => { try { M3 = m.crear($("rv-3d")); } catch (e) { M3 = null; } if (S.corriendo && M3) activar3d(); }).catch(() => { M3 = null; }); }
+  function cargar3d() { if (M3 || store.get(LS_GFX, "3d") !== "3d") return; import("/rodillo3d/motor3d.js?v=5").then(m => { try { M3 = m.crear($("rv-3d")); } catch (e) { M3 = null; } if (S.corriendo && M3) activar3d(); }).catch(() => { M3 = null; }); }
   function activar3d() {
     USA3D = false;
     if (M3 && ESC && store.get(LS_GFX, "3d") === "3d") { try { M3.mundo(ESC); USA3D = true; } catch (e) { console.warn("3d", e); USA3D = false; } }
@@ -922,7 +1137,8 @@
       b.lv = b.lv == null ? b.lado : b.lv; b.lv += ((b.ladoObj == null ? b.lado : b.ladoObj) - b.lv) * Math.min(1, dt * 1.6);
       return { d, lado: b.lv, color: b.color, casco: b.casco, estilo: b.estilo, nombre: b.nombre, fase: b.fv };
     });
-    const otrosMapa = GRUPO.map(b => ({ pos: b.d }));
+    for (const q of realesVivos()) { const dd = relativo(q.d + (mov ? q.v * Math.min(2, (Date.now() - q.visto) / 1000) : 0)) - (pos - S.dist); otros.push({ d: dd, lado: q.lado, color: q.color || "#3fb27f", nombre: q.alias + " ●", real: true, fase: performance.now() / 1000 * (q.cad || 85) / 60 * Math.PI * 2, estilo: { diseno: "franja", acento: "#f3f1ec" } }); }
+    const otrosMapa = [...GRUPO.map(b => ({ pos: b.d })), ...realesVivos().map(q => ({ pos: q.d, real: true }))];
     VIS.fase += mov ? (S.vivo.cad || 0) / 60 * Math.PI * 2 * dt : 0;
     const fp = S.sel && S.sel.ruta ? fantasmaEn(S.t + extra) : null;
     if (fp != null) { otros.push({ d: fp - pos, lado: .9, color: "#9cc3df", nombre: "Your last time", fase: performance.now() / 1000 * 9, alfa: .45, fantasma: true, estilo: { diseno: "liso", bici: "#9cc3df", casco: "#cfe3f1", culote: "#5e86a3", piel: "#cfe3f1", calcetin: "#cfe3f1", zapatilla: "#cfe3f1" } }); otrosMapa.push({ pos: fp, fantasma: true }); }
@@ -974,7 +1190,7 @@
     $("rf-test").hidden = !nuevo;
     if (nuevo) $("rf-test").innerHTML = `<p class="k">Your FTP test</p><p>Average of your 20 minutes: <b>${st.mejor20} W</b>. Your estimated FTP is <b>${nuevo} W</b>${R.ftp ? ` (was ${R.ftp} W)` : ""}.</p><button type="button" class="b1" id="rf-ftp">Use ${nuevo} W as my FTP</button>`;
     $("rf-msg").textContent = "";
-    $("rf-iv").hidden = !claveIV();
+    $("rf-iv").hidden = !claveIV(); $("rf-strava").hidden = !FN_STRAVA || !!R.demo;
     $("rf-guardar").disabled = false; $("rf-guardar").textContent = "Save to my account";
     $("rf-guardar").hidden = $("rf-tcx").hidden = !!R.demo; if (R.demo) $("rf-iv").hidden = true;
     if (R.demo) $("rf-msg").innerHTML = PRO ? "That was a demo with simulated data: it isn't saved." : `That was a demo with simulated data. With <a href="pro#precios">LAB PRO</a> you connect your trainer and heart rate monitor, and save your workouts.`;
@@ -993,6 +1209,10 @@
       <div class="rf-pasos">${cu.pasos.map(x => `<span class="${x.e}" title="${esc(x.n)}: ${x.real} W of ${x.obj} W"><small>${esc(x.n)} ${x.num}</small><b>${x.real} W</b><small>target ${x.obj}</small></span>`).join("")}</div>`;
     if (pg && pg.mej) h += `<p class="k">Your best power</p>${pg.mej.rec.length ? `<p class="rf-rec">New record at ${pg.mej.rec.map(durN).join(", ")}!</p>` : ""}${curvaSvg(pg.mej.hoy, pg.mej.G)}
       <div class="rf-mej">${DURS.filter(d => pg.mej.hoy[d]).map(d => `<span class="${pg.mej.rec.includes(d) ? "rec" : ""}"><small>${durN(d)}</small><b>${pg.mej.hoy[d]} W</b><em>best ${pg.mej.G[d].w}</em></span>`).join("")}</div><p class="ro-nota"><i class="lg lg-p"></i>Today <i class="lg lg-o"></i>Your best on the trainer</p>`;
+    if (R.inicio === S.inicio && S.carrera && S.rutaHecha) {
+      const L = [{ n: "Tú", t: S.tRuta, yo: true }, ...GRUPO.filter(b => b.tFin).map(b => ({ n: b.nombre, t: b.tFin })), ...(S.fantAntes && S.fantAntes.t ? [{ n: "Your last time", t: S.fantAntes.t }] : [])].sort((a, b) => a.t - b.t), pos = L.findIndex(x => x.yo) + 1;
+      h += `<p class="k">Race results</p><p class="rf-rec">You finished ${pos} of ${L.length + GRUPO.filter(b => !b.tFin).length}</p><ol class="rf-tr">${L.slice(0, 10).map((x, i) => `<li${x.yo ? ' class="yo"' : ""}><span>${i + 1}. ${esc(x.n)}</span><b>${ft(x.t)}</b><small>${i ? "+" + ft(x.t - L[0].t) : ""}</small></li>`).join("")}</ol>`;
+    }
     if (tramos.length) h += `<p class="k">Your segments</p><ul class="rf-tr">${tramos.map(t => `<li><span>${esc(t.n)}</span><b>${ft(t.seg)}</b>${t.record ? `<em>Personal best</em>` : t.primero ? `<em class="pr0">First time</em>` : `<small>your best ${ft(t.mejor)}</small>`}</li>`).join("")}</ul>`;
     h += `<div id="rf-forma"></div>`;
     caja.innerHTML = h; caja.hidden = !h;
@@ -1085,22 +1305,48 @@ ${pts}
 </TrainingCenterDatabase>`;
   }
   const nombreArchivo = R => `endurace-rodillo-${R.fecha}-${String(R.nombre).toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 40)}.tcx`;
-  function descargar() {
-    const b = new Blob([tcx(FIN)], { type: "application/vnd.garmin.tcx+xml" }), a = document.createElement("a");
-    a.href = URL.createObjectURL(b); a.download = nombreArchivo(FIN); document.body.appendChild(a); a.click(); a.remove();
+  const fitDe = R => window.RodilloFIT ? window.RodilloFIT.crear(R) : null;
+  function descargar(formato) {
+    const fit = formato !== "tcx" && fitDe(FIN), b = fit ? new Blob([fit], { type: "application/octet-stream" }) : new Blob([tcx(FIN)], { type: "application/vnd.garmin.tcx+xml" }), a = document.createElement("a");
+    a.href = URL.createObjectURL(b); a.download = nombreArchivo(FIN).replace(/\.tcx$/, fit ? ".fit" : ".tcx"); document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
   async function aIntervals() {
     const k = claveIV(), msg = $("rf-msg"); if (!k) return;
     msg.textContent = "Uploading to Intervals.icu…";
     try {
-      const fd = new FormData(); fd.append("file", new Blob([tcx(FIN)], { type: "application/xml" }), nombreArchivo(FIN));
+      const fit = fitDe(FIN), fd = new FormData(); fd.append("file", fit ? new Blob([fit], { type: "application/octet-stream" }) : new Blob([tcx(FIN)], { type: "application/xml" }), nombreArchivo(FIN).replace(/\.tcx$/, fit ? ".fit" : ".tcx"));
       const r = await fetch("https://intervals.icu/api/v1/athlete/0/activities?name=" + encodeURIComponent(FIN.nombre), { method: "POST", headers: { Authorization: "Basic " + btoa("API_KEY:" + k) }, body: fd });
       if (r.status === 401 || r.status === 403) throw "Intervals.icu doesn't accept your key. Reconnect it in Workouts → My watch.";
       if (!r.ok) throw `Intervals.icu responded with an error (${r.status}).`;
       msg.innerHTML = `Uploaded to Intervals.icu ✓ <a href="https://intervals.icu/activities" target="_blank" rel="noopener">View it</a>`;
     } catch (e) { msg.textContent = typeof e === "string" ? e : "I couldn't upload it. Download the file and upload it yourself."; }
   }
+  /* ---------- Strava (función «strava» en Supabase; se activa poniendo su nombre en cuenta-config.js) ---------- */
+  const FN_STRAVA = (window.ENDURACE_CUENTA || {}).strava || "";
+  async function strava(body) { const { data, error } = await (await Cuenta.sb()).functions.invoke(FN_STRAVA, { body }); if (error) { let m = ""; try { m = (await error.context.json()).error; } catch (e) {} throw m || "Strava isn't responding right now."; } return data; }
+  const b64 = u8 => { let s = ""; for (let i = 0; i < u8.length; i += 8192) s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); return btoa(s); };
+  async function aStrava() {
+    const msg = $("rf-msg"); if (!FN_STRAVA || !FIN) return;
+    try {
+      if (!(window.Cuenta && Cuenta.activo && await Cuenta.usuario())) { msg.innerHTML = `Log in to upload it to Strava. <a href="mi-cuenta?volver=rodillo">Log in</a>`; return; }
+      msg.textContent = "Connecting to Strava…";
+      const e = await strava({ accion: "estado" });
+      if (!e.conectado) { const st = Math.random().toString(36).slice(2); store.set("endurace-strava-estado", st); guardarLocal(true); const r = await strava({ accion: "url", state: st }); location.href = r.url; return; }
+      msg.textContent = "Uploading to Strava…";
+      const r = await strava({ accion: "subir", fit: b64(fitDe(FIN)), nombre: FIN.nombre, descripcion: "Indoor trainer · ENDURACE LAB" });
+      msg.innerHTML = `Uploaded to Strava ✓ ${r.id ? `<a href="https://www.strava.com/athlete/training" target="_blank" rel="noopener">View it on Strava</a> (it takes a minute to appear)` : ""}`;
+    } catch (err) { msg.textContent = typeof err === "string" ? err : "I couldn't upload it to Strava. Download the .FIT file and upload it yourself."; }
+  }
+  /* vuelta de Strava con ?code=…&state=… */
+  async function volverDeStrava() {
+    const q = new URLSearchParams(location.search), code = q.get("code"), st = q.get("state"); if (!code || !FN_STRAVA) return;
+    history.replaceState(null, "", location.pathname);
+    if (st !== store.get("endurace-strava-estado", "")) { $("ro-msg").textContent = "The Strava connection has expired. Try again."; return; }
+    try { await strava({ accion: "canjear", code }); $("ro-msg").textContent = "Strava connected ✓ You can now upload your workouts with one tap."; const r = store.get(LS_REC, null); if (r && r.M && r.M.length >= 60) { resumen(r); $("rf-msg").textContent = "Strava connected ✓ Press “Upload to Strava”."; } }
+    catch (err) { $("ro-msg").textContent = typeof err === "string" ? err : "I couldn't connect to Strava."; }
+  }
+
   /* Guardar en tu cuenta: una fila más en tus entrenos (los mismos que usan tu informe y tu calendario) */
   const csvFilas = t => { const out = []; let f = [], c = "", q = false;
     for (let i = 0; i < t.length; i++) { const ch = t[i];
@@ -1147,8 +1393,9 @@ ${pts}
     } catch (e) { return null; }
   }
   /* Copia de seguridad en el navegador por si se cierra la página a mitad */
-  function guardarLocal() {
-    if (!S.muestras.length || S.demo) return;
+  function guardarLocal(forzar) {
+    if (!forzar && (!S.muestras.length || S.demo)) return;
+    if (forzar && FIN) { store.set(LS_REC, { nombre: FIN.nombre, fecha: FIN.fecha, inicio: FIN.inicio, M: FIN.M, test: FIN.test, ftp: FIN.ftp, t: Date.now() }); return; }
     const M = S.muestras.length > 14400 ? S.muestras.slice(-14400) : S.muestras;
     store.set(LS_REC, { nombre: S.sel.nombre, fecha: iso(new Date(S.inicio)), inicio: S.inicio, M, test: S.sel.test, ftp: FTP, t: Date.now() });
   }
@@ -1168,6 +1415,17 @@ ${pts}
       if (t.dataset.planEmpezar) { const m = +((document.querySelector("[data-plan-mult][aria-pressed=true]") || {}).dataset || {}).planMult || 1; guardarPlan({ id: t.dataset.planEmpezar, ini: t.dataset.ini, mult: m, hechos: {} }); pintarPlanR(); cargarLista(); return; }
       if (t.dataset.planDejar != null) { if (!confirm("Leave this plan? Your progress on it will be deleted.")) return; store.set(LS_PLANR, null); guardarPlan(null); pintarPlanR(); cargarLista(); return; }
       if (t.dataset.planDia) { const i = LISTA.findIndex(x => x.key === "pr:" + t.dataset.planDia); if (i >= 0) elegir(i); return; }
+      if (t.dataset.edNuevo != null) return editorRuta(null);
+      if (t.dataset.edEditar != null && S.sel && S.sel.mia) { editorRuta(S.sel.mia); const c = $("ro-editor"); if (c) c.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
+      if (t.dataset.edMas != null && EDITOR) { if (EDITOR.t.length < 30) EDITOR.t.push([2000, 0]); return pintarEditor(); }
+      if (t.dataset.edQ != null && EDITOR) { if (EDITOR.t.length > 1) EDITOR.t.splice(+t.dataset.edQ, 1); return pintarEditor(); }
+      if (t.dataset.edNo != null) { EDITOR = null; return pintarEditor(); }
+      if (t.dataset.edBorrar != null && EDITOR) { if (!confirm("Delete this route?")) return; guardarMisRutas(misRutas().filter(r => r.id !== EDITOR.id)); EDITOR = null; return cargarLista(); }
+      if (t.dataset.edOk != null && EDITOR) { const tot = EDITOR.t.reduce((a, x) => a + x[0], 0); if (tot < 1000 || tot > 120000) { $("ro-ed-msg").textContent = "The route has to be between 1 and 120 km."; return; }
+        EDITOR.nombre = (EDITOR.nombre || "").trim() || "My route"; const L = misRutas().filter(r => r.id !== EDITOR.id); L.unshift(EDITOR); guardarMisRutas(L); store.set("endurace-rodillo-sel", "u:" + EDITOR.id); RUTAS_C = null; EDITOR = null; return cargarLista(); }
+      if (t.dataset.salCrear != null) return crearSalida();
+      if (t.dataset.calibrar != null) return calibrar();
+      if (t.dataset.calCerrar != null) { if (CAL.activo && DEV.ctl === "ftms") escribir([0x13, 0x02]); CAL.activo = false; $("ro-cal").hidden = true; return; }
       if (t.dataset.yoM || t.dataset.yoC) { const y = store.get(LS_YO, {}) || {}; if (t.dataset.yoM) y.maillot = t.dataset.yoM; else y.casco = t.dataset.yoC; store.set(LS_YO, y); return pintarNivel(); }
       if (t.dataset.sel != null) return elegir(+t.dataset.sel);
       if (t.dataset.q) return desconectar(t.dataset.q);
@@ -1188,7 +1446,11 @@ ${pts}
         case "rv-modo": return cambiarModo();
         case "rv-menos": return ajustar(-1);
         case "rv-mas": return ajustar(1);
-        case "rf-tcx": return descargar();
+        case "rf-tcx": return descargar("fit");
+        case "rf-tcx2": return descargar("tcx");
+        case "rf-strava": return aStrava();
+        case "rv-voz": return cambiarVoz();
+        case "rv-ayuda": return ayuda();
         case "rf-iv": return aIntervals();
         case "rf-guardar": return guardarCuenta();
         case "rf-ftp": { const v = Math.round(FIN.st.mejor20 * .95); FTP = v; store.set(LS_FTP, v); $("ro-ftp").value = v;
@@ -1200,11 +1462,18 @@ ${pts}
       }
     });
     $("ro-vol").addEventListener("click", e => { try { if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) { e.preventDefault(); history.back(); } } catch (_) {} });
-    document.addEventListener("change", e => { if (e.target.id === "ro-archivo" && e.target.files[0]) abrirArchivo(e.target.files[0]); });
+    document.addEventListener("input", e => { if (e.target.id === "ro-ed-n") editorCambio(e.target); });
+    document.addEventListener("change", e => {
+      const el = e.target; if (el.closest && el.closest("#ro-editor")) return editorCambio(el);
+      if (el.id === "ro-alias") { const so = social(); so.alias = el.value.trim().slice(0, 20); guardarSocial(so); return; }
+      if (el.id === "ro-clasif" || el.id === "ro-real") { const so = social(); so[el.id === "ro-clasif" ? "clasif" : "real"] = el.checked; guardarSocial(so); return; } if (e.target.id === "ro-archivo" && e.target.files[0]) abrirArchivo(e.target.files[0]); });
     document.addEventListener("keydown", e => {
       if ($("ro-ride").hidden || /input|select|textarea/i.test(e.target.tagName)) return;
       if (e.code === "Space") { e.preventDefault(); pausar(); }
-      else if (e.key === "Escape") salir();
+      else if (e.key === "Escape") { const c = $("rv-teclas"); if (c && !c.hidden) c.hidden = true; else salir(); }
+      else if (e.key === "v" || e.key === "V") cambiarVoz();
+      else if (e.key === "?") ayuda();
+      else if (e.key === "p" || e.key === "P") { const i = SUAVES.indexOf(suaveN()); store.set(LS_SUAVE, SUAVES[(i + 1) % SUAVES.length]); pintarSuave(); }
       else if ((e.key === "c" || e.key === "C") && USA3D) cambiarCam();
       else if (e.key === "ArrowUp" || e.key === "ArrowRight") { e.preventDefault(); ajustar(1); }
       else if (e.key === "ArrowDown" || e.key === "ArrowLeft") { e.preventDefault(); ajustar(-1); }
@@ -1214,7 +1483,8 @@ ${pts}
     window.addEventListener("resize", () => { if (!$("ro-ride").hidden) dibujarPerfil(); if (!$("ro-fin").hidden && FIN) dibujarFin(FIN.M); });
     const rec = store.get(LS_REC, null);
     if (rec && rec.M && rec.M.length >= 60 && Date.now() - rec.t < 2 * 864e5) { $("ro-rec").hidden = false; $("ro-rec-txt").textContent = `${rec.nombre} · ${hm(rec.M.length)}`; }
-    pintarDisp(); cargarLista(); comprobarPro(); pintarNivel(); pintarPlanR(); traerProgreso(); cargar3d();
+    $("rv-p-box").addEventListener("click", () => { const i = SUAVES.indexOf(suaveN()); store.set(LS_SUAVE, SUAVES[(i + 1) % SUAVES.length]); pintarSuave(); });
+    pintarDisp(); cargarLista(); comprobarPro(); pintarNivel(); pintarPlanR(); traerProgreso(); cargar3d(); volverDeStrava();
     /* el FTP y el peso de tu perfil, si los tienes y no has puesto otros aquí */
     (async () => { try { if (window.Cuenta && Cuenta.activo && await Cuenta.usuario()) { const d = (await Cuenta.datos()) || {};
       if (!store.get(LS_FTP, 0) && +d.ftp) { FTP = +d.ftp; $("ro-ftp").value = FTP; const i = LISTA.indexOf(S.sel); if (i >= 0) elegir(i, true); }

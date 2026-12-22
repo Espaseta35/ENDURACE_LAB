@@ -13,5 +13,7 @@ window.ENDURACE_CUENTA = {
   captacion: "captacion",
   /* Rodillo: guarda las sesiones como actividad y marca el calendario */
   rodillo: "bright-action",
+  /* Strava (subir sesiones del rodillo): nombre de la función en Supabase. Vacío = el botón no sale */
+  strava: "",
   turnstile: "0x4AAAAAAGzVaDrVhnXFBBJQ"
 };

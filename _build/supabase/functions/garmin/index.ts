@@ -245,8 +245,9 @@ async function aviso(cuerpo: any) {
 }
 /* Al desconectar (desde aquí o desde Garmin) se borra todo lo de Garmin de ese usuario */
 async function borrarDatos(userId: string) {
-  await admin.from("garmin_actividades").delete().eq("user_id", userId);
-  await admin.from("garmin_detalles").delete().eq("user_id", userId);
+  /* las sesiones del rodillo de la web (rodillo-…) no son de Garmin: se quedan */
+  await admin.from("garmin_actividades").delete().eq("user_id", userId).not("summary_id", "like", "rodillo-%");
+  await admin.from("garmin_detalles").delete().eq("user_id", userId).not("activity_id", "like", "rodillo-%");
   await admin.from("calendario").delete().eq("user_id", userId);
   await admin.from("garmin_conexiones").delete().eq("user_id", userId);
 }

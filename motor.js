@@ -21,6 +21,11 @@
     { id: "cuervo", nombre: "Puerto del Cuervo", d: "Un puerto largo de verdad", tema: "alpes", subidas: ["Puerto del Cuervo"], sprint: [1200, "Sprint del pueblo"], t: [[2500, .5], [1000, 4], [2000, 6], [2000, 7.5], [1500, 8.5], [1000, 6.5], [500, 2], [3000, -6.5], [1500, 0]] },
     { id: "colinas", nombre: "Las tres colinas", d: "Tres subidas cortas para apretar", tema: "campo", subidas: ["Primera colina", "Colina del molino", "La última colina"], sprint: [5900, "Sprint de la granja"], t: [[2500, 0], [1500, 5], [1200, -4.5], [2000, .5], [2000, 6.5], [1500, -5.5], [1500, .5], [1200, 8], [1500, -6], [2000, 0]] },
     { id: "desierto", nombre: "Desierto rojo", d: "Sube y baja sin parar", tema: "desierto", subidas: ["Duna larga", "Paso del cañón", "Mesa roja", "Alto del coyote", "Loma final"], sprint: [11000, "Sprint del oasis"], t: [[1500, 0], [900, 3], [700, -2.5], [1100, 4], [900, -3.5], [1500, 1.5], [800, 5], [1000, -4], [1200, 2.5], [900, -2], [2000, 0]] },
+    { id: "lago", nombre: "Vuelta al lago", d: "Llano y rápido entre árboles", tema: "campo", subidas: ["Repecho del embarcadero", "Cuesta del mirador"], sprint: [9000, "Sprint del puente"], t: [[3000, 0], [600, 2.8], [600, -2], [5000, .3], [500, 3.2], [500, -2.5], [6000, 0], [2000, .5], [2000, 0]] },
+    { id: "nieves", nombre: "Alto de las Nieves", d: "Un puerto de 12 km al 7 %", tema: "alpes", subidas: ["Alto de las Nieves"], sprint: [800, "Sprint de la aldea"], t: [[2000, .5], [2000, 6], [3000, 7], [3000, 7.5], [2000, 8], [1000, 6], [4000, -7], [2000, 0]] },
+    { id: "sierra", nombre: "Rampas de la sierra", d: "Cuestas cortas y muy duras", tema: "desierto", subidas: ["Rampa del pozo", "Rampa del águila", "Rampa final"], sprint: [6500, "Sprint de la venta"], t: [[2000, 0], [500, 12], [800, -6], [1500, 1], [600, 14], [900, -7], [2000, .5], [700, 13], [1200, -6], [1500, 0]] },
+    { id: "crono", nombre: "Contrarreloj del puerto", d: "15 km llanos para ir a tope", tema: "costa", subidas: [], sprint: [14500, "Sprint de meta"], t: [[15000, 0]] },
+    { id: "fondo", nombre: "Gran fondo de las dos cimas", d: "42 km con dos puertos", tema: "alpes", subidas: ["Collado del Roble", "Cima del Halcón"], sprint: [20000, "Sprint del valle"], t: [[5000, .5], [4000, 5.5], [2000, 6.5], [5000, -5], [6000, .5], [3000, 6], [3000, 7.5], [5000, -6], [9000, 0]] },
     { id: "muro", nombre: "El muro de medianoche", d: "Llano para calentar y un kilómetro al 11 %", tema: "noche", subidas: ["El muro"], sprint: [3000, "Sprint de las farolas"], t: [[5000, 0], [500, 4], [1000, 11], [400, 3], [2500, -3], [1000, 0]] },
   ];
   /* Circuito llano para los entrenos por vatios (el paisaje cambia cada día) */
@@ -53,9 +58,18 @@
     const porSeg = new Map(); obj.forEach(o => { if (!porSeg.has(o.i)) porSeg.set(o.i, []); porSeg.get(o.i).push(o); });
     let sube = 0, max = 0; for (let k = 0; k < Math.round(total / SEG); k++) { if (g[k] > 0) sube += g[k] / 100 * SEG; max = Math.max(max, g[k]); }
     const montes = [0, 1, 2].map(() => Array.from({ length: 24 }, () => R()));
-    let ang = 0, mx = 0, my = 0; const mapa = [[0, 0]];
-    for (let k = 0; k < N; k++) { ang += c[k] * .004; mx += Math.sin(ang) * SEG; my -= Math.cos(ang) * SEG; if (k % 8 === 7) mapa.push([mx, my]); }
-    return { ...r, total, N, g, y, c, obj, porSeg, mapa, tramos, vuelta: !!vuelta, sube: Math.round(sube), max: Math.round(max * 10) / 10, montes };
+    let ang = 0, mx = 0, my = 0, mapa = [[0, 0]], lazo = null;
+    if (vuelta) {   /* circuito cerrado: una vuelta que acaba donde empieza, sin saltos al dar la vuelta */
+      const f1 = R() * 6, f2 = R() * 6, f3 = R() * 6, rr = t => 1 + .22 * Math.sin(2 * t + f1) + .1 * Math.sin(3 * t + f2) + .05 * Math.sin(5 * t + f3);
+      const M = 4000, px0 = [], pz0 = [], acum = [0];
+      for (let k = 0; k <= M; k++) { const t = k / M * Math.PI * 2, r0 = rr(t); px0.push(Math.cos(t) * r0); pz0.push(-Math.sin(t) * r0); if (k) acum.push(acum[k - 1] + Math.hypot(px0[k] - px0[k - 1], pz0[k] - pz0[k - 1])); }
+      const esc = N * SEG / acum[M], xs = new Float32Array(N + 1), zs = new Float32Array(N + 1), as = new Float32Array(N + 1); let j = 0;
+      for (let k = 0; k <= N; k++) { const d = (k % N) / N * acum[M]; while (j < M && acum[j + 1] < d) j++; const t = (d - acum[j]) / Math.max(1e-9, acum[j + 1] - acum[j]); xs[k] = (px0[j] + (px0[j + 1] - px0[j]) * t) * esc; zs[k] = (pz0[j] + (pz0[j + 1] - pz0[j]) * t) * esc; if (k === N) { xs[k] = xs[0]; zs[k] = zs[0]; } }
+      let prev = 0; for (let k = 0; k <= N; k++) { const a = Math.atan2(xs[(k + 1) % N] - xs[k % N], -(zs[(k + 1) % N] - zs[k % N])); let u = a; while (u - prev > Math.PI) u -= Math.PI * 2; while (u - prev < -Math.PI) u += Math.PI * 2; as[k] = k ? u : a; prev = as[k]; }
+      for (let k = 0; k < N; k++) c[k] = (as[k + 1] - as[k]) / .004;
+      lazo = { xs, zs, as }; mapa = []; for (let k = 0; k <= N; k += 8) mapa.push([xs[k], zs[k]]);
+    } else for (let k = 0; k < N; k++) { ang += c[k] * .004; mx += Math.sin(ang) * SEG; my -= Math.cos(ang) * SEG; if (k % 8 === 7) mapa.push([mx, my]); }
+    return { ...r, total, N, g, y, c, obj, porSeg, mapa, lazo, tramos, vuelta: !!vuelta, sube: Math.round(sube), max: Math.round(max * 10) / 10, montes };
   }
   const segDe = (R, d) => R.vuelta ? ((Math.floor(d / SEG) % R.N) + R.N) % R.N : lim(Math.floor(d / SEG), 0, R.N - 1);
   const pendienteEn = (R, d) => R.g[segDe(R, d)];
@@ -321,7 +335,7 @@
     x.strokeStyle = "rgba(243,241,236,.35)"; x.lineWidth = 3; x.beginPath(); pts.forEach((p, i) => { const [u, v] = P(p); i ? x.lineTo(u, v) : x.moveTo(u, v); }); x.stroke();
     if (!R.vuelta) { const hasta = Math.min(pts.length, Math.floor(lim(e.pos, 0, R.total) / (8 * SEG)) + 1); x.strokeStyle = "#ff5b1f"; x.beginPath(); pts.slice(0, hasta).forEach((p, i) => { const [u, v] = P(p); i ? x.lineTo(u, v) : x.moveTo(u, v); }); const [u, v] = P(enMapa(R, e.pos)); x.lineTo(u, v); x.stroke();
       const [mxp, myp] = P(pts[pts.length - 1]); x.fillStyle = "#f3f1ec"; x.fillRect(mxp - 3, myp - 3, 6, 6); }
-    for (const o of e.otrosMapa || []) { const [u, v] = P(enMapa(R, o.pos)); x.fillStyle = o.fantasma ? "#9cc3df" : "rgba(243,241,236,.85)"; x.beginPath(); x.arc(u, v, o.fantasma ? 3.5 : 2.5, 0, 7); x.fill(); }
+    for (const o of e.otrosMapa || []) { const [u, v] = P(enMapa(R, o.pos)); x.fillStyle = o.fantasma ? "#9cc3df" : o.real ? "#ffb48f" : "rgba(243,241,236,.85)"; x.beginPath(); x.arc(u, v, o.fantasma || o.real ? 3.5 : 2.5, 0, 7); x.fill(); }
     const [u, v] = P(enMapa(R, e.pos)); x.fillStyle = "#ff5b1f"; x.strokeStyle = "#0b0b0b"; x.lineWidth = 2; x.beginPath(); x.arc(u, v, 5, 0, 7); x.fill(); x.stroke();
   }
 
@@ -333,7 +347,7 @@
       const fs = l.d < 25 ? 13 : l.d < 80 ? 11 : 10; x.font = `600 ${fs}px Inter,sans-serif`; const w = x.measureText(l.t).width + 12, h = fs + 8, r = { x: l.X - w / 2, y: l.Y - h, w, h };
       if (puestas.some(q => r.x < q.x + q.w && q.x < r.x + r.w && r.y < q.y + q.h && q.y < r.y + r.h)) return; puestas.push(r);
       x.globalAlpha = .85; x.fillStyle = "#0b0b0d"; x.beginPath(); x.roundRect ? x.roundRect(r.x, r.y, w, h, h / 2) : x.rect(r.x, r.y, w, h); x.fill();
-      x.fillStyle = l.fan ? "#9cc3df" : "#f3f1ec"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(l.t, l.X, r.y + h / 2 + .5); x.textBaseline = "alphabetic"; x.globalAlpha = 1;
+      x.fillStyle = l.fan ? "#9cc3df" : l.real ? "#ffb48f" : "#f3f1ec"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(l.t, l.X, r.y + h / 2 + .5); x.textBaseline = "alphabetic"; x.globalAlpha = 1;
     });
     if (e.mapa !== false) mapa(x, W, H, R, e);
   }

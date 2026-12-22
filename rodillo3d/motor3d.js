@@ -97,7 +97,8 @@ export function crear(lienzo) {
     escena = new THREE.Scene();
     const N = R.N, px = new Float32Array(N + 1), py = new Float32Array(N + 1), pz = new Float32Array(N + 1), an = new Float32Array(N + 1);
     let a = 0, x0 = 0, z0 = 0;
-    for (let k = 0; k <= N; k++) { px[k] = x0; pz[k] = z0; py[k] = R.vuelta ? 0 : R.y[Math.min(k, N)] * EXA; an[k] = a; const c = R.c[Math.min(k, N - 1)]; a += c * GIRO; x0 += Math.sin(a) * SEG; z0 -= Math.cos(a) * SEG; }
+    if (R.lazo) for (let k = 0; k <= N; k++) { px[k] = R.lazo.xs[k]; pz[k] = R.lazo.zs[k]; py[k] = 0; an[k] = R.lazo.as[k]; }   /* circuito cerrado */
+    else for (let k = 0; k <= N; k++) { px[k] = x0; pz[k] = z0; py[k] = R.vuelta ? 0 : R.y[Math.min(k, N)] * EXA; an[k] = a; const c = R.c[Math.min(k, N - 1)]; a += c * GIRO; x0 += Math.sin(a) * SEG; z0 -= Math.cos(a) * SEG; }
     const relieve = RELIEVE[R.tema] || 30, mar = R.tema === "costa";
     /* altura del terreno a una distancia lateral (lado <0 izquierda) del punto k */
     const terreno = (k, dl) => {
@@ -370,7 +371,7 @@ export function crear(lienzo) {
       if (Math.abs(o.d) > 600) continue; const k = clave(o);
       if (!ciclistas.has(k)) ciclistas.set(k, nuevoCiclista({ ...(o.estilo || {}), maillot: o.color, casco: o.casco || (o.estilo || {}).casco, alfa: o.alfa }));
       const c = ciclistas.get(k); moverCiclista(c, e.pos + o.d, o.lado, o.fase || 0, dt, e.v); vistos.add(k);
-      if (o.nombre && o.d > -3 && o.d < 220) etiquetas.push({ c, n: o.nombre, fan: o.fantasma, d: o.d });
+      if (o.nombre && o.d > -3 && o.d < 220) etiquetas.push({ c, n: o.nombre, fan: o.fantasma, real: o.real, d: o.d });
     }
     ciclistas.forEach((c, k) => { c.G.visible = vistos.has(k); });
     /* quien queda muy cerca de la cámara se difumina para no taparla */
@@ -406,7 +407,7 @@ export function crear(lienzo) {
     pasoEscena.scene = escena; pasoEscena.camera = camara; composer.render(dt);
     /* posiciones en pantalla para los nombres */
     const out = [];
-    for (const l of etiquetas) { _a.copy(l.c.G.position); _a.y += 1.85; _a.project(camara); if (_a.z < 1 && _a.z > -1 && Math.abs(_a.x) < 1.1 && _a.y > -1.1 && _a.y < 1.1) out.push({ X: (_a.x + 1) / 2 * W, Y: (1 - _a.y) / 2 * H, t: l.n, fan: l.fan, d: l.d }); }
+    for (const l of etiquetas) { _a.copy(l.c.G.position); _a.y += 1.85; _a.project(camara); if (_a.z < 1 && _a.z > -1 && Math.abs(_a.x) < 1.1 && _a.y > -1.1 && _a.y < 1.1) out.push({ X: (_a.x + 1) / 2 * W, Y: (1 - _a.y) / 2 * H, t: l.n, fan: l.fan, real: l.real, d: l.d }); }
     return out;
   }
 
