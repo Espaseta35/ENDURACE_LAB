@@ -1,5 +1,12 @@
 [
   {
+    "slug": "zonas-pulso-garmin",
+    "date": "2026-12-24",
+    "title": "Cómo poner tus zonas de pulso en tu Garmin (y por qué las de fábrica fallan)",
+    "summary": "Paso a paso para cambiar las zonas de frecuencia cardiaca en Garmin Connect y en el reloj, con tus valores reales en vez de los que vienen por defecto.",
+    "url": "blog/zonas-pulso-garmin"
+  },
+  {
     "slug": "saltarse-un-entreno",
     "date": "2026-12-16",
     "title": "Hoy no puedo entrenar: qué hacer con el entreno que te saltas",
