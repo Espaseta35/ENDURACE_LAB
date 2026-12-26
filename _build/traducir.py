@@ -6,9 +6,14 @@ Genera en/<página>.html y en/<archivo>.js a partir de la web en español, cambi
 Traducciones: _build/i18n/en_textos.py (T: textos de las páginas, RAW: cambios literales) y
 _build/i18n/en_js.py (TJ: textos del JavaScript, NO: textos del código que no se traducen).
 Las páginas en inglés usan <base href="/">, así que los enlaces relativos siguen funcionando."""
-import json, re, sys, glob, os
+import json, re, sys, glob, os, html, posixpath
 
 SITE = "https://www.endurace-lab.com/"
+# Tarjetas de artículos del blog (en blog.html y en «Sigue leyendo» de cada artículo)
+POST = re.compile(r'<a class="post" href="(?:\.\./)?(?:blog/)?([\w\-]+)(?:\.html)?">.*?</a>', re.S)
+SIGUE = re.compile(r'(<div class="more-posts"><p class="eyebrow">SIGUE LEYENDO</p>)((?:<a class="post" href="[^"]*">.*?</a>)*)(</div>)', re.S)
+MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
+fecha_es = lambda d: f"{int(d[8:])} de {MESES[int(d[5:7]) - 1]} de {d[:4]}"
 SIN_VERSION = {"ig.html", "vacio.html", "herramientas.html", "404.html", "c.html"}
 LETRAS = re.compile(r"[A-Za-zÁÉÍÓÚáéíóúñ]{2}")
 sys.path.insert(0, "_build"); sys.path.insert(0, "_build/i18n")
@@ -88,19 +93,45 @@ def main():
             js_trad.add(f)
             if not solo_falta: os.makedirs("en", exist_ok=True); open("en/" + f, "w", encoding="utf-8").write(t)
     # 2) Páginas
+    # Artículos del blog que aún no están en inglés: se mira solo su propio texto, sin las tarjetas de otros artículos.
+    # En las páginas en inglés no se enlazan (así un artículo nuevo sin traducir no tumba el índice ni los demás artículos)
+    SIN_EN = set()
+    for es in PAGS:
+        if es.startswith("blog/"):
+            f0 = set(); traducir_html(POST.sub("", open(es, encoding="utf-8").read()), T, f0)
+            if len(f0) > 5: SIN_EN.add(es[5:-5])
+    try: POSTS = json.load(open("posts.json", encoding="utf-8"))
+    except Exception: POSTS = []
+    def tarjetas(src, es):
+        if not SIN_EN: return src
+        src = POST.sub(lambda m: "" if m.group(1) in SIN_EN else m.group(0), src)
+        if not es.startswith("blog/"): return src
+        yo = es[5:-5]
+        def rellenar(m):   # «Sigue leyendo» con 3 artículos que sí estén en inglés
+            hay = POST.findall(m.group(2))
+            extra = [p for p in POSTS if p.get("slug") not in SIN_EN and p.get("slug") != yo and p.get("slug") not in hay][:max(0, 3 - len(hay))]
+            mas = "".join(f'<a class="post" href="{p["slug"]}"><div class="date">{fecha_es(p["date"])}</div><h3>{html.escape(p["title"])}</h3></a>' for p in extra)
+            return m.group(1) + m.group(2) + mas + m.group(3)
+        return SIGUE.sub(rellenar, src)
+    pagina = [""]   # la página que se está traduciendo (para resolver sus enlaces relativos)
     def enlace(m):
         attr, h = m.group(1), m.group(2)
         if re.match(r"(https?:|mailto:|tel:|#|data:|javascript:|en/)", h): return m.group(0)
         base = re.split(r"[?#]", h, 1)[0]; resto = h[len(base):]
+        dir_ = posixpath.dirname(pagina[0])
+        if dir_ and base and not base.startswith("/"):   # páginas de blog/: con <base href="/">, «../x» y «x» se resuelven desde su carpeta
+            base = posixpath.normpath(posixpath.join(dir_, base)) + ("/" if base.endswith("/") else "")
+            if base in (".", "./"): base = ""
+            h = base + resto
         ruta = base.lstrip("/")
         if ruta.endswith(".html"): ruta = ruta[:-5]
         if ruta in ("", "index"): ruta = ""
         if ruta.endswith("/"): ruta = ruta[:-1]
         if ruta in URLS and not re.search(r"\.(css|js|png|jpg|svg|webmanifest|json|xml|txt|pdf|csv)$", base):
             return f'{attr}="en/{ruta}{resto}"'
-        return m.group(0)
+        return f'{attr}="{h}"'
     for es in PAGS:
-        src = open(es, encoding="utf-8").read()
+        orig = open(es, encoding="utf-8").read(); src = tarjetas(orig, es); pagina[0] = es   # src: sin tarjetas de artículos aún en español (solo para la versión inglesa)
         falta = set()
         t = traducir_html(src, T, falta)
         # <script> de la propia página
@@ -128,8 +159,8 @@ def main():
         t = re.sub(r'href="#(?=[\w-])', f'href="en/{u}#', t)
         os.makedirs(os.path.dirname(destino), exist_ok=True)
         open(destino, "w", encoding="utf-8").write(t)
-        if '<link rel="canonical"' in src and alt not in src:
-            src2 = re.sub(r'\s*<link rel="alternate" hreflang="[^"]*" href="[^"]*">', "", src)
+        if '<link rel="canonical"' in orig and alt not in orig:   # la página en español se reescribe desde el original, nunca desde src
+            src2 = re.sub(r'\s*<link rel="alternate" hreflang="[^"]*" href="[^"]*">', "", orig)
             src2 = re.sub(r'(<link rel="canonical" href="[^"]*">)', r'\1\n  ' + alt.replace("\\", "\\\\"), src2, 1)
             open(es, "w", encoding="utf-8").write(src2)
     if not solo_falta:
