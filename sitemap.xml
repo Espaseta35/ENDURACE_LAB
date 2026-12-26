@@ -20,16 +20,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://www.endurace-lab.com/en/aviso-legal"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.endurace-lab.com/aviso-legal"/>
   </url>
-  <url><loc>https://www.endurace-lab.com/blog</loc><lastmod>2026-12-24</lastmod>
-    <xhtml:link rel="alternate" hreflang="es" href="https://www.endurace-lab.com/blog"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://www.endurace-lab.com/en/blog"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.endurace-lab.com/blog"/>
-  </url>
-  <url><loc>https://www.endurace-lab.com/en/blog</loc><lastmod>2026-12-24</lastmod>
-    <xhtml:link rel="alternate" hreflang="es" href="https://www.endurace-lab.com/blog"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://www.endurace-lab.com/en/blog"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.endurace-lab.com/blog"/>
-  </url>
+  <url><loc>https://www.endurace-lab.com/blog</loc><lastmod>2026-12-24</lastmod></url>
   <url><loc>https://www.endurace-lab.com/calculadora-nutricion-carrera</loc><lastmod>2026-12-22</lastmod>
     <xhtml:link rel="alternate" hreflang="es" href="https://www.endurace-lab.com/calculadora-nutricion-carrera"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.endurace-lab.com/en/calculadora-nutricion-carrera"/>
@@ -270,6 +261,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://www.endurace-lab.com/en/blog/regla-80-20-entrenamiento"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.endurace-lab.com/blog/regla-80-20-entrenamiento"/>
   </url>
+  <url><loc>https://www.endurace-lab.com/blog/ritmo-san-silvestre</loc><lastmod>2026-12-26</lastmod></url>
   <url><loc>https://www.endurace-lab.com/blog/saltarse-un-entreno</loc><lastmod>2026-12-16</lastmod>
     <xhtml:link rel="alternate" hreflang="es" href="https://www.endurace-lab.com/blog/saltarse-un-entreno"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.endurace-lab.com/en/blog/saltarse-un-entreno"/>
