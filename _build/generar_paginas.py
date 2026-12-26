@@ -614,7 +614,9 @@ for i, a in enumerate(ARTICULOS):
           crumbs_ld([("Inicio", ""), ("Blog", "blog.html"), (a["title"], path)])]
     otros = [x for x in ARTICULOS if x is not a][:3]
     more = "".join(f'<a class="post" href="{x["slug"]}.html"><div class="date">{fecha(x["date"])}</div><h3>{html.escape(x["title"])}</h3></a>' for x in otros)
-    page = head(f"{a['title']} | ENDURACE LAB", a["summary"], path, pre="../", jsonld=ld, og_type="article") + nav("../", "Blog") + f"""
+    # títulos largos sin la marca detrás: Google corta a unos 60 caracteres y la marca ya sale en el resultado
+    titulo = a["title"] if len(a["title"]) > 48 else f"{a['title']} | ENDURACE LAB"
+    page = head(titulo, a["summary"], path, pre="../", jsonld=ld, og_type="article") + nav("../", "Blog") + f"""
   <main>
     <section class="section section-dark"><div class="container blog-post">
       <nav class="crumbs" aria-label="Migas de pan"><a href="../index.html">Inicio</a> / <a href="../blog.html">Blog</a></nav>
