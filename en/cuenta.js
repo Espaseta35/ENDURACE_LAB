@@ -168,7 +168,7 @@
   /* Mensajes de error de Supabase, en castellano */
   function mensaje(e) {
     const m = (e && e.message) || "";
-    if (/limite_gratis/i.test(m)) return `Free accounts keep up to ${LIMITE_GRATIS} reports. Delete one from your history to save this one (with Pro, coming soon, they'll be unlimited).`;
+    if (/limite_gratis/i.test(m)) return `Free accounts keep up to ${LIMITE_GRATIS} reports. Delete one from your history to save this one${(window.ENDURACE_PAGOS || {}).visibles ? ", or go LAB PRO for unlimited reports" : " (with LAB PRO, coming soon, they'll be unlimited)"}.`;
     if (sesionPerdida(e)) return "Your session has ended. Log in again to continue.";
     if (/tiempo_agotado|failed to fetch|network|load failed|cargar el servicio/i.test(m)) return "The connection is taking too long. Check your internet and try again; if it doesn't change, reload the page or try another browser.";
     if (/invalid login credentials/i.test(m)) return "Wrong email or password.";

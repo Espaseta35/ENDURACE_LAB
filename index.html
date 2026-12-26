@@ -82,6 +82,7 @@
     .h-chip.c1{right:0;top:170px}.h-chip.c2{left:20px;top:80px}.h-chip.c2 i{background:rgba(255,91,31,.18);color:var(--orange)}
     /* marcas */
     .h-marq{border-top:1px solid var(--line);border-bottom:1px solid var(--line);overflow:hidden;padding:22px 0}
+    .h-card p.h-fund{margin:4px 0 24px;max-width:460px;color:#ffb48f;font-size:.92rem;line-height:1.5}.h-card p.h-fund b{color:var(--white)}
     .h-marq .h-mk{align-self:center;font:700 11px var(--font-body);font-stretch:100%;letter-spacing:.16em;color:var(--orange);margin-right:-36px}
     .h-marq div{display:flex;gap:64px;width:max-content;animation:hmq 38s linear infinite;font:800 22px var(--font-head);font-stretch:125%;text-transform:uppercase;color:#45433f;letter-spacing:-.01em}
     @keyframes hmq{to{transform:translateX(-50%)}}
@@ -297,10 +298,11 @@
       <div class="h-w">
         <div class="h-pro">
           <div class="h-card h-rv" style="background:linear-gradient(150deg,rgba(255,91,31,.14),var(--panel) 55%);box-shadow:inset 0 0 0 1px rgba(255,91,31,.35)">
-            <p class="h-e"><i></i>LAB PRO · Próximamente</p>
+            <p class="h-e"><i></i>LAB PRO · <span data-pagos="no">Próximamente</span><span data-pagos="si" hidden>Desde 4,08 € al mes</span></p>
             <h2 class="h-d" style="font-size:clamp(2.1rem,3.6vw,3.4rem);margin-top:20px">Empieza<span class="o" style="display:block">gratis</span></h2>
             <ul><li>Tu semana ideal según tu carrera</li><li>Tu estado de cada día</li><li>Historial ilimitado y comparador de periodos</li></ul>
-            <a class="button button-orange" href="pro">Ver LAB PRO <span>→</span></a>
+            <p class="h-fund" data-pagos="si" data-hasta="2027-01-31" hidden>Precio de fundador: <b>29 € al año</b> mientras sigas suscrito. Solo 10 plazas, hasta el 31 de enero.</p>
+            <a class="button button-orange" href="pro#precios">Ver LAB PRO <span>→</span></a>
           </div>
           <div class="h-card h-rv">
             <p class="h-e">Gratis</p>
@@ -341,7 +343,7 @@
       <p><a href="privacidad">Privacidad</a> · <a href="aviso-legal">Aviso legal</a> · <a href="condiciones">Condiciones de contratación</a><span data-portal hidden> · <a href="#">Gestionar mi suscripción</a></span></p>
     </div>
   </footer>
-  <script src="pagos.js?v=4" defer></script>
+  <script src="pagos.js?v=5" defer></script>
   <script>
     document.getElementById('year').textContent = new Date().getFullYear();
     const toggle = document.querySelector('.menu-toggle'), nav = document.querySelector('.main-nav');

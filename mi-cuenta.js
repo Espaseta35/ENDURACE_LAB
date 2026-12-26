@@ -740,7 +740,11 @@
       return;
     }
     if (estado.pro) { el.innerHTML = ""; return; }
-    el.innerHTML = `<div class="upsell"><div><p class="eyebrow">LAB <span class="pro-badge">PRO</span> · PRÓXIMAMENTE</p><h3>Saca más de tus datos</h3>
+    const vende = !!(window.ENDURACE_PAGOS || {}).visibles;
+    el.innerHTML = vende
+      ? `<div class="upsell"><div><p class="eyebrow">LAB <span class="pro-badge">PRO</span> · DESDE 4,08 € AL MES</p><h3>Saca más de tus datos</h3>
+      <p>${VENTAJAS.slice(0, 4).join(" · ")}.</p></div><div class="upsell-a"><a class="button button-orange" href="pro#precios">Hazte PRO <span>↗</span></a></div></div>`
+      : `<div class="upsell"><div><p class="eyebrow">LAB <span class="pro-badge">PRO</span> · PRÓXIMAMENTE</p><h3>Saca más de tus datos</h3>
       <p>${VENTAJAS.slice(0, 4).join(" · ")}.</p></div><div class="upsell-a"><a class="button button-orange" href="pro">Ver LAB PRO <span>↗</span></a><button class="text-link" type="button" data-interes>${estado.d.interesPro ? "¡Apuntado! Te avisaré ✓" : "Avísame cuando esté"}</button><p class="acc-msg" data-interes-msg aria-live="polite"></p></div></div>`;
     enganchaInteres(el);
   }

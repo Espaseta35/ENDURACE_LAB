@@ -6030,3 +6030,6 @@ while _d <= _dt.date(2027, 12, 31):
     _d += _dt.timedelta(days=1)
 # Imagen para compartir en inglés (26-dic)
 RAW += [('https://www.endurace-lab.com/og-image.jpg', 'https://www.endurace-lab.com/og-image-en.jpg')]
+
+# LAB PRO a la venta (27-dic): textos que dependen del interruptor de pagos
+T.update({'6,99 € AL MES O 49 € AL AÑO': '€6.99 A MONTH OR €49 A YEAR', 'LAB PRO ·': 'LAB PRO ·', 'PRÓXIMAMENTE': 'COMING SOON', 'Próximamente': 'Coming soon', '29 € al año': '€29 a year', 'Desde 4,08 € al mes': 'From €4.08 a month', 'Precio de fundador:': 'Founder price:', 'mientras sigas suscrito. Solo 10 plazas, hasta el 31 de enero.': 'for as long as you stay subscribed. Only 10 places, until 31 January.', 'Sí, cuando quieras, desde «Gestionar mi suscripción» en tu cuenta. Solo pagas la diferencia del tiempo que te quede.': 'Yes, whenever you like, from «Manage my subscription» in your account. You only pay the difference for the time you have left.', 'Sí. Recibes por correo el recibo de cada pago y puedes descargar todas tus facturas desde «Gestionar mi suscripción».': 'Yes. You get a receipt by email for every payment and you can download all your invoices from «Manage my subscription».', '¿Me dais factura?': 'Do I get an invoice?', '¿Puedo pasar del plan mensual al anual?': 'Can I switch from monthly to annual?', 'TE PREGUNTARÁS': "YOU'LL ASK"})

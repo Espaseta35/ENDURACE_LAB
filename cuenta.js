@@ -168,7 +168,7 @@
   /* Mensajes de error de Supabase, en castellano */
   function mensaje(e) {
     const m = (e && e.message) || "";
-    if (/limite_gratis/i.test(m)) return `Las cuentas gratis guardan hasta ${LIMITE_GRATIS} informes. Borra uno desde tu historial para guardar este (con Pro, próximamente, serán ilimitados).`;
+    if (/limite_gratis/i.test(m)) return `Las cuentas gratis guardan hasta ${LIMITE_GRATIS} informes. Borra uno desde tu historial para guardar este${(window.ENDURACE_PAGOS || {}).visibles ? ", o hazte LAB PRO y serán ilimitados" : " (con LAB PRO, próximamente, serán ilimitados)"}.`;
     if (sesionPerdida(e)) return "Tu sesión se ha cerrado. Vuelve a entrar para continuar.";
     if (/tiempo_agotado|failed to fetch|network|load failed|cargar el servicio/i.test(m)) return "La conexión está tardando demasiado. Revisa tu internet y vuelve a intentarlo; si sigue igual, recarga la página o prueba con otro navegador.";
     if (/invalid login credentials/i.test(m)) return "Correo o contraseña incorrectos.";

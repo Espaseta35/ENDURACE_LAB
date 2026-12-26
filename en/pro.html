@@ -98,6 +98,8 @@
       <div class="section-heading"><p class="eyebrow">QUESTIONS</p><h2>WHAT <span class="orange">YOU'LL ASK</span></h2></div>
       <div class="faq-list pro-faq">
         <details><summary>Can I cancel any time?</summary><p>Yes. Cancel in one click from your account and stay PRO until the end of the period you've paid for. No commitment.</p></details>
+        <details><summary>Can I switch from monthly to annual?</summary><p>Yes, whenever you like, from «Manage my subscription» in your account. You only pay the difference for the time you have left.</p></details>
+        <details><summary>Do I get an invoice?</summary><p>Yes. You get a receipt by email for every payment and you can download all your invoices from «Manage my subscription».</p></details>
         <details><summary>What happens to my reports if I leave PRO?</summary><p>Nothing is deleted at once: you can still see your reports. From then on the free limits apply: save up to 3 reports and, when you upload new files, keep your last 6 months of workouts.</p></details>
         <details><summary>Do I need TrainingPeaks?</summary><p>No. The lab reads Garmin, Strava, Intervals.icu, Coros, Polar, Suunto, Wahoo and MyWhoosh, as well as TrainingPeaks.</p></details>
         <details><summary>Is my data safe?</summary><p>The analysis runs in your browser and only a summary is saved in your account, which only you can see. You can download or delete everything whenever you want. <a href="en/privacidad">Privacy</a>.</p></details>
@@ -121,7 +123,7 @@ document.getElementById("year").textContent = new Date().getFullYear();
 const tg = document.querySelector(".menu-toggle"), nv = document.querySelector(".main-nav");
 tg.addEventListener("click", () => { const o = tg.getAttribute("aria-expanded") === "true"; tg.setAttribute("aria-expanded", String(!o)); nv.classList.toggle("open", !o); });
   </script>
-  <script src="en/pagos.js?v=4"></script>
+  <script src="en/pagos.js?v=5"></script>
   <script src="cuenta-config.js?v=3"></script>
   <script src="en/cuenta.js?v=21"></script>
   <script src="en/pro.js?v=6"></script>

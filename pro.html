@@ -94,9 +94,11 @@
     </div></section>
 
     <section class="section section-dark section-line"><div class="container">
-      <div class="section-heading"><p class="eyebrow">PREGUNTAS</p><h2>LO QUE <span class="orange">TE PREGUNTARÁS.</span></h2></div>
+      <div class="section-heading"><p class="eyebrow">PREGUNTAS</p><h2>LO QUE <span class="orange">TE PREGUNTARÁS</span></h2></div>
       <div class="faq-list pro-faq">
         <details><summary>¿Puedo cancelar cuando quiera?</summary><p>Sí. Lo cancelas en un clic desde tu cuenta y sigues siendo PRO hasta el final del periodo que ya has pagado. Sin permanencia.</p></details>
+        <details><summary>¿Puedo pasar del plan mensual al anual?</summary><p>Sí, cuando quieras, desde «Gestionar mi suscripción» en tu cuenta. Solo pagas la diferencia del tiempo que te quede.</p></details>
+        <details><summary>¿Me dais factura?</summary><p>Sí. Recibes por correo el recibo de cada pago y puedes descargar todas tus facturas desde «Gestionar mi suscripción».</p></details>
         <details><summary>¿Qué pasa con mis informes si dejo PRO?</summary><p>No se borra nada de golpe: sigues viendo tus informes. A partir de ahí se aplican los límites gratis: guardar hasta 3 informes y, al subir archivos nuevos, conservar tus últimos 6 meses de entrenos.</p></details>
         <details><summary>¿Necesito TrainingPeaks?</summary><p>No. El laboratorio lee Garmin, Strava, Intervals.icu, Coros, Polar, Suunto, Wahoo y MyWhoosh, además de TrainingPeaks.</p></details>
         <details><summary>¿Mis datos están seguros?</summary><p>Los análisis se hacen en tu navegador y solo se guarda un resumen en tu cuenta, que solo ves tú. Puedes descargarlo o borrarlo todo cuando quieras. <a href="privacidad">Privacidad</a>.</p></details>
@@ -120,7 +122,7 @@ document.getElementById("year").textContent = new Date().getFullYear();
 const tg = document.querySelector(".menu-toggle"), nv = document.querySelector(".main-nav");
 tg.addEventListener("click", () => { const o = tg.getAttribute("aria-expanded") === "true"; tg.setAttribute("aria-expanded", String(!o)); nv.classList.toggle("open", !o); });
   </script>
-  <script src="pagos.js?v=4"></script>
+  <script src="pagos.js?v=5"></script>
   <script src="cuenta-config.js?v=3"></script>
   <script src="cuenta.js?v=21"></script>
   <script src="pro.js?v=6"></script>
