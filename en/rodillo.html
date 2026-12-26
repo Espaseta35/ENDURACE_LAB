@@ -30,7 +30,7 @@
   <script>window.__h0=location.hash.slice(1);if(matchMedia("(max-width:820px)").matches)document.documentElement.classList.add("app")</script>
   <link rel="stylesheet" href="diseno.css?v=15">
 <link rel="stylesheet" href="hoy.css?v=1">
-  <link rel="stylesheet" href="rodillo.css?v=11">
+  <link rel="stylesheet" href="rodillo.css?v=12">
 </head>
 <body>
   <header class="site-header">
@@ -65,6 +65,13 @@
               <p class="k">Your devices</p>
               <div class="ro-disp"><span class="ro-dn">Trainer or power meter</span><div class="row" id="ro-rod"></div></div>
               <div class="ro-disp"><span class="ro-dn">Heart rate monitor <small>optional</small></span><div class="row" id="ro-hr"></div></div>
+              <details class="ro-mas" id="ro-mas">
+                <summary>More sensors <small>power meter, cadence and speed</small></summary>
+                <div class="ro-disp"><span class="ro-dn">Power meter <small>optional</small></span><div class="row" id="ro-pot"></div></div>
+                <div class="ro-disp"><span class="ro-dn">Cadence sensor <small>optional</small></span><div class="row" id="ro-cad"></div></div>
+                <div class="ro-disp"><span class="ro-dn">Speed sensor <small>for trainers without Bluetooth</small></span><div class="row" id="ro-vel"></div></div>
+                <div class="ro-sen" id="ro-sen" hidden></div>
+              </details>
               <div class="ro-cal" id="ro-cal" aria-live="polite" hidden></div>
               <p class="ro-msg" id="ro-msg" aria-live="polite"></p>
               <div class="ro-datos">
@@ -108,7 +115,7 @@
           <p class="rv-aviso" id="rv-aviso" aria-live="polite"></p>
           <div class="rv-grupo" id="rv-grupo"></div>
           <div class="rv-cuenta" id="rv-cuenta" aria-live="assertive" hidden></div>
-          <div class="rv-teclas" id="rv-teclas" hidden><p class="k">Keyboard shortcuts</p><dl><dt>Space</dt><dd>Pause or resume</dd><dt>↑ ↓</dt><dd>Intensity or gradient</dd><dt>C</dt><dd>Change camera</dd><dt>V</dt><dd>Voice on or off</dd><dt>P</dt><dd>Power at 3 s, 10 s or instant</dd><dt>Esc</dt><dd>Exit</dd><dt>?</dt><dd>This help</dd></dl></div>
+          <div class="rv-teclas" id="rv-teclas" hidden><p class="k">Keyboard shortcuts</p><dl><dt>Space</dt><dd>Pause or resume</dd><dt>↑ ↓</dt><dd>Intensity or gradient</dd><dt>C</dt><dd>Change camera</dd><dt>V</dt><dd>Voice on or off</dd><dt>L</dt><dd>Mark a lap</dd><dt>P</dt><dd>Power at 3 s, 10 s or instant</dd><dt>Esc</dt><dd>Exit</dd><dt>?</dt><dd>This help</dd></dl></div>
           <div class="rv-paso">
             <p class="k" id="rv-paso-k">This step</p>
             <p class="rv-paso-t" id="rv-paso-t">0:00</p>
@@ -122,13 +129,14 @@
         <dl class="rv-datos">
           <div class="rv-d rv-pot" id="rv-p-box"><dt>Power</dt><dd class="rv-n"><span id="rv-p">0</span><small>W</small></dd><dd><p id="rv-obj"></p></dd><dd class="rv-zonas" id="rv-zonas" title="Time in each zone"></dd></div>
           <div class="rv-d"><dt>Heart rate</dt><dd class="rv-n"><span id="rv-hr">–</span><small>bpm</small></dd></div>
-          <div class="rv-d"><dt>Cadence</dt><dd class="rv-n"><span id="rv-cad">–</span><small>rpm</small></dd></div>
+          <div class="rv-d rv-cadb" id="rv-cad-box"><dt>Cadence</dt><dd class="rv-n"><span id="rv-cad">–</span><small>rpm</small></dd><dd><p id="rv-cad-obj"></p><div class="rv-cg" id="rv-cg" hidden><i class="rv-cg-b" id="rv-cg-b"></i><i class="rv-cg-m" id="rv-cg-m"></i></div></dd></div>
           <div class="rv-d"><dt>Speed</dt><dd class="rv-n"><span id="rv-v">0</span><small>km/h</small></dd><dd><p><span id="rv-d">0</span> km</p></dd></div>
           <div class="rv-d rv-aj">
             <dt id="rv-aj-k">Intensity</dt>
             <dd class="rv-ajb"><button type="button" class="rv-rd" id="rv-menos" aria-label="Menos">−</button><b id="rv-aj">100 %</b><button type="button" class="rv-rd" id="rv-mas" aria-label="More">+</button></dd>
             <dd><button type="button" class="rv-modo" id="rv-modo" aria-pressed="true">ERG</button></dd>
           </div>
+          <div class="rv-x" id="rv-x"><dt>More data</dt><dd id="rv-xs"></dd><dd><button type="button" class="rv-xb" id="rv-vuelta" title="Mark a lap (L key)">Lap</button></dd></div>
         </dl>
         <canvas id="rv-perfil" class="rv-perfil" aria-label="Workout profile with your power"></canvas>
       </section>
@@ -179,10 +187,10 @@
   <script src="en/cuenta.js?v=21"></script>
   <script src="en/garmin.js?v=9"></script>
   <script src="en/motor.js?v=9"></script>
-  <script src="en/sesiones.js?v=2"></script>
+  <script src="en/sesiones.js?v=3"></script>
   <script src="fit.js?v=1"></script>
   <script src="en/analisis.js?v=5"></script>
-  <script src="en/rodillo.js?v=16"></script>
+  <script src="en/rodillo.js?v=17"></script>
   <script src="en/fx.js" defer></script>
   <script src="en/app.js?v=16"></script>
 </body>

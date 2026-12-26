@@ -1,4 +1,4 @@
-/* ENDURACE LAB · Entrenos para el rodillo: 12 tipos y cualquier duración de 15 min a 2 h.
+/* ENDURACE LAB · Entrenos para el rodillo: 14 tipos y cualquier duración de 15 min a 2 h.
    Cada tipo monta el calentamiento, la parte principal y la vuelta a la calma para que la suma dé justo el tiempo elegido.
    Intensidades en % de tu FTP (formato del creador de entrenos, v2). Lo usa rodillo.js (window.RodilloSesiones). */
 (() => {
@@ -60,11 +60,18 @@
       para: "A la misma potencia suave, cambias de cadencia: normal, alta y muy alta. Mejora la fluidez del pedaleo. Si botas en el sillín, baja un poco.",
       main: M => { const n = Math.max(1, Math.floor(M / 360));
         return { pasos: [R(n, P("act", 180, 65, 70, { n: "Normal", cad: [85, 95] }), P("act", 120, 65, 70, { n: "Alta", cad: [100, 110] }), P("act", 60, 62, 68, { n: "Muy alta", cad: [110, 120] }))], usado: n * 360, nombre: "Cadencia" }; } },
+    { id: "piernas", nombre: "Piernas rápidas", d: "Cadencia alta en series de 1 minuto",
+      para: "Un minuto a 105-115 rpm con poca potencia y minuto y medio suave. Busca pedalear redondo y rápido sin botar en el sillín: mejora tu economía y te prepara para los cambios de ritmo.",
+      main: M => { const n = Math.max(3, Math.min(12, Math.floor(M / 150)));
+        return { pasos: [R(n, P("act", 60, 68, 72, { n: "Rápido", cad: [105, 115] }), P("rec", 90, 55, 60, { n: "Suave", cad: [85, 95] }))], usado: n * 150, nombre: `Piernas rápidas ${n} × 1 min` }; } },
+    { id: "fuerza", nombre: "Fuerza", d: "Sweet spot a poca cadencia",
+      para: "Bloques en sweet spot a 55-65 rpm: más fuerza en cada pedalada, como en un puerto. Tronco quieto y sin tirones. Si notas las rodillas, sube a 70 rpm.",
+      main: M => { const on = M < 1500 ? 300 : M < 3000 ? 360 : 480, s = series(M, on, 240, 85, 88, { n: "Fuerza", cad: [55, 65] }, 3600); return { ...s, nombre: `Fuerza ${s.n} × ${mins(s.on)} a 60 rpm` }; } },
   ];
 
   /* Monta el entreno completo: calentamiento + principal + lo que sobre en suave + vuelta a la calma */
   function crear(id, min) {
-    const tipo = TIPOS.find(t => t.id === id) || TIPOS[1], T = min * 60, suave = id === "recup" || id === "z2" || id === "cadencia";
+    const tipo = TIPOS.find(t => t.id === id) || TIPOS[1], T = min * 60, suave = id === "recup" || id === "z2" || id === "cadencia" || id === "piernas";
     const cal = min <= 15 ? 240 : min <= 30 ? 420 : min <= 75 ? 600 : 900, calma = min <= 15 ? 120 : min <= 45 ? 240 : 420;
     const M = T - cal - calma, m = tipo.main(M), sobra = M - m.usado;
     const pasos = [P("cal", cal, 45, suave ? 65 : 75, { rampa: true, n: "Calentamiento" }), ...m.pasos];

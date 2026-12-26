@@ -1,5 +1,6 @@
 /* ENDURACE LAB · Rodillo: haz tus entrenos de bici en casa con el rodillo conectado por Bluetooth.
    - Rodillo inteligente (FTMS: Wahoo, Tacx, Elite, Saris, Garmin…) o potenciómetro (Cycling Power), y pulsómetro.
+   - Más sensores: potenciómetro aparte (el ERG se guía por él), sensor de cadencia y sensor de velocidad (rodillo clásico con potencia estimada).
    - Modo ERG: el rodillo pone los vatios de cada paso del entreno. Modo libre: tú eliges la pendiente.
    - Entrenos: tu calendario (los tuyos y los de tu entrenador), el que tienes en el editor y sesiones rápidas.
    - Al acabar: resumen, guardar en tu cuenta, subir a Intervals.icu o descargar el archivo .TCX.
@@ -60,8 +61,7 @@
     { id: "z2", nombre: "Endurance 45 min", d: "Steady Z2, your aerobic engine", ed: { v: 2, dep: "Ride", base: "power", pasos: [P("cal", 600, 50, 65, { rampa: true }), P("act", 1800, 65, 72), P("calma", 300, 55, 45, { rampa: true })] } },
     { id: "ss", nombre: "Sweet spot 3 × 10 min", d: "Just below threshold", ed: { v: 2, dep: "Ride", base: "power", pasos: [P("cal", 600, 50, 75, { rampa: true }), R(3, P("act", 600, 88, 92), P("rec", 300, 55)), P("calma", 300, 50)] } },
     { id: "um", nombre: "Threshold 2 × 15 min", d: "To raise your FTP", ed: { v: 2, dep: "Ride", base: "power", pasos: [P("cal", 720, 50, 80, { rampa: true }), R(2, P("act", 900, 95, 100), P("rec", 360, 55)), P("calma", 420, 50)] } },
-    { id: "vo2", nombre: "VO2max 5 × 3 min", d: "Hard intervals with equal recovery", ed: { v: 2, dep: "Ride", base: "power", pasos: [P("cal", 720, 50, 80, { rampa: true }), R(5, P("act", 180, 112, 118), P("rec", 180, 50)), P("calma", 480, 50)] } },
-    { id: "ftp", nombre: "FTP test 20 min", d: "Your FTP is 95 % of your 20-minute average", ed: { v: 2, dep: "Ride", base: "power", pasos: [P("cal", 900, 50, 75, { rampa: true }), R(3, P("act", 60, 110), P("rec", 60, 50)), P("rec", 300, 50), P("act", 1200, 100, 100, { libre: true, nota: "No ERG: give everything you can, steady from start to finish" }), P("calma", 600, 45)] }, test: true },
+    { id: "vo2", nombre: "VO2max 5 × 3 min", d: "Hard intervals with equal recovery", ed: { v: 2, dep: "Ride", base: "power", pasos: [P("cal", 720, 50, 80, { rampa: true }), R(5, P("act", 180, 112, 118), P("rec", 180, 50)), P("calma", 480, 50)] } },    { id: "ftp", nombre: "FTP test 20 min", d: "Your FTP is 95 % of your 20-minute average", ed: { v: 2, dep: "Ride", base: "power", pasos: [P("cal", 900, 50, 75, { rampa: true }), R(3, P("act", 60, 110), P("rec", 60, 50)), P("rec", 300, 50), P("act", 1200, 100, 100, { libre: true, nota: "No ERG: give everything you can, steady from start to finish" }), P("calma", 600, 45)] }, test: true },
   ];
 
   /* ---------- Estado ---------- */
@@ -70,7 +70,7 @@
     modo: "erg",        /* erg | libre */
     ajuste: 100,        /* % de intensidad del ERG */
     pendiente: 0,       /* % en modo libre */
-    vivo: { p: 0, cad: 0, hr: 0 }, vistos: { p: 0, cad: 0, hr: 0 },
+    vivo: { p: 0, cad: 0, hr: 0, bal: 0 }, vistos: { p: 0, cad: 0, hr: 0 }, fuente: {}, sen: { kmh: 0 },
     p3: [],             /* últimos 3 s de potencia */
     corriendo: false, pausa: false, autoPausa: false, fin: false,
     t: 0, i: 0, tPaso: 0, dPaso: 0, dist: 0, v: 0,
@@ -78,11 +78,30 @@
   };
   const MT = window.RodilloMotor;
   const kmTxt = m => (m / 1000).toLocaleString("en-GB", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  const DEV = { rodillo: null, pulso: null, sim: false, ftms: false, cp: null, cola: Promise.resolve(), crank: null };
+  const DEV = { rodillo: null, pulso: null, pot: null, cad: null, vel: null, sim: false, ftms: false, cp: null, cola: Promise.resolve(), vistoRod: 0, est: { pot: {}, cad: {}, vel: {}, extra: {} } };
+
+  /* ---------- Fuentes: cada aparato apunta aquí lo que mide y cada segundo me quedo con el mejor ---------- */
+  /* Potencia: potenciómetro > rodillo > estimada (rodillo clásico). Cadencia: sensor > potenciómetro > rodillo. Pulso: pulsómetro > rodillo */
+  const FU = { p: {}, cad: {}, hr: {}, bal: {} };
+  const apunta = (k, f, v) => { FU[k][f] = { v, t: Date.now() }; };
+  const ORDEN = { p: ["pm", "rod", "virt"], cad: ["cad", "vel", "pm", "rod", "rodx"], hr: ["pul", "rod"], bal: ["pm", "rod"] };
+  const fresca = (k, f) => !!(FU[k][f] && Date.now() - FU[k][f].t < 3500);
+  function fuentes() {
+    for (const k of ["p", "cad", "hr", "bal"]) {
+      const f = ORDEN[k].find(x => fresca(k, x)); S.fuente[k] = f || null;
+      if (f) { S.vivo[k] = FU[k][f].v; if (k !== "bal") S.vistos[k] = FU[k][f].t; } else if (k === "bal") S.vivo.bal = 0;
+    }
+  }
+  /* Rodillo clásico (sin Bluetooth) con sensor de velocidad: potencia estimada con una curva típica de cada tipo (de km/h a vatios) */
+  const LS_CLAS = "endurace-rodillo-clasico", LS_PMERG = "endurace-rodillo-pm-erg", LS_PMR = "endurace-rodillo-pm-ratio";
+  let CLAS = Object.assign({ tipo: "", rueda: 2105 }, store.get(LS_CLAS, {}) || {}), PM_ERG = store.get(LS_PMERG, true) !== false;
+  const CURVAS = { fluido: m => 5.24482 * m + .019168 * m ** 3, magnetico: m => 6.5 * m + .0085 * m ** 3, libres: m => 3.2 * m + .006 * m ** 3 };   /* m: millas por hora */
+  const potenciaClasica = kmh => kmh > 1 && CURVAS[CLAS.tipo] ? Math.round(CURVAS[CLAS.tipo](kmh / 1.609)) : 0;
+  const RUEDAS = [[2096, "700 × 23"], [2105, "700 × 25"], [2136, "700 × 28"], [2155, "700 × 32"], [2288, "29 × 2,1"], [2148, "27,5 × 2,1"], [2055, "26 × 2,0"]];
 
   /* ---------- Bluetooth ---------- */
   /* Tres formas de controlar un rodillo: FTMS (el estándar), Wahoo antiguo (su canal propio) y Tacx antiguo (FE-C por Bluetooth) */
-  const UUID = { ftms: 0x1826, ibd: 0x2ad2, cpt: 0x2ad9, estado: 0x2ada, cps: 0x1818, cpm: 0x2a63, hrs: 0x180d, hrm: 0x2a37,
+  const UUID = { ftms: 0x1826, ibd: 0x2ad2, cpt: 0x2ad9, estado: 0x2ada, cps: 0x1818, cpm: 0x2a63, hrs: 0x180d, hrm: 0x2a37, csc: 0x1816, cscm: 0x2a5b, cscf: 0x2a5c, bat: 0x180f, batl: 0x2a19,
     wahoo: "a026e005-0a7d-4ab3-97fa-f1500f9feb8b", fec: "6e40fec1-b5a3-f393-e0a9-e50e24dcca9e", fecRx: "6e40fec2-b5a3-f393-e0a9-e50e24dcca9e", fecTx: "6e40fec3-b5a3-f393-e0a9-e50e24dcca9e" };
   function escribir(bytes) {
     if (!DEV.cp) return Promise.resolve();
@@ -109,8 +128,8 @@
   }
   /* Tacx FE-C: página 25 (potencia y cadencia) y 16 (velocidad) */
   function leerFec(dv) {
-    if (dv.byteLength < 12 || dv.getUint8(0) !== 0xa4) return; const pg = dv.getUint8(4);
-    if (pg === 0x19) { const cad = dv.getUint8(6), w = dv.getUint8(9) | ((dv.getUint8(10) & 0x0f) << 8); S.vivo.cad = cad === 0xff ? 0 : cad; S.vivo.p = w === 0xfff ? 0 : w; S.vistos.p = S.vistos.cad = Date.now(); }
+    if (dv.byteLength < 12 || dv.getUint8(0) !== 0xa4) return; const pg = dv.getUint8(4); DEV.vistoRod = Date.now();
+    if (pg === 0x19) { const cad = dv.getUint8(6), w = dv.getUint8(9) | ((dv.getUint8(10) & 0x0f) << 8); apunta("cad", "rod", cad === 0xff ? 0 : cad); apunta("p", "rod", w === 0xfff ? 0 : w); }
     else if (pg === 0x10) { const v = dv.getUint16(8, true); if (v !== 0xffff) S.vivo.kmh = v / 1000 * 3.6; }
   }
   /* respuestas del rodillo FTMS: control denegado y calibración */
@@ -122,30 +141,70 @@
   function estadoFtms(dv) { if (dv.byteLength >= 2 && dv.getUint8(0) === 0x14) calibracionEstado(dv.getUint8(1)); }
 
   function leerBici(dv) {   /* Indoor Bike Data (FTMS) */
-    const f = dv.getUint16(0, true); let o = 2;
+    const f = dv.getUint16(0, true); let o = 2; DEV.vistoRod = Date.now();
     if (!(f & 1)) { S.vivo.kmh = dv.getUint16(o, true) / 100; o += 2; }   /* velocidad instantánea */
     if (f & 2) o += 2;                    /* velocidad media */
-    if (f & 4) { S.vivo.cad = dv.getUint16(o, true) / 2; S.vistos.cad = Date.now(); o += 2; }
+    if (f & 4) { apunta("cad", "rod", dv.getUint16(o, true) / 2); o += 2; }
     if (f & 8) o += 2;                    /* cadencia media */
     if (f & 16) o += 3;                   /* distancia */
     if (f & 32) o += 2;                   /* resistencia */
-    if (f & 64) { S.vivo.p = Math.max(0, dv.getInt16(o, true)); S.vistos.p = Date.now(); o += 2; }
+    if (f & 64) { apunta("p", "rod", Math.max(0, dv.getInt16(o, true))); o += 2; }
     if (f & 128) o += 2;                  /* potencia media */
     if (f & 256) o += 5;                  /* energía */
-    if (f & 512 && !DEV.pulso && o < dv.byteLength) { const h = dv.getUint8(o); if (h) { S.vivo.hr = h; S.vistos.hr = Date.now(); } }
+    if (f & 512 && o < dv.byteLength) { const h = dv.getUint8(o); if (h) apunta("hr", "rod", h); }
   }
-  function leerPotencia(dv) {   /* Cycling Power Measurement */
-    const f = dv.getUint16(0, true); S.vivo.p = Math.max(0, dv.getInt16(2, true)); S.vistos.p = Date.now();
-    let o = 4; if (f & 1) o += 1; if (f & 4) o += 2; if (f & 16) o += 6;
-    if (f & 32 && o + 4 <= dv.byteLength) {
-      const rev = dv.getUint16(o, true), t = dv.getUint16(o + 2, true), c = DEV.crank;
-      if (c) { const dr = (rev - c.rev + 65536) % 65536, dt = ((t - c.t + 65536) % 65536) / 1024;
-        if (dt > 0 && dr < 20) { S.vivo.cad = Math.round(dr / dt * 60); S.vistos.cad = Date.now(); c.quieto = Date.now(); }
-        else if (Date.now() - (c.quieto || 0) > 3000) S.vivo.cad = 0; }
-      DEV.crank = { rev, t, quieto: c ? c.quieto : Date.now() };
+  /* Cadencia con las vueltas de biela (sensor, potenciómetro o rodillo): cuenta vueltas entre avisos; a 0 si pasan 3 s sin ninguna */
+  function cadBielas(est, rev, t, fuente) {
+    const c = est.biela, ahora = Date.now();
+    let cad = c ? c.cad : 0, ult = c ? c.ult : ahora;
+    if (c) {
+      const dr = (rev - c.rev + 65536) % 65536, dt = ((t - c.t + 65536) % 65536) / 1024;
+      /* dt de más de 4 s: es la primera vuelta tras estar parado y daría una cadencia falsa, así que no cuenta */
+      if (dt > 0 && dt < 4 && dr > 0 && dr < 20) { const v = dr / dt * 60; if (v < 240) { cad = Math.round(v); ult = ahora; } }
+      else if (ahora - ult > 3000) cad = 0;
     }
+    est.biela = { rev, t, cad, ult };
+    if (c) apunta("cad", fuente, cad);   /* con el primer aviso aún no hay cadencia: sigue mandando el aparato que la tuviera */
   }
-  function leerPulso(dv) { const f = dv.getUint8(0); S.vivo.hr = f & 1 ? dv.getUint16(1, true) : dv.getUint8(1); S.vistos.hr = Date.now(); }
+  /* Velocidad con las vueltas de rueda (sensor de velocidad); con un rodillo clásico, de ahí sale la potencia estimada */
+  function velRueda(est, rev, t) {
+    const c = est.rueda, ahora = Date.now();
+    let kmh = c ? c.kmh : 0, ult = c ? c.ult : ahora;
+    if (c) {
+      const dr = rev - c.rev, dt = ((t - c.t + 65536) % 65536) / 1024;
+      if (dt > 0 && dt < 4 && dr > 0 && dr < 100) { const v = dr * CLAS.rueda / 1000 / dt * 3.6; if (v < 100) { kmh = kmh ? kmh * .4 + v * .6 : v; ult = ahora; } }
+      else if (ahora - ult > 3000) kmh = 0;
+    }
+    est.rueda = { rev, t, kmh, ult }; if (!c) return;
+    S.sen.kmh = kmh; S.sen.visto = ahora;
+    if (CLAS.tipo) apunta("p", "virt", potenciaClasica(kmh));
+  }
+  /* Cycling Power Measurement: potencia, reparto izquierda/derecha y cadencia. «fuente»: rod (rodillo), pm (potenciómetro) o rodx (solo la cadencia de un rodillo) */
+  function leerPotencia(dv, fuente = "rod", est = DEV) {
+    if (dv.byteLength < 4) return;
+    const f = dv.getUint16(0, true), soloCad = fuente === "rodx"; if (fuente === "rod") DEV.vistoRod = Date.now();
+    if (!soloCad) apunta("p", fuente, Math.max(0, dv.getInt16(2, true)));
+    let o = 4;
+    if (f & 1) { const b = dv.getUint8(o); if (!soloCad && b > 0 && b < 200) apunta("bal", fuente, b / 2); o += 1; }   /* % de la pierna izquierda, en medios */
+    if (f & 4) o += 2; if (f & 16) o += 6;
+    if (f & 32 && o + 4 <= dv.byteLength) cadBielas(est, dv.getUint16(o, true), dv.getUint16(o + 2, true), fuente);
+  }
+  /* Sensor de cadencia o de velocidad (Cycling Speed and Cadence): vueltas de rueda y de biela */
+  function leerCsc(dv, est, fuente) {
+    if (dv.byteLength < 1) return;
+    const f = dv.getUint8(0); let o = 1;
+    if (f & 1 && o + 6 <= dv.byteLength) { velRueda(est, dv.getUint32(o, true), dv.getUint16(o + 4, true)); o += 6; }
+    if (f & 2 && o + 4 <= dv.byteLength) cadBielas(est, dv.getUint16(o, true), dv.getUint16(o + 2, true), fuente);
+  }
+  function leerPulso(dv) { const f = dv.getUint8(0); apunta("hr", "pul", f & 1 ? dv.getUint16(1, true) : dv.getUint8(1)); }
+  /* Batería del aparato (si la da) */
+  async function bateria(dev, srv) { try { const c = await (await srv.getPrimaryService(UUID.bat)).getCharacteristic(UUID.batl); dev._bat = (await c.readValue()).getUint8(0); } catch (e) {} }
+  /* Suscribirse a un aviso (sin duplicar el oyente si se reconecta) */
+  async function avisos(srv, servicio, carac, fn) {
+    const c = await (await srv.getPrimaryService(servicio)).getCharacteristic(carac);
+    if (!c._ro) { c._ro = true; c.addEventListener("characteristicvaluechanged", e => fn(e.target.value)); }
+    await c.startNotifications(); return c;
+  }
 
   async function abrirRodillo(dev) {
     const srv = await dev.gatt.connect();
@@ -164,6 +223,9 @@
         await escribir([0x00]); await escribir([0x07]);   /* pedir el control y arrancar */
       } catch (e) { DEV.cp = null; DEV.ctl = null; console.warn("rodillo sin control", e); }
       DEV.ftms = true;
+      /* muchos rodillos no mandan la cadencia con los datos de la bici, sino por su servicio de potencia o de cadencia: la cojo de ahí */
+      try { await avisos(srv, UUID.cps, UUID.cpm, dv => leerPotencia(dv, "rodx", DEV.est.extra)); } catch (e) {}
+      try { await avisos(srv, UUID.csc, UUID.cscm, dv => leerCsc(dv, DEV.est.extra, "rodx")); } catch (e) {}
     } else if (fecS) {   /* Tacx antiguo: FE-C por Bluetooth */
       const rx = await fecS.getCharacteristic(UUID.fecRx); rx.addEventListener("characteristicvaluechanged", e => leerFec(e.target.value)); await rx.startNotifications();
       DEV.cp = await fecS.getCharacteristic(UUID.fecTx); DEV.ctl = "fec"; DEV.ftms = false;
@@ -177,7 +239,18 @@
       } catch (e) { DEV.cp = null; DEV.ctl = null; }
     }
     S.ultimoEnvio = { w: -1, g: null, t: 0 }; S.ergW = null;
+    await bateria(dev, srv);
   }
+  /* Los otros aparatos: pulsómetro, potenciómetro y sensores de cadencia o velocidad */
+  async function abrirPulso(dev) { const srv = await dev.gatt.connect(); await avisos(srv, UUID.hrs, UUID.hrm, leerPulso); await bateria(dev, srv); }
+  async function abrirPot(dev) { const srv = await dev.gatt.connect(); DEV.est.pot = {}; await avisos(srv, UUID.cps, UUID.cpm, dv => leerPotencia(dv, "pm", DEV.est.pot)); await bateria(dev, srv); }
+  const abrirCsc = que => async dev => {
+    const srv = await dev.gatt.connect(), est = DEV.est[que] = {};
+    await avisos(srv, UUID.csc, UUID.cscm, dv => leerCsc(dv, est, que));
+    try { const v = await (await (await srv.getPrimaryService(UUID.csc)).getCharacteristic(UUID.cscf)).readValue(); const fe = v.getUint8(0); dev._csc = { rueda: !!(fe & 1), biela: !!(fe & 2) }; } catch (e) {}
+    await bateria(dev, srv);
+  };
+  const ABRIR = { pulso: abrirPulso, pot: abrirPot, cad: abrirCsc("cad"), vel: abrirCsc("vel") };
   /* ---------- Calibración (spin-down, rodillos FTMS que la permiten) ---------- */
   const CAL = { activo: false, lo: 0, hi: 0, t0: 0 };
   function calibrar() {
@@ -210,15 +283,22 @@
   const guardados = () => store.get(LS_DISP, {}) || {};
   const recordar = (que, dev) => { const g = guardados(); g[que] = { id: dev.id, name: dev.name || "" }; store.set(LS_DISP, g); };
   const olvidar = que => { const g = guardados(); delete g[que]; store.set(LS_DISP, g); };
-  const BUSCANDO = { rodillo: false, pulso: false };
+  const QUES = ["rodillo", "pulso", "pot", "cad", "vel"];
+  const BUSCANDO = { rodillo: false, pulso: false, pot: false, cad: false, vel: false };
+  const NOMBRE_Q = { rodillo: "your trainer", pulso: "your heart rate monitor", pot: "your power meter", cad: "your cadence sensor", vel: "your speed sensor" };
+  /* Con un aparato basta para empezar: rodillo, potenciómetro, o sensor de velocidad con rodillo clásico */
+  const hayAparato = () => !!(DEV.rodillo || DEV.sim || DEV.pot || (CLAS.tipo && (DEV.vel || DEV.cad)));
   /* El rodillo es de LAB PRO: sin PRO se ve todo y se puede probar la demo con el simulador */
   let PRO = null, SESION = false;
   async function comprobarPro() {
     try { const u = window.Cuenta && Cuenta.activo ? await Cuenta.usuario() : null; SESION = !!u; PRO = !!(u && Cuenta.esPro && Cuenta.esPro(u)); } catch (e) { PRO = false; }
     pintarDisp(); if (PRO) conectarGuardados();
   }
-  const FILTRO = { rodillo: { filters: [{ services: [UUID.ftms] }, { services: [UUID.fec] }, { services: [UUID.cps] }], optionalServices: [UUID.ftms, UUID.fec, UUID.cps, UUID.hrs] }, pulso: { filters: [{ services: [UUID.hrs] }] } };
-  const ERROR = { rodillo: "I couldn't connect to your trainer. Check it's switched on and not connected to another app (Zwift, the brand's app…).", pulso: "I couldn't connect your heart rate monitor. If it's a chest strap, wet it and put it on before connecting." };
+  const OPC = [UUID.ftms, UUID.fec, UUID.cps, UUID.hrs, UUID.csc, UUID.bat];
+  const FILTRO = { rodillo: { filters: [{ services: [UUID.ftms] }, { services: [UUID.fec] }, { services: [UUID.cps] }], optionalServices: OPC }, pulso: { filters: [{ services: [UUID.hrs] }], optionalServices: OPC },
+    pot: { filters: [{ services: [UUID.cps] }], optionalServices: OPC }, cad: { filters: [{ services: [UUID.csc] }], optionalServices: OPC }, vel: { filters: [{ services: [UUID.csc] }], optionalServices: OPC } };
+  const ERROR = { rodillo: "I couldn't connect to your trainer. Check it's switched on and not connected to another app (Zwift, the brand's app…).", pulso: "I couldn't connect your heart rate monitor. If it's a chest strap, wet it and put it on before connecting.",
+    pot: "I couldn't connect your power meter. Turn the cranks to wake it up and try again.", cad: "I couldn't connect your cadence sensor. Turn the cranks to wake it up and try again.", vel: "I couldn't connect your speed sensor. Spin the wheel to wake it up and try again." };
 
   async function usarRodillo(dev) {
     DEV.rodillo = dev; DEV.sim = false;
@@ -226,19 +306,20 @@
     try { await abrirRodillo(dev); } catch (e) { if (DEV.rodillo === dev) DEV.rodillo = null; throw e; }
     recordar("rodillo", dev);
   }
-  async function abrirPulso(dev) { const c = await (await (await dev.gatt.connect()).getPrimaryService(UUID.hrs)).getCharacteristic(UUID.hrm); if (!c._ro) { c._ro = true; c.addEventListener("characteristicvaluechanged", e => leerPulso(e.target.value)); } await c.startNotifications(); }
-  async function usarPulso(dev) {
-    if (!dev._ro) { dev._ro = true; dev.addEventListener("gattserverdisconnected", async () => { if (DEV.pulso !== dev) return; pintarDisp(); for (let k = 0; k < 5 && DEV.pulso === dev; k++) { await new Promise(r => setTimeout(r, 1500 * (k + 1))); try { await abrirPulso(dev); pintarDisp(); return; } catch (e) {} } }); }
-    await abrirPulso(dev); DEV.pulso = dev; recordar("pulso", dev);
+  /* Pulsómetro, potenciómetro y sensores: si se cortan, reintento unas cuantas veces */
+  async function usarSensor(que, dev) {
+    const abrir = ABRIR[que], k0 = "_ro_" + que;
+    if (!dev[k0]) { dev[k0] = true; dev.addEventListener("gattserverdisconnected", async () => { if (DEV[que] !== dev) return; pintarDisp(); for (let k = 0; k < 6 && DEV[que] === dev; k++) { await new Promise(r => setTimeout(r, 1500 * (k + 1))); try { await abrir(dev); pintarDisp(); return; } catch (e) {} } }); }
+    await abrir(dev); DEV[que] = dev; recordar(que, dev);
   }
-  const usar = (que, dev) => que === "rodillo" ? usarRodillo(dev) : usarPulso(dev);
+  const usar = (que, dev) => que === "rodillo" ? usarRodillo(dev) : usarSensor(que, dev);
   /* Elegir en la lista del navegador. «solo»: buscar solo el aparato guardado (por su nombre) */
   async function elegirAparato(que, solo) {
     const msg = $("ro-msg"); if (!BT || !PRO) return;
-    const g = guardados()[que], opc = solo && g && g.name ? { filters: [{ name: g.name }], optionalServices: FILTRO.rodillo.optionalServices } : FILTRO[que];
+    const g = guardados()[que], opc = solo && g && g.name ? { filters: [{ name: g.name }], optionalServices: OPC } : FILTRO[que];
     try {
       const dev = await navigator.bluetooth.requestDevice(opc);
-      msg.textContent = "Connecting to " + (dev.name || (que === "rodillo" ? "your trainer" : "your heart rate monitor")) + "…";
+      msg.textContent = "Connecting to " + (dev.name || NOMBRE_Q[que]) + "…";
       await usar(que, dev); msg.textContent = "";
     } catch (e) { msg.textContent = e && e.name === "NotFoundError" ? "" : ERROR[que]; }
     pintarDisp();
@@ -272,7 +353,7 @@
   /* Al abrir la página: los aparatos guardados se conectan solos */
   async function conectarGuardados() {
     const G = guardados();
-    for (const que of ["rodillo", "pulso"]) { if (!G[que] || DEV[que]) continue; const dev = await aparatoRecordado(G[que]); if (dev) conectarSolo(que, dev, false); }
+    for (const que of QUES) { if (!G[que] || DEV[que]) continue; const dev = await aparatoRecordado(G[que]); if (dev) conectarSolo(que, dev, false); }
   }
   /* Si se corta, insiste: 6 intentos y, si estás rodando, sigue probando cada 5 s (la pausa automática para el crono) */
   async function reconectar(dev) {
@@ -296,8 +377,9 @@
     if (!DEV.sim) return;
     const activo = S.corriendo && !S.pausa;
     const obj = activo ? (S.modo === "erg" && S.objetivo ? S.objetivo : FTP * .62 + S.pendiente * 18) : 0;
-    const p = obj ? Math.max(0, obj * (1 + (Math.random() - .5) * .07)) : 0;
-    S.vivo.p = Math.round(p); S.vivo.cad = p ? Math.round(86 + Math.random() * 6) : 0;
+    const p = obj ? Math.max(0, obj * (1 + (Math.random() - .5) * .07)) : 0, q = paso(), qc = q && !S.enLibre && q.cad;
+    S.vivo.p = Math.round(p); S.vivo.cad = p ? Math.round(qc ? (qc[0] + qc[1]) / 2 + (Math.random() - .5) * (qc[1] - qc[0] + 8) : 86 + Math.random() * 6) : 0;
+    S.vivo.bal = p ? Math.round((48.5 + Math.random() * 2.5) * 2) / 2 : 0;
     const hrObj = p ? 92 + 85 * p / FTP : 80; S.vivo.hr = Math.round((S.vivo.hr || 78) + (hrObj - (S.vivo.hr || 78)) * .06);
     S.vistos.p = S.vistos.cad = Date.now(); if (!DEV.pulso) S.vistos.hr = Date.now();
   }
@@ -555,8 +637,9 @@
     const ahora = Date.now();
     const q = paso(), erg = S.modo === "erg" && !(q && q.libre && !S.enLibre);
     if (erg && S.corriendo && !S.pausa && S.objetivo) {
-      /* suave: sube como mucho 35 W por segundo y, si la cadencia cae, el rodillo afloja para que no te claves */
-      const meta = Math.round(S.objetivo * (S.factorCad || 1)), seg = Math.max(.25, (ahora - (S.ultimoEnvio.t || 0)) / 1000);
+      /* suave: sube como mucho 35 W por segundo y, si la cadencia cae, el rodillo afloja para que no te claves.
+         Con potenciómetro, el rodillo se corrige para que lo que marquen tus pedales sea el objetivo */
+      const meta = Math.round(S.objetivo * (S.factorCad || 1) * (pmGuia() ? S.pmRatio || 1 : 1)), seg = Math.max(.25, (ahora - (S.ultimoEnvio.t || 0)) / 1000);
       S.ergW = S.ergW == null ? meta : S.ergW + lim(meta - S.ergW, -80 * seg, 35 * seg);
       const w = Math.round(S.ergW);
       if (forzar || (w !== S.ultimoEnvio.w && ahora - S.ultimoEnvio.t > 900)) { ponerVatios(w); S.ultimoEnvio = { w, g: null, t: ahora }; }
@@ -564,6 +647,31 @@
       const R = S.sel && S.sel.ruta, g = !(S.corriendo && !S.pausa) ? 0 : R ? Math.round(((S.rutaHecha ? 0 : MT.pendienteEn(R, S.dist)) * S.dificultad / 100 - (S.rueda ? .8 : 0)) * 10) / 10 : S.pendiente;
       if (forzar || (g !== S.ultimoEnvio.g && (!R || ahora - S.ultimoEnvio.t > 1500))) { ponerPendiente(g); S.ultimoEnvio = { w: -1, g, t: ahora }; }
     }
+  }
+  /* ¿El ERG se guía por el potenciómetro? (si lo has conectado, lo dejas activado y manda datos) */
+  const pmGuia = () => !!(PM_ERG && DEV.pot && DEV.cp && fresca("p", "pm"));
+  /* Vueltas: las marcas tú (botón o tecla L) */
+  function vuelta() {
+    if (!S.corriendo || S.esperaSalida > 0 || S.cuenta > 0) return;
+    const v = cerrarVuelta(); if (!v) { aviso("Lap too short"); return; }
+    aviso(`Lap ${v.n} · ${ft(v.s)} · ${v.p} W`); decir(`Lap ${v.n}. ${v.p} watts average.`, true); pitar(); pintarX();
+  }
+  function cerrarVuelta() {
+    const M = S.muestras.slice(S.vIni.k); if (M.length < 5) return null;
+    const med = k => { const L = M.filter(m => m[k] > 0); return L.length ? Math.round(L.reduce((a, m) => a + m[k], 0) / L.length) : 0; };
+    const v = { n: S.vueltas.length + 1, s: M.length, p: Math.round(M.reduce((a, m) => a + m.p, 0) / M.length), hr: med("hr"), cad: med("cad"), d: Math.round(S.dist - S.vIni.d) };
+    S.vueltas.push(v); S.vIni = { k: S.muestras.length, d: S.dist }; return v;
+  }
+  /* Datos en directo: NP, IF, TSS, trabajo, W/kg, media, reparto izquierda/derecha y la vuelta en curso */
+  function pintarX() {
+    const caja = $("rv-xs"); if (!caja || $("ro-ride").hidden) return;
+    const n = S.muestras.length, np = S.n4 ? Math.round((S.sum4 / S.n4) ** .25) : n ? Math.round(S.sumP / n) : 0, IF = FTP ? np / FTP : 0, tss = FTP ? n * np * IF / (FTP * 36) : 0;
+    const vn = n - S.vIni.k, vp = vn ? Math.round(S.muestras.slice(S.vIni.k).reduce((a, m) => a + m.p, 0) / vn) : 0, c = v => String(v).replace(".", ".");
+    const it = (k, v, opc) => `<span${opc ? ' class="opc"' : ""}><small>${k}</small>${v}</span>`;
+    caja.innerHTML = it("NP", np + " W") + it("IF", c(IF.toFixed(2))) + it("TSS", Math.round(tss)) + it("W/kg", c((p3() / PESO).toFixed(1))) + it("Average", (n ? Math.round(S.sumP / n) : 0) + " W", true) + it("Work", Math.round(S.sumP / 1000) + " kJ", true)
+      + (S.vivo.bal > 0 ? it("L · R", `${c(S.vivo.bal)} · ${c(100 - S.vivo.bal)}`, true) : "")
+      + (pmGuia() ? it("ERG", "from your power meter", true) : "")
+      + it(`Lap ${S.vueltas.length + 1}`, `${ft(vn)} · ${vp} W`);
   }
   function siguientePaso() {
     if (!S.sel) return;
@@ -574,7 +682,7 @@
     pitar(); enviarAlRodillo(true);
   }
   function tic() {
-    simular();
+    simular(); if (!DEV.sim) fuentes();
     const ahora = Date.now(); S.ticTs = ahora;
     ["p", "cad", "hr"].forEach(k => { if (ahora - S.vistos[k] > 4000) S.vivo[k] = 0; });
     S.p3.push(S.vivo.p); if (S.p3.length > 10) S.p3.shift();
@@ -605,7 +713,22 @@
         if (S.rueda) S.tRueda = (S.tRueda || 0) + 1;
         vigilarTramos(R, antes);
         { const r = S.vivo.p / Math.max(1, FTP); let z = 0; while (z < 5 && r > ZBORDES[z]) z++; if (S.vivo.p > 0) S.zonas[z]++; }
-        S.muestras.push({ ts: ahora, p: S.vivo.p, hr: S.vivo.hr, cad: Math.round(S.vivo.cad), d: Math.round(S.dist), w: S.objetivo, i: S.enLibre ? -1 : S.i, ...(R ? { alt: Math.round(MT.alturaEn(R, S.dist) * 10) / 10 } : {}) });
+        const qc = q && !S.enLibre && q.cad ? q.cad : null;
+        S.muestras.push({ ts: ahora, p: S.vivo.p, hr: S.vivo.hr, cad: Math.round(S.vivo.cad), d: Math.round(S.dist), w: S.objetivo, i: S.enLibre ? -1 : S.i, ...(R ? { alt: Math.round(MT.alturaEn(R, S.dist) * 10) / 10 } : {}), ...(qc ? { cl: qc[0], ch: qc[1] } : {}), ...(S.vivo.bal > 0 ? { b: S.vivo.bal } : {}) });
+        /* NP en directo: media móvil de 30 s elevada a 4 */
+        { const M = S.muestras, k = M.length - 1; S.sumP += M[k].p; S.s30 += M[k].p - (k >= 30 ? M[k - 30].p : 0); if (k >= 29) { S.sum4 += (S.s30 / 30) ** 4; S.n4++; } }
+        if (S.vivo.cad > 0) { S.sumCad += S.vivo.cad; S.nCad++; }
+        /* cadencia objetivo: si te sales del rango 8 s, te aviso (y luego cada 30 s) */
+        if (qc && S.vivo.cad > 0) {
+          S.cadObjS++; const fuera = S.vivo.cad < qc[0] - 3 ? -1 : S.vivo.cad > qc[1] + 3 ? 1 : 0;
+          if (!fuera) { S.cadOkS++; S.tCadFuera = 0; }
+          else if (++S.tCadFuera === 8 || (S.tCadFuera > 8 && (S.tCadFuera - 8) % 30 === 0)) {
+            const r = `${qc[0]}${qc[1] !== qc[0] ? "–" + qc[1] : ""} rpm`;
+            aviso(fuera < 0 ? `Cadence too low · go up to ${r}` : `Cadence too high · drop to ${r}`); decir(fuera < 0 ? `Bring your cadence up to ${Math.round((qc[0] + qc[1]) / 2)}` : `Bring your cadence down to ${Math.round((qc[0] + qc[1]) / 2)}`, true);
+          }
+        } else S.tCadFuera = 0;
+        /* potenciómetro + rodillo: aprendo cuánto se desvía el rodillo (con datos estables) para que el ERG apunte bien */
+        if (pmGuia() && fresca("p", "rod") && S.objetivo > 0 && S.tPaso > 5) { const pm = FU.p.pm.v, rd = FU.p.rod.v; if (pm > 40 && rd > 40 && Math.abs(pm - S.objetivo) < S.objetivo * .3) S.pmRatio = lim((S.pmRatio || 1) * .95 + rd / pm * .05, .8, 1.25); }
         if (R && !R.vuelta && !S.rutaHecha && S.dist >= R.total) { S.rutaHecha = true; S.tRuta = S.t; aviso("Route completed in " + ft(S.t)); decir("Route complete.", true); pitar(); enviarAlRodillo(true); }
         if (q && !S.enLibre) {
           const queda = q.s ? q.s - S.tPaso : q.m ? (q.m - S.dPaso) / Math.max(S.v, 1) : Infinity;
@@ -620,13 +743,14 @@
         if (R && S.t % 5 === 0) S.traza.push(Math.round(S.dist));
       }
     }
-    /* cadencia baja en ERG: aviso y el rodillo afloja (y vuelve poco a poco) */
-    const ergYa = S.corriendo && !S.pausa && S.modo === "erg" && S.objetivo > 0 && !S.enLibre, baja = ergYa && S.vivo.cad > 0 && S.vivo.cad < 58;
+    /* cadencia baja en ERG: aviso y el rodillo afloja (y vuelve poco a poco). Si el paso pide poca cadencia, el límite baja con él */
+    const qp = paso(), umbralCad = qp && !S.enLibre && qp.cad ? Math.min(58, qp.cad[0] - 10) : 58;
+    const ergYa = S.corriendo && !S.pausa && S.modo === "erg" && S.objetivo > 0 && !S.enLibre, baja = ergYa && S.vivo.cad > 0 && S.vivo.cad < umbralCad;
     S.tCadBaja = baja ? (S.tCadBaja || 0) + 1 : 0;
     if (S.tCadBaja === 3) { aviso("Raise your cadence · the trainer eases off so you don't bog down"); decir("Raise your cadence", true); }
     S.factorCad = S.tCadBaja >= 3 ? lim(S.vivo.cad / 80, .45, 1) : Math.min(1, (S.factorCad || 1) + .08);
     /* si el rodillo deja de mandar datos a mitad, lo reconecto */
-    if (DEV.rodillo && !DEV.sim && S.corriendo && !DEV.reconectando && DEV.ctl && Date.now() - S.vistos.p > 7000) reconectar(DEV.rodillo);
+    if (DEV.rodillo && !DEV.sim && S.corriendo && !DEV.reconectando && DEV.ctl && Date.now() - DEV.vistoRod > 7000) reconectar(DEV.rodillo);
     if (CAL.activo) { const k = $("ro-cal-kmh"); if (k) k.textContent = (S.vivo.kmh || 0).toFixed(1).replace(".", "."); }
     enviarAlRodillo(false);
     pintarVivo();
@@ -647,7 +771,8 @@
     const a = Math.round(FTP * q.lo / 100 * S.ajuste / 100), b = Math.round(FTP * q.hi / 100 * S.ajuste / 100);
     return q.rampa ? `${a} to ${b} watts` : `${Math.round((a + b) / 2)} watts`;
   }
-  const decirPaso = q => q && decir(`${q.n}. ${durVoz(q)}. ${objVoz(q)}.`, true);
+  const cadVoz = q => !q.cad ? "" : q.cad[1] !== q.cad[0] ? ` Cadence ${q.cad[0]} to ${q.cad[1]}.` : ` Cadence ${q.cad[0]}.`;
+  const decirPaso = q => q && decir(`${q.n}. ${durVoz(q)}. ${objVoz(q)}.${cadVoz(q)}`, true);
   function pintarVoz() { const b = $("rv-voz"); if (b) { b.textContent = vozOn ? "Voice" : "Voice off"; b.setAttribute("aria-pressed", String(vozOn)); } }
   function cambiarVoz() { vozOn = !vozOn; store.set(LS_VOZ, vozOn); pintarVoz(); if (!vozOn && window.speechSynthesis) speechSynthesis.cancel(); else decir("Voice cues on", true); }
   let AC = null;
@@ -679,30 +804,47 @@
   function pintarDisp(txt) {
     const r = $("ro-rod"), h = $("ro-hr"), G = guardados(), dis = BT ? "" : " disabled";
     const caja = (que, nombre, extra) => {
-      const g = G[que], n = g && g.name ? g.name : (que === "rodillo" ? "your trainer" : "your heart rate monitor");
-      if (DEV[que]) return `<span class="ro-ok"><i></i>${esc(DEV[que].name || nombre)}${extra || ""}</span><span class="row">${que === "rodillo" && DEV.cp ? `<button type="button" class="b2 sm" data-calibrar>Calibrate</button>` : ""}<button type="button" class="b2 sm" data-cambiar="${que}">Change</button><button type="button" class="b2 sm" data-q="${que}">Disconnect</button></span>`;
+      const g = G[que], n = g && g.name ? g.name : NOMBRE_Q[que], d = DEV[que];
+      const bat = d && d._bat != null ? `<small class="ro-bat${d._bat <= 15 ? " baja" : ""}">${d._bat <= 15 ? "low battery · " : "battery "}${d._bat} %</small>` : "";
+      if (d) return `<span class="ro-ok"><i></i>${esc(d.name || nombre)}${extra || ""}${bat}</span><span class="row">${que === "rodillo" && DEV.cp ? `<button type="button" class="b2 sm" data-calibrar>Calibrate</button>` : ""}<button type="button" class="b2 sm" data-cambiar="${que}">Change</button><button type="button" class="b2 sm" data-q="${que}">Disconnect</button></span>`;
       if (BUSCANDO[que]) return `<span class="ro-busca"><i></i>Looking for ${esc(n)}… switch it on</span><button type="button" class="b2 sm" data-cambiar="${que}">Choose another</button>`;
       if (g) return `<span class="row"><button type="button" class="${que === "rodillo" ? "b1" : "b2"}" data-guardado="${que}"${dis}>Connect ${esc(n)}</button><button type="button" class="b2 sm" data-cambiar="${que}"${dis}>Choose another</button><button type="button" class="ro-olvidar" data-olvidar="${que}">Forget</button></span>`;
       return null;
     };
     const caja0 = $("ro-pro"); if (caja0) { caja0.hidden = PRO !== false; caja0.querySelector("[data-entrar]").hidden = SESION; }
+    const mas = { pot: "Connect power meter", cad: "Connect cadence sensor", vel: "Connect speed sensor" };
     if (PRO !== true && !DEV.sim) {
       r.innerHTML = `<span class="ro-lock">${PRO === null ? "Checking your account…" : "With LAB PRO"}</span><button type="button" class="b2" id="ro-c-sim">Try the demo</button>`;
       h.innerHTML = `<span class="ro-lock">${PRO === null ? "" : "With LAB PRO"}</span>`;
+      Object.keys(mas).forEach(q => { const el = $("ro-" + q); if (el) el.innerHTML = `<span class="ro-lock">${PRO === null ? "" : "With LAB PRO"}</span>`; });
       if (txt != null) $("ro-msg").textContent = txt;
-      pintarEmpezar(); return;
+      pintarSen(); pintarEmpezar(); return;
     }
     r.innerHTML = DEV.sim ? `<span class="ro-ok"><i></i>Simulator (no trainer)</span><button type="button" class="b2 sm" data-q="rodillo">Remove</button>` + (PRO ? "" : `<span class="ro-demo">Demo with simulated data</span>`)
       : (caja("rodillo", "Indoor trainer", DEV.rodillo && !DEV.cp ? " · power only, no ERG mode" : "") || `<button type="button" class="b1" id="ro-c-rod"${dis}>Connect trainer</button>`) + (DEV.rodillo || BUSCANDO.rodillo ? "" : `<button type="button" class="b2" id="ro-c-sim">Try without a trainer</button>`);
     h.innerHTML = !PRO ? `<span class="ro-lock">With LAB PRO</span>` : caja("pulso", "Heart rate monitor") || `<button type="button" class="b2" id="ro-c-hr"${dis}>Connect heart rate monitor</button>`;
+    Object.keys(mas).forEach(q => { const el = $("ro-" + q); if (el) el.innerHTML = !PRO ? `<span class="ro-lock">With LAB PRO</span>` : caja(q, NOMBRE_Q[q]) || `<button type="button" class="b2" data-conectar="${q}"${dis}>${mas[q]}</button>`; });
     if (txt != null) $("ro-msg").textContent = txt;
-    pintarEmpezar();
-    const rv = $("rv-disp"); if (rv) rv.textContent = DEV.rodillo || DEV.sim ? "" : "Trainer disconnected";
+    pintarSen(); pintarEmpezar();
+    const rv = $("rv-disp"); if (rv) rv.textContent = DEV.rodillo || DEV.sim || (S.corriendo && !S.conRodillo && hayAparato()) ? "" : "Trainer disconnected";
+  }
+  /* Ajustes de los sensores: el ERG con tu potenciómetro y el rodillo clásico (tipo y rueda) */
+  function pintarSen() {
+    const caja = $("ro-sen"), det = $("ro-mas"); if (!caja) return;
+    const G = guardados(), algo = ["pot", "cad", "vel"].some(q => DEV[q] || BUSCANDO[q] || G[q]);
+    if (det && algo && !det.dataset.abierto) { det.open = true; det.dataset.abierto = "1"; }
+    const conRueda = DEV.vel || (DEV.cad && DEV.cad._csc && DEV.cad._csc.rueda);
+    let h = "";
+    if (DEV.pot && DEV.rodillo) h += `<label class="ro-chk"><input type="checkbox" id="ro-pmerg"${PM_ERG ? " checked" : ""}> <span>ERG mode follows your power meter: the trainer corrects itself so your pedals show the watts of each step.</span></label>`;
+    if (conRueda || CLAS.tipo) h += `<div class="ro-clas"><label>Your trainer, if it isn't smart<select id="ro-clas-t"><option value="">It's smart or I use a power meter</option>${[["fluido", "Classic fluid trainer"], ["magnetico", "Classic magnetic trainer"], ["libres", "Rollers"]].map(([v, n]) => `<option value="${v}"${CLAS.tipo === v ? " selected" : ""}>${n}</option>`).join("")}</select></label>`
+      + `<label>Your wheel<select id="ro-clas-r">${RUEDAS.map(([mm, n]) => `<option value="${mm}"${CLAS.rueda === mm ? " selected" : ""}>${n}</option>`).join("")}</select></label></div>`
+      + (CLAS.tipo ? `<p class="ro-nota">I work out your power from your wheel speed and a typical curve for that kind of trainer. It's approximate: use it to compare your own sessions, not against other trainers.</p>` : "");
+    caja.innerHTML = h; caja.hidden = !h;
   }
   function pintarEmpezar() {
     const b = $("ro-empezar"); if (!b) return;
-    b.disabled = !(S.sel && (DEV.rodillo || DEV.sim));
-    $("ro-falta").textContent = !S.sel ? "Choose a workout." : !(DEV.rodillo || DEV.sim) ? "Connect your trainer to start." : "";
+    b.disabled = !(S.sel && hayAparato());
+    $("ro-falta").textContent = !S.sel ? "Choose a workout." : !hayAparato() ? (DEV.vel || DEV.cad ? "Connect your trainer or choose which classic trainer you have." : "Connect your trainer to start.") : "";
   }
   function fila(x, i) {
     const L = x.pasos, t = durTotal(L);
@@ -922,8 +1064,9 @@
   /* ---------- Pantalla 2: rodando ---------- */
   let lock = null;
   async function empezar() {
-    if (!S.sel || !(DEV.rodillo || DEV.sim) || (!PRO && !DEV.sim)) return;
-    Object.assign(S, { corriendo: true, pausa: false, autoPausa: false, fin: false, enLibre: false, t: 0, i: 0, tPaso: 0, dPaso: 0, dist: 0, v: 0, muestras: [], inicio: Date.now(), ajuste: 100, pendiente: 0, quieto: 0, demo: DEV.sim });
+    if (!S.sel || !hayAparato() || (!PRO && !DEV.sim)) return;
+    Object.assign(S, { corriendo: true, pausa: false, autoPausa: false, fin: false, enLibre: false, t: 0, i: 0, tPaso: 0, dPaso: 0, dist: 0, v: 0, muestras: [], inicio: Date.now(), ajuste: 100, pendiente: 0, quieto: 0, demo: DEV.sim,
+      sumP: 0, s30: 0, sum4: 0, n4: 0, sumCad: 0, nCad: 0, cadObjS: 0, cadOkS: 0, tCadFuera: 0, vueltas: [], vIni: { k: 0, d: 0 }, pmRatio: lim(+store.get(LS_PMR, 1) || 1, .8, 1.25), conRodillo: !!DEV.rodillo });
     try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); } catch (e) {}
     const conPasos = S.sel.pasos.length > 0;
     S.modo = conPasos && (DEV.cp || DEV.sim) ? "erg" : "libre";
@@ -940,8 +1083,8 @@
     document.documentElement.classList.add("ro-rodando");
     try { if (matchMedia("(max-width:900px)").matches && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(() => {}); } catch (e) {}
     try { lock = await navigator.wakeLock.request("screen"); } catch (e) {}
-    pintarRide(); enviarAlRodillo(true);
-    if (conPasos && S.modo === "libre") aviso("Your trainer doesn't allow resistance control: follow the watts yourself");
+    pintarRide(); pintarDisp(); enviarAlRodillo(true);
+    if (conPasos && S.modo === "libre") aviso(DEV.rodillo ? "Your trainer doesn't allow resistance control: follow the watts yourself" : "No smart trainer: follow the watts yourself");
     else { const q = paso(); aviso(S.sel.ruta ? S.sel.nombre + " · " + kmTxt(S.sel.ruta.total) + " km" : q ? q.n + " · " + objTxt(q) : "Let's ride"); if (q && !S.sel.ruta) decirPaso(q); else decir(S.sel.nombre + ". A rodar.", true); }
     pintarVoz(); pintarSuave();
   }
@@ -957,6 +1100,8 @@
     if (S.t < 60 && !confirm("You've ridden less than a minute. Finish anyway?")) return;
     S.corriendo = false; S.fin = true;
     enviarAlRodillo(true);
+    if (DEV.pot && S.pmRatio && S.pmRatio !== 1) store.set(LS_PMR, Math.round(S.pmRatio * 1000) / 1000);
+    if (S.vueltas.length) cerrarVuelta();   /* la última vuelta, hasta el final */
     try { lock && lock.release(); } catch (e) {} lock = null;
     try { document.fullscreenElement && document.exitFullscreen(); } catch (e) {}
     document.documentElement.classList.remove("ro-rodando");
@@ -1010,12 +1155,22 @@
     const caja = $("rv-zonas"); if (!caja || !S.zonas) return; const tot = S.zonas.reduce((a, b) => a + b, 0); if (!tot) { caja.innerHTML = ""; return; }
     caja.innerHTML = S.zonas.map((n, k) => n ? `<i style="flex:${n};background:${COLZ[k]}" title="Z${k + 1}: ${ft(n)}"></i>` : "").join("");
   }
+  /* Cadencia: el número, el objetivo del paso (o tu media) y una barra con el rango (de 40 a 130 rpm) */
+  function pintarCad(qc) {
+    const cad = Math.round(S.vivo.cad || 0), caja = $("rv-cad-box"), cg = $("rv-cg"), pos = v => (lim(v, 40, 130) - 40) / 90 * 100;
+    $("rv-cad").textContent = cad || "–";
+    const media = S.nCad ? Math.round(S.sumCad / S.nCad) : 0;
+    $("rv-cad-obj").innerHTML = qc ? `target <b>${qc[0]}${qc[1] !== qc[0] ? "–" + qc[1] : ""}</b>` : media ? `average <b>${media}</b>` : "";
+    caja.dataset.estado = S.tCadBaja >= 3 ? "bajo" : qc && cad ? (cad < qc[0] - 3 ? "c-bajo" : cad > qc[1] + 3 ? "c-alto" : "c-ok") : "";
+    cg.hidden = !qc;
+    if (qc) { const b = $("rv-cg-b"); b.style.left = pos(qc[0]) + "%"; b.style.width = Math.max(2, pos(qc[1]) - pos(qc[0])) + "%"; $("rv-cg-m").style.left = pos(cad || 40) + "%"; }
+  }
   function pintarVivo() {
     if ($("ro-ride").hidden) return;
     const q = paso(), libre = S.enLibre || !S.sel.pasos.length;
     $("rv-p").textContent = p3(); if (S.t % 5 === 0) pintarZonas();
     $("rv-hr").textContent = S.vivo.hr || "–";
-    $("rv-cad").textContent = S.vivo.cad ? Math.round(S.vivo.cad) : "–"; $("rv-cad").closest(".rv-d").dataset.estado = S.tCadBaja >= 3 ? "bajo" : "";
+    pintarCad(!libre && q && q.cad ? q.cad : null); pintarX();
     $("rv-v").textContent = (S.v * 3.6).toFixed(1).replace(".", ".");
     $("rv-d").textContent = (S.dist / 1000).toFixed(2).replace(".", ".");
     $("rv-t").textContent = ft(S.t);
@@ -1171,11 +1326,12 @@
     const IF = ftp ? np / ftp : 0, tss = ftp ? M.length * np * IF / (ftp * 36) : 0;
     let mejor20 = 0; if (M.length >= 1200) { let s = 0; for (let i = 0; i < M.length; i++) { s += M[i].p; if (i >= 1200) s -= M[i - 1200].p; if (i >= 1199) mejor20 = Math.max(mejor20, s / 1200); } mejor20 = Math.round(mejor20); }
     let hrMax = 0, pMax = 0, sube = 0; M.forEach((m, i) => { hrMax = Math.max(hrMax, m.hr || 0); pMax = Math.max(pMax, m.p); if (i && m.alt != null && M[i - 1].alt != null && m.alt > M[i - 1].alt) sube += m.alt - M[i - 1].alt; });
-    return { s: M.length, pw, np, IF, tss, hr: med("hr"), cad: med("cad"), hrMax, pMax, kj: Math.round(M.reduce((a, m) => a + m.p, 0) / 1000), d: M.length ? M[M.length - 1].d : 0, mejor20, sube: Math.round(sube) };
+    const conB = M.filter(m => m.b > 0), bal = conB.length >= 30 ? Math.round(conB.reduce((a, m) => a + m.b, 0) / conB.length * 2) / 2 : 0;
+    return { s: M.length, pw, np, IF, tss, hr: med("hr"), cad: med("cad"), hrMax, pMax, kj: Math.round(M.reduce((a, m) => a + m.p, 0) / 1000), d: M.length ? M[M.length - 1].d : 0, mejor20, sube: Math.round(sube), bal };
   }
   let FIN = null;
   function resumen(rec) {
-    const R = rec || { nombre: S.sel.nombre, fecha: iso(new Date(S.inicio)), inicio: S.inicio, M: S.muestras, test: S.sel.test, ftp: FTP, demo: S.demo, plan: S.sel.key && S.sel.key.startsWith("c:") ? +S.sel.key.slice(2) : null, pasos: S.sel.pasos };
+    const R = rec || { nombre: S.sel.nombre, fecha: iso(new Date(S.inicio)), inicio: S.inicio, M: S.muestras, test: S.sel.test, ftp: FTP, demo: S.demo, plan: S.sel.key && S.sel.key.startsWith("c:") ? +S.sel.key.slice(2) : null, pasos: S.sel.pasos, vueltas: (S.vueltas || []).slice() };
     FIN = R; FIN.st = stats(R.M, R.ftp || FTP);
     const st = FIN.st;
     $("ro-prep").hidden = true; $("ro-ride").hidden = true; $("ro-fin").hidden = false;
@@ -1184,6 +1340,7 @@
     const T = [["Time", ft(st.s)], ["Avg power", st.pw + " W"], ["Normalized power", st.np + " W"], ["IF", st.IF.toFixed(2).replace(".", ".")], ["TSS", Math.round(st.tss)], ["Work", st.kj + " kJ"],
       ["Avg HR", st.hr ? st.hr + " bpm" : "–"], ["Avg cadence", st.cad ? st.cad + " rpm" : "–"], ["Virtual distance", (st.d / 1000).toFixed(1).replace(".", ".") + " km"]];
     if (st.sube) T.push(["Elevation", st.sube + " m"]);
+    if (st.bal) T.push(["Left · right", `${String(st.bal).replace(".", ".")} · ${String(100 - st.bal).replace(".", ".")} %`]);
     if (!rec && S.fantAntes && S.fantAntes.t && S.rutaHecha) { const dif = S.tRuta - S.fantAntes.t; T.push(["Versus your last time", (dif <= 0 ? "−" : "+") + mmss(dif)]); }
     $("rf-st").innerHTML = T.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
     const nuevo = R.test && st.mejor20 && !R.demo ? Math.round(st.mejor20 * .95) : 0;
@@ -1195,7 +1352,7 @@
     $("rf-guardar").hidden = $("rf-tcx").hidden = !!R.demo; if (R.demo) $("rf-iv").hidden = true;
     if (R.demo) $("rf-msg").innerHTML = PRO ? "That was a demo with simulated data: it isn't saved." : `That was a demo with simulated data. With <a href="pro#precios">LAB PRO</a> you connect your trainer and heart rate monitor, and save your workouts.`;
     pintarExtra(rec ? null : sumarProgreso(st), rec ? [] : S.tramosHechos || [], st, R);
-    requestAnimationFrame(() => dibujarFin(R.M));
+    requestAnimationFrame(() => { dibujarFin(R.M); dibujarCad(R.M); });
     window.scrollTo({ top: 0 });
   }
   function pintarExtra(pg, tramos, st, R) {
@@ -1207,6 +1364,12 @@
     const cu = cumplimiento(R);
     if (cu) h += `<p class="k">Plan compliance</p><div class="rf-cu"><b>${cu.total} %</b><span>You rode <b>${cu.tiempo} %</b> of the time and were in your power range <b>${cu.rango} %</b> of the time.</span></div>
       <div class="rf-pasos">${cu.pasos.map(x => `<span class="${x.e}" title="${esc(x.n)}: ${x.real} W of ${x.obj} W"><small>${esc(x.n)} ${x.num}</small><b>${x.real} W</b><small>target ${x.obj}</small></span>`).join("")}</div>`;
+    const cd = cadenciaDe(R.M);
+    if (cd) h += `<p class="k">Your cadence</p><dl class="st rf-cadst"><div><dt>Average</dt><dd>${cd.media} rpm</dd></div><div><dt>Max</dt><dd>${cd.max} rpm</dd></div>${cd.obj != null ? `<div><dt>In your range</dt><dd>${cd.obj} %</dd></div>` : ""}</dl>
+      <div class="rf-cadz">${cd.rangos.map(x => `<div><span>${x.n}</span><i><b style="width:${x.pc}%"></b></i><small>${x.pc} % · ${hm(x.s)}</small></div>`).join("")}</div>
+      <canvas id="rf-cadg" class="rf-cadg" aria-label="Your cadence during the workout"></canvas><p class="ro-nota"><i class="lg lg-c"></i>Your cadence, in rpm${cd.obj != null ? ` <i class="lg lg-r"></i>Each step's range` : ""}</p>`;
+    const VU = R.vueltas || [];
+    if (VU.length > 1) h += `<p class="k">Your laps</p><div class="rf-vu"><table><thead><tr><th>Lap</th><th>Time</th><th>Power</th><th>Heart rate</th><th>Cadence</th><th>Distance</th></tr></thead><tbody>${VU.map(v => `<tr><td>${v.n}</td><td>${ft(v.s)}</td><td><b>${v.p} W</b></td><td>${v.hr ? v.hr + " bpm" : "–"}</td><td>${v.cad ? v.cad + " rpm" : "–"}</td><td>${kmTxt(v.d)} km</td></tr>`).join("")}</tbody></table></div>`;
     if (pg && pg.mej) h += `<p class="k">Your best power</p>${pg.mej.rec.length ? `<p class="rf-rec">New record at ${pg.mej.rec.map(durN).join(", ")}!</p>` : ""}${curvaSvg(pg.mej.hoy, pg.mej.G)}
       <div class="rf-mej">${DURS.filter(d => pg.mej.hoy[d]).map(d => `<span class="${pg.mej.rec.includes(d) ? "rec" : ""}"><small>${durN(d)}</small><b>${pg.mej.hoy[d]} W</b><em>best ${pg.mej.G[d].w}</em></span>`).join("")}</div><p class="ro-nota"><i class="lg lg-p"></i>Today <i class="lg lg-o"></i>Your best on the trainer</p>`;
     if (R.inicio === S.inicio && S.carrera && S.rutaHecha) {
@@ -1230,6 +1393,32 @@
       const num = pasos.filter(y => y.n === q.n).length + 1;
       pasos.push({ n: q.n, num, real, obj, e: Math.abs(dif) <= .05 ? "ok" : dif > 0 ? "alto" : "bajo" }); });
     return { tiempo, rango, total: Math.round((tiempo + rango) / 2), pasos: pasos.slice(0, 24) };
+  }
+  /* Cadencia del entreno: media, máxima, tiempo en cada rango y cuánto estuviste dentro del rango de cada paso */
+  function cadenciaDe(M) {
+    const L = (M || []).filter(m => m.cad > 0); if (L.length < 30) return null;
+    const RG = [[0, 70, "< 70"], [70, 80, "70–80"], [80, 90, "80–90"], [90, 100, "90–100"], [100, 110, "100–110"], [110, 999, "> 110"]];
+    const rangos = RG.map(([a, b, n]) => { const s = L.filter(m => m.cad >= a && m.cad < b).length; return { n, s, pc: Math.round(s / L.length * 100) }; }).filter(x => x.s);
+    const conObj = L.filter(m => m.cl), obj = conObj.length >= 20 ? Math.round(conObj.filter(m => m.cad >= m.cl - 3 && m.cad <= m.ch + 3).length / conObj.length * 100) : null;
+    let max = 0; for (let i = 2; i < M.length - 2; i++) { const v = (M[i - 2].cad + M[i - 1].cad + M[i].cad + M[i + 1].cad + M[i + 2].cad) / 5; if (v > max) max = v; }   /* máxima de 5 s, sin picos sueltos */
+    return { media: Math.round(L.reduce((a, m) => a + m.cad, 0) / L.length), max: Math.round(max), rangos, obj };
+  }
+  function dibujarCad(M) {
+    const c = $("rf-cadg"); if (!c || !M || M.length < 2) return;
+    const [x, W, H] = lienzo(c); x.clearRect(0, 0, W, H);
+    const n = M.length, L = 42, Rm = 12, T = 8, B = 22, w = W - L - Rm, h = H - T - B, lo = 40, hi = 130;
+    const X = i => L + i / (n - 1) * w, Y = v => T + h - (lim(v, lo, hi) - lo) / (hi - lo) * h, salto = Math.max(1, Math.floor(n / w));
+    x.font = "600 10px Inter,sans-serif"; x.lineWidth = 1;
+    for (let v = 50; v <= 130; v += 20) { const y = Math.round(Y(v)) + .5; x.strokeStyle = "rgba(255,255,255,.07)"; x.beginPath(); x.moveTo(L, y); x.lineTo(L + w, y); x.stroke(); x.fillStyle = "rgba(243,241,236,.5)"; x.textAlign = "right"; x.fillText(v, L - 6, y + 3.5); }
+    const tick = n > 5400 ? 1800 : n > 2400 ? 900 : n > 900 ? 300 : 60; x.textAlign = "center";
+    for (let t = 0; t <= n; t += tick) x.fillText(ft(t), X(Math.min(t, n - 1)), H - 6);
+    /* rango de cada paso */
+    x.fillStyle = "rgba(127,217,160,.16)";
+    for (let k = 0; k < n; k++) { const m = M[k]; if (!m.cl) continue; let j = k; while (j + 1 < n && M[j + 1].cl === m.cl && M[j + 1].ch === m.ch) j++; x.fillRect(X(k), Y(m.ch + 3), Math.max(1, X(j) - X(k)), Y(m.cl - 3) - Y(m.ch + 3)); k = j; }
+    /* tu cadencia (media de 10 s, sin contar los ratos parado) */
+    x.strokeStyle = "#9cc3df"; x.lineWidth = 1.5; x.beginPath(); let a = false;
+    for (let k = 0; k < n; k += salto) { let s = 0, c2 = 0; for (let j = Math.max(0, k - 9); j <= k; j++) if (M[j].cad > 0) { s += M[j].cad; c2++; } if (!c2) { a = false; continue; } const y = Y(s / c2); a ? x.lineTo(X(k), y) : (x.moveTo(X(k), y), a = true); }
+    x.stroke();
   }
   /* Carga y forma: cuánto cansa este entreno y cómo cambia tu forma (las mismas cuentas que tu informe) */
   async function formaTras(tss) {
@@ -1429,6 +1618,7 @@ ${pts}
       if (t.dataset.yoM || t.dataset.yoC) { const y = store.get(LS_YO, {}) || {}; if (t.dataset.yoM) y.maillot = t.dataset.yoM; else y.casco = t.dataset.yoC; store.set(LS_YO, y); return pintarNivel(); }
       if (t.dataset.sel != null) return elegir(+t.dataset.sel);
       if (t.dataset.q) return desconectar(t.dataset.q);
+      if (t.dataset.conectar) return elegirAparato(t.dataset.conectar);
       if (t.dataset.cambiar) { BUSCANDO[t.dataset.cambiar] = false; return elegirAparato(t.dataset.cambiar); }
       if (t.dataset.guardado) return conectarGuardado(t.dataset.guardado);
       if (t.dataset.olvidar) { olvidar(t.dataset.olvidar); return pintarDisp(""); }
@@ -1450,6 +1640,7 @@ ${pts}
         case "rf-tcx2": return descargar("tcx");
         case "rf-strava": return aStrava();
         case "rv-voz": return cambiarVoz();
+        case "rv-vuelta": return vuelta();
         case "rv-ayuda": return ayuda();
         case "rf-iv": return aIntervals();
         case "rf-guardar": return guardarCuenta();
@@ -1466,12 +1657,15 @@ ${pts}
     document.addEventListener("change", e => {
       const el = e.target; if (el.closest && el.closest("#ro-editor")) return editorCambio(el);
       if (el.id === "ro-alias") { const so = social(); so.alias = el.value.trim().slice(0, 20); guardarSocial(so); return; }
+      if (el.id === "ro-pmerg") { PM_ERG = el.checked; store.set(LS_PMERG, PM_ERG); return; }
+      if (el.id === "ro-clas-t" || el.id === "ro-clas-r") { if (el.id === "ro-clas-t") CLAS.tipo = el.value; else CLAS.rueda = +el.value || 2105; store.set(LS_CLAS, CLAS); return pintarDisp(); }
       if (el.id === "ro-clasif" || el.id === "ro-real") { const so = social(); so[el.id === "ro-clasif" ? "clasif" : "real"] = el.checked; guardarSocial(so); return; } if (e.target.id === "ro-archivo" && e.target.files[0]) abrirArchivo(e.target.files[0]); });
     document.addEventListener("keydown", e => {
       if ($("ro-ride").hidden || /input|select|textarea/i.test(e.target.tagName)) return;
       if (e.code === "Space") { e.preventDefault(); pausar(); }
       else if (e.key === "Escape") { const c = $("rv-teclas"); if (c && !c.hidden) c.hidden = true; else salir(); }
       else if (e.key === "v" || e.key === "V") cambiarVoz();
+      else if (e.key === "l" || e.key === "L") vuelta();
       else if (e.key === "?") ayuda();
       else if (e.key === "p" || e.key === "P") { const i = SUAVES.indexOf(suaveN()); store.set(LS_SUAVE, SUAVES[(i + 1) % SUAVES.length]); pintarSuave(); }
       else if ((e.key === "c" || e.key === "C") && USA3D) cambiarCam();
@@ -1480,7 +1674,7 @@ ${pts}
     });
     window.addEventListener("beforeunload", e => { if (S.corriendo) { guardarLocal(); e.preventDefault(); e.returnValue = ""; } });
     document.addEventListener("visibilitychange", async () => { if (document.visibilityState === "visible" && S.corriendo && !lock) { try { lock = await navigator.wakeLock.request("screen"); } catch (e) {} } });
-    window.addEventListener("resize", () => { if (!$("ro-ride").hidden) dibujarPerfil(); if (!$("ro-fin").hidden && FIN) dibujarFin(FIN.M); });
+    window.addEventListener("resize", () => { if (!$("ro-ride").hidden) dibujarPerfil(); if (!$("ro-fin").hidden && FIN) { dibujarFin(FIN.M); dibujarCad(FIN.M); } });
     const rec = store.get(LS_REC, null);
     if (rec && rec.M && rec.M.length >= 60 && Date.now() - rec.t < 2 * 864e5) { $("ro-rec").hidden = false; $("ro-rec-txt").textContent = `${rec.nombre} · ${hm(rec.M.length)}`; }
     $("rv-p-box").addEventListener("click", () => { const i = SUAVES.indexOf(suaveN()); store.set(LS_SUAVE, SUAVES[(i + 1) % SUAVES.length]); pintarSuave(); });
