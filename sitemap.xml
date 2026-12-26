@@ -270,7 +270,16 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://www.endurace-lab.com/en/blog/regla-80-20-entrenamiento"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.endurace-lab.com/blog/regla-80-20-entrenamiento"/>
   </url>
-  <url><loc>https://www.endurace-lab.com/blog/ritmo-san-silvestre</loc><lastmod>2026-12-26</lastmod></url>
+  <url><loc>https://www.endurace-lab.com/blog/ritmo-san-silvestre</loc><lastmod>2026-12-26</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.endurace-lab.com/blog/ritmo-san-silvestre"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.endurace-lab.com/en/blog/ritmo-san-silvestre"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.endurace-lab.com/blog/ritmo-san-silvestre"/>
+  </url>
+  <url><loc>https://www.endurace-lab.com/en/blog/ritmo-san-silvestre</loc><lastmod>2026-12-26</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.endurace-lab.com/blog/ritmo-san-silvestre"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.endurace-lab.com/en/blog/ritmo-san-silvestre"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.endurace-lab.com/blog/ritmo-san-silvestre"/>
+  </url>
   <url><loc>https://www.endurace-lab.com/blog/saltarse-un-entreno</loc><lastmod>2026-12-16</lastmod>
     <xhtml:link rel="alternate" hreflang="es" href="https://www.endurace-lab.com/blog/saltarse-un-entreno"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.endurace-lab.com/en/blog/saltarse-un-entreno"/>
@@ -301,7 +310,16 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://www.endurace-lab.com/en/blog/tiempo-maraton-segun-10k"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.endurace-lab.com/blog/tiempo-maraton-segun-10k"/>
   </url>
-  <url><loc>https://www.endurace-lab.com/blog/zonas-pulso-garmin</loc><lastmod>2026-12-24</lastmod></url>
+  <url><loc>https://www.endurace-lab.com/blog/zonas-pulso-garmin</loc><lastmod>2026-12-24</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.endurace-lab.com/blog/zonas-pulso-garmin"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.endurace-lab.com/en/blog/zonas-pulso-garmin"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.endurace-lab.com/blog/zonas-pulso-garmin"/>
+  </url>
+  <url><loc>https://www.endurace-lab.com/en/blog/zonas-pulso-garmin</loc><lastmod>2026-12-24</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.endurace-lab.com/blog/zonas-pulso-garmin"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.endurace-lab.com/en/blog/zonas-pulso-garmin"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.endurace-lab.com/blog/zonas-pulso-garmin"/>
+  </url>
   <url><loc>https://www.endurace-lab.com/planes/</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://www.endurace-lab.com/planes/plan-10k</loc><lastmod>2026-12-22</lastmod></url>
   <url><loc>https://www.endurace-lab.com/planes/plan-ciclismo</loc><lastmod>2026-12-22</lastmod></url>
