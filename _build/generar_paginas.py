@@ -190,7 +190,7 @@ CALCS = [
     dict(
         file="calculadora-ritmo-tiempo.html", key="ritmo",
         title="Calculadora de ritmo de carrera: tiempo final y ritmo por km, con parciales | ENDURACE LAB",
-        desc="Pon tu ritmo por kilómetro y mira tu tiempo final, o pon el tiempo que quieres hacer y mira a qué ritmo ir. 5K, 10K, media, maratón o cualquier distancia, con pasos intermedios.",
+        desc="Pon tu ritmo por kilómetro y mira tu tiempo final, o pon el tiempo que quieres y mira a qué ritmo ir. 5K, 10K, media, maratón o cualquier distancia.",
         crumb="Calculadora de ritmo y tiempo",
         h1='CALCULADORA DE<br><span class="orange">RITMO Y TIEMPO</span>',
         intro="Mueve tu ritmo por kilómetro y verás tu tiempo final al momento. O escribe el tiempo que quieres hacer y te dice a qué ritmo tienes que ir, con tus pasos por cada punto de la carrera.",
@@ -199,7 +199,7 @@ CALCS = [
     dict(
         file="calculadora-vo2max.html", key="vo2",
         title="Calculadora de VO2máx con tu 5K, 10K, media o maratón (VDOT) | ENDURACE LAB",
-        desc="Calcula gratis tu VO2máx estimado a partir de una marca de 5K, 10K, media maratón o maratón con la fórmula VDOT de Jack Daniels, y tus ritmos de rodaje, umbral y series.",
+        desc="Calcula gratis tu VO2máx con una marca de 5K, 10K, media o maratón (VDOT de Jack Daniels) y tus ritmos de rodaje, umbral y series.",
         crumb="Calculadora de VO2máx",
         h1='CALCULADORA DE<br><span class="orange">VO2MÁX</span>',
         intro="Mete una marca reciente y descubre tu VO2máx estimado, tu nivel y a qué ritmo deberías hacer cada tipo de entreno: rodajes, umbral y series. Gratis y sin registrarte.",
@@ -208,7 +208,7 @@ CALCS = [
     dict(
         file="calculadora-tiempo-triatlon.html", key="tri",
         title="Calculadora de tiempo en triatlón: sprint, olímpico, half e Ironman | ENDURACE LAB",
-        desc="Calcula cuánto harías en un triatlón sprint, olímpico, medio Ironman o Ironman a partir de tu ritmo nadando, tu velocidad en bici y tu marca de 10K. Gratis y al momento.",
+        desc="Calcula tu tiempo en un triatlón sprint, olímpico, medio Ironman o Ironman con tu ritmo nadando, tu velocidad en bici y tu marca de 10K. Gratis.",
         crumb="Calculadora de tiempo en triatlón",
         h1='CALCULADORA DE<br><span class="orange">TIEMPO EN TRIATLÓN</span>',
         intro="Pon tu ritmo por 100 m nadando, tu velocidad media en bici y tu marca de 10K, y te dice cuánto harías en un sprint, un olímpico, un half o un Ironman, con el tiempo de cada segmento.",

@@ -172,7 +172,7 @@ $("#vt-pace").textContent=ft(t/vdist)+" /km";
 const V=VD(vdist*1000,t),n=NIVEL.find(x=>V<x[0]);
 const v1=Math.round(V*10)/10;
 $("#vr").innerHTML=`<div class="rcard me"><span class="rk">YOUR ESTIMATED VO2MAX</span><b>${v1.toFixed(1).replace(".",",")}<small> ml/kg/min</small></b><span class="rs">Jack Daniels VDOT</span></div><div class="rcard"><span class="rk">YOUR LEVEL</span><b>${n[1].toUpperCase()}</b><span class="rs">${n[2]}</span></div>`+
-[[21.0975,"HALF MARATHON"],[42.195,"MARATÓN"]].filter(([k])=>k!=vdist).map(([k,nm])=>{const T=TIEMPO(k*1000,V);return`<div class="rcard"><span class="rk">${nm} WITH THIS VO2MAX</span><b>${ft(T)}</b><span class="rs">${ft(T/k)} /km</span></div>`}).join("");
+[[21.0975,"HALF MARATHON"],[42.195,"MARATHON"]].filter(([k])=>k!=vdist).map(([k,nm])=>{const T=TIEMPO(k*1000,V);return`<div class="rcard"><span class="rk">${nm} WITH THIS VO2MAX</span><b>${ft(T)}</b><span class="rs">${ft(T/k)} /km</span></div>`}).join("");
 const M=TIEMPO(42195,V)/42.195;
 const R=[["Easy run","Easy (E)",`${ft(PACE(.70*V))} – ${ft(PACE(.62*V))}`,"Most of your week. You should be able to talk."],["Marathon pace","Marathon (M)",ft(M),"Long runs with race-pace blocks."],["Threshold","Threshold (T)",ft(PACE(.88*V)),"5 to 20 min reps or a 20 to 30 min tempo."],["Long intervals","Intervals (I)",ft(PACE(.975*V)),"3 to 5 min reps with similar recovery."],["Short intervals","Repetitions (R)",ft(PACE(1.044*V)),"200 to 400 m reps with full recovery."]];
 $("#vp").innerHTML=`<table><thead><tr><th>Workout</th><th>Pace</th><th>What for</th></tr></thead><tbody>${R.map(r=>`<tr><td><b>${r[0]}</b><br><small>${r[1]}</small></td><td>${r[2]} /km</td><td>${r[3]}</td></tr>`).join("")}</tbody></table>`;
