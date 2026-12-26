@@ -86,3 +86,5 @@
 .app .tile-grupo[style*="order:0"]{margin-top:0}
 .app #t-cuenta{grid-column:1/-1}
 .sheet .sheet-salir{display:block;width:100%;text-align:left;background:none;border:0;color:var(--muted);font:inherit;padding:14px 4px;border-top:1px solid rgba(255,255,255,.08);cursor:pointer}
+/* Modo app (móvil): las migas de pan no se meten bajo la barra de arriba */
+.app .lab-top .crumbs{margin-top:0}
