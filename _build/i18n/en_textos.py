@@ -6028,3 +6028,5 @@ while _d <= _dt.date(2027, 12, 31):
     T.setdefault(f"{_d.day} de {_MES[_d.month - 1]} de {_d.year}", f"{_d.day} {_MONTH[_d.month - 1]} {_d.year}")
     T.setdefault(f"CUADERNO DE LABORATORIO · {_d.day} DE {_MES[_d.month - 1].upper()} DE {_d.year}", f"LAB NOTEBOOK · {_d.day} {_MONTH[_d.month - 1].upper()} {_d.year}")
     _d += _dt.timedelta(days=1)
+# Imagen para compartir en inglés (26-dic)
+RAW += [('https://www.endurace-lab.com/og-image.jpg', 'https://www.endurace-lab.com/og-image-en.jpg')]
