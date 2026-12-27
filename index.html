@@ -180,7 +180,8 @@
     .h-pick-g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
     .h-pick-g a{position:relative;display:grid;gap:4px;padding:15px 34px 15px 16px;border-radius:14px;background:rgba(255,255,255,.04);box-shadow:inset 0 0 0 1px rgba(255,255,255,.1);color:inherit;text-decoration:none;transition:box-shadow .2s,background .2s,transform .2s}
     .h-pick-g a:hover,.h-pick-g a:focus-visible{background:rgba(255,91,31,.1);box-shadow:inset 0 0 0 1px rgba(255,91,31,.7);transform:translateY(-2px)}
-    .h-pick-g a:first-child{background:linear-gradient(150deg,rgba(255,91,31,.2),rgba(255,91,31,.06));box-shadow:inset 0 0 0 1px rgba(255,91,31,.55)}
+    .h-pick-g .h-pick-r{grid-column:1/-1;background:linear-gradient(150deg,rgba(255,91,31,.2),rgba(255,91,31,.06));box-shadow:inset 0 0 0 1px rgba(255,91,31,.55)}
+    .h-pick-g .h-pick-r b{font-size:1.2rem}.h-pick-g .h-pick-r small{font-size:.86rem;color:#cfccc6}
     .h-pick-g b{font-size:.98rem;line-height:1.15}.h-pick-g small{font-size:.76rem;color:var(--muted,#9a968f)}
     .h-pick-g i{position:absolute;right:14px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--orange,#ff5b1f);font-weight:700}
     .h-pick + .h-mini{margin-top:22px;gap:6px 18px}
@@ -214,8 +215,8 @@
         <div class="h-rv">
           <p class="h-e"><i></i>Running · Ciclismo · Triatlón</p>
           <h1 class="h-d">Tu plan,<span class="o">directo a tu reloj</span></h1>
-          <p class="h-lead">Elige tu objetivo y en un minuto tienes la semana en tu reloj, con tus ritmos. Gratis y en español.</p>
-          <div class="h-pick" id="objetivo"><p class="h-pick-t">¿Qué quieres conseguir?</p><div class="h-pick-g"><a href="entrenos?plan=empezar#planes" data-medir="objetivo_portada" data-donde="empezar"><b>Empezar a correr</b><small>Desde cero · 3 días</small><i aria-hidden="true">→</i></a><a href="entrenos?plan=10k#planes" data-medir="objetivo_portada" data-donde="10k"><b>Mejorar mi 10K</b><small>Ya corres · 3 días</small><i aria-hidden="true">→</i></a><a href="entrenos?plan=half#planes" data-medir="objetivo_portada" data-donde="half"><b>Media maratón</b><small>Ya corres · 4 días</small><i aria-hidden="true">→</i></a><a href="entrenos?plan=tri#planes" data-medir="objetivo_portada" data-donde="tri"><b>Empezar en triatlón</b><small>Nadar, bici y correr</small><i aria-hidden="true">→</i></a><a href="entrenos?plan=bici#planes" data-medir="objetivo_portada" data-donde="bici"><b>Mejorar en bici</b><small>Rodillo o carretera</small><i aria-hidden="true">→</i></a><a href="entrenos?plan=nado#planes" data-medir="objetivo_portada" data-donde="nado"><b>Nadar mejor</b><small>Piscina · 3 días</small><i aria-hidden="true">→</i></a></div></div>
+          <p class="h-lead">Pon tu carrera y en un minuto tienes todas las semanas hasta la meta, con tus ritmos. Gratis y en español.</p>
+          <div class="h-pick" id="objetivo"><p class="h-pick-t">¿Qué quieres conseguir?</p><div class="h-pick-g"><a class="h-pick-r" href="entrenos#planes" data-medir="objetivo_portada" data-donde="carrera"><b>Preparar una carrera</b><small>Plan completo hasta el día, de 5K a Ironman</small><i aria-hidden="true">→</i></a><a href="entrenos?plan=empezar#planes" data-medir="objetivo_portada" data-donde="empezar"><b>Empezar a correr</b><small>Desde cero · 3 días</small><i aria-hidden="true">→</i></a><a href="entrenos?plan=10k#planes" data-medir="objetivo_portada" data-donde="10k"><b>Mejorar mi 10K</b><small>Ya corres · 3 días</small><i aria-hidden="true">→</i></a><a href="entrenos?plan=half#planes" data-medir="objetivo_portada" data-donde="half"><b>Media maratón</b><small>Ya corres · 4 días</small><i aria-hidden="true">→</i></a><a href="entrenos?plan=tri#planes" data-medir="objetivo_portada" data-donde="tri"><b>Empezar en triatlón</b><small>Nadar, bici y correr</small><i aria-hidden="true">→</i></a><a href="entrenos?plan=bici#planes" data-medir="objetivo_portada" data-donde="bici"><b>Mejorar en bici</b><small>Rodillo o carretera</small><i aria-hidden="true">→</i></a><a href="entrenos?plan=nado#planes" data-medir="objetivo_portada" data-donde="nado"><b>Nadar mejor</b><small>Piscina · 3 días</small><i aria-hidden="true">→</i></a></div></div>
           <div class="h-mini"><span>Gratis</span><span>Sin registrarte</span><span>Garmin · Coros · Suunto · Wahoo</span><a href="#como" class="h-how">Cómo funciona ↓</a></div>
         </div>
         <div class="h-stage h-rv" aria-hidden="true">
@@ -243,7 +244,7 @@
       <div class="h-w">
         <div class="h-hd h-rv"><div><p class="h-e"><i></i>Cómo funciona</p><h2 class="h-d">Así <span class="o">funciona</span></h2></div><p>Sin hojas de cálculo ni apps complicadas. Tú entrenas; del resto se ocupa el laboratorio.</p></div>
         <div class="h-steps">
-          <a class="h-card h-rv" href="entrenos#planes"><span class="n">01</span><h3>Elige tu plan</h3><p>Empezar a correr, 10K, media, triatlón, bici o natación. La semana hecha, con tus ritmos.</p>
+          <a class="h-card h-rv" href="entrenos#planes"><span class="n">01</span><h3>Haz tu plan</h3><p>Pon tu carrera, tus días y tu marca, y salen todas las semanas. Sin carrera, elige una semana tipo.</p>
             <div class="h-ui h-pl"><div><b>MAR</b>Series 6 × 800 m<span>50'</span></div><div><b>JUE</b>Rodaje suave<span>40'</span></div><div><b>DOM</b>Tirada larga<span>1h 10'</span></div></div></a>
           <a class="h-card h-rv" href="entrenos#reloj"><span class="n">02</span><h3>Llega a tu reloj</h3><p>Conectas tu reloj una vez y, con un toque, cada entreno aparece el día que toca, paso a paso y avisándote en cada serie.</p>
             <div class="h-ui h-wr"><div><small>CALENTAMIENTO</small><b>10:00</b><span>ritmo suave</span></div></div></a>
@@ -294,20 +295,22 @@
       </div>
     </section>
 
+    <div data-opiniones></div>
+
     <section class="h-sec" style="padding-top:30px" id="pro">
       <div class="h-w">
         <div class="h-pro">
           <div class="h-card h-rv" style="background:linear-gradient(150deg,rgba(255,91,31,.14),var(--panel) 55%);box-shadow:inset 0 0 0 1px rgba(255,91,31,.35)">
             <p class="h-e"><i></i>LAB PRO · <span data-pagos="no">Próximamente</span><span data-pagos="si" hidden>Desde 4,08 € al mes</span></p>
             <h2 class="h-d" style="font-size:clamp(2.1rem,3.6vw,3.4rem);margin-top:20px">Empieza<span class="o" style="display:block">gratis</span></h2>
-            <ul><li>Tu semana ideal según tu carrera</li><li>Tu estado de cada día</li><li>Historial ilimitado y comparador de periodos</li></ul>
+            <ul><li>Tu plan entero en el reloj</li><li>Se recoloca si fallas un día, viajas o te pones malo</li><li>Tu estado de cada día y análisis de cada entreno</li></ul>
             <p class="h-fund" data-pagos="si" data-hasta="2027-01-31" hidden>Precio de fundador: <b>29 € al año</b> mientras sigas suscrito. Solo 10 plazas, hasta el 31 de enero.</p>
             <a class="button button-orange" href="pro#precios">Ver LAB PRO <span>→</span></a>
           </div>
           <div class="h-card h-rv">
             <p class="h-e">Gratis</p>
             <p class="h-price">0 €<small>siempre</small></p>
-            <ul><li data-mes-gratis hidden>Tu primer mes de LAB PRO, gratis</li><li>Planes de semana y entrenos a tu reloj</li><li>Informe completo de tus entrenos</li><li>Todas las calculadoras</li></ul>
+            <ul><li data-mes-gratis hidden>Tu primer mes de LAB PRO, gratis</li><li>Tu plan completo hasta la carrera</li><li>Las 2 primeras semanas en tu reloj</li><li>Informe completo de tus entrenos</li><li>Todas las calculadoras</li></ul>
             <a class="button button-outline" href="entrenos#planes" data-medir="cta_portada" data-donde="precio">Empezar ahora <span>→</span></a>
           </div>
         </div>
@@ -344,6 +347,8 @@
     </div>
   </footer>
   <script src="pagos.js?v=6" defer></script>
+  <script src="cuenta-config.js?v=4" defer></script>
+  <script src="opiniones.js?v=1" defer></script>
   <script>
     document.getElementById('year').textContent = new Date().getFullYear();
     const toggle = document.querySelector('.menu-toggle'), nav = document.querySelector('.main-nav');

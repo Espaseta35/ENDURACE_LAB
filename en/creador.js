@@ -96,7 +96,7 @@
     const u = umb();
     const rango = (a, b, u) => a === b ? `${a} ${u}` : `${a}–${b} ${u}`;
     if (X.base === "power") return u.ftp ? rango(Math.round(u.ftp * lo / 100), Math.round(u.ftp * hi / 100), "W") : "";
-    if (X.base === "hr") return u.lthr ? rango(Math.round(u.lthr * lo / 100), Math.round(u.lthr * hi / 100), "ppm") : "";
+    if (X.base === "hr") return u.lthr ? rango(Math.round(u.lthr * lo / 100), Math.round(u.lthr * hi / 100), "bpm") : "";
     const ref = X.dep === "Swim" ? u.nado : u.umbral;   /* % de velocidad: más % = más rápido */
     return ref ? rango(mmss(ref / (lo / 100)), mmss(ref / (hi / 100)), X.dep === "Swim" ? "/100 m" : "/km") : "";
   }
@@ -169,9 +169,9 @@
       : `<span class="cr-obj"><input class="cr-in cr-pct" data-r="${r}" data-f="lo" value="${p.lo}" inputmode="numeric" aria-label="% mínimo"><span>${p.rampa ? "→" : "–"}</span><input class="cr-in cr-pct" data-r="${r}" data-f="hi" value="${p.hi || ""}" inputmode="numeric" aria-label="% máximo"><span class="cr-u">%</span></span><span class="cr-abs">${esc(absTxt(p))}</span>`;
     return `<li class="cr-paso" data-ruta="${r}" style="--zc:${z < 0 ? "#3a3f45" : COLORES[z]}">
       <div class="cr-fila">
-        <span class="cr-asa" aria-hidden="true" title="Arrastra para mover">⋮⋮</span>
+        <span class="cr-asa" aria-hidden="true" title="Drag to move">⋮⋮</span>
         <select class="cr-in cr-tipo" data-r="${r}" data-f="t" aria-label="Tipo de paso">${opt(Object.entries(TIPOS).filter(([k]) => k !== "desc" || swim), p.t)}</select>
-        <select class="cr-in" data-r="${r}" data-f="dt" aria-label="Duración por">${opt([["time", "Time"], ["dist", "Distance"], ...(p.t === "desc" ? [] : [["open", "Until lap button"]])], p.dt)}</select>
+        <select class="cr-in" data-r="${r}" data-f="dt" aria-label="Duration by">${opt([["time", "Time"], ["dist", "Distance"], ...(p.t === "desc" ? [] : [["open", "Until lap button"]])], p.dt)}</select>
         <span class="cr-dur">${durIn}</span>
         ${obj}
         <span class="cr-bt">
@@ -185,7 +185,7 @@
       </div>
       ${abierto ? `<div class="cr-mas">
         <label>Watch note<input class="cr-in" data-r="${r}" data-f="nota" value="${esc(p.nota || "")}" maxlength="100" placeholder="E.g.: high cadence, relax your shoulders"></label>
-        ${!swim && p.t !== "desc" ? `<label>Cadence (${X.dep === "Ride" ? "rpm" : "ppm"})<span class="cr-obj"><input class="cr-in cr-pct" data-r="${r}" data-f="cad0" value="${p.cad ? p.cad[0] || "" : ""}" inputmode="numeric" placeholder="${X.dep === "Ride" ? "85" : "170"}" aria-label="Minimum cadence"><span>–</span><input class="cr-in cr-pct" data-r="${r}" data-f="cad1" value="${p.cad ? p.cad[1] || "" : ""}" inputmode="numeric" placeholder="${X.dep === "Ride" ? "95" : "180"}" aria-label="Maximum cadence"></span></label>` : ""}
+        ${!swim && p.t !== "desc" ? `<label>Cadence (${X.dep === "Ride" ? "rpm" : "spm"})<span class="cr-obj"><input class="cr-in cr-pct" data-r="${r}" data-f="cad0" value="${p.cad ? p.cad[0] || "" : ""}" inputmode="numeric" placeholder="${X.dep === "Ride" ? "85" : "170"}" aria-label="Minimum cadence"><span>–</span><input class="cr-in cr-pct" data-r="${r}" data-f="cad1" value="${p.cad ? p.cad[1] || "" : ""}" inputmode="numeric" placeholder="${X.dep === "Ride" ? "95" : "180"}" aria-label="Maximum cadence"></span></label>` : ""}
         ${swim && p.t !== "desc" ? `<label>Stroke<select class="cr-in" data-r="${r}" data-f="estilo">${opt(ESTILOS, p.estilo)}</select></label><label>Drill<select class="cr-in" data-r="${r}" data-f="tecnica">${opt(TECNICA, p.tecnica)}</select></label><label>Equipment<select class="cr-in" data-r="${r}" data-f="material">${opt(MATERIAL, p.material)}</select></label>` : ""}
       </div>` : ""}
     </li>`;
@@ -198,7 +198,7 @@
     $("cr-pisc-w").hidden = !swim; $("cr-pisc").value = X.piscina || 25;
     $("cr-nombre").value = X.nombre; $("cr-desc").value = X.desc; $("cr-notas").value = X.notas;
     $("cr-add-desc").hidden = !swim;
-    $("cr-falta").innerHTML = !$("cr-atleta").value ? "Choose an athlete to see their watts, paces and heart rates." : u.falta[X.base] ? `No ${BASE_N[X.base] === "threshold pace" && swim ? "CSS" : BASE_N[X.base]} ${ctx.nombreAtleta ? "de " + esc(ctx.nombreAtleta) : "for the athlete"}: paces, watts and heart rates use example values.` : "";
+    $("cr-falta").innerHTML = !$("cr-atleta").value ? "Choose an athlete to see their watts, paces and heart rates." : u.falta[X.base] ? `No ${BASE_N[X.base] === "threshold pace" && swim ? "CSS" : BASE_N[X.base]} ${ctx.nombreAtleta ? "for " + esc(ctx.nombreAtleta) : "for the athlete"}: paces, watts and heart rates use example values.` : "";
     $("cr-met").innerHTML = [["Duration", m.s ? hm(m.s) + (m.abiertos ? " +" : "") : "—"], ["Distance", m.m ? (swim ? Math.round(m.m / 25) * 25 + " m" : (m.m / 1000).toFixed(1).replace(".", ".") + " km") : "—"], ["TSS", m.s ? m.tss : "—"], ["IF", m.s ? m.if.toFixed(2).replace(".", ".") : "—"]]
       .map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("");
     $("cr-lista").innerHTML = X.pasos.length ? X.pasos.map((b, i) => b.k === "rep"

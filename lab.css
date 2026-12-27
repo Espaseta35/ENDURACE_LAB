@@ -481,7 +481,7 @@ input[type=date]::-webkit-calendar-picker-indicator{filter:invert(1);opacity:.7}
 .obj-p{flex:none;width:30px;height:30px;display:grid;place-items:center;font:800 1rem var(--font-head)}
 .obj-t{flex:1;min-width:0}.obj-t b{display:block;font-size:.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.obj-t span{font-size:.8rem;color:var(--muted)}
 .obj-a{display:flex;gap:2px;flex:none}
-.obj-a button{background:none;border:0;color:var(--muted);font:600 .8rem var(--font-body);padding:6px 7px;cursor:pointer}.obj-a button:hover{color:var(--white)}.obj-a .obj-x{font-size:1.2rem;line-height:1}.obj-a .obj-x:hover{color:#ff8a80}
+.obj-a button{background:none;border:0;color:var(--muted);font:600 .8rem var(--font-body);padding:6px 7px;cursor:pointer}.obj-a button:hover{color:var(--white)}.obj-a .obj-x{font-size:1.2rem;line-height:1}.obj-a .obj-x:hover{color:#ff8a80}.obj-a .obj-pl{color:var(--orange);font-weight:600;font-size:.8rem;padding:6px 7px;text-decoration:none}.obj-a .obj-pl:hover{text-decoration:underline}
 .obj-form{border:1px solid var(--line);background:var(--panel);padding:20px;display:grid;gap:14px}
 .obj-form h3{margin:0;font:700 1.4rem var(--font-head)}
 .obj-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}

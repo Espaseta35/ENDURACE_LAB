@@ -1,0 +1,21 @@
+/* Opiniones: las publicadas (portada y LAB PRO) y la tuya (Mi cuenta) */
+.op .section-heading{margin-bottom:36px}
+.op-l{display:grid;gap:16px}.op-l.n2{grid-template-columns:repeat(2,minmax(0,1fr))}.op-l.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.op-l figure{margin:0;padding:26px;border:1px solid var(--line);border-radius:20px;background:var(--panel);display:flex;flex-direction:column;gap:18px}
+.op-l blockquote{margin:0;color:var(--white);font-size:1.05rem;line-height:1.55;overflow-wrap:anywhere}
+.op-l.n1 figure{max-width:760px}.op-l.n1 blockquote{font-size:1.35rem;line-height:1.45}
+.op-l figcaption{margin-top:auto;display:grid;gap:2px;font-size:.88rem;color:var(--muted)}.op-l figcaption b{color:var(--white)}
+.op-n{margin:20px 0 0;color:var(--muted);font-size:.84rem;max-width:62ch}
+@media(max-width:860px){.op-l.n2,.op-l.n3{grid-template-columns:1fr}}
+.op-mia{margin-top:18px;border-radius:20px}
+.op-mia blockquote{margin:0;font-size:1.05rem;line-height:1.5;color:var(--white);overflow-wrap:anywhere}
+.op-mia summary{cursor:pointer;display:flex;flex-wrap:wrap;gap:4px 14px;align-items:baseline;list-style:none}.op-mia summary::-webkit-details-marker{display:none}
+.op-mia summary b{font-size:1.05rem}.op-mia summary span{color:var(--orange);font-weight:600;font-size:.92rem}.op-mia summary span::after{content:" ↓"}.op-mia [open] summary span{display:none}
+.op-f{display:grid;gap:14px;margin-top:18px;max-width:640px}
+.op-f label:not(.consent){display:grid;gap:7px;color:#c9c6c0;font-size:.9rem;font-weight:600}.op-f label small{font-weight:500;color:var(--muted)}
+.op-f input:not([type=checkbox]),.op-f textarea{font:inherit;font-weight:400;font-size:1rem;color:var(--white);background:#0b0e12;border:1px solid #3a4148;border-radius:12px;padding:12px 14px;width:100%;min-width:0}
+.op-f textarea{resize:vertical}
+.op-dos{display:grid;grid-template-columns:1fr 1.4fr;gap:14px}@media(max-width:600px){.op-dos{grid-template-columns:1fr}}
+.op-dos label{align-content:start}
+.op-f .consent{display:flex;gap:12px;align-items:flex-start;color:#c3c7ca;font-size:.9rem;line-height:1.5;cursor:pointer}.op-f .consent input{flex:none;width:18px;height:18px;margin-top:3px;accent-color:var(--orange)}
+.op-mia .acc-msg:empty{display:none}.op-mia .save-actions{gap:12px}

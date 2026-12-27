@@ -102,9 +102,9 @@
   const ef = s => s.t === "run" && s.hr > 60 && s.km > 0 && s.h >= .3 ? (s.km * 1000 / (s.h * 60)) / s.hr : 0;
   function zona(s, p) {
     const max = +p.fcmax, rep = +p.fcrep, um = seg(p.umbral), ftp = +p.ftp;
-    if (s.t === "bike" && s.pw > 0 && ftp) { const r = s.pw / ftp; return { z: r < .56 ? 1 : r < .76 ? 2 : r < .91 ? 3 : r < 1.06 ? 4 : 5, por: "potencia" }; }
-    if (s.hr > 0 && max && rep && max - rep > 40) { const r = (s.hr - rep) / (max - rep); return { z: r < .6 ? 1 : r < .7 ? 2 : r < .8 ? 3 : r < .9 ? 4 : 5, por: "pulso" }; }
-    if (s.t === "run" && s.km > 0 && um) { const r = (s.h * 3600 / s.km) / um; return { z: r > 1.29 ? 1 : r > 1.14 ? 2 : r > 1.06 ? 3 : r > .97 ? 4 : 5, por: "ritmo" }; }
+    if (s.t === "bike" && s.pw > 0 && ftp) { const r = s.pw / ftp; return { z: r < .56 ? 1 : r < .76 ? 2 : r < .91 ? 3 : r < 1.06 ? 4 : 5, por: "power" }; }
+    if (s.hr > 0 && max && rep && max - rep > 40) { const r = (s.hr - rep) / (max - rep); return { z: r < .6 ? 1 : r < .7 ? 2 : r < .8 ? 3 : r < .9 ? 4 : 5, por: "heart rate" }; }
+    if (s.t === "run" && s.km > 0 && um) { const r = (s.h * 3600 / s.km) / um; return { z: r > 1.29 ? 1 : r > 1.14 ? 2 : r > 1.06 ? 3 : r > .97 ? 4 : 5, por: "pace" }; }
     return null;
   }
   const ZN = ["", "zone 1 (recovery)", "zone 2 (easy aerobic)", "zone 3 (tempo)", "zone 4 (threshold)", "zone 5 (above threshold)"];
@@ -113,11 +113,11 @@
   function texto(s, D, planeado) {
     const p = D.p, out = [], ritmo = s.km > 0 ? s.h * 3600 / s.km : 0;
     const tn = tipoNombre(s), nom = { run: "Running", bike: "Bike ride", swim: "Swim session" }[s.t] || (s.n ? "Workout" : ({ Fuerza: "Strength session", Caminar: "Walk", Senderismo: "Hike", Yoga: "Yoga session", Pilates: "Pilates session", Remo: "Rowing session", Elíptica: "Elliptical session", Movilidad: "Mobility session", Otros: "Workout" }[tn] || tn));
-    let res = `${nom} de <b>${hm(s.h)}</b>`;
-    if (s.km > 0) res += s.t === "swim" ? ` y <b>${n0(s.km * 1000)} m</b>` : ` y <b>${n1(s.km)} km</b>`;
-    if (s.t === "run" && ritmo) res += ` a <b>${mmss(ritmo)} /km</b>`;
+    let res = `${nom}: <b>${hm(s.h)}</b>`;
+    if (s.km > 0) res += s.t === "swim" ? `, <b>${n0(s.km * 1000)} m</b>` : `, <b>${n1(s.km)} km</b>`;
+    if (s.t === "run" && ritmo) res += ` at <b>${mmss(ritmo)} /km</b>`;
     if (s.t === "swim" && s.km > 0) res += ` (${mmss(ritmo / 10)} /100 m)`;
-    if (s.t === "bike" && s.km > 0) res += ` a <b>${n1(s.km / s.h)} km/h</b>`;
+    if (s.t === "bike" && s.km > 0) res += ` at <b>${n1(s.km / s.h)} km/h</b>`;
     if (s.hr) res += `, average heart rate <b>${n0(s.hr)} bpm</b>`;
     if (s.pw) res += `, <b>${n0(s.pw)} W</b> average`;
     out.push(res + ".");
@@ -125,9 +125,9 @@
     if (z) {
       let t = `Based on your ${z.por}, you were in <b>${ZN[z.z]}</b>.`;
       const pt = planeado ? (planeado.nombre + " " + (planeado.desglose || "")).toLowerCase() : "";
-      if (planeado && /suave|rodaje|aer[oó]bic|continuo|larga|recuper/.test(pt) && !/serie|umbral|×/.test(pt) && z.z >= 3) t += "For an easy session you went a bit hard: easy runs build your base when they're really easy.";
-      else if (z.z <= 2) t += "That's the intensity that builds your aerobic base.";
-      else if (z.z >= 4 && s.h > 1.2) t += "A lot of time at that intensity: take an easy day afterwards.";
+      if (planeado && /suave|rodaje|aer[oó]bic|continuo|larga|recuper/.test(pt) && !/serie|umbral|×/.test(pt) && z.z >= 3) t += " For an easy session you went a bit hard: easy runs build your base when they're really easy.";
+      else if (z.z <= 2) t += " That's the intensity that builds your aerobic base.";
+      else if (z.z >= 4 && s.h > 1.2) t += " A lot of time at that intensity: take an easy day afterwards.";
       out.push(t);
     } else out.push(`To tell you which zone you were in, add your max and resting heart rate${s.t === "run" ? " or your threshold pace" : s.t === "bike" ? " or your FTP" : ""} in <a href="mi-cuenta#datos">My data</a>.`);
     if (planeado && planeado.minutos) {
@@ -145,7 +145,7 @@
     /* Carga y contexto de la semana */
     const P = pmc(D.S, s.f), hoy = P[P.length - 1], W = semanas(D.S, 5, s.f), sem = W[4], med = (W[0].tss + W[1].tss + W[2].tss + W[3].tss) / 4;
     let c = `Workout load: <b>${n0(s.tss)}</b>${s.est ? " (estimated)" : ""}.`;
-    if (med > 0) c += `You have ${n0(sem.tss)} of load this week; your average for the last 4 is ${n0(med)}.`;
+    if (med > 0) c += ` You have ${n0(sem.tss)} of load this week; your average for the last 4 is ${n0(med)}.`;
     out.push(c);
     if (hoy) {
       if (hoy.tsb < -25) out.push("Your form is very low (" + n0(hoy.tsb) + "): better rest tomorrow or do something very easy.");
@@ -203,7 +203,7 @@
         const x = X(i), y = y1;
         svg += r ? `<path d="M${x},${y + alto} V${y + r} Q${x},${y} ${x + r},${y} H${x + bw - r} Q${x + bw},${y} ${x + bw},${y + r} V${y + alto} Z" fill="${opt.color ? opt.color(s.k) : COL[s.k]}"/>` : `<rect x="${x}" y="${y}" width="${bw}" height="${alto}" fill="${opt.color ? opt.color(s.k) : COL[s.k]}"/>`;
         base += s.v; });
-      if (i % paso === 0 || i === n - 1) svg += `<text x="${X(i) + bw / 2}" y="${H - 6}" class="gr-x">${opt.eje ? opt.eje(w) : fechaCorta(w.l)}</text>`;
+      if ((i % paso === 0 && n - 1 - i >= paso * .8) || i === n - 1) svg += `<text x="${X(i) + bw / 2}" y="${H - 6}" class="gr-x">${opt.eje ? opt.eje(w) : fechaCorta(w.l)}</text>`;
       svg += `<rect class="gr-bhit" data-i="${i}" x="${X(i) - 3}" y="${PAD.t}" width="${bw + 6}" height="${H - PAD.t - PAD.b}" fill="transparent"/>`; });
     el.insertAdjacentHTML("beforeend", svg + "</svg>");
     const sv = el.querySelector("svg");

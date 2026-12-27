@@ -28,9 +28,10 @@
   else if (/\/blog\//.test(ruta)) { tab = "blog"; titulo = "Blog"; vuelve = "/blog"; }
   else if (pagina === "mi-cuenta") { tab = "cuenta"; titulo = "Mi cuenta"; }
   else if (pagina === "entrenos") { tab = "entrenos"; titulo = "Entrenos"; }
+  else if (pagina === "fuerza") { tab = "entrenos"; titulo = L("Fuerza", "Strength"); vuelve = "/entrenos#planes"; }
   else if (pagina === "garmin") { tab = "entrenos"; titulo = "Garmin"; vuelve = "/entrenos"; }
   else {
-    const NOM = { sobre: L("Sobre mí", "About me"), "como-funciona": L("Cómo funciona", "How it works"), pro: "LAB PRO", privacidad: "Privacidad", "aviso-legal": "Aviso legal", condiciones: "Condiciones" };
+    const NOM = { sobre: L("Sobre mí", "About me"), "como-funciona": L("Cómo funciona", "How it works"), pro: "LAB PRO", privacidad: "Privacidad", "aviso-legal": "Aviso legal", condiciones: "Condiciones", entrenadores: L("Entrenadores", "Coaches"), entrenador: L("Entrenadores", "Coaches"), baja: L("Correo del lunes", "Monday email") };
     titulo = NOM[pagina] || (document.title.split("|")[0] || "").trim().slice(0, 22); vuelve = "/laboratorio";
   }
 

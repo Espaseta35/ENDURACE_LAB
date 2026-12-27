@@ -31,11 +31,17 @@
   const PCT = t => .8 + .1894393 * Math.exp(-.012778 * t) + .2989558 * Math.exp(-.1932605 * t);
   const PACE = o => 60000 / ((-.182258 + Math.sqrt(.182258 ** 2 + 4 * .000104 * (4.6 + o))) / (2 * .000104));
   let ritmos = {};
+  /* Tiempo (s) que saldría en otra distancia con el mismo nivel que tu 10K */
+  function marca(t10, metros) {
+    const V = O2(10000 / (t10 / 60)) / PCT(t10 / 60); let lo = metros * .12, hi = metros * .72;
+    for (let i = 0; i < 50; i++) { const md = (lo + hi) / 2, mm = md / 60; O2(metros / mm) / PCT(mm) > V ? lo = md : hi = md; }
+    return lo;
+  }
   function ritmosDe(dep, t) {
     if (dep === "Ride" || !t) return {};
     if (dep === "Swim") return { S: t + 15, A: t + 7, C: t, F: t - 4, V: t - 9 };
     const tm = t / 60, V = O2(10000 / tm) / PCT(tm), r = { E: PACE(.66 * V), T: PACE(.88 * V), I: PACE(.975 * V), R: PACE(1.044 * V) };
-    let lo = 7000, hi = 30000; for (let i = 0; i < 50; i++) { const md = (lo + hi) / 2, mm = md / 60; O2(42195 / mm) / PCT(mm) > V ? lo = md : hi = md; } r.M = lo / 42.195;
+    r.M = marca(t, 42195) / 42.195;
     return r;
   }
   function calcRitmos() {
@@ -100,6 +106,7 @@
   const paraTxt = (dep, tipo) => { const x = (PARA[dep] || {})[tipo]; return x ? `${x[0]} ${x[1]} ${x[2]}` : ""; };
   const paraHtml = (dep, tipo) => { const x = (PARA[dep] || {})[tipo]; return x ? `<span>${x[0]}</span><span class="ed-feel"><b>Cómo debe sentirse</b>${x[1]}</span><span class="ed-tip"><b>La clave</b>${x[2]}</span>` : ""; };
   function construir() {
+    if (!TIPOS[W.dep].some(t => t[0] === W.tipo)) W.tipo = { salida: "resist", ritmo: "umbral", rectas: "suave", transicion: "suave" }[W.tipo] || TIPOS[W.dep][0][0];
     const T = W.min * 60, n = W.nivel, d = W.dep, out = [];
     let nombre = "";
     if (d === "Run") {
@@ -195,7 +202,7 @@
   function objTxt(p) {
     const u = DEP[W.dep].unidad || "/km";
     switch (p.tt) {
-      case "rit": { const r = ritmos[p.ta]; if (!r) return "Z2 Pace"; const m = W.dep === "Swim" ? 2 : p.ta === "E" ? 15 : 5; return `${mmss(r + m)}-${mmss(r - m)}${u} Pace`; }
+      case "rit": { const r = ritmos[p.ta]; if (!r) return `Z${{ S: 1, E: 2, A: 2, M: 3, T: 4, C: 4, I: 5, F: 5, R: 5, V: 5 }[p.ta] || 2} Pace`; const m = W.dep === "Swim" ? 2 : p.ta === "E" ? 15 : 5; return `${mmss(r + m)}-${mmss(r - m)}${u} Pace`; }
       case "ritx": { const a = ps(p.ta), b = ps(p.tb); if (!a) return "Z2 Pace"; return b && b !== a ? `${mmss(Math.max(a, b))}-${mmss(Math.min(a, b))}${u} Pace` : `${mmss(a)}${u} Pace`; }
       case "zr": return `Z${p.ta} Pace`;
       case "zhr": return `Z${p.ta} HR`;
@@ -439,7 +446,7 @@
       if (swim && ult && ult.tipo === "rec" && ult.dt === "time") pasos.push(paso(ult));
     });
     const pool = swim ? { poolLength: 25, poolLengthUnit: "METER" } : { poolLength: null, poolLengthUnit: null };
-    return { workoutName: (W.nombre || "").trim() || "Entreno ENDURACE LAB", description: ((W.propio ? "Entreno hecho a tu medida en ENDURACE LAB." : paraTxt(W.dep, W.tipo)) + "\n\nCreado con ENDURACE LAB · endurace-lab.com").trim().slice(0, 1024),
+    return { workoutName: (W.nombre || "").trim() || "Entreno ENDURACE LAB", description: ((W.propio ? "Entreno hecho a tu medida en ENDURACE LAB." : W.para || paraTxt(W.dep, W.tipo)) + "\n\nCreado con ENDURACE LAB · endurace-lab.com").trim().slice(0, 1024),
       sport: G_DEP[W.dep], ...pool, isSessionTransitionEnabled: false,
       segments: [{ segmentOrder: 1, sport: G_DEP[W.dep], ...pool, steps: pasos }] };
   }
@@ -460,7 +467,7 @@
     pintarCal();
     $("#ed-enviar").className = G.ok ? "button button-outline" : "button button-orange";
     $("#ed-enviar").textContent = G.ok ? "Enviar a Intervals.icu" : "Enviar a mi reloj ↗";
-    pintarPlan();
+    pintarPlan(); document.dispatchEvent(new Event("endurace-reloj"));
   }
   /* Recorridos GPS (desactivado por defecto) y recuperar actividades que no llegaron */
   $("#ed-g-gps") && $("#ed-g-gps").addEventListener("change", async e => {
@@ -607,7 +614,9 @@
     W = W0; return t;
   }
   /* Los días de bici del plan, listos para hacerlos en el rodillo (rodillo.js los lee) */
-  function paraRodillo() { try { store.set("endurace-rodillo-plan", PLANES.some(p => p.k === PL.k) ? semana().filter(x => x.dep === "Ride" && x.pasos.length).map(x => ({ dep: "Ride", nombre: x.nombre, fecha: x.fecha, pasos: x.pasos })) : []); } catch (e) {} }
+  let bicisPlan = [];   /* las próximas del plan hasta la carrera (las pone plan.js) */
+  function paraRodillo(L) { if (Array.isArray(L)) bicisPlan = L;
+    try { const S = PLANES.some(p => p.k === PL.k) ? semana().filter(x => x.dep === "Ride" && x.pasos.length) : []; store.set("endurace-rodillo-plan", [...bicisPlan, ...S].map(x => ({ dep: "Ride", nombre: x.nombre, fecha: x.fecha, pasos: x.pasos }))); } catch (e) {} }
   function pintarPlanLista() {
     if (!PLANES.some(p => p.k === PL.k)) return;
     const c = PL.cambios || {};
@@ -667,30 +676,29 @@
   $("#ed-sem-enviar").addEventListener("click", async () => {
     const msg = $("#ed-sem-msg"), k = clave(), lista = semana();
     if (!lista.length) return;
-    if (G.ok) {
-      const bt = $("#ed-sem-enviar"); bt.disabled = true; let ok = 0;
-      try { for (const x of lista) { msg.textContent = `Enviando a Garmin ${ok + 1} de ${lista.length}…`; await GA.enviar(x.garmin, x.fecha, paraCal(x)); ok++; } CAL.datos = null;
-        msg.textContent = `Semana enviada: ${ok} entrenos en tu calendario de Garmin Connect ✓ Sincroniza el reloj.`; pintarInvita(true); if (window.Medir) Medir("semana_enviada", { plan: PL.k, n: ok }); }
-      catch (e) { msg.textContent = (ok ? `Se enviaron ${ok} de ${lista.length}. ` : "") + String(e); }
-      bt.disabled = false; return;
-    }
-    if (!k) { msg.textContent = "Primero conecta tu reloj en la pestaña «Mi reloj»."; setTimeout(() => verPestana("reloj", true), 1200); return; }
+    if (!G.ok && !k) { msg.textContent = "Primero conecta tu reloj en la pestaña «Mi reloj»."; setTimeout(() => verPestana("reloj", true), 1200); return; }
     const bt = $("#ed-sem-enviar"); bt.disabled = true; let ok = 0;
     try {
-      for (const x of lista) {
-        msg.textContent = `Enviando ${ok + 1} de ${lista.length}…`;
-        const cuerpo = { category: "WORKOUT", start_date_local: x.fecha + "T00:00:00", type: x.dep, name: x.nombre, description: x.txt + "\n\nCreado con ENDURACE LAB · endurace-lab.com" };
-        if (x.r.exacto && x.r.s) cuerpo.moving_time = Math.round(x.r.s);
-        const res = await fetch(IV + "/athlete/0/events", { method: "POST", headers: { ...auth(k), "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) });
-        if (res.status === 401 || res.status === 403) throw "Intervals.icu no acepta tu clave. Vuelve a conectarla.";
-        if (!res.ok) throw `Intervals.icu ha respondido con un error (${res.status}).`;
-        const ev = await res.json(); ok++;
-        const hist = store.get("endurace-editor-enviados", []); hist.unshift({ id: ev.id, n: x.nombre, f: x.fecha, d: x.dep }); store.set("endurace-editor-enviados", hist.slice(0, 20));
-      }
-      msg.innerHTML = `Semana enviada: ${ok} entrenos en tu calendario de Intervals.icu ✓ <a href="https://intervals.icu/calendar" target="_blank" rel="noopener">Ver en Intervals</a>`; pintarInvita(true); if (window.Medir) Medir("semana_enviada", { plan: PL.k, n: ok });
+      for (const x of lista) { msg.textContent = G.ok ? `Enviando a Garmin ${ok + 1} de ${lista.length}…` : `Enviando ${ok + 1} de ${lista.length}…`; await enviarUna(x); ok++; }
+      if (G.ok) msg.textContent = `Semana enviada: ${ok} entrenos en tu calendario de Garmin Connect ✓ Sincroniza el reloj.`;
+      else msg.innerHTML = `Semana enviada: ${ok} entrenos en tu calendario de Intervals.icu ✓ <a href="https://intervals.icu/calendar" target="_blank" rel="noopener">Ver en Intervals</a>`;
+      pintarInvita(true); if (window.Medir) Medir("semana_enviada", { plan: PL.k, n: ok });
     } catch (e) { msg.textContent = (ok ? `Se enviaron ${ok} de ${lista.length}. ` : "") + (typeof e === "string" ? e : "No he podido enviarlo. Revisa tu conexión e inténtalo de nuevo."); }
     bt.disabled = false;
   });
+  /* Manda una sesión al reloj: directa a Garmin o, si no, al calendario de Intervals.icu. Lanza un texto si falla. */
+  async function enviarUna(x) {
+    if (G.ok) { const r = await GA.enviar(x.garmin, x.fecha, paraCal(x)); CAL.datos = null; return r; }
+    const cuerpo = { category: "WORKOUT", start_date_local: x.fecha + "T00:00:00", type: x.dep, name: x.nombre, description: x.txt + (x.pie || "\n\nCreado con ENDURACE LAB · endurace-lab.com") };
+    if (x.r && x.r.exacto && x.r.s) cuerpo.moving_time = Math.round(x.r.s);
+    const res = await fetch(IV + "/athlete/0/events", { method: "POST", headers: { ...auth(clave()), "Content-Type": "application/json" }, body: JSON.stringify(cuerpo) });
+    if (res.status === 401 || res.status === 403) throw "Intervals.icu no acepta tu clave. Vuelve a conectarla.";
+    if (!res.ok) throw `Intervals.icu ha respondido con un error (${res.status}).`;
+    const ev = await res.json();
+    const hist = store.get("endurace-editor-enviados", []); hist.unshift({ id: ev.id, n: x.nombre, f: x.fecha, d: x.dep }); store.set("endurace-editor-enviados", hist.slice(0, 20));
+    return ev;
+  }
+
 
   /* ---------- Editar un día del plan dentro del propio plan ---------- */
   function editarEnPlan(si) {
@@ -712,7 +720,7 @@
   CAL.mes = new Date(); CAL.mes.setDate(1);
   /* entrenos?dia=AAAA-MM-DD#cal abre el calendario en ese día (desde «Hoy») */
   { const q = new URLSearchParams(location.search).get("dia"); if (q && /^\d{4}-\d{2}-\d{2}$/.test(q)) { CAL.dia = q; const d = new Date(q + "T12:00:00"); CAL.mes = new Date(d.getFullYear(), d.getMonth(), 1); } }
-  const snap = x => ({ dep: x.dep, tipo: x.tipo, min: x.min, nivel: x.nivel, nombre: x.nombre || "", pasos: x.pasos, propio: !!x.propio });
+  const snap = x => ({ dep: x.dep, tipo: x.tipo, min: x.min, nivel: x.nivel, nombre: x.nombre || "", pasos: x.pasos, propio: !!x.propio, ...(x.pl ? { pl: x.pl } : {}) });   /* pl: viene del plan hasta la carrera */
   const paraCal = x => ({ desglose: desglose(x), editor: snap(x) });
   const famG = t => /SWIM/.test(t) ? "LAP_SWIMMING" : /RUN/.test(t) ? "RUNNING" : /CYCL|BIK|RIDE/.test(t) ? "CYCLING" : t;
   const DEPG = { RUNNING: "Carrera", CYCLING: "Bici", LAP_SWIMMING: "Natación" };
@@ -1005,6 +1013,11 @@
   addEventListener("hashchange", () => { const k = location.hash.slice(1); if (PEST.includes(k)) verPestana(k); });
   $(".ed-tabs").addEventListener("click", e => { const b = e.target.closest("[data-pest]"); if (!b) return; verPestana(b.dataset.pest); history.replaceState(null, "", "#" + b.dataset.pest); });
   const puntoReloj = () => { const d = $("#ed-tab-dot"); if (d) d.hidden = !(clave() || G.ok); };
+
+  /* Lo que necesita plan.js (el plan hasta la carrera) para usar este mismo motor de sesiones y de envío */
+  function abrirEnEditor(x) { W = { dep: x.dep, tipo: x.tipo, min: x.min, nivel: x.nivel, nombre: x.nombre, fecha: x.fecha, pasos: JSON.parse(JSON.stringify(x.pasos)), propio: false }; refInicial(); calcRitmos(); ab = null; pintar(); verPestana("crear", true); history.replaceState(null, "", "#crear"); }
+  window.EditorLab = { DEP, MR, G, GA, PARA, DEPN, DIAS, SESION, store, ps, esc, mmss, iso, masDias, marca, ritmosDe, chipsRit, sesion, desglose, enviarUna, clave, auth, IV, verPestana, abrirEnEditor, paraRodillo, leerCarreras, guardarCarreras,
+    alCambiarRitmo: d => { if (W.dep === d) { refInicial(); calcRitmos(); } pintarMisRitmos(); pintarPlanLista(); }, calendarioCambiado: () => { CAL.datos = null; } };
 
   /* ---------- Arranque ---------- */
   refInicial();

@@ -241,7 +241,7 @@
       if (r.tp) { if (files.length === 1) return { csv: r.texto, nombre: f.name, nota: "" }; throw "Upload the TrainingPeaks CSV on its own, without mixing it with other files."; }
       A = A.concat(r.A); if (r.fuente) fuentes.add(r.fuente);
     }
-    return montar(A, [...fuentes].join(" y ") || "your files", files.length > 1 ? files.length + " files" : files[0].name);
+    return montar(A, [...fuentes].join(" and ") || "your files", files.length > 1 ? files.length + " files" : files[0].name);
   }
 
   function montar(A, fuente, nombre, extra) {
@@ -268,7 +268,7 @@
     });
     const csv = "Title,WorkoutType,WorkoutDay,TimeTotalInHours,DistanceInMeters,HeartRateAverage,PowerAverage,IF,TSS," + Array.from({ length: NZ }, (_, i) => `HRZone${i + 1}Minutes`).join(",") + "\n" + filas.join("\n") + "\n";
     const notas = [`Read from <b>${fuente}</b>: ${A.length} activities.`];
-    if (est) notas.push(`The load (TSS) of ${est === A.length ? "todas" : est} was estimated from your heart rate (${fc.deCuenta ? "values from your account" : `max ${Math.round(fc.max)} and resting ${fc.rep} estimated`}: <a href="mi-cuenta#datos">add yours</a> to fine-tune it).`);
+    if (est) notas.push(`The load (TSS) of ${est === A.length ? "all of them" : est} was estimated from your heart rate (${fc.deCuenta ? "values from your account" : `max ${Math.round(fc.max)} and resting ${fc.rep} estimated`}: <a href="mi-cuenta#datos">add yours</a> to fine-tune it).`);
     if (!zonas) notas.push("This format doesn't include second-by-second heart rate, so the intensity split may not show: upload FIT files to see it.");
     if (extra) notas.push(extra);
     return { csv, nombre, nota: notas.join(" ") };

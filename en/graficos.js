@@ -52,7 +52,7 @@
       ${bloq ? `<article class="gr-card gr-vacia"><h3>Previous weeks with LAB PRO</h3><p class="gr-desc">With the free account you see your last 6 weeks. <a href="pro">LAB PRO</a> gives you your whole history.</p></article>` : `
       <div class="gr-kpis">
         <div><b>${a.hm(horas)}</b><small>of training</small></div>
-        <div><b>${S.length}</b><small>${S.length === 1 ? "session" : "sesiones"}</small></div>
+        <div><b>${S.length}</b><small>${S.length === 1 ? "session" : "sessions"}</small></div>
         <div><b>${a.n0(km)}</b><small>km</small></div>
         <div><b class="o">${a.n0(tss)}</b><small>of load${plan.length ? ` · ${hechos} of ${plan.length} from the plan` : ""}</small></div>
       </div>
@@ -99,7 +99,7 @@
         ${tarjeta("gr-cumple", "COMPLIANCE", "Planned workouts done", "Of the workouts you put in your calendar, how many you did each week.", !pro, "See week by week how much of your plan you complete.")}
       </div>
       ${pro ? "" : `<p class="gr-free">With the free account you see your <b>last 6 weeks</b>. <a href="pro">LAB PRO</a> gives you your whole history and the load, efficiency and compliance charts.</p>`}
-      <p class="gr-nota">${S.some(s => s.est) ? "Some workouts had no load (TSS): I estimated it from your heart rate, pace or power. " : ""}Sources: ${[...new Set(S.map(s => s.src === "garmin" ? "Garmin" : "your files and Intervals.icu"))].join(" y ")}.</p>`;
+      <p class="gr-nota">${S.some(s => s.est) ? "Some workouts had no load (TSS): I estimated it from your heart rate, pace or power. " : ""}Sources: ${[...new Set(S.map(s => s.src === "garmin" ? "Garmin" : "your files and Intervals.icu"))].join(" and ")}.</p>`;
 
     a.barras($("gr-horas"), W, a.ORDEN, { titulo: "Hours per week by sport", val: (w, k) => w.h[k], fmt: v => a.hm(v), fmtEje: v => v === 0 ? "0" : v < 1 ? Math.round(v * 60) + " min" : (Number.isInteger(v) ? v : String(v).replace(".", ".")) + " h" });
     a.lineas($("gr-pmc"), [

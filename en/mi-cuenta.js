@@ -316,14 +316,18 @@
   /* La próxima carrera A manda en la cuenta atrás y en las fases; si no hay A, la próxima que haya */
   function carrera() { const f = futuras(); return f.find(c => c.p === "A") || f[0] || ordenadas().slice(-1)[0] || null; }
 
+  /* El plan hasta la carrera se hace en Entrenos */
+  const conPlan = c => !!(estado.d.plan && estado.d.plan.conf && estado.d.plan.conf.f === c.d);
+  const enlacePlan = c => conPlan(c) ? "entrenos#planes" : `entrenos?carrera=mia&dia=${c.d}#planes`;
+
   function tarjetas() {
     const d = estado.d, C1 = [], c = carrera(), L = estado.lista, ult = L[L.length - 1];
     /* Carrera */
     if (c && c.d) {
       const dias = Math.round((new Date(c.d + "T00:00:00") - new Date().setHours(0, 0, 0, 0)) / 864e5);
-      C1.push(dias >= 0 ? `<article class="dcard dcard-race"><p class="eyebrow">YOUR RACE</p><h3>${esc(c.n || "Tu " + (DIST[c.k] || "carrera"))}</h3>
+      C1.push(dias >= 0 ? `<article class="dcard dcard-race"><p class="eyebrow">YOUR RACE</p><h3>${esc(c.n || "Your " + (DIST[c.k] || "race"))}</h3>
         <p class="dbig">${dias === 0 ? "TODAY!" : dias >= 14 ? Math.floor(dias / 7) + "<small> weeks</small>" : dias + "<small> days</small>"}</p><p class="mute">${fecha(c.d)}${dias > 0 ? ` · ${dias} days to go` : ""}</p>
-        <a class="text-link" href="#calendario" data-goto="calendario">See my goals <span>↗</span></a></article>`
+        <a class="text-link" href="${dias > 0 ? enlacePlan(c) : "#calendario"}"${dias > 0 ? "" : ' data-goto="calendario"'}>${dias > 0 ? (conPlan(c) ? "See my plan" : "Make my plan up to that day") : "See my goals"} <span>↗</span></a></article>`
         : `<article class="dcard"><p class="eyebrow">YOUR RACE</p><h3>${esc(c.n || "Your race")}</h3><p>It was on ${fecha(c.d)}. What's next?</p><a class="text-link" href="#datos" data-goto="calendario">Add another race <span>↗</span></a></article>`);
     } else C1.push(`<article class="dcard dcard-cta"><p class="eyebrow">YOUR RACE</p><h3>What's your goal?</h3><p>Add your race and you'll see how many weeks are left and what to train.</p><a class="button button-orange" href="#calendario" data-goto="calendario">Add my race</a></article>`);
     /* Último informe */
@@ -352,7 +356,7 @@
     const hechos = campos.length - faltan.length + (sinCarrera ? 0 : 1), pct = Math.round(hechos / (campos.length + 1) * 100);
     if (pct < 100) {
       const lista = [...faltan, ...(sinCarrera ? ["a race in Goals"] : [])];
-      const txt = lista.length === 1 ? lista[0] : lista.slice(0, -1).join(", ") + " y " + lista[lista.length - 1];
+      const txt = lista.length === 1 ? lista[0] : lista.slice(0, -1).join(", ") + " and " + lista[lista.length - 1];
       const ir = faltan.length ? "datos" : "calendario";
       C1.push(`<article class="dcard"><p class="eyebrow">YOUR PROFILE</p><h3>${pct}% complete</h3><div class="dprog"><i style="width:${pct}%"></i></div><p class="mute">Missing: ${txt}. With your data, the calculators and the analysis of your workouts adapt to you.</p><a class="text-link" href="#${ir}" data-goto="${ir}">${faltan.length ? "Complete my data" : "Add a race"} <span>↗</span></a></article>`);
     }
@@ -397,7 +401,7 @@
     $("#cal-mes").textContent = nm[0].toUpperCase() + nm.slice(1) + " " + y;
     const porDia = {}; carreras().forEach(c => { (porDia[c.d] = porDia[c.d] || []).push(c); });
     const ini = new Date(y, m, 1), off = (ini.getDay() + 6) % 7, dias = new Date(y, m + 1, 0).getDate();
-    let h = ["L", "M", "X", "J", "V", "S", "D"].map(x => `<span class="cal-dow" role="columnheader">${x}</span>`).join("");
+    let h = ["M", "T", "W", "T", "F", "S", "S"].map(x => `<span class="cal-dow" role="columnheader">${x}</span>`).join("");
     for (let i = 0; i < off; i++) h += `<span class="cal-day out"></span>`;
     for (let n = 1; n <= dias; n++) {
       const dt = new Date(y, m, n), key = `${y}-${String(m + 1).padStart(2, "0")}-${String(n).padStart(2, "0")}`, ev = porDia[key] || [], f = fase(dt, sigA);
@@ -423,7 +427,7 @@
       const falta = dd < 0 ? "Done" : dd === 0 ? "Today!" : dd >= 14 ? `${Math.floor(dd / 7)} weeks to go` : `${dd} days to go`;
       return `<article class="obj${dd < 0 ? " past" : ""}"><span class="obj-p prio-${c.p}">${c.p}</span>
         <div class="obj-t"><b>${esc(c.n || "Running")}</b><span>${fecha(c.d)} · ${esc(DIST[c.k] || "another distance")} · ${falta}</span></div>
-        <div class="obj-a"><button type="button" class="obj-ver" data-i="${idx}" aria-label="See in the calendar">View</button><button type="button" class="obj-ed" data-i="${idx}">Edit</button><button type="button" class="obj-x" data-i="${idx}" aria-label="Delete ${esc(c.n || "carrera")}">×</button></div></article>`;
+        <div class="obj-a">${dd > 0 ? `<a class="obj-pl" href="${enlacePlan(c)}">${conPlan(c) ? "See my plan" : "Make my plan"}</a>` : ""}<button type="button" class="obj-ver" data-i="${idx}" aria-label="See in the calendar">View</button><button type="button" class="obj-ed" data-i="${idx}">Edit</button><button type="button" class="obj-x" data-i="${idx}" aria-label="Delete ${esc(c.n || "race")}">×</button></div></article>`;
     }).join("");
     $("#obj-list").querySelectorAll(".obj-ver").forEach(b => b.addEventListener("click", () => { const c = carreras()[+b.dataset.i]; const t = diaDe(c.d); mesVisto = new Date(t.getFullYear(), t.getMonth(), 1); calendario(); }));
     $("#obj-list").querySelectorAll(".obj-ed").forEach(b => b.addEventListener("click", () => {
@@ -466,7 +470,7 @@
     const txt = s => String(s).replace(/[\;,]/g, m => "\\" + m).replace(/\n/g, "\\n");
     const ev = ordenadas().map((c, i) => ["BEGIN:VEVENT", `UID:endurace-${f(c.d)}-${i}@endurace-lab.com`, `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, "").slice(0, 15)}Z`,
       `DTSTART;VALUE=DATE:${f(c.d)}`, `DTEND;VALUE=DATE:${sig(c.d)}`, `SUMMARY:${txt("🏁 " + (c.n || "Running") + " (" + c.p + ")")}`,
-      `DESCRIPTION:${txt("Goal " + c.p + " · " + (DIST[c.k] || "carrera") + ". Tu panel: https://www.endurace-lab.com/mi-cuenta")}`, "END:VEVENT"].join("\r\n"));
+      `DESCRIPTION:${txt("Goal " + c.p + " · " + (DIST[c.k] || "race") + ". Your dashboard: https://www.endurace-lab.com/mi-cuenta")}`, "END:VEVENT"].join("\r\n"));
     const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ENDURACE LAB//Objetivos//ES", "CALSCALE:GREGORIAN", "X-WR-CALNAME:Mis objetivos · ENDURACE LAB", ...ev, "END:VCALENDAR"].join("\r\n");
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([ics], { type: "text/calendar" })); a.download = "mis-objetivos-endurace.ics"; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
@@ -517,7 +521,7 @@
     if (P.length < 2) { $("#acc-trend").innerHTML = L.length === 1 ? `<p class="mute">When you save your second report you'll see here how your fitness evolves.</p>` : ""; return; }
     const W = 900, H = 180, L0 = 40, vals = P.map(r => r.datos.ctl), lo = Math.min(...vals) * .9, hi = Math.max(...vals) * 1.08 || 1;
     const x = i => L0 + i * (W - L0 - 20) / (P.length - 1), y = v => H - (v - lo) / (hi - lo || 1) * H;
-    let svg = `<svg class="fit" viewBox="0 0 ${W} ${H + 30}" role="img" aria-label="Evolución de tu forma entre informes"><line class="axis" x1="${L0}" x2="${W}" y1="${H}" y2="${H}"/>`;
+    let svg = `<svg class="fit" viewBox="0 0 ${W} ${H + 30}" role="img" aria-label="How your form changes between reports"><line class="axis" x1="${L0}" x2="${W}" y1="${H}" y2="${H}"/>`;
     svg += `<polyline class="ln-ctl" points="${P.map((r, i) => `${x(i).toFixed(1)},${y(r.datos.ctl).toFixed(1)}`).join(" ")}"/>`;
     P.forEach((r, i) => { svg += `<circle class="efdot" cx="${x(i).toFixed(1)}" cy="${y(r.datos.ctl).toFixed(1)}" r="5"><title>${fecha(r.hasta)}: fitness ${fmt(r.datos.ctl, 0)}</title></circle><text x="${x(i) - 18}" y="${H + 22}">${fecha(r.hasta).slice(0, -5)}</text>`; });
     svg += `<text x="0" y="12">${fmt(hi, 0)}</text><text x="0" y="${H}">${fmt(lo, 0)}</text></svg>`;
@@ -549,10 +553,10 @@
   $("#acc-export").addEventListener("click", async () => {
     try {
       const yo = await C.usuario();
-      const tabla = async t => { try { const { data } = await (await C.sb()).from(t).select("*").eq("user_id", yo.id); return data || []; } catch (e) { return []; } };
+      const tabla = async (t, c = "*") => { try { const { data } = await (await C.sb()).from(t).select(c).eq("user_id", yo.id); return data || []; } catch (e) { return []; } };
       const relaciones = async () => { try { const { data } = await (await C.sb()).from("entrenador_atletas").select("estado,atleta_nombre,entrenador_nombre,consentimiento,creado,aceptado,atleta,entrenador").or(`atleta.eq.${yo.id},entrenador.eq.${yo.id}`); return (data || []).map(r => ({ papel: r.atleta === yo.id ? "atleta" : "entrenador", estado: r.estado, atleta: r.atleta_nombre, entrenador: r.entrenador_nombre, consentimiento: r.consentimiento, creado: r.creado, aceptado: r.aceptado })); } catch (e) { return []; } };
-      const [u, perfil, informes, entrenos, calendario, actividades_garmin, entrenadores] = await Promise.all([C.usuario(), C.perfil(), C.informes(), C.entrenosLeer().catch(() => null), tabla("calendario"), tabla("garmin_actividades"), relaciones()]);
-      const blob = new Blob([JSON.stringify({ exportado: new Date().toISOString(), cuenta: { email: u.email, creada: u.created_at, datos: (u.user_metadata || {}).perfil || {} }, perfil, informes, entrenos, calendario, actividades_garmin, entrenadores }, null, 2)], { type: "application/json" });
+      const [u, perfil, informes, entrenos, calendario, actividades_garmin, entrenadores, opinion, correo_lunes] = await Promise.all([C.usuario(), C.perfil(), C.informes(), C.entrenosLeer().catch(() => null), tabla("calendario"), tabla("garmin_actividades"), relaciones(), tabla("opiniones"), tabla("correo_semanal", "activo,idioma,plan,alta,baja,enviado")]);
+      const blob = new Blob([JSON.stringify({ exportado: new Date().toISOString(), cuenta: { email: u.email, creada: u.created_at, datos: (u.user_metadata || {}).perfil || {} }, perfil, informes, entrenos, calendario, actividades_garmin, entrenadores, opinion, correo_lunes }, null, 2)], { type: "application/json" });
       const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "endurace-lab-mis-datos.json"; a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     } catch (e) { console.error(e); $("#acc-data-msg").textContent = "Couldn't download your data."; }
@@ -687,13 +691,13 @@
   function pdf() { const b = $("#d-pdf"); if (b) b.addEventListener("click", () => { tab("historial"); document.body.classList.add("print-hist"); setTimeout(() => { print(); document.body.classList.remove("print-hist"); }, 60); }); }
 
   /* Ajustes: tu plan */
-  const VENTAJAS = ["All your charts, with your whole history", "Full analysis of every workout", "Your ideal week: load and hours for your race", "Your status today: load traffic light", "2 years of saved workouts and unlimited history", "Period comparison", "PDF report", "Whatever comes next: weekly email, race prediction…"];
+  const VENTAJAS = ["Your whole plan on your watch, and it adapts if something changes", "Full analysis of every workout", "All your charts, with your whole history", "Your status today: load traffic light", "Your ideal week: load and hours for your race", "Virtual trainer over Bluetooth", "2 years of saved workouts and unlimited history", "Period comparison", "PDF report", "Every new feature as it arrives"];
   function pintarPlan() {
     const el = $("#d-planbox"), am = (estado.u && estado.u.app_metadata) || {}, PG = window.ENDURACE_PAGOS || {};
     const fecha = f => new Date(f).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
     if (estado.pro) {
       el.innerHTML = `<h3>Your plan: <span class="pro-badge">PRO</span></h3><div class="plan-estado" id="plan-estado"><small>Loading your subscription…</small></div>
-        <ul class="pro-list">${VENTAJAS.map(v => `<li>✓ ${v}</li>`).join("")}</ul><p class="acc-msg" id="plan-msg" aria-live="polite"></p>`;
+        <ul class="pro-list">${VENTAJAS.map(v => `<li>${v}</li>`).join("")}</ul><p class="acc-msg" id="plan-msg" aria-live="polite"></p>`;
       const box = $("#plan-estado");
       if (am.pro_origen === "prueba") {
         const dias = Math.max(0, Math.ceil((new Date(am.pro_hasta + "T23:59:59") - new Date()) / 864e5));

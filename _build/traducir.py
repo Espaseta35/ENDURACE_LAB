@@ -149,6 +149,7 @@ def main():
         t = re.sub(r'\b(href)="([^"]*)"', enlace, t)
         # scripts traducidos: la página en inglés carga su copia en en/
         t = re.sub(r'(<script[^>]*\bsrc=")/?([\w\-]+\.js)', lambda m: m.group(1) + ("en/" + m.group(2) if m.group(2) in js_trad else m.group(2)), t)
+        t = re.sub(r'(\bdata-salida=")/?([\w\-]+\.js)', lambda m: m.group(1) + ("en/" + m.group(2) if m.group(2) in js_trad else m.group(2)), t)   # scripts que se cargan solo al pedirlos
         t = t.replace('<html lang="es">', '<html lang="en">', 1)
         if '<link rel="canonical"' in t:
             t = re.sub(r'<link rel="canonical" href="[^"]*">', f'<base href="/">\n  <link rel="canonical" href="{u_en}">\n  {alt}', t, 1)

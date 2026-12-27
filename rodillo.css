@@ -237,7 +237,7 @@ html.ro-rodando .site-header,html.ro-rodando .footer,html.ro-rodando .app-bar,ht
 .rv-zonas{display:flex;height:5px;border-radius:3px;overflow:hidden;margin:8px 0 0;background:rgba(255,255,255,.06)}.rv-zonas:empty{display:none}.rv-zonas i{display:block;height:100%}
 .rv-teclas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:rgba(9,9,10,.92);border:1px solid var(--line2);border-radius:16px;padding:16px 20px;min-width:280px;z-index:3}
 .rv-teclas dl{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:0}.rv-teclas dt{font:700 .8rem var(--font-body);color:var(--orange);min-width:60px}.rv-teclas dd{margin:0;color:#e6e2da;font-size:.86rem}
-.rv-ayuda{width:34px;padding-left:0!important;padding-right:0!important}
+.rv-ayuda{width:34px;padding-left:0!important;padding-right:0!important;justify-content:center;text-align:center}
 @media (max-width:900px){.rv-ayuda,.rv-teclas{display:none}.rv-pot .rv-zonas{grid-column:1/-1}}
 
 /* Parte 4: social, recorridos propios, salidas, carrera */

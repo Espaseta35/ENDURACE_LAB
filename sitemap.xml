@@ -130,6 +130,16 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://www.endurace-lab.com/en/entrenos"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.endurace-lab.com/entrenos"/>
   </url>
+  <url><loc>https://www.endurace-lab.com/fuerza</loc><lastmod>2026-12-27</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.endurace-lab.com/fuerza"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.endurace-lab.com/en/fuerza"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.endurace-lab.com/fuerza"/>
+  </url>
+  <url><loc>https://www.endurace-lab.com/en/fuerza</loc><lastmod>2026-12-27</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.endurace-lab.com/fuerza"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.endurace-lab.com/en/fuerza"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.endurace-lab.com/fuerza"/>
+  </url>
   <url><loc>https://www.endurace-lab.com/laboratorio</loc><lastmod>2026-12-26</lastmod>
     <xhtml:link rel="alternate" hreflang="es" href="https://www.endurace-lab.com/laboratorio"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.endurace-lab.com/en/laboratorio"/>

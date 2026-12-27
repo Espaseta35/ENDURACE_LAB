@@ -104,7 +104,7 @@
     const f = new Date(a.fecha + "T12:00:00").toLocaleDateString(LOC, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
     const nombre = a.titulo || a.nombre || "Workout";
     return `<p class="eyebrow">${esc(f.toUpperCase())}${a.inicio ? " · " + new Date(a.inicio).toLocaleTimeString(LOC, { hour: "2-digit", minute: "2-digit" }) : ""}${a.dispositivo ? " · " + esc(a.dispositivo) : ""}</p>
-      <div class="ent-tit"><h1 id="ent-nombre">${esc(nombre)}</h1>${EDIT ? `<button type="button" class="ent-ed" id="ent-renombrar" aria-label="Cambiar el nombre" title="Cambiar el nombre">✎</button>` : ""}</div>
+      <div class="ent-tit"><h1 id="ent-nombre">${esc(nombre)}</h1>${EDIT ? `<button type="button" class="ent-ed" id="ent-renombrar" aria-label="Rename" title="Rename">✎</button>` : ""}</div>
       <form class="ent-ren" id="ent-ren" hidden><input id="ent-ren-in" maxlength="120" value="${esc(nombre)}" aria-label="Workout name"><button class="button button-orange" type="submit">Save</button><button type="button" class="text-link" id="ent-ren-no">Cancel</button>${a.titulo ? `<button type="button" class="text-link" id="ent-ren-orig">Back to «${esc(a.nombre || "Garmin")}»</button>` : ""}</form>
       <p class="ed-msg" id="ent-ren-msg" aria-live="polite"></p>`;
   }

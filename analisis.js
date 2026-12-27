@@ -203,7 +203,7 @@
         const x = X(i), y = y1;
         svg += r ? `<path d="M${x},${y + alto} V${y + r} Q${x},${y} ${x + r},${y} H${x + bw - r} Q${x + bw},${y} ${x + bw},${y + r} V${y + alto} Z" fill="${opt.color ? opt.color(s.k) : COL[s.k]}"/>` : `<rect x="${x}" y="${y}" width="${bw}" height="${alto}" fill="${opt.color ? opt.color(s.k) : COL[s.k]}"/>`;
         base += s.v; });
-      if (i % paso === 0 || i === n - 1) svg += `<text x="${X(i) + bw / 2}" y="${H - 6}" class="gr-x">${opt.eje ? opt.eje(w) : fechaCorta(w.l)}</text>`;
+      if ((i % paso === 0 && n - 1 - i >= paso * .8) || i === n - 1) svg += `<text x="${X(i) + bw / 2}" y="${H - 6}" class="gr-x">${opt.eje ? opt.eje(w) : fechaCorta(w.l)}</text>`;
       svg += `<rect class="gr-bhit" data-i="${i}" x="${X(i) - 3}" y="${PAD.t}" width="${bw + 6}" height="${H - PAD.t - PAD.b}" fill="transparent"/>`; });
     el.insertAdjacentHTML("beforeend", svg + "</svg>");
     const sv = el.querySelector("svg");

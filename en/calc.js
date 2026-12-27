@@ -113,7 +113,7 @@ function cdRender(save=true){const k=chosen("#ck").dataset.k,c=CDK[k],name=$("#c
 if(save)store.set("endurace-carrera",{n:name,d:ds,k});
 if(!ds){$("#co").innerHTML='<p class="ctl-help">Choose your race date.</p>';return}
 const today=new Date();today.setHours(0,0,0,0);const race=new Date(ds+"T00:00:00"),days=Math.round((race-today)/864e5),wk=days/7;
-const title=esc(name||("Tu "+c.n));
+const title=esc(name||("Your "+c.n));
 if(days<0){$("#co").innerHTML=`<div class="cd-big"><span class="rk">${title.toUpperCase()}</span><b>DONE!</b><span class="rs">It was ${-days} days ago.</span></div><p class="every"><b>How did it go?</b> See how you did in the <a href="laboratorio#informe">report of your workouts</a>.</p>`;return}
 const ph=days<=7?4:wk<=c.t?3:wk<=c.t+c.s?2:wk<=c.t+c.s+c.b?1:0;
 const tot=Math.max(wk,c.t+c.s+c.b+4),seg=[tot-(c.t+c.s+c.b),c.b,c.s,c.t],pos=Math.max(0,Math.min(100,(1-wk/tot)*100));

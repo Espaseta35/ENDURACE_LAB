@@ -614,3 +614,196 @@ drop policy if exists "salidas borrar" on public.rodillo_salidas;
 create policy "salidas borrar" on public.rodillo_salidas for delete to authenticated using (creada_por = auth.uid());
 revoke all on public.rodillo_salidas from anon;
 grant select, insert, delete on public.rodillo_salidas to authenticated;
+
+-- ============================================================
+-- ENDURACE LAB · Opiniones, directorio de entrenadores y correo del lunes
+-- Pégalo entero en Supabase → SQL Editor → New query → Run. Se puede ejecutar más de una vez.
+-- ============================================================
+
+-- 1. OPINIONES. Solo escribe quien tiene cuenta, da permiso para publicarla y la revisa Joan.
+--    Para publicar una: Table Editor → opiniones → cambia «estado» a  publicada  (o a  descartada).
+create table if not exists public.opiniones (
+  user_id   uuid primary key default auth.uid() references auth.users (id) on delete cascade,
+  nombre    text not null check (char_length(nombre) between 2 and 40),
+  deporte   text check (char_length(deporte) <= 60),
+  texto     text not null check (char_length(texto) between 20 and 500),
+  permiso   timestamptz not null default now(),        -- cuándo aceptó que se publique
+  estado    text not null default 'pendiente' check (estado in ('pendiente', 'publicada', 'descartada')),
+  creado    timestamptz not null default now(),
+  publicado timestamptz
+);
+alter table public.opiniones enable row level security;
+drop policy if exists "opinion propia" on public.opiniones;
+create policy "opinion propia" on public.opiniones for all to authenticated
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+revoke all on public.opiniones from anon, authenticated;
+grant select, delete on public.opiniones to authenticated;
+grant insert (nombre, deporte, texto), update (nombre, deporte, texto) on public.opiniones to authenticated;
+grant all on public.opiniones to service_role;
+
+create or replace function public.opinion_revisar() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is not null then            -- la escribe o la cambia la persona: vuelve a revisión
+    new.estado := 'pendiente'; new.publicado := null; new.permiso := now();
+  elsif new.estado = 'publicada' and new.publicado is null then
+    new.publicado := now();
+  end if;
+  return new;
+end $$;
+drop trigger if exists opinion_revisar on public.opiniones;
+create trigger opinion_revisar before insert or update on public.opiniones
+  for each row execute function public.opinion_revisar();
+
+-- Lo único que ve todo el mundo: las publicadas, sin correo ni identificador
+create or replace function public.opiniones_publicas()
+returns table (nombre text, deporte text, texto text, desde text)
+language sql stable security definer set search_path = '' as $$
+  select o.nombre, o.deporte, o.texto, to_char(u.created_at, 'YYYY-MM')
+    from public.opiniones o join auth.users u on u.id = o.user_id
+   where o.estado = 'publicada' order by o.publicado desc limit 12;
+$$;
+revoke all on function public.opiniones_publicas() from public;
+grant execute on function public.opiniones_publicas() to anon, authenticated;
+
+-- 2. DIRECTORIO DE ENTRENADORES. Usa el formulario de captación que ya existe.
+--    Para publicar una ficha: Table Editor → captacion → pon «directorio_ok» en true.
+create table if not exists public.captacion (
+  entrenador  uuid primary key references auth.users (id) on delete cascade,
+  slug        text not null unique check (slug ~ '^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$'),
+  nombre      text not null check (char_length(nombre) between 2 and 80),
+  titular     text check (char_length(titular) <= 140),
+  intro       text check (char_length(intro) <= 400),
+  foto        text check (octet_length(foto) < 150000),
+  preguntas   jsonb,
+  aviso_email text check (aviso_email is null or aviso_email ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
+  activo      boolean not null default true,
+  creado      timestamptz not null default now()
+);
+alter table public.captacion enable row level security;
+drop policy if exists "captacion propia" on public.captacion;
+create policy "captacion propia" on public.captacion
+  for all to authenticated using (entrenador = auth.uid()) with check (entrenador = auth.uid());
+revoke all on public.captacion from anon;
+grant select, insert, update, delete on public.captacion to authenticated;
+
+alter table public.captacion add column if not exists directorio    boolean not null default false;   -- quiere salir
+alter table public.captacion add column if not exists directorio_ok boolean not null default false;   -- Joan lo ha revisado
+alter table public.captacion add column if not exists ciudad        text check (char_length(ciudad) <= 60);
+alter table public.captacion add column if not exists deportes      text[] check (cardinality(deportes) <= 6 and octet_length(deportes::text) <= 200);
+alter table public.captacion add column if not exists modalidad     text check (modalidad in ('online', 'presencial', 'las dos'));
+alter table public.captacion add column if not exists precio_desde  smallint check (precio_desde between 0 and 2000);
+alter table public.captacion add column if not exists titulacion    text check (char_length(titulacion) <= 120);
+
+-- El entrenador no puede aprobarse a sí mismo, y si cambia lo importante se vuelve a revisar
+create or replace function public.captacion_revisar() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is not null then
+    if tg_op = 'INSERT' then new.directorio_ok := false;
+    else
+      new.directorio_ok := old.directorio_ok;
+      if row(new.nombre, new.titulacion, new.titular, new.intro) is distinct from row(old.nombre, old.titulacion, old.titular, old.intro)
+        then new.directorio_ok := false; end if;
+    end if;
+  end if;
+  return new;
+end $$;
+drop trigger if exists captacion_revisar on public.captacion;
+create trigger captacion_revisar before insert or update on public.captacion
+  for each row execute function public.captacion_revisar();
+
+create or replace function public.directorio_entrenadores()
+returns table (slug text, nombre text, titular text, intro text, foto text, ciudad text, deportes text[], modalidad text, precio_desde smallint, titulacion text)
+language sql stable security definer set search_path = '' as $$
+  select c.slug, c.nombre, c.titular, c.intro, c.foto, c.ciudad, c.deportes, c.modalidad, c.precio_desde, c.titulacion
+    from public.captacion c where c.activo and c.directorio and c.directorio_ok order by c.creado limit 200;
+$$;
+revoke all on function public.directorio_entrenadores() from public;
+grant execute on function public.directorio_entrenadores() to anon, authenticated;
+
+-- 3. CORREO DEL LUNES. Cada persona lo activa y lo quita cuando quiere; al quitarlo se borra su plan de aquí.
+create table if not exists public.ajustes (
+  clave text primary key, valor text not null, cambiado timestamptz not null default now()
+);
+alter table public.ajustes enable row level security;        -- sin permisos para la web: solo la base de datos y las funciones
+revoke all on public.ajustes from anon, authenticated;
+grant all on public.ajustes to service_role;
+insert into public.ajustes (clave, valor) values
+  ('correo_lunes', 'no'),
+  ('correo_clave', replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''))   -- la crea sola: no hay que copiarla
+on conflict (clave) do nothing;
+
+create table if not exists public.correo_semanal (
+  user_id     uuid primary key default auth.uid() references auth.users (id) on delete cascade,
+  activo      boolean not null default true,
+  idioma      text not null default 'es' check (idioma in ('es', 'en')),
+  plan        jsonb check (plan is null or octet_length(plan::text) < 60000),     -- lo que queda de plan, para saber qué toca
+  token       text not null unique default replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''),
+  alta        timestamptz not null default now(),      -- cuándo pidió recibirlo
+  baja        timestamptz,
+  enviado     date,                                     -- lunes del último correo
+  actualizado timestamptz not null default now()
+);
+alter table public.correo_semanal enable row level security;
+drop policy if exists "correo propio" on public.correo_semanal;
+create policy "correo propio" on public.correo_semanal for all to authenticated
+  using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+revoke all on public.correo_semanal from anon, authenticated;
+grant select (user_id, activo, idioma, plan, alta, baja, enviado, actualizado), delete on public.correo_semanal to authenticated;
+grant insert (activo, idioma, plan), update (activo, idioma, plan) on public.correo_semanal to authenticated;
+grant all on public.correo_semanal to service_role;
+
+create or replace function public.correo_semanal_cambio() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  new.actualizado := now();
+  if tg_op = 'UPDATE' and new.activo is distinct from old.activo then
+    if new.activo then new.alta := now(); new.baja := null; else new.baja := now(); end if;
+  end if;
+  if not new.activo then new.plan := null; end if;
+  return new;
+end $$;
+drop trigger if exists correo_semanal_cambio on public.correo_semanal;
+create trigger correo_semanal_cambio before insert or update on public.correo_semanal
+  for each row execute function public.correo_semanal_cambio();
+
+-- La web pregunta esto antes de enseñar la opción
+create or replace function public.correo_disponible() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select coalesce((select valor = 'si' from public.ajustes where clave = 'correo_lunes'), false);
+$$;
+revoke all on function public.correo_disponible() from public, anon;
+grant execute on function public.correo_disponible() to authenticated;
+
+-- ADMIN (solo desde el SQL Editor):
+--   select public.mandar_correo_lunes('tu@correo.com');   → te manda a ti el correo de prueba
+--   select public.encender_correo();                      → lo enciende: sale solo cada lunes por la mañana
+--   select public.encender_correo(false);                 → lo apaga
+create or replace function public.mandar_correo_lunes(prueba text default null) returns text
+language plpgsql security definer set search_path = '' as $$
+declare quien uuid;
+begin
+  if prueba is not null then
+    select id into quien from auth.users where lower(email) = lower(prueba);
+    if quien is null then return 'No hay ninguna cuenta con ese correo'; end if;
+  end if;
+  perform net.http_post(
+    url := 'https://jhkbfdeswjebuuqfevue.supabase.co/functions/v1/correo-lunes',
+    body := jsonb_build_object('accion', 'enviar', 'usuario', quien),
+    headers := jsonb_build_object('Content-Type', 'application/json', 'x-clave', (select valor from public.ajustes where clave = 'correo_clave')),
+    timeout_milliseconds := 140000);
+  return case when prueba is null then 'Enviando los correos' else 'Prueba enviada. Mira tu correo en un minuto' end;
+end $$;
+create or replace function public.encender_correo(si boolean default true) returns text
+language plpgsql security definer set search_path = '' as $$
+begin
+  update public.ajustes set valor = case when si then 'si' else 'no' end, cambiado = now() where clave = 'correo_lunes';
+  if si then perform cron.schedule('correo-lunes', '30 5 * * 1', 'select public.mandar_correo_lunes()');
+  elsif exists (select 1 from cron.job where jobname = 'correo-lunes') then perform cron.unschedule('correo-lunes'); end if;
+  return case when si then 'Encendido: sale cada lunes por la mañana' else 'Apagado' end;
+end $$;
+revoke all on function public.mandar_correo_lunes(text) from public, anon, authenticated;
+revoke all on function public.encender_correo(boolean) from public, anon, authenticated;
+
+select 'Listo: opiniones, directorio y correo del lunes' as resultado;

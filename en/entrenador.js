@@ -213,7 +213,7 @@
       const pl = P.datos.entrenos.filter(x => x.fecha >= ini && x.fecha <= fin), ac = P.datos.actividades.filter(a => a.fecha >= ini && a.fecha <= fin);
       if (!pl.length && !ac.length) continue;
       const mp = pl.reduce((s, x) => s + (x.minutos || 0), 0), mh = ac.reduce((s, a) => s + (a.segundos || 0) / 60, 0), tss = pl.reduce((s, x) => s + (x.tss || 0), 0);
-      filas.push(`<tr${ini <= hoy && hoy <= fin ? ' class="act"' : ""}><th>${new Date(ini + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</th><td>${mp ? hm(mp) : "—"}</td><td>${mh ? hm(mh) : "—"}</td><td>${pl.length ? `${pl.filter(x => x.actividad).length} de ${pl.length}` : "—"}</td><td>${tss ? Math.round(tss) : "—"}</td></tr>`);
+      filas.push(`<tr${ini <= hoy && hoy <= fin ? ' class="act"' : ""}><th>${new Date(ini + "T12:00:00").toLocaleDateString("en-GB", { day: "numeric", month: "short" })}</th><td>${mp ? hm(mp) : "—"}</td><td>${mh ? hm(mh) : "—"}</td><td>${pl.length ? `${pl.filter(x => x.actividad).length} of ${pl.length}` : "—"}</td><td>${tss ? Math.round(tss) : "—"}</td></tr>`);
     }
     box.innerHTML = filas.length ? `<table class="en-tab"><thead><tr><th>Week</th><th>Planned</th><th>Done</th><th>Workouts</th><th>Planned TSS</th></tr></thead><tbody>${filas.join("")}</tbody></table>` : "";
   }

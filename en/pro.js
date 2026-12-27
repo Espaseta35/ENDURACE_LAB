@@ -25,6 +25,8 @@
     $("#cta-pro").dataset.pro = per;
     document.querySelectorAll(".billing-btn").forEach(b => { const on = b.dataset.p === per; b.classList.toggle("active", on); b.setAttribute("aria-pressed", String(on)); });
     $("#pro-estado").textContent = activo ? "" : L("· PRÓXIMAMENTE", "· COMING SOON");
+    /* Con sesión, el botón de arriba lleva al plan en vez de a crear la cuenta */
+    if (sesion && $("#pro-gratis")) { const b = $("#pro-gratis"); b.textContent = L("Make my plan ↗", "Make my plan ↗"); b.href = "entrenos#planes"; b.hidden = false; b.dataset.donde = "plan"; if ($("#pro-cta-n")) $("#pro-cta-n").remove(); }
     if (esPro) {
       ["#cta-pro", "#cta-fund"].forEach(id => { const b = $(id); b.textContent = L("Ya eres LAB PRO ✓", "You're LAB PRO ✓"); b.href = "mi-cuenta#ajustes"; });
       $("#cta-gratis").textContent = L("Ir a mi panel ↗", "Go to my dashboard ↗"); $("#cta-gratis").href = "mi-cuenta";

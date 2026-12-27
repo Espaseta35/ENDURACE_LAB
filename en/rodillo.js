@@ -441,7 +441,7 @@
     const gF = S.fant && S.sel.ruta ? tiempoFantasma(S.dist) : null;
     const cerca = filas.sort((a, b) => Math.abs(a.rel) - Math.abs(b.rel)).slice(0, 4).sort((a, b) => b.rel - a.rel);
     const v = Math.max(S.v, 3), gap = r => (r > 0 ? "+" : "−") + mmss(r / v);
-    caja.innerHTML = `<p class="k">Near you</p>` + [...cerca.filter(f => f.rel > 0), { yo: true }, ...cerca.filter(f => f.rel <= 0)].map(f => f.yo ? `<div class="rg-f rg-yo"><i></i><span>Tú${S.rueda ? " · drafting" : ""}</span><b>${(S.v * 3.6).toFixed(1).replace(".", ".")} km/h</b></div>` : `<div class="rg-f"><i style="background:${f.c}"></i><span>${esc(f.n)}</span><b>${gap(f.rel)}</b></div>`).join("")
+    caja.innerHTML = `<p class="k">Near you</p>` + [...cerca.filter(f => f.rel > 0), { yo: true }, ...cerca.filter(f => f.rel <= 0)].map(f => f.yo ? `<div class="rg-f rg-yo"><i></i><span>You${S.rueda ? " · drafting" : ""}</span><b>${(S.v * 3.6).toFixed(1).replace(".", ".")} km/h</b></div>` : `<div class="rg-f"><i style="background:${f.c}"></i><span>${esc(f.n)}</span><b>${gap(f.rel)}</b></div>`).join("")
       + (S.carrera && S.sel.ruta && !S.rutaHecha ? `<div class="rg-f rg-pos"><i></i><span>Position</span><b>${1 + GRUPO.filter(b => b.tFin || relativo(b.d) > 0).length + realesVivos().filter(q => relativo(q.d) > 0).length} of ${GRUPO.length + realesVivos().length + 1}</b></div>` : "")
       + (S.fant && S.sel.ruta ? `<div class="rg-f rg-fan"><i></i><span>Last time</span><b>${gF == null ? (S.fant.t ? "finished in " + ft(S.fant.t) : "–") : (S.t - gF <= 0 ? "ahead by " : "behind by ") + mmss(S.t - gF)}</b></div>` : "");
   }
@@ -561,7 +561,7 @@
   function curvaSvg(hoy, G) {
     const W = 520, H = 150, L = Math.log, x = d => 30 + (L(d) - L(5)) / (L(3600) - L(5)) * (W - 40), top = Math.max(...DURS.map(d => Math.max(hoy[d] || 0, (G[d] || {}).w || 0)), 100) * 1.08, y = w => H - 22 - w / top * (H - 34);
     const linea = (f, c, w) => { const p = DURS.filter(d => f(d)).map(d => `${x(d).toFixed(1)},${y(f(d)).toFixed(1)}`); return p.length > 1 ? `<polyline points="${p.join(" ")}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/>` : ""; };
-    return `<svg viewBox="0 0 ${W} ${H}" class="rf-curva" aria-label="Curva de potencia">${[5, 30, 60, 300, 1200, 3600].map(d => `<text x="${x(d)}" y="${H - 6}" text-anchor="middle">${durN(d)}</text>`).join("")}${linea(d => (G[d] || {}).w, "rgba(243,241,236,.45)", 1.5)}${linea(d => hoy[d], "#ff5b1f", 2.5)}</svg>`;
+    return `<svg viewBox="0 0 ${W} ${H}" class="rf-curva" aria-label="Power curve">${[5, 30, 60, 300, 1200, 3600].map(d => `<text x="${x(d)}" y="${H - 6}" text-anchor="middle">${durN(d)}</text>`).join("")}${linea(d => (G[d] || {}).w, "rgba(243,241,236,.45)", 1.5)}${linea(d => hoy[d], "#ff5b1f", 2.5)}</svg>`;
   }
 
   /* ---------- Planes del rodillo (varias semanas; se guardan en este navegador y en tu cuenta) ---------- */
@@ -595,7 +595,7 @@
       return;
     }
     const def = SES.PLANES.find(p => p.id === P.id), D = diasPlan(P), fin = masD(P.ini, def.semanas.length * 7 - 1), sem = Math.min(def.semanas.length, Math.max(1, Math.floor((new Date(hoy + "T12:00:00") - new Date(P.ini + "T12:00:00")) / 6048e5) + 1));
-    const ini = masD(P.ini, (sem - 1) * 7), hechos = D.filter(x => P.hechos && P.hechos[x.fecha]).length, nombreDia = ["L", "M", "X", "J", "V", "S", "D"];
+    const ini = masD(P.ini, (sem - 1) * 7), hechos = D.filter(x => P.hechos && P.hechos[x.fecha]).length, nombreDia = ["M", "T", "W", "T", "F", "S", "S"];
     const celda = k => { const f = masD(ini, k), x = D.find(y => y.fecha === f), it = x && itemPlan(x), est = !x ? "lib" : P.hechos && P.hechos[f] ? "ok" : f < hoy ? "no" : f === hoy ? "hoy" : "fut";
       return `<button type="button" class="ro-dia ${est}" ${x ? `data-plan-dia="${f}"` : "disabled"}><span>${nombreDia[k]}</span><b>${x ? (est === "ok" ? "✓" : est === "no" ? "×" : (it.ruta ? "⛰" : x.test ? "T" : x.min + "'")) : ""}</b><small>${x ? esc(it.nombre.split(" ")[0]) : ""}</small></button>`; };
     caja.innerHTML = `<p class="k">Your trainer plan</p><h3 class="ro-pl-t">${esc(def.nombre)}</h3>
@@ -692,7 +692,7 @@
       enviarPos(); pintarVivo(); return;
     }
     if (S.corriendo && S.cuenta > 0) {   /* 3, 2, 1… */
-      S.cuenta--; const c = $("rv-cuenta"); if (c) { c.hidden = false; c.innerHTML = S.cuenta ? String(S.cuenta) : "¡YA!"; } if (S.cuenta) { decir(String(S.cuenta), true); pitar(.5); } else { decir("Ya", true); pitar(); setTimeout(() => { if (c) c.hidden = true; }, 900); }
+      S.cuenta--; const c = $("rv-cuenta"); if (c) { c.hidden = false; c.innerHTML = S.cuenta ? String(S.cuenta) : "GO!"; } if (S.cuenta) { decir(String(S.cuenta), true); pitar(.5); } else { decir("Ya", true); pitar(); setTimeout(() => { if (c) c.hidden = true; }, 900); }
       enviarPos(); pintarVivo(); return;
     }
     if (S.corriendo && !S.pausa) {
@@ -764,7 +764,7 @@
     if (!vozOn || !window.speechSynthesis || !t) return;
     try { const u = new SpeechSynthesisUtterance(t); u.lang = EN ? "en-GB" : "en-GB"; u.rate = 1.05; const v = speechSynthesis.getVoices().find(x => x.lang && x.lang.toLowerCase().startsWith(EN ? "en" : "es")); if (v) u.voice = v; if (urgente) speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
   }
-  const durVoz = q => q.open ? "" : q.s ? (q.s >= 60 ? `${Math.round(q.s / 60)} ${Math.round(q.s / 60) === 1 ? "minuto" : "minutos"}` : `${q.s} seconds`) : `${(q.m / 1000).toLocaleString("en-GB", { maximumFractionDigits: 1 })} kilometres`;
+  const durVoz = q => q.open ? "" : q.s ? (q.s >= 60 ? `${Math.round(q.s / 60)} ${Math.round(q.s / 60) === 1 ? "minute" : "minutes"}` : `${q.s} seconds`) : `${(q.m / 1000).toLocaleString("en-GB", { maximumFractionDigits: 1 })} kilometres`;
   function objVoz(q) {
     if (q.hrz) return q.hrPct ? `heart rate at ${q.hrPct[0]} percent of threshold` : `heart rate zone ${q.hrz}`;
     if (q.libre) return "all out";
@@ -1373,7 +1373,7 @@
     if (pg && pg.mej) h += `<p class="k">Your best power</p>${pg.mej.rec.length ? `<p class="rf-rec">New record at ${pg.mej.rec.map(durN).join(", ")}!</p>` : ""}${curvaSvg(pg.mej.hoy, pg.mej.G)}
       <div class="rf-mej">${DURS.filter(d => pg.mej.hoy[d]).map(d => `<span class="${pg.mej.rec.includes(d) ? "rec" : ""}"><small>${durN(d)}</small><b>${pg.mej.hoy[d]} W</b><em>best ${pg.mej.G[d].w}</em></span>`).join("")}</div><p class="ro-nota"><i class="lg lg-p"></i>Today <i class="lg lg-o"></i>Your best on the trainer</p>`;
     if (R.inicio === S.inicio && S.carrera && S.rutaHecha) {
-      const L = [{ n: "Tú", t: S.tRuta, yo: true }, ...GRUPO.filter(b => b.tFin).map(b => ({ n: b.nombre, t: b.tFin })), ...(S.fantAntes && S.fantAntes.t ? [{ n: "Your last time", t: S.fantAntes.t }] : [])].sort((a, b) => a.t - b.t), pos = L.findIndex(x => x.yo) + 1;
+      const L = [{ n: "You", t: S.tRuta, yo: true }, ...GRUPO.filter(b => b.tFin).map(b => ({ n: b.nombre, t: b.tFin })), ...(S.fantAntes && S.fantAntes.t ? [{ n: "Your last time", t: S.fantAntes.t }] : [])].sort((a, b) => a.t - b.t), pos = L.findIndex(x => x.yo) + 1;
       h += `<p class="k">Race results</p><p class="rf-rec">You finished ${pos} of ${L.length + GRUPO.filter(b => !b.tFin).length}</p><ol class="rf-tr">${L.slice(0, 10).map((x, i) => `<li${x.yo ? ' class="yo"' : ""}><span>${i + 1}. ${esc(x.n)}</span><b>${ft(x.t)}</b><small>${i ? "+" + ft(x.t - L[0].t) : ""}</small></li>`).join("")}</ol>`;
     }
     if (tramos.length) h += `<p class="k">Your segments</p><ul class="rf-tr">${tramos.map(t => `<li><span>${esc(t.n)}</span><b>${ft(t.seg)}</b>${t.record ? `<em>Personal best</em>` : t.primero ? `<em class="pr0">First time</em>` : `<small>your best ${ft(t.mejor)}</small>`}</li>`).join("")}</ul>`;

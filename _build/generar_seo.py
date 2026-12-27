@@ -227,6 +227,10 @@ EXTRA = {
 PLANES_SEO = [dict(p, **EXTRA[p["k"]]) for p in PLANES if p["k"] in EXTRA]
 
 
+# Qué carrera abre cada plan de semana en «Tu plan hasta la carrera» (claves de CARR en plan-motor.js)
+CARRERA = {"empezar": ("5k", "un 5K"), "10k": ("10k", "un 10K"), "half": ("media", "una media maratón"), "tri": ("sprint", "un triatlón sprint"), "bici": ("fondo", "una marcha en bici")}
+
+
 def plan_pagina(p):
     path = f"planes/{p['slug']}"
     filas = "".join(f"<tr><td>{DIAS[x['d']]}</td><td>{DEPN[x['dep']]} · {TIPOS[x['dep']][x['tipo']][0]}</td><td>{dur(x['min'])}</td><td>{TIPOS[x['dep']][x['tipo']][1]}</td></tr>" for x in p["s"])
@@ -239,6 +243,11 @@ def plan_pagina(p):
         ses += f"<h3>{DEPN[x['dep']]} · {TIPOS[x['dep']][x['tipo']][0]}</h3><p>{a}</p><p><strong>Cómo debe sentirse:</strong> {b}</p><p><strong>La clave:</strong> {c}</p>"
     otros = "".join(f'<a class="more-tool" href="{q["slug"]}.html"><span class="tile-k">{q["dsc"].upper()}</span><b>{q["n"]}</b><span class="tile-go" aria-hidden="true">↗</span></a>' for q in PLANES_SEO if q is not p)
     ld = [faq_ld(p["faqs"]), crumbs_ld([("Inicio", ""), ("Planes de entrenamiento", "planes/"), (p["n"], path)])]
+    car = CARRERA.get(p["k"])
+    completo = f'''
+        <h2>¿Tienes {car[1]} con fecha?</h2>
+        <p>Entonces te conviene el plan completo: todas las semanas hasta ese día, desde lo que entrenas ahora, con semanas de descarga y puesta a punto. Es gratis verlo entero, pasarlo a tu calendario y descargarlo en PDF.</p>
+        <p><a class="button button-orange" href="{P}entrenos?carrera={car[0]}#planes">Hacer mi plan hasta la carrera ↗</a></p>''' if car else ""
     body = f"""
   <main class="lab-page calc-page">
     <section class="section section-dark lab-top"><div class="container">
@@ -260,7 +269,7 @@ def plan_pagina(p):
         <h2>Cada sesión, explicada</h2>
         {ses}
         <h2>Cómo hacerlo avanzar</h2>
-        {p['progreso']}
+        {p['progreso']}{completo}
         <p><small>Es un plan general, no un plan personalizado. Si tienes una lesión, una enfermedad o hace tiempo que no haces deporte, consulta antes con un profesional sanitario.</small></p>
       </article>
       <aside class="seo-aside">
@@ -335,7 +344,9 @@ if __name__ == "__main__":
     x = "".join(f'<a class="more-tool" href="{p["slug"]}.html"><span class="tile-k">{p["dsc"].upper()}</span><b>{p["n"]}</b><span class="tile-go" aria-hidden="true">↗</span></a>' for p in PLANES_SEO)
     open("planes/index.html", "w", encoding="utf-8").write(fin(indice(
         "planes/index.html", "Planes de entrenamiento gratis: running, triatlón, bici y natación",
-        "Planes de semana gratis para empezar a correr, mejorar tu 10K, preparar una media maratón, empezar en triatlón, mejorar en bici o nadar mejor. Con tus ritmos y en tu reloj.",
+        "El plan completo hasta tu 5K, 10K, media, maratón, triatlón o marcha en bici, y semanas tipo para entrenar sin fecha. Gratis, con tus ritmos y en tu reloj.",
         "PLANES GRATIS", 'PLANES DE<br><span class="orange">ENTRENAMIENTO</span>',
-        "Una semana tipo para cada objetivo, con cada sesión explicada. En Entrenos se monta con tus ritmos y se envía a tu Garmin, Coros, Suunto o Wahoo.", [("Elige tu plan", x)], "Planes de entrenamiento"), "planes"))
+        "Todas las semanas hasta tu carrera, o una semana tipo si aún no tienes fecha. Con tus ritmos, y en tu Garmin, Coros, Suunto o Wahoo.", [("Con carrera: el plan completo", "".join(f'<a class="more-tool" href="{P}entrenos?carrera={k}#planes"><span class="tile-k">HASTA EL DÍA</span><b>{n}</b><span class="tile-go" aria-hidden="true">↗</span></a>' for k, n in
+         [("5k", "5K"), ("10k", "10K"), ("media", "Media maratón"), ("maraton", "Maratón"), ("sprint", "Triatlón sprint"), ("olimpico", "Triatlón olímpico"), ("h70", "Medio Ironman"), ("im", "Ironman"), ("fondo", "Marcha en bici")])),
+         ("Sin carrera: una semana tipo", x + f'<a class="more-tool" href="{P}fuerza"><span class="tile-k">EN CASA · 20 MINUTOS</span><b>Fuerza</b><span class="tile-go" aria-hidden="true">↗</span></a>')], "Planes de entrenamiento"), "planes"))
     print("ok planes/index.html")

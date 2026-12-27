@@ -47,7 +47,7 @@
     return data || { consentimiento: null, carrera: null };
   }
   async function guardarPerfil(campos) {
-    const u = await usuario(); if (!u) throw new Error("Sin sesión");
+    const u = await usuario(); if (!u) throw new Error("You are not logged in");
     const { error } = await (await sb()).from("perfiles").upsert({ id: u.id, ...campos, actualizado: new Date().toISOString() });
     if (error) throw error;
   }
@@ -66,12 +66,12 @@
     return data;
   }
   async function entrenosGuardar(fila) {
-    const u = await usuario(); if (!u) throw new Error("Sin sesión");
+    const u = await usuario(); if (!u) throw new Error("You are not logged in");
     const { error } = await (await sb()).from("entrenos").upsert({ user_id: u.id, ...fila, actualizado: new Date().toISOString() });
     if (error) throw error;
   }
   async function entrenosBorrar() {
-    const u = await usuario(); if (!u) throw new Error("Sin sesión");
+    const u = await usuario(); if (!u) throw new Error("You are not logged in");
     const { error } = await (await sb()).from("entrenos").delete().eq("user_id", u.id);
     if (error) throw error;
   }
@@ -297,7 +297,7 @@
     const total = garmin + guardados, falta = Math.max(0, 5 - total);
     const fila = (ok, t, d) => `<li class="${ok ? "ok" : ""}"><b>${t}</b><span>${d}</span></li>`;
     box.innerHTML = `<div class="lab-yo-t"><p class="eyebrow">YOUR DATA</p><a class="text-link" href="mi-cuenta#graficos">See my charts <span>→</span></a></div>
-      <ul>${fila(garmin > 0, "Garmin", garmin > 0 ? `${garmin} ${garmin === 1 ? "actividad" : "actividades"} · arrive on their own` : `<a href="entrenos#reloj">Connect my Garmin →</a>`)}
+      <ul>${fila(garmin > 0, "Garmin", garmin > 0 ? `${garmin} ${garmin === 1 ? "activity" : "activities"} · arrive on their own` : `<a href="entrenos#reloj">Connect my Garmin →</a>`)}
         ${fila(guardados > 0, "Saved in your account", guardados > 0 ? `${guardados} workouts from your files or Intervals` : "Upload a file to add your history")}</ul>
       ${falta ? `<div class="lab-yo-p"><i style="width:${Math.round(total / 5 * 100)}%"></i></div><p class="lab-yo-n">Your report unlocks with 5 workouts: you have <b>${total}</b>. ${garmin > 0 ? "The next ones will arrive on their own from your Garmin." : "Connect your Garmin or upload a file with your workouts."}</p>` : ""}`;
     box.hidden = false;
@@ -369,8 +369,8 @@
       const extra = todos.length - S.length;
       if (consentido) await guardarEntrenos(todos);
       if (extra > 0) {
-        const piezas = [viejo.length ? "your saved workouts" : "", nuevos.length ? `${nuevos.length} ${nuevos.length === 1 ? "actividad" : "actividades"} from Garmin` : ""].filter(Boolean).join(" y ");
-        mostrar(compacto(todos), "Your file + your data", `Your file (${S.length} workouts) together with ${piezas}: <b>${todos.length} workouts</b> in total` + (consentido ? ", saved to your account ✓" + avisoLimite() : ". Marca la casilla de abajo para guardarlos en tu cuenta."), "fusion");
+        const piezas = [viejo.length ? "your saved workouts" : "", nuevos.length ? `${nuevos.length} ${nuevos.length === 1 ? "activity" : "activities"} from Garmin` : ""].filter(Boolean).join(" and ");
+        mostrar(compacto(todos), "Your file + your data", `Your file (${S.length} workouts) together with ${piezas}: <b>${todos.length} workouts</b> in total` + (consentido ? ", saved to your account ✓" + avisoLimite() : ". Tick the box below to save them to your account."), "fusion");
       } else if (consentido) {
         const f = document.getElementById("fuente"); nota((f && !f.hidden ? f.innerHTML + " " : "") + "Saved to your account ✓ Next time you'll see this report when you log in." + avisoLimite());
       }
@@ -389,7 +389,7 @@
     const { todos } = sumarGarmin(await actividadesGarmin(diasGuardar), fusionar(S, viejo));
     if (todos.length < 5) return "pocos";
     if (consentido) { try { await guardarEntrenos(todos); } catch (e) { console.warn("guardar entrenos", e); } }
-    mostrar(compacto(todos), "Your file + your data", `Your file (${S.length === 1 ? "1 workout" : S.length + " workouts"}) together with your data: <b>${todos.length} workouts</b> in total` + (consentido ? ", saved to your account ✓" + avisoLimite() : ". Marca la casilla de abajo para guardarlos en tu cuenta."), "fusion");
+    mostrar(compacto(todos), "Your file + your data", `Your file (${S.length === 1 ? "1 workout" : S.length + " workouts"}) together with your data: <b>${todos.length} workouts</b> in total` + (consentido ? ", saved to your account ✓" + avisoLimite() : ". Tick the box below to save them to your account."), "fusion");
     return true;
   }
   window.Cuenta.sumarPocos = sumarPocos;

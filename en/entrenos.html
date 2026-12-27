@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Free training plans and workouts for your watch | ENDURACE LAB</title>
-  <meta name="description" content="Free weekly plans to start running, 10K, half marathon, triathlon, cycling and swimming. Build your workout at your paces and send it to your watch in one tap.">
+  <title>Free training plan up to your race | ENDURACE LAB</title>
+  <meta name="description" content="Add your race and get every week up to the finish line: 5K, 10K, half, marathon, triathlon or cycling. At your paces, on your watch, in your calendar or as a PDF.">
   <base href="/">
   <link rel="canonical" href="https://www.endurace-lab.com/en/entrenos">
   <link rel="alternate" hreflang="es" href="https://www.endurace-lab.com/entrenos">
@@ -13,8 +13,8 @@
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="ENDURACE LAB">
   <meta property="og:locale" content="en_GB">
-  <meta property="og:title" content="Free training plans and workouts for your watch | ENDURACE LAB">
-  <meta property="og:description" content="Free weekly plans to start running, 10K, half marathon, triathlon, cycling and swimming. Build your workout at your paces and send it to your watch in one tap.">
+  <meta property="og:title" content="Free training plan up to your race | ENDURACE LAB">
+  <meta property="og:description" content="Add your race and get every week up to the finish line: 5K, 10K, half, marathon, triathlon or cycling. At your paces, on your watch, in your calendar or as a PDF.">
   <meta property="og:url" content="https://www.endurace-lab.com/en/entrenos">
   <meta property="og:image" content="https://www.endurace-lab.com/og-image-en.jpg">
   <meta property="og:image:width" content="1200">
@@ -33,6 +33,7 @@
   <script>window.__h0=location.hash.slice(1);if(matchMedia("(max-width:820px)").matches)document.documentElement.classList.add("app")</script>
   <link rel="stylesheet" href="diseno.css?v=15">
   <link rel="stylesheet" href="detalle.css?v=2">
+  <link rel="stylesheet" href="plan.css?v=1">
 </head>
 <body>
   <header class="site-header">
@@ -241,7 +242,7 @@
       <div class="section-heading">
         <p class="eyebrow"><span class="dot"></span> WORKOUTS</p>
         <h1>YOUR WORKOUT,<br><span class="orange">ON YOUR WATCH</span></h1>
-        <p class="section-intro">Choose a weekly plan or create your workout in a minute, with your paces, and send it to your watch.</p>
+        <p class="section-intro">Make the full plan up to your race or create a single workout in a minute. At your paces and on your watch.</p>
       </div>
       <div class="ed-tabs" role="tablist" aria-label="Workouts">
         <button type="button" role="tab" data-pest="cal" aria-selected="false" id="ed-tab-cal" hidden>Calendar</button>
@@ -265,9 +266,42 @@
         </div>
       </div>
       <div class="ed-pane" id="pane-planes" role="tabpanel">
-        <div class="ed-card ed-plan">
-            <h2>DON'T KNOW WHAT TO TRAIN?</h2>
-            <p class="ed-para" style="margin-top:0">Choose your goal and we'll set up your week with your paces. Send it all to your watch or open each day to change it.</p>
+        <!-- PLAN HASTA LA CARRERA (plan-motor.js + plan.js) -->
+        <div class="ed-card ed-plan pl" id="pl" data-salida="en/plan-salida.js?v=1">
+          <div id="pl-cab">
+            <h2>YOUR PLAN UP TO RACE DAY</h2>
+            <p class="ed-para" style="margin-top:0">Choose your race and we give you every week up to the finish line, at your paces. Load builds little by little, with recovery weeks and a taper.</p>
+          </div>
+          <form id="pl-form" novalidate>
+            <div class="pl-mis" id="pl-mis" hidden></div>
+            <p class="ed-q"><span>1</span> What are you training for?</p>
+            <div class="ed-tipos pl-carr" id="pl-carr" role="radiogroup" aria-label="Race you're training for"></div>
+            <div id="pl-resto" hidden>
+              <p class="ed-q"><span>2</span> When is it?</p>
+              <div class="pl-dos"><label>Race day<input type="date" id="pl-f" required></label><label>Name, if you like<input id="pl-n" maxlength="60" autocomplete="off" placeholder="E.g.: Valencia Half"></label></div>
+              <p class="pl-nota" id="pl-f-nota" aria-live="polite"></p>
+              <p class="ed-q"><span>3</span> Which days can you train?</p>
+              <div class="pl-dias" id="pl-dias" role="group" aria-label="Training days"></div>
+              <p class="pl-nota" id="pl-dias-nota" aria-live="polite"></p>
+              <p class="pl-nota"><label for="pl-largo">The long session, on</label><select id="pl-largo"></select></p>
+              <p class="ed-q"><span>4</span> How much do you train?</p>
+              <div class="pl-sl"><label for="pl-ahora">Now, in a normal week <b id="pl-ahora-o"></b></label><input type="range" class="slider" id="pl-ahora" min="0" max="900" step="30"></div>
+              <div class="pl-sl"><label for="pl-max">At most, up to <b id="pl-max-o"></b></label><input type="range" class="slider" id="pl-max" min="60" max="1080" step="30"></div>
+              <p class="ed-q" id="pl-q-marcas"><span>5</span> Your results</p>
+              <div class="ed-misrit" id="pl-marcas"></div>
+              <p class="ed-q"><span>+</span> Shall we add strength?</p>
+              <div class="chips" id="pl-fuerza" role="radiogroup" aria-label="Strength days"><button type="button" role="radio" data-plf="2" aria-checked="true">2 days</button><button type="button" role="radio" data-plf="1" aria-checked="false">1 day</button><button type="button" role="radio" data-plf="0" aria-checked="false">No</button></div>
+              <p class="pl-nota">20 minutes at home, on the days that fit best.</p>
+              <div class="pl-go"><button type="submit" class="button button-orange">Make my plan →</button><button type="button" class="button button-outline" id="pl-volver" hidden>Back to my plan</button></div>
+              <p class="ed-msg" id="pl-fmsg" aria-live="polite"></p>
+            </div>
+          </form>
+          <div id="pl-plan" hidden></div>
+        </div>
+
+        <div class="ed-card">
+            <h2>NO RACE IN SIGHT?</h2>
+            <p class="ed-para" style="margin-top:0">Choose your goal and we'll prepare a typical week at your paces. Send it all to your watch or open each day to change it.</p>
             <div class="ed-tipos" id="ed-planes" role="radiogroup" aria-label="Weekly plan"></div>
             <div id="ed-semana" hidden>
               <div class="ed-top"><label>Starts on<input type="date" id="ed-sem-ini"></label></div>
@@ -376,13 +410,17 @@
     const tg = document.querySelector(".menu-toggle"), nv = document.querySelector(".main-nav");
     tg.addEventListener("click", () => { const o = tg.getAttribute("aria-expanded") === "true"; tg.setAttribute("aria-expanded", String(!o)); nv.classList.toggle("open", !o); });
   </script>
+  <script src="en/pagos.js?v=6"></script>
   <script src="cuenta-config.js?v=3"></script>
   <script src="en/cuenta.js?v=21"></script>
   <script src="en/garmin.js?v=9"></script>
-  <script src="en/analisis.js?v=5"></script>
+  <script src="en/analisis.js?v=6"></script>
   <script src="en/compartir.js?v=3"></script>
-  <script src="en/editor.js?v=26"></script>
+  <script src="en/correo.js?v=1"></script>
+  <script src="en/editor.js?v=27"></script>
   <script src="en/intervals.js?v=1"></script>
+  <script src="en/plan-motor.js?v=1"></script>
+  <script src="en/plan.js?v=1"></script>
   <script src="en/detalle.js?v=2"></script>
   <script src="en/fx.js" defer></script>
   <script src="en/app.js?v=15"></script>

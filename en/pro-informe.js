@@ -13,7 +13,7 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
   const pace = s => { s = Math.round(s); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
   const disc = t => DISC.includes(t) ? t : "Other";
-  const DIAS = ["L", "M", "X", "J", "V", "S", "D"];
+  const DIAS = ["M", "T", "W", "T", "F", "S", "S"];
 
   const esPro = () => {
     try { const k = Object.keys(localStorage).find(k => /^sb-.+-auth-token$/.test(k)), v = k && JSON.parse(localStorage.getItem(k)); return !!(v && v.user && v.user.app_metadata && v.user.app_metadata.plan === "pro"); }
@@ -64,7 +64,7 @@
       run ? [f1(run.km) + " km", "longest run", dd(run.d)] : null,
       bike ? [f1(bike.km, 0) + " km", "longest bike ride", dd(bike.d)] : null,
       [racha + " days", "training streak", ""],
-      [Math.round(buenas / nsem * 100) + " %", "weeks with 3+ days", `${buenas} de ${nsem}`]
+      [Math.round(buenas / nsem * 100) + " %", "weeks with 3+ days", `${buenas} of ${nsem}`]
     ].filter(Boolean);
     return `<div class="pro-recs">${T.map(t => `<div><b>${t[0]}</b><span>${t[1]}</span><em>${t[2]}</em></div>`).join("")}</div>`;
   }
@@ -73,13 +73,13 @@
     const ini = monday(D[0].d), semanas = Math.ceil((D[D.length - 1].d - ini) / 6048e5 + 1 / 7) + 1;
     const max = Math.max(...D.map(x => x.tss)) || 1, q = v => v <= 0 ? 0 : Math.min(4, 1 + Math.floor(v / max * 4 * .999));
     const g = 4, L = 22, c = Math.max(12, Math.min(34, Math.floor((1000 - L) / semanas) - g)), W = L + semanas * (c + g), H = 7 * (c + g) + 22;
-    let svg = `<svg class="pro-svg" viewBox="0 0 ${W} ${H}" style="width:${W}px;max-width:none" role="img" aria-label="Calendario de constancia">`;
+    let svg = `<svg class="pro-svg" viewBox="0 0 ${W} ${H}" style="width:${W}px;max-width:none" role="img" aria-label="Consistency calendar">`;
     DIAS.forEach((d, i) => { if (i % 2 === 0) svg += `<text x="0" y="${i * (c + g) + c / 2 + 4}" class="ax">${d}</text>`; });
     let mesPrev = -1;
     for (const x of D) {
       const w = Math.floor((monday(x.d) - ini) / 6048e5), dw = (x.d.getDay() + 6) % 7, X = L + w * (c + g), Y = dw * (c + g);
       if (x.d.getDate() <= 7 && dw === 0 && x.d.getMonth() !== mesPrev) { mesPrev = x.d.getMonth(); svg += `<text x="${X}" y="${H - 4}" class="ax">${x.d.toLocaleDateString("en-GB", { month: "short" })}</text>`; }
-      svg += `<rect x="${X}" y="${Y}" width="${c}" height="${c}" rx="3" fill="${SEQ[q(x.tss)]}" data-tip="<b>${x.d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}</b><br>${x.n ? `${f1(x.h)} h · ${x.n} ${x.n > 1 ? "sesiones" : "session"} · load ${Math.round(x.tss)}` : "Rest"}"/>`;
+      svg += `<rect x="${X}" y="${Y}" width="${c}" height="${c}" rx="3" fill="${SEQ[q(x.tss)]}" data-tip="<b>${x.d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })}</b><br>${x.n ? `${f1(x.h)} h · ${x.n} ${x.n > 1 ? "sessions" : "session"} · load ${Math.round(x.tss)}` : "Rest"}"/>`;
     }
     svg += `</svg>`;
     return `<div class="scroll">${svg}</div><p class="pro-legend"><span>Less</span>${SEQ.map(c => `<i style="background:${c}"></i>`).join("")}<span>More load</span></p>`;
@@ -91,7 +91,7 @@
     const usados = DISC.filter(k => sem.some(s => s && s.por[k] > 0));
     const tot = s => usados.reduce((a, k) => a + (s.por[k] || 0), 0), max = Math.max(...sem.map(s => s ? tot(s) : 0)) || 1;
     const n = sem.length, H = 190, L = 34, bw = Math.max(6, Math.min(56, (1000 - L) / n - 6)), W = L + n * (bw + 6);
-    let svg = `<svg class="pro-svg" viewBox="0 0 ${W} ${H + 24}" style="min-width:560px" role="img" aria-label="Horas por semana y deporte">`;
+    let svg = `<svg class="pro-svg" viewBox="0 0 ${W} ${H + 24}" style="min-width:560px" role="img" aria-label="Hours per week and sport">`;
     [0, .5, 1].forEach(f => svg += `<line class="grid" x1="${L}" x2="${W}" y1="${H - f * H}" y2="${H - f * H}"/><text class="ax" x="0" y="${H - f * H + 4}">${f1(max * f, 0)}h</text>`);
     sem.forEach((s, i) => {
       if (!s) return; let y = H; const X = L + i * (bw + 6);
@@ -130,13 +130,13 @@
     const ult = D[D.length - 1].d;
     if (!c || !c.d) return `<p class="need">Add your race in the <a href="laboratorio#cuenta">countdown</a> or in <a href="mi-cuenta#calendario">your calendar</a> and I'll tell you the fitness and form you'll arrive with.</p>`;
     const race = new Date(c.d + "T00:00:00"), N = Math.round((race - ult) / 864e5);
-    if (N <= 0 || N > 180) return `<p class="need">Your race (${esc(c.n || "objetivo")}) ${N <= 0 ? "has already passed relative to your data" : "is more than 6 months away"}: the forecast works up to 6 months ahead.</p>`;
+    if (N <= 0 || N > 180) return `<p class="need">Your race (${esc(c.n || "goal")}) ${N <= 0 ? "has already passed relative to your data" : "is more than 6 months away"}: the forecast works up to 6 months ahead.</p>`;
     const L0 = D.slice(-28).reduce((a, x) => a + x.tss, 0) / 28;
     let ctl = p.ctl, atl = p.atl; const F = [];
     for (let i = 1; i <= N; i++) { const r = N - i, carga = r === 0 ? 0 : r > 14 ? L0 : r > 7 ? .6 * L0 : .45 * L0; if (r === 0) { F.push({ d: race, ctl, tsb: ctl - atl }); break; } ctl += (carga - ctl) / 42; atl += (carga - atl) / 7; const d = new Date(ult); d.setDate(ult.getDate() + i); F.push({ d, ctl, tsb: ctl - atl }); }
     const H0 = p.out.slice(-42).map(o => ({ d: o.d, ctl: o.ctl })), all = [...H0, ...F], W = 1000, H = 190, L = 34;
     const top = Math.max(...all.map(o => o.ctl)) * 1.12, bot = Math.min(...all.map(o => o.ctl)) * .85, x = i => L + i / (all.length - 1) * (W - L - 10), y = v => H - (v - bot) / (top - bot) * H;
-    let svg = `<svg class="pro-svg" viewBox="0 0 ${W} ${H + 24}" style="min-width:640px" role="img" aria-label="Previsión de forma hasta la carrera">`;
+    let svg = `<svg class="pro-svg" viewBox="0 0 ${W} ${H + 24}" style="min-width:640px" role="img" aria-label="Form forecast up to the race">`;
     svg += `<line class="grid" x1="${x(H0.length - 1)}" x2="${x(H0.length - 1)}" y1="0" y2="${H}"/><text class="ax" x="${x(H0.length - 1) + 6}" y="12">today</text>`;
     svg += `<polyline class="pro-line" points="${H0.map((o, i) => `${x(i).toFixed(1)},${y(o.ctl).toFixed(1)}`).join(" ")}"/>`;
     svg += `<polyline class="pro-line dash" points="${all.slice(H0.length - 1).map((o, i) => `${x(i + H0.length - 1).toFixed(1)},${y(o.ctl).toFixed(1)}`).join(" ")}"/>`;
@@ -159,7 +159,7 @@
     const P = Object.entries(M).sort().map(([k, L]) => { const km = L.reduce((a, s) => a + s.km, 0), h = L.reduce((a, s) => a + s.h, 0); return { k, p: h * 3600 / km, hr: L.reduce((a, s) => a + s.hr * s.h, 0) / h, n: L.length }; });
     if (P.length < 2) return null;
     const W = 1000, H = 170, L = 46, lo = Math.min(...P.map(p => p.p)) * .97, hi = Math.max(...P.map(p => p.p)) * 1.03, x = i => L + i / (P.length - 1) * (W - L - 30), y = v => 14 + (v - lo) / (hi - lo) * (H - 28);
-    let svg = `<svg class="pro-svg" viewBox="0 0 ${W} ${H + 26}" style="min-width:560px" role="img" aria-label="Ritmo en rodajes suaves por mes">`;
+    let svg = `<svg class="pro-svg" viewBox="0 0 ${W} ${H + 26}" style="min-width:560px" role="img" aria-label="Easy-run pace per month">`;
     [lo, hi].forEach(v => svg += `<text class="ax" x="0" y="${y(v) + 4}">${pace(v)}</text>`);
     svg += `<polyline class="pro-line" style="stroke:${COL.Carrera}" points="${P.map((p, i) => `${x(i).toFixed(1)},${y(p.p).toFixed(1)}`).join(" ")}"/>`;
     P.forEach((p, i) => { const mes = new Date(p.k + "-01T00:00:00").toLocaleDateString("en-GB", { month: "short", year: "2-digit" }); svg += `<circle cx="${x(i)}" cy="${y(p.p)}" r="6" class="pro-dot" style="fill:${COL.Carrera}"/><rect x="${x(i) - 20}" y="0" width="40" height="${H}" fill="transparent" data-tip="<b>${mes}</b><br>${pace(p.p)} /km at ${Math.round(p.hr)} bpm · ${p.n} easy runs"/><text class="ax" x="${x(i) - 16}" y="${H + 20}">${mes}</text>`; });
@@ -173,10 +173,10 @@
     const h = Array(7).fill(0), n = Array(7).fill(0);
     for (const x of D) { const i = (x.d.getDay() + 6) % 7; h[i] += x.h; n[i]++; }
     const m = h.map((v, i) => n[i] ? v / n[i] : 0), max = Math.max(...m) || 1, top = m.indexOf(max), W = 560, H = 140, bw = 52;
-    let svg = `<svg class="pro-svg" viewBox="0 0 ${W} ${H + 24}" style="max-width:${W}px" role="img" aria-label="Horas medias por día de la semana">`;
+    let svg = `<svg class="pro-svg" viewBox="0 0 ${W} ${H + 24}" style="max-width:${W}px" role="img" aria-label="Average hours per weekday">`;
     m.forEach((v, i) => { const hh = v / max * H, X = 20 + i * (bw + 26); svg += `<rect x="${X}" y="${H - hh}" width="${bw}" height="${Math.max(2, hh)}" rx="4" fill="${i === top ? "#f06a2a" : "#3a434c"}" data-tip="<b>${["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][i]}</b><br>${f1(v)} h on average"/><text class="ax" x="${X + bw / 2 - 4}" y="${H + 18}">${DIAS[i]}</text>`; });
     svg += `</svg>`;
-    return `<div class="scroll">${svg}</div><p class="mute small">Your hardest day is <b>${["lunes", "martes", "Wednesday", "jueves", "viernes", "Saturday", "domingo"][top]}</b> (${f1(max)} h on average).</p>`;
+    return `<div class="scroll">${svg}</div><p class="mute small">Your hardest day is <b>${["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"][top]}</b> (${f1(max)} h on average).</p>`;
   }
 
   function foster(D) {

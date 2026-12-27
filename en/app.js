@@ -28,9 +28,10 @@
   else if (/\/blog\//.test(ruta)) { tab = "blog"; titulo = "Blog"; vuelve = "/blog"; }
   else if (pagina === "mi-cuenta") { tab = "cuenta"; titulo = "My account"; }
   else if (pagina === "entrenos") { tab = "entrenos"; titulo = "Workouts"; }
+  else if (pagina === "fuerza") { tab = "entrenos"; titulo = L("Strength", "Strength"); vuelve = "/entrenos#planes"; }
   else if (pagina === "garmin") { tab = "entrenos"; titulo = "Garmin"; vuelve = "/entrenos"; }
   else {
-    const NOM = { sobre: L("About me", "About me"), "como-funciona": L("How it works", "How it works"), pro: "LAB PRO", privacidad: "Privacy", "aviso-legal": "Legal notice", condiciones: "Terms" };
+    const NOM = { sobre: L("About me", "About me"), "como-funciona": L("How it works", "How it works"), pro: "LAB PRO", privacidad: "Privacy", "aviso-legal": "Legal notice", condiciones: "Terms", entrenadores: L("Coaches", "Coaches"), entrenador: L("Coaches", "Coaches"), baja: L("Monday email", "Monday email") };
     titulo = NOM[pagina] || (document.title.split("|")[0] || "").trim().slice(0, 22); vuelve = "/laboratorio";
   }
 
@@ -47,10 +48,10 @@
     <a href="${P}/entrenos#cal" data-tab="cal"${cur("cal")}>${svg('<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>')}<span>${L("Calendario", "Calendar")}</span></a>
     <a href="${P}/entrenos#planes" data-tab="ent"${cur("ent")}>${svg('<path d="M4 18h3l3-12 4 16 3-8h3"/>')}<span>${L("Entrenar", "Train")}</span></a>
     <a href="${P}/progreso" data-tab="pro"${cur("pro")}>${svg('<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>')}<span>${L("Progreso", "Progress")}</span></a>
-    <button type="button" data-tab="mas" aria-haspopup="dialog" aria-expanded="false">${svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>')}<span>${L("Tú", "You")}</span></button>
+    <button type="button" data-tab="mas" aria-haspopup="dialog" aria-expanded="false">${svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/>')}<span>${L("You", "You")}</span></button>
   </nav>
   <div class="sheet-bg" hidden></div>
-  <div class="sheet" role="dialog" aria-modal="true" aria-label="${L("Tú", "You")}" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="${L("You", "You")}" hidden>
     <span class="sheet-grip" aria-hidden="true"></span>
     <a href="${P}/mi-cuenta#resumen">${L("My account", "My account")}</a><a href="${P}/mi-cuenta#datos">${L("Mis datos", "My data")}</a><a href="${P}/mi-cuenta#calendario">${L("Objetivos", "Goals")}</a><a href="${P}/mi-cuenta#historial">${L("Historial", "History")}</a><a href="${P}/entrenos#reloj">${L("Conexiones", "Connections")}</a><a href="${P}/mi-cuenta#ajustes">${L("Ajustes", "Settings")}</a>
     <a href="${P}/laboratorio">${L("Herramientas", "Tools")}</a><a href="${P}/laboratorio#informe">${L("Añadir datos", "Add data")}</a><a href="${P}/blog">Blog</a><a href="${P}/">${L("ENDURACE LAB website", "ENDURACE LAB website")}</a>
