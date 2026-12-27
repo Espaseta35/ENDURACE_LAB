@@ -6,10 +6,10 @@
   Instrucciones en _build/LEEME.txt.
 */
 window.ENDURACE_PAGOS = {
-  activo: false,
-  prueba: true,
+  activo: true,
+  prueba: false,
   /* Mes de LAB PRO gratis al registrarse: encenderlo el mismo día que los pagos (y ejecutar su SQL en Supabase) */
-  mesGratis: false
+  mesGratis: true
 };
 
 (() => {
