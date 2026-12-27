@@ -6041,3 +6041,15 @@ T.update({'CORREO DEL LUNES': 'MONDAY EMAIL', 'Correo del lunes': 'Monday email'
 
 # Capturas de LAB PRO en inglés
 RAW += [('="capturas/', '="capturas/en/')]
+
+# Entrenos de tu entrenador: TrainingPeaks o Garmin (28-dic)
+T.update({
+ 'Calendario de tu entrenador': "Your coach's calendar",
+ 'El calendario de tu entrenador (TrainingPeaks o Garmin)': "Your coach's calendar (TrainingPeaks or Garmin)",
+ 'Si pegas el enlace de tu calendario de TrainingPeaks o de Garmin Connect, lo guardamos en nuestro servidor para leer tus entrenos planificados: día, deporte, nombre, duración, distancia y lo que te escribe tu entrenador. Si ese calendario dice que hiciste un entreno, guardamos también cuánto duró. Lo leemos cuando entras en la web, como mucho cada 3 horas, o cuando tú lo pides. Los ves en tu calendario y en «Hoy» y, si invitas a un entrenador en ENDURACE LAB, también los ve él.':
+ 'If you paste the link to your TrainingPeaks or Garmin Connect calendar, we store it on our server to read your planned workouts: day, sport, name, duration, distance and what your coach writes to you. If that calendar says you did a workout, we also store how long it took. We read it when you visit the site, at most every 3 hours, or whenever you ask. You see them in your calendar and in “Today” and, if you invite a coach on ENDURACE LAB, they see them too.',
+ 'El enlace es privado: no se lo enseñamos a nadie y no vuelve a salir en la web. Al leerlo, TrainingPeaks o Garmin solo reciben ese enlace, sin tu correo ni otros datos tuyos. Lo que escribe tu entrenador puede hablar de tu salud, por ejemplo de una lesión. Al pegar el enlace aceptas expresamente que lo guardemos (art. 9.2.a RGPD), solo para enseñártelo. No lo usamos para publicidad ni para entrenar modelos de inteligencia artificial.':
+ 'The link is private: we don’t show it to anyone and it never appears on the site again. When we read it, TrainingPeaks or Garmin only receive that link, without your email or any other data about you. What your coach writes may mention your health, for example an injury. By pasting the link you expressly agree to us storing it (Art. 9(2)(a) GDPR), only to show it to you. We don’t use it for advertising or to train artificial intelligence models.',
+ 'Puedes quitarlo cuando quieras en Entrenos → Mi reloj. Borramos el enlace y los entrenos que no has hecho; los que ya has hecho se quedan en tu calendario. Si borras tu cuenta, se borra todo.':
+ 'You can remove it at any time in Workouts → My watch. We delete the link and the workouts you haven’t done; the ones you have done stay in your calendar. If you delete your account, everything is deleted.',
+})

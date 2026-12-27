@@ -59,20 +59,30 @@
         <div class="row"><a class="b1" href="${y.dep === "fza" ? `fuerza#${y.r === "fb" ? "b" : "a"}` : "entrenos#planes"}">${y.dep === "fza" ? "Ver los ejercicios" : "Ver mi plan"}</a>${y.dep === "Ride" && !car ? `<a class="b2" href="rodillo">Hacerlo en el rodillo</a>` : ""}</div>`;
     }
   }
+  /* Los que lee agenda.js de TrainingPeaks o de Garmin: se ven aquí, pero se cambian allí */
+  const nomDep = d => DEPN[FAMG(d)] || (window.Agenda ? Agenda.deporte(d) : "Entreno");
+  const deDonde = e => !e.origen ? "" : `<span>${e.origen === "garmin" ? "De tu calendario de Garmin" : "De TrainingPeaks"}</span>`;
   function hoyCard(cal, pl) {
-    const box = $("hoy-ent"), x = cal.entrenos.filter(e => e.fecha === HOY);
+    const box = $("hoy-ent"), x = cal.entrenos.filter(e => e.fecha === HOY), libre = (cal.descansos || []).find(e => e.fecha === HOY);
     if (!x.length && pl) return planCard(box, pl);
+    if (!x.length && libre) {
+      box.innerHTML = `<p class="k">TU ENTRENO DE HOY</p><p class="ent-n">Hoy toca descansar</p>${libre.notas ? `<p class="ent-d ent-nt">${esc(libre.notas)}</p>` : ""}
+        <div class="meta">${deDonde(libre)}</div><div class="row"><a class="b1" href="entrenos#cal">Ver mi calendario</a></div>`;
+      return;
+    }
     if (!x.length) {
       box.innerHTML = `<p class="k">TU ENTRENO DE HOY</p><p class="ent-n">Hoy no tienes nada puesto</p><p class="ent-d">Haz tu plan hasta la carrera o ponte un entreno suelto con tus ritmos.</p>
         <div class="row"><a class="b1" href="entrenos#planes">Hacer mi plan</a><a class="b2" href="entrenos#crear">Crear un entreno</a></div>`;
+      if (window.Agenda) Agenda.estado().then(a => { const r = box.querySelector(".row"); if (a.lista && !a.hay && r) r.insertAdjacentHTML("beforeend", `<a class="b2" href="entrenos#agenda">Traer los de mi entrenador</a>`); });
       return;
     }
-    const e = x[0], hecho = !!e.actividad, fz = pl && pl.L.find(y => y.f === HOY && y.dep === "fza");
-    box.innerHTML = `<p class="k">TU ENTRENO DE HOY · ${esc((DEPN[FAMG(e.deporte)] || "Entreno").toUpperCase())}${x.length > 1 ? ` · 1 DE ${x.length}` : ""}</p>
-      <p class="ent-n">${esc(e.nombre)}</p>${e.desglose ? `<p class="ent-d">${esc(e.desglose)}</p>` : ""}
-      <div class="meta">${e.minutos ? `<span><b>${hm(e.minutos)}</b> aprox.</span>` : ""}${e.schedule_id ? `<span>En tu reloj <b>✓</b></span>` : ""}${e.autor ? `<span>De tu entrenador</span>` : ""}${hecho ? `<span class="ok">✓ Hecho</span>` : ""}</div>
-      ${barras(e.editor) ? `<div class="bars" aria-hidden="true">${barras(e.editor)}</div>` : ""}${fz ? `<p class="ent-d">Además: ${ejercicios(fz)}</p>` : ""}
-      <div class="row"><a class="b1" href="entrenos?dia=${HOY}#cal">Ver el entreno</a><a class="b2" href="entrenos?dia=${HOY}#cal">Cambiar de día</a>${!hecho && FAMG(e.deporte) === "CYCLING" && e.editor ? `<a class="b2" href="rodillo?e=c:${e.id}">Hacerlo en el rodillo</a>` : ""}${hecho ? "" : `<button type="button" class="b2" id="hoy-no" data-id="${e.id}">Hoy no puedo</button>`}</div><p class="msg" id="hoy-msg" aria-live="polite"></p>`;
+    /* Si hay varios, primero el que falta por hacer */
+    const e = x.find(y => !y.actividad) || x[0], hecho = !!e.actividad, otros = x.filter(y => y !== e), fuera = !!e.origen, fz = pl && pl.L.find(y => y.f === HOY && y.dep === "fza");
+    box.innerHTML = `<p class="k">TU ENTRENO DE HOY · ${esc(nomDep(e.deporte).toUpperCase())}${x.length > 1 ? ` · ${x.indexOf(e) + 1} DE ${x.length}` : ""}</p>
+      <p class="ent-n">${esc(e.nombre)}</p>${e.desglose && !fuera ? `<p class="ent-d">${esc(e.desglose)}</p>` : ""}${fuera && e.notas ? `<p class="ent-d ent-nt">${esc(e.notas)}</p>` : ""}
+      <div class="meta">${e.minutos ? `<span><b>${hm(e.minutos)}</b>${fuera ? "" : " aprox."}</span>` : ""}${fuera && e.desglose ? `<span><b>${esc(e.desglose)}</b></span>` : ""}${e.schedule_id ? `<span>En tu reloj <b>✓</b></span>` : ""}${e.autor ? `<span>De tu entrenador</span>` : ""}${deDonde(e)}${hecho ? `<span class="ok">✓ Hecho</span>` : ""}</div>
+      ${barras(e.editor) ? `<div class="bars" aria-hidden="true">${barras(e.editor)}</div>` : ""}${fz ? `<p class="ent-d">Además: ${ejercicios(fz)}</p>` : ""}${otros.length ? `<p class="ent-d">También hoy: ${otros.map(y => `${esc(y.nombre)}${y.actividad ? " ✓" : y.minutos ? ` (${hm(y.minutos)})` : ""}`).join(" · ")}</p>` : ""}
+      <div class="row"><a class="b1" href="entrenos?dia=${HOY}#cal">Ver el entreno</a>${fuera ? "" : `<a class="b2" href="entrenos?dia=${HOY}#cal">Cambiar de día</a>`}${!hecho && FAMG(e.deporte) === "CYCLING" && e.editor ? `<a class="b2" href="rodillo?e=c:${e.id}">Hacerlo en el rodillo</a>` : ""}${hecho || fuera ? "" : `<button type="button" class="b2" id="hoy-no" data-id="${e.id}">Hoy no puedo</button>`}</div><p class="msg" id="hoy-msg" aria-live="polite"></p>`;
   }
   function ultimoCard(S) {
     const box = $("hoy-ult"), s = S.filter(x => x.f <= HOY).slice(-1)[0];
@@ -92,7 +102,7 @@
     $("hoy-wk").innerHTML = dias.map((f, k) => {
       const p = plan.filter(e => e.fecha === f), h = hechos.filter(s => s.f === f);
       const cls = h.length ? "ok2" : p.length ? (f < HOY ? "no" : "pe") : "";
-      const txt = h.length ? (h[0].n || (window.Compartir ? Compartir.datos(aCompartir(h[0])).nombre : "Hecho")) : p.length ? p[0].nombre : f < HOY ? "—" : "Libre";
+      const txt = h.length ? (h[0].n || (window.Compartir ? Compartir.datos(aCompartir(h[0])).nombre : "Hecho")) : p.length ? p[0].nombre : (cal.descansos || []).some(e => e.fecha === f) ? "Descanso" : f < HOY ? "—" : "Libre";
       return `<a href="entrenos?dia=${f}#cal" class="${cls}${f === HOY ? " hoyd" : ""}">${new Date(f + "T12:00:00").toLocaleDateString("es-ES", { weekday: "short" }).replace(".", "").toUpperCase()}<b>${+f.slice(8)}</b><small>${esc(txt)}</small><i></i></a>`;
     }).join("");
     const mh = hechos.reduce((t, s) => t + s.h * 60, 0), mp = plan.reduce((t, e) => t + (e.minutos || 0), 0), tss = Math.round(hechos.reduce((t, s) => t + (s.tss || 0), 0));
@@ -151,6 +161,8 @@
     const L = Array.isArray(d.carreras) ? d.carreras : perfil && perfil.carrera && perfil.carrera.d ? [{ ...perfil.carrera, p: "A" }] : [];
     carreraCard(L, pl);
     const no = $("hoy-no"); if (no) no.addEventListener("click", () => noPuedo(no.dataset.id, cal));
+    if (window.Agenda) Agenda.traer().catch(e => console.warn("agenda", e));   /* si llegan cambios de tu entrenador, avisa y se repinta */
   }
+  addEventListener("agenda", () => arrancar());
   document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", arrancar) : arrancar();
 })();

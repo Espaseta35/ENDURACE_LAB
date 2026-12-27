@@ -555,8 +555,8 @@
       const yo = await C.usuario();
       const tabla = async (t, c = "*") => { try { const { data } = await (await C.sb()).from(t).select(c).eq("user_id", yo.id); return data || []; } catch (e) { return []; } };
       const relaciones = async () => { try { const { data } = await (await C.sb()).from("entrenador_atletas").select("estado,atleta_nombre,entrenador_nombre,consentimiento,creado,aceptado,atleta,entrenador").or(`atleta.eq.${yo.id},entrenador.eq.${yo.id}`); return (data || []).map(r => ({ papel: r.atleta === yo.id ? "atleta" : "entrenador", estado: r.estado, atleta: r.atleta_nombre, entrenador: r.entrenador_nombre, consentimiento: r.consentimiento, creado: r.creado, aceptado: r.aceptado })); } catch (e) { return []; } };
-      const [u, perfil, informes, entrenos, calendario, actividades_garmin, entrenadores, opinion, correo_lunes] = await Promise.all([C.usuario(), C.perfil(), C.informes(), C.entrenosLeer().catch(() => null), tabla("calendario"), tabla("garmin_actividades"), relaciones(), tabla("opiniones"), tabla("correo_semanal", "activo,idioma,plan,alta,baja,enviado")]);
-      const blob = new Blob([JSON.stringify({ exportado: new Date().toISOString(), cuenta: { email: u.email, creada: u.created_at, datos: (u.user_metadata || {}).perfil || {} }, perfil, informes, entrenos, calendario, actividades_garmin, entrenadores, opinion, correo_lunes }, null, 2)], { type: "application/json" });
+      const [u, perfil, informes, entrenos, calendario, actividades_garmin, entrenadores, opinion, correo_lunes, agenda] = await Promise.all([C.usuario(), C.perfil(), C.informes(), C.entrenosLeer().catch(() => null), tabla("calendario"), tabla("garmin_actividades"), relaciones(), tabla("opiniones"), tabla("correo_semanal", "activo,idioma,plan,alta,baja,enviado"), window.Agenda ? Agenda.estado() : null]);
+      const blob = new Blob([JSON.stringify({ exportado: new Date().toISOString(), cuenta: { email: u.email, creada: u.created_at, datos: (u.user_metadata || {}).perfil || {} }, perfil, informes, entrenos, calendario, actividades_garmin, entrenadores, opinion, correo_lunes, enlace_calendario: agenda && agenda.hay ? { de: agenda.origen, leido: agenda.leido } : null }, null, 2)], { type: "application/json" });
       const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "endurace-lab-mis-datos.json"; a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     } catch (e) { console.error(e); $("#acc-data-msg").textContent = "Couldn't download your data."; }
@@ -769,6 +769,8 @@
     $("#cx-i").innerHTML = iv ? '<em class="si">Connected ✓</em>' : "Not connected";
     let g = null; try { g = window.Garmin ? await Garmin.estado() : null; } catch (e) {}
     $("#cx-g").innerHTML = g && g.conectado ? '<em class="si">Connected ✓</em>' : "Not connected";
+    const a = window.Agenda ? await Agenda.estado() : null; if (!a || !a.lista) return;   /* el calendario de tu entrenador (agenda.js) */
+    $("#cx-a").parentNode.hidden = false; $("#cx-a").innerHTML = !a.hay ? "Not connected" : a.error ? "Check the link" : '<em class="si">Connected ✓</em>';
   }
   conex();
 

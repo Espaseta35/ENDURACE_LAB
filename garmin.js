@@ -50,7 +50,7 @@
   /* «de»: id de otra cuenta (un atleta tuyo, si eres su entrenador); por defecto, la tuya */
   async function calendario(desde, hasta, de) {
     const u = window.Cuenta && Cuenta.activo ? await Cuenta.usuario() : null;
-    if (!u) return { entrenos: [], actividades: [] };
+    if (!u) return { entrenos: [], descansos: [], actividades: [] };
     const sb = await Cuenta.sb(), quien = de || u.id;
     const [e, a] = await Promise.all([
       sb.from("calendario").select("*").eq("user_id", quien).gte("fecha", desde).lte("fecha", hasta).order("fecha").order("id"),
@@ -58,7 +58,8 @@
     ]);
     if (e.error || a.error) throw "No he podido leer tu calendario.";
     /* El nombre que le haya puesto la persona manda sobre el de Garmin */
-    return { entrenos: e.data || [], actividades: (a.data || []).map(x => x.titulo ? { ...x, nombre_garmin: x.nombre, nombre: x.titulo } : x) };
+    const filas = e.data || [], es = x => x.deporte === "REST";   /* los días libres que pone tu entrenador (agenda.js) van aparte: no son entrenos sin hacer */
+    return { entrenos: filas.filter(x => !es(x)), descansos: filas.filter(es), actividades: (a.data || []).map(x => x.titulo ? { ...x, nombre_garmin: x.nombre, nombre: x.titulo } : x) };
   }
   const sincronizar = (desde, hasta) => llamar({ accion: "sincronizar", desde, hasta }).catch(() => ({ ok: false }));
   /* «para»: id de tu atleta (si eres su entrenador y te deja ponerle entrenos); sin él, tu propio calendario */

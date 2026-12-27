@@ -73,7 +73,7 @@
     }
     S.forEach(s => estimar(s, p));
     S.sort((x, y) => x.f.localeCompare(y.f));
-    return { S, plan: c.data || [], p, u };
+    return { S, plan: (c.data || []).filter(x => x.deporte !== "REST"), p, u };   /* sin los días libres de tu entrenador */
   }
 
   /* ---------- Cálculos ---------- */

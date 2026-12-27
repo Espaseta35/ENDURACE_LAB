@@ -92,6 +92,16 @@
       .ed-cal .ev.no{border-left-color:#e5484d}
       .ed-cal .ev.pen{border-left-color:var(--orange)}
       .ed-cal .ev.lib{border-left-color:#3fb950;background:#0f1a14;color:#a9d8b8}
+      .ed-cal .ev.rest{border-left-color:#4a525c;color:var(--muted)}
+      .ed-hl .ed-nota{margin-top:8px;padding:10px 12px;border-left:2px solid var(--orange);border-radius:0 10px 10px 0;background:rgba(255,255,255,.04);font-size:.92rem;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}
+      .ag-ir{border:0;background:none;padding:0;color:var(--orange);font:inherit;font-weight:600;cursor:pointer}
+      .ag-ir:hover{text-decoration:underline}
+      .ag-b{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
+      .ag-aviso{margin:10px 0 0;padding:10px 12px;border:1px solid #6b5a1f;border-radius:10px;background:#2a2410;color:#e3c46a;font-size:.88rem}
+      .ag-como{margin-top:6px;font-size:.88rem;color:var(--muted)}
+      .ag-como summary{color:var(--white);font-weight:600;cursor:pointer}
+      .ag-como h3{margin:14px 0 4px;font-size:.95rem;color:var(--white)}
+      .ag-como p{margin:0 0 6px}.ag-como ol{margin:0;padding-left:20px}.ag-como li{margin:4px 0}
       .ed-dia{margin-top:16px}
       .ed-dia h3{font:700 1.3rem var(--font-head);text-transform:uppercase;margin:0 0 10px}
       .ed-hl{list-style:none;margin:0;padding:0;display:grid;gap:10px}
@@ -260,6 +270,7 @@
             <div class="ed-cal-top"><button type="button" id="ed-cal-ant" aria-label="Mes anterior">‹</button><h2 id="ed-cal-mes">Mes</h2><button type="button" class="hoy" id="ed-cal-hoy">Hoy</button><button type="button" id="ed-cal-sig" aria-label="Mes siguiente">›</button></div>
             <div class="ed-cal" id="ed-cal" role="grid"></div>
             <p class="ed-msg" id="ed-cal-msg" aria-live="polite"></p>
+            <p class="ed-help" id="ed-cal-ag" hidden></p>
           </div>
           <div class="ed-card ed-dia" id="ed-dia"></div>
         </div>
@@ -378,6 +389,7 @@
             <div id="ed-g-off"><p style="margin:0 0 10px">Conecta tu cuenta de Garmin: envía los entrenos directos a tu reloj y, cuando los hagas, tus actividades vuelven solas a tu informe.</p><button type="button" class="button button-orange" id="ed-g-conectar">Conectar Garmin</button><p class="ed-help" id="ed-g-sin" hidden>Necesitas una cuenta de ENDURACE LAB (gratis): te llevamos a crearla y vuelves aquí.</p><p class="ed-help">Al conectar, guardamos en tu cuenta los entrenos que envías y tus actividades de Garmin (fecha, deporte, duración, distancia, pulso y potencia) para marcarlos como hechos y mostrarte tu informe. Al desconectar se borran. <a href="privacidad#garmin">Privacidad</a></p></div>
             <p class="ed-msg" id="ed-g-msg" aria-live="polite"></p>
           </div>
+          <div class="ed-card" id="ed-agenda" hidden></div>
           <div class="ed-card">
             <div id="ed-conectado" hidden><p style="margin:0">Conectado a Intervals.icu como <b id="ed-quien">tu cuenta</b>.</p><button type="button" class="text-link" id="ed-desconectar" style="background:none;border:0;padding:0;margin-top:8px;cursor:pointer">Desconectar</button></div>
             <div id="ed-conectar">
@@ -412,11 +424,12 @@
   <script src="pagos.js?v=6"></script>
   <script src="cuenta-config.js?v=3"></script>
   <script src="cuenta.js?v=21"></script>
-  <script src="garmin.js?v=9"></script>
-  <script src="analisis.js?v=6"></script>
+  <script src="garmin.js?v=10"></script>
+  <script src="agenda.js?v=1"></script>
+  <script src="analisis.js?v=7"></script>
   <script src="compartir.js?v=3"></script>
   <script src="correo.js?v=1"></script>
-  <script src="editor.js?v=27"></script>
+  <script src="editor.js?v=28"></script>
   <script src="intervals.js?v=1"></script>
   <script src="plan-motor.js?v=1"></script>
   <script src="plan.js?v=1"></script>

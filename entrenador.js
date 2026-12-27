@@ -182,7 +182,7 @@
     if (!P.datos) return [];
     const hoy = iso(new Date()), porId = new Map(P.datos.actividades.map(a => [a.summary_id, a])), usadas = new Set(P.datos.entrenos.map(x => x.actividad).filter(Boolean));
     return [
-      ...P.datos.entrenos.filter(x => x.fecha === f).map(x => { const a = x.actividad && porId.get(x.actividad), k = cumple(x, a); return { x, a, k, c: a ? "ok" : f < hoy ? "no" : "pen", e: a ? (k ? `✓ ${Math.round(k.r * 100)} %` : "✓ Hecho") : f < hoy ? "No hecho" : f === hoy ? "Hoy" : "Pendiente", n: x.nombre }; }),
+      ...P.datos.entrenos.filter(x => x.fecha === f).map(x => { const a = x.actividad && porId.get(x.actividad), k = cumple(x, a), ok = a || /^ext:/.test(x.actividad || ""); return { x, a, k, c: ok ? "ok" : f < hoy ? "no" : "pen", e: ok ? (k ? `✓ ${Math.round(k.r * 100)} %` : "✓ Hecho") : f < hoy ? "No hecho" : f === hoy ? "Hoy" : "Pendiente", n: x.nombre }; }),
       ...P.datos.actividades.filter(a => a.fecha === f && !usadas.has(a.summary_id)).map(a => ({ a, c: "lib", e: "Hecho", n: a.nombre || DEPG[famG(a.deporte)] || "Actividad" })),
     ];
   }
@@ -221,7 +221,9 @@
     const it = delDia(P.dia), hoy = iso(new Date()), puede = P.sel && P.sel.planifica;
     $("en-dia").innerHTML = `<h3>${fechaLarga(P.dia)}</h3>` + (it.length ? `<ul class="ed-hl">${it.map(r => `<li class="${r.c}${r.k ? " " + r.k.c : ""}"><div class="t"><span class="n">${esc(r.n)}</span>${r.x && mio(r.x) ? `<span class="e">Tuyo</span>` : ""}<span class="e ${r.c === "lib" ? "ok" : r.c}">${r.e}</span></div>` +
       (r.a ? `<div class="d">${esc(datosAct(r.a))}</div>` : "") + (r.x && r.x.desglose ? `<div class="d">${r.a ? "Previsto: " : ""}${esc(r.x.desglose)}${r.x.tss ? ` · ${Math.round(r.x.tss)} TSS` : ""}</div>` : "") +
+      (r.x && r.x.origen && !r.x.desglose && r.x.minutos ? `<div class="d">${r.a ? "Previsto: " : ""}${r.x.minutos} min</div>` : "") +
       (r.x && r.x.notas ? `<div class="d nota">${esc(r.x.notas)}</div>` : "") +
+      (r.x && r.x.origen ? `<div class="d ed-orig">${r.x.origen === "garmin" ? "De su calendario de Garmin" : "De TrainingPeaks"}</div>` : "") +
       (r.x && mio(r.x) && puede ? `<div class="ac">${r.x.editor && r.x.editor.v === 2 ? `<button type="button" class="ed-mini" data-en-ed="${r.x.id}">Editar</button>` : ""}${r.a ? "" : `<input type="date" value="${r.x.fecha}" data-en-f="${r.x.id}" aria-label="Nueva fecha"><button type="button" class="ed-mini" data-en-mv="${r.x.id}">Mover</button>`}<button type="button" class="ed-mini" data-en-dup="${r.x.id}">Copiar a otro día</button>${r.x.editor && r.x.editor.v === 2 ? `<button type="button" class="ed-mini" data-en-bib="${r.x.id}">A mi biblioteca</button>` : ""}${r.a ? "" : `<button type="button" class="ed-mini ed-del" data-en-del="${r.x.id}">Borrar</button>`}</div>` : "") +
       `</li>`).join("")}</ul>` : `<p class="ed-para">Sin entrenos este día.</p>`) +
       (puede && P.dia >= hoy ? `<button type="button" class="button button-outline" data-en-nuevo style="margin-top:14px">+ Ponerle un entreno este día</button>` : "") +

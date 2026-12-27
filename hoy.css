@@ -19,6 +19,7 @@
     .c-acc{grid-column:span 5}
     .ent-n{font:800 1.9rem/1.05 var(--font-head);font-stretch:112%;text-transform:uppercase;margin:4px 0 6px}
     .ent-d{color:#c9c6c0;font-size:.95rem;margin:0 0 16px}
+    .ent-nt{white-space:pre-line;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:7;overflow:hidden}
     .bars{display:flex;align-items:flex-end;gap:3px;height:70px;margin:0 0 18px}
     .bars i{border-radius:4px;flex:1}
     .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}

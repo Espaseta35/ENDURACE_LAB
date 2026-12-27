@@ -2,7 +2,7 @@
 // - Va a garmin_actividades (resumen) y garmin_detalles (gráficas), igual que las de Garmin, para que salga en tu calendario,
 //   en la página del entreno, en tu informe y en el panel de tu entrenador.
 // - Si la sesión era un entreno de tu calendario (o ese día tenías uno de bici sin hacer), lo marca como hecho.
-// Se despliega en Supabase → Edge Functions → «rodillo» con «Verify JWT» ACTIVADO (solo la usa gente con sesión).
+// Se despliega en Supabase → Edge Functions → «rodillo» con «Verify JWT» DESACTIVADO (la sesión se comprueba aquí).
 // No necesita secretos propios: SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY ya existen en todas las funciones.
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 

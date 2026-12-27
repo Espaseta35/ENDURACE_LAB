@@ -807,3 +807,38 @@ revoke all on function public.mandar_correo_lunes(text) from public, anon, authe
 revoke all on function public.encender_correo(boolean) from public, anon, authenticated;
 
 select 'Listo: opiniones, directorio y correo del lunes' as resultado;
+
+-- ============================================================
+-- ENDURACE LAB · Entrenos de tu entrenador (TrainingPeaks o Garmin Connect)
+-- Pégalo entero en Supabase → SQL Editor → New query → Run. Se puede ejecutar más de una vez.
+-- Hazlo DESPUÉS de crear la función «agenda»: en cuanto esto está puesto, la opción sale en la web.
+-- ============================================================
+
+-- El enlace privado del calendario de cada persona. La web puede ver de dónde viene y cuándo se leyó, pero nunca el enlace:
+-- eso solo lo lee la función «agenda». Se borra al quitarlo o al borrar la cuenta.
+create table if not exists public.agendas (
+  user_id  uuid primary key references auth.users (id) on delete cascade,
+  url      text not null check (char_length(url) <= 500),
+  origen   text not null check (origen in ('trainingpeaks', 'garmin')),
+  leido    timestamptz,                       -- última vez que se leyó bien
+  visto    timestamptz,                       -- último intento
+  entrenos int not null default 0,            -- entrenos por delante en la última lectura
+  error    text check (char_length(error) <= 40),
+  creado   timestamptz not null default now()
+);
+alter table public.agendas enable row level security;
+drop policy if exists "agenda propia" on public.agendas;
+create policy "agenda propia" on public.agendas
+  for select to authenticated using (user_id = (select auth.uid()));
+revoke all on public.agendas from anon, authenticated;
+grant select (user_id, origen, leido, entrenos, error) on public.agendas to authenticated;
+grant all on public.agendas to service_role;
+
+-- Los entrenos que se leen de ahí van a tu calendario de siempre, con su origen
+alter table public.calendario add column if not exists notas  text;     -- lo que te escribe tu entrenador
+alter table public.calendario add column if not exists tss    real;     -- carga prevista
+alter table public.calendario add column if not exists origen text;     -- vacío: puesto en la web · trainingpeaks o garmin: leído de tu calendario
+alter table public.calendario add column if not exists ext_id text;     -- para reconocerlo en la siguiente lectura
+create unique index if not exists calendario_ext on public.calendario (user_id, origen, ext_id);
+
+select 'Listo: entrenos de tu entrenador' as resultado;
