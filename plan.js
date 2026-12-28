@@ -93,7 +93,7 @@
     else if (b.dataset.pld !== undefined) { const d = +b.dataset.pld; F.tocado.dias = 1; F.dias = F.dias.includes(d) ? F.dias.filter(x => x !== d) : [...F.dias, d].sort((x, y) => x - y); if (!F.dias.length) F.dias = [d]; pintarForm(); }
     else if (b.dataset.plf !== undefined) { F.fuerza = +b.dataset.plf; pintarForm(); }
     else if (b.dataset.plmia !== undefined) { const c = mias[+b.dataset.plmia], k = deCuenta(c); F.f = c.d; F.n = c.n || ""; if (k) eligeCarrera(k, true); else { pintarForm(); $("#pl-carr").scrollIntoView({ behavior: "smooth", block: "center" }); } }
-    else if (b.id === "pl-volver") { $("#pl-form").hidden = true; $("#pl-plan").hidden = false; arriba(); }
+    else if (b.id === "pl-volver") { pintarPlan(); arriba(); }   /* se pinta de nuevo: el plan puede acabar de llegar de tu cuenta */
   });
   $("#pl-form").addEventListener("input", e => {
     const t = e.target;
@@ -112,6 +112,7 @@
     msg.textContent = "";
     PC = { v: 1, conf: { k: F.k, f: F.f, n: (F.n || "").trim(), dias: F.dias.slice(), largo: F.largo, ahora: F.ahora, max: F.max, fuerza: F.fuerza, ...arranque(F.f), ev: [] }, env: PC && PC.env && PC.env.hasta >= hoy() ? { hasta: PC.env.hasta, viejo: 1 } : null };
     autos = []; hechos = new Set(); abierta = -1; panel = ""; guardar(); calcular(); pintarPlan(true);
+    if (ficha) history.replaceState(null, "", location.pathname + location.hash);   /* ya tiene plan: al recargar sale el plan, no el formulario de esa carrera */
     Mide("plan_carrera_creado", { carrera: F.k, semanas: plan.N, dias: F.dias.length });
     apuntaCarrera();
   });
@@ -442,21 +443,26 @@
   document.addEventListener("endurace-reloj", () => { if (plan && !$("#pl-plan").hidden && !$("#pl-msg")?.textContent) pintarPlan(); });
   const QS = new URLSearchParams(location.search), q = QS.get("carrera");
   if (QS.get("mi")) { const p = delEnlace(QS.get("mi")); if (p && (!PC || confirm("¿Cambiar tu plan por el del enlace?"))) { PC = p; store.set(LS, PC); } history.replaceState(null, "", location.pathname + "#planes"); }
-  if (!PC && q && CARR[q]) eligeCarrera(q); else pintarForm();
-  if (PC) { calcular(); pintarPlan(); if (!plan) { PC = null; pintarPlan(); } }
+  /* Desde la página de una carrera (carreras/…) se llega con la distancia, el día y el nombre: ?carrera=maraton&dia=2027-02-21&nombre=Maratón+de+Sevilla */
+  const dia0 = QS.get("dia") || "", ficha = q && CARR[q] && /^\d{4}-\d{2}-\d{2}$/.test(dia0) && dia0 >= hoy() ? { d: dia0, n: (QS.get("nombre") || "").slice(0, 60) } : null;
+  const cambiar = () => { $("#pl-plan").hidden = true; $("#pl-form").hidden = $("#pl-cab").hidden = $("#pl-volver").hidden = false; };   /* el formulario, con el plan que ya tienes a un toque */
+  if (ficha) F = { ...F, f: ficha.d, n: ficha.n };
+  if (q && CARR[q] && (!PC || (ficha && ficha.d !== PC.conf.f))) eligeCarrera(q); else pintarForm();
+  if (PC) { calcular(); pintarPlan(); if (!plan) { PC = null; pintarPlan(); } else if (ficha && ficha.d !== PC.conf.f) cambiar(); }
   const cuentaVista = (async () => {
     if (!window.Cuenta || !Cuenta.activo) return;
-    const u = await Cuenta.usuario().catch(() => null); if (!u) { U.ses = false; if (plan) pintarPlan(); return; }
+    const u = await Cuenta.usuario().catch(() => null); if (!u) { U.ses = false; if (plan && !$("#pl-plan").hidden) pintarPlan(); return; }
     U = { ses: true, pro: Cuenta.esPro(u) };
     const d = (u.user_metadata && u.user_metadata.perfil) || {}, h = hoy();
     if (d.planGratis && d.planGratis.hasta) { GR = d.planGratis; store.set(LSG, GR); }
     if (d.plan && d.plan.conf && CARR[d.plan.conf.k] && (!PC || d.plan.mod > PC.mod)) { PC = d.plan; store.set(LS, PC); abierta = -1; }
     else if (PC && !d.plan) guardar();
     mias = (Array.isArray(d.carreras) ? d.carreras : []).filter(c => c && c.d >= h).sort((a, b) => a.d.localeCompare(b.d)).slice(0, 6); pintarMias();
+    if (ficha && (!PC || ficha.d !== PC.conf.f)) { calcular(); if (plan) cambiar(); if (!F.k) eligeCarrera(q); return; }   /* su formulario ya se ve: no se toca lo que estés rellenando */
     const pedida = q === "mia" && (mias.find(x => x.d === QS.get("dia")) || mias.find(x => x.p === "A") || mias[0]);
     if (pedida && (!PC || pedida.d !== PC.conf.f)) {
       const k = deCuenta(pedida); F = { ...F, k: "", f: pedida.d, n: pedida.n || "" };
-      if (PC) { calcular(); $("#pl-plan").hidden = true; $("#pl-form").hidden = $("#pl-cab").hidden = $("#pl-volver").hidden = false; }
+      if (PC) { calcular(); cambiar(); }
       if (k) eligeCarrera(k); else pintarForm(); return;
     }
     if (PC) { calcular(); pintarPlan(); revisar(); }

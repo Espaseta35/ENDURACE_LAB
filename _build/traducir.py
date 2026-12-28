@@ -12,6 +12,7 @@ SITE = "https://www.endurace-lab.com/"
 # Tarjetas de artículos del blog (en blog.html y en «Sigue leyendo» de cada artículo)
 POST = re.compile(r'<a class="post" href="(?:\.\./)?(?:blog/)?([\w\-]+)(?:\.html)?">.*?</a>', re.S)
 SIGUE = re.compile(r'(<div class="more-posts"><p class="eyebrow">SIGUE LEYENDO</p>)((?:<a class="post" href="[^"]*">.*?</a>)*)(</div>)', re.S)
+SOLO_ES = re.compile(r"[ \t]*<!--solo-es\b.*?<!--/solo-es-->\n?", re.S)
 MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
 fecha_es = lambda d: f"{int(d[8:])} de {MESES[int(d[5:7]) - 1]} de {d[:4]}"
 SIN_VERSION = {"ig.html", "vacio.html", "herramientas.html", "404.html", "c.html"}
@@ -85,7 +86,7 @@ def main():
     # 1) JavaScript
     js_trad = set()
     for f in sorted(glob.glob("*.js")):
-        if f in ("sw.js", "cuenta-config.js", "c.js", "analitica.js"): continue
+        if f in ("sw.js", "cuenta-config.js", "c.js", "analitica.js", "carreras.js"): continue   # carreras/ solo está en español
         falta = set(); code = open(f, encoding="utf-8").read()
         t = traducir_js(code, TJ, NO, falta)
         if falta: falta_total[f] = sorted(falta)
@@ -103,6 +104,7 @@ def main():
     try: POSTS = json.load(open("posts.json", encoding="utf-8"))
     except Exception: POSTS = []
     def tarjetas(src, es):
+        src = SOLO_ES.sub("", src)   # trozos que enlazan a páginas que solo existen en español
         if not SIN_EN: return src
         src = POST.sub(lambda m: "" if m.group(1) in SIN_EN else m.group(0), src)
         if not es.startswith("blog/"): return src

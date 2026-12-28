@@ -8,6 +8,7 @@ import html, math, os, sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from plantilla import head, nav, footer, faq_html, faq_ld, crumbs_ld, ft, limpia, SITE  # noqa: E402
 from datos_editor import PLANES, PARA, TIPOS  # noqa: E402
+from carreras_datos import CARRERAS  # noqa: E402
 os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 P = "../"
 
@@ -112,6 +113,10 @@ def ritmo_pagina(dist, t):
     rel_calc = "".join(f'<li><a href="{P}{u}.html">{n}</a></li>' for u, n in d["calcs"])
     rel_art = "".join(f'<li><a href="{P}blog/{u}.html">{n}</a></li>' for u, n in d["arts"])
     plan = next(p for p in PLANES_SEO if p["slug"] == d["plan"])
+    suyas = [f'<a href="{P}carreras/{c["slug"]}?t={t // 3600}-{t // 60 % 60:02d}-{t % 60:02d}">{c["corto"].replace("Media de ", "")}</a>' for c in sorted(CARRERAS, key=lambda c: c["d"]) if c["dist"] == dist]
+    en_carrera = f"""
+        <h2>Este ritmo, en tu carrera</h2>
+        <p>En llano se trata de ir siempre igual. Con cuestas hay que repartir. Mira a qué hora pasarías por cada kilómetro, ya con tu tiempo puesto, en {", ".join(suyas[:-1])} o {suyas[-1]}.</p>""" if suyas else ""
     otras_txt = " y ".join(f"<strong>{ft(tiempo(k * 1000, V))}</strong> en {n}" for k, n in otras[-2:] if True)
     faqs = [(f"¿A qué ritmo hay que ir para hacer {d['un']} en {nombre}?",
              f"A {ft(pace)} por kilómetro de media, que son {coma(kmh)} km/h. " + (f"Pasarías la media maratón en {ft(pace * 21.0975)}." if dist == "maraton" else f"Pasarías por la mitad en {ft(t / 2)}.")),
@@ -125,7 +130,7 @@ def ritmo_pagina(dist, t):
     body = f"""
   <main class="lab-page calc-page">
     <section class="section section-dark lab-top"><div class="container">
-      <nav class="crumbs" aria-label="Migas de pan"><a href="{P}index.html">Inicio</a> / <a href="index.html">Ritmos por objetivo</a> / <span>{d['N'].capitalize() if dist in ('maraton', 'media') else d['N']} en {nombre}</span></nav>
+      <nav class="crumbs" aria-label="Migas de pan"><a href="{P}index.html">Inicio</a> / <a href="{P}ritmo/">Ritmos por objetivo</a> / <span>{d['N'].capitalize() if dist in ('maraton', 'media') else d['N']} en {nombre}</span></nav>
       <div class="section-heading">
         <p class="eyebrow">RITMO OBJETIVO</p>
         <h1>{d['N']} EN {nombre.upper()}<br><span class="orange">A {ft(pace)} /KM</span></h1>
@@ -141,7 +146,7 @@ def ritmo_pagina(dist, t):
     <section class="section section-dark seo-sec"><div class="container seo-grid">
       <article class="seo-text" style="min-width:0">
         <h2>Tus parciales a ritmo constante</h2>
-        <div class="scroll"><table><tr><th>Punto</th><th>Tiempo de paso</th></tr>{parc}</table></div>
+        <div class="scroll"><table><tr><th>Punto</th><th>Tiempo de paso</th></tr>{parc}</table></div>{en_carrera}
         <h2>¿Qué marca necesitas en otras distancias?</h2>
         <p>Con la fórmula VDOT de Jack Daniels, {d['un']} en {nombre} equivale a {otras_txt}. Si ya tienes esas marcas recientes, el objetivo es realista.</p>
         <div class="scroll"><table><tr><th>Distancia</th><th>Ritmo</th><th>Marca equivalente</th></tr>{equiv}</table></div>
@@ -247,11 +252,11 @@ def plan_pagina(p):
     completo = f'''
         <h2>¿Tienes {car[1]} con fecha?</h2>
         <p>Entonces te conviene el plan completo: todas las semanas hasta ese día, desde lo que entrenas ahora, con semanas de descarga y puesta a punto. Verlo entero es gratis, y te llevas las 2 primeras semanas a tu calendario o en PDF.</p>
-        <p><a class="button button-orange" href="{P}entrenos?carrera={car[0]}#planes">Hacer mi plan hasta la carrera ↗</a></p>''' if car else ""
+        <p><a class="button button-orange" style="color:#0b0b0b" href="{P}entrenos?carrera={car[0]}#planes">Hacer mi plan hasta la carrera ↗</a></p>''' if car else ""
     body = f"""
   <main class="lab-page calc-page">
     <section class="section section-dark lab-top"><div class="container">
-      <nav class="crumbs" aria-label="Migas de pan"><a href="{P}index.html">Inicio</a> / <a href="index.html">Planes</a> / <span>{p['n']}</span></nav>
+      <nav class="crumbs" aria-label="Migas de pan"><a href="{P}index.html">Inicio</a> / <a href="{P}planes/">Planes</a> / <span>{p['n']}</span></nav>
       <div class="section-heading">
         <p class="eyebrow">PLAN GRATIS · {p['dsc'].upper()}</p>
         <h1>{p['h1'][0]}<br><span class="orange">{p['h1'][1]}</span></h1>
@@ -305,6 +310,15 @@ def indice(path, titulo, desc, eyebrow, h1, intro, bloques, crumb, extra=""):
     return head(f"{titulo} | ENDURACE LAB", desc, path.replace("index.html", ""), pre=P, jsonld=ld) + nav(P, "Entrenos") + body + footer(P)
 
 
+MES3 = "ene feb mar abr may jun jul ago sep oct nov dic".split()
+
+
+def bloque_carreras(*dist):
+    """Las carreras con página propia (carreras/), para los índices de ritmos y de planes"""
+    L = sorted((c for c in CARRERAS if not dist or c["dist"] in dist), key=lambda c: c["d"])
+    return (f"Carreras de {L[0]['d'][:4]}", "".join(f'<a class="more-tool" href="{P}carreras/{c["slug"]}"><span class="tile-k">{int(c["d"][8:])} {MES3[int(c["d"][5:7]) - 1].upper()}</span><b>{c["n"].replace("Media maratón", "Media")}</b><span class="tile-go" aria-hidden="true">↗</span></a>' for c in L))
+
+
 # Para clubes, carreras y entrenadores: la calculadora en su web (w/ritmo.html) con un enlace de vuelta
 _CODIGO = ('<iframe src="https://www.endurace-lab.com/w/ritmo" title="Calculadora de ritmo" width="100%" height="440" '
            'style="border:0;max-width:560px" loading="lazy"></iframe>\n'
@@ -332,6 +346,7 @@ if __name__ == "__main__":
     for dist in D:
         x = "".join(f'<a class="more-tool" href="{os.path.basename(pa)}"><span class="tile-k">{ft(pace)} /KM</span><b>En {nombre}</b><span class="tile-go" aria-hidden="true">↗</span></a>' for pa, (dd, t, nombre, pace) in hechos if dd == dist)
         bloques.append((D[dist]["nom"].capitalize() if dist != "10k" and dist != "5k" else D[dist]["nom"], x))
+    bloques.append(bloque_carreras())
     open("ritmo/index.html", "w", encoding="utf-8").write(fin(indice(
         "ritmo/index.html", "Ritmo por kilómetro para tu objetivo: maratón, media, 10K y 5K",
         "A qué ritmo por kilómetro tienes que ir para tu objetivo en maratón, media maratón, 10K o 5K, con parciales, marcas equivalentes y ritmos de entrenamiento.",
@@ -345,8 +360,8 @@ if __name__ == "__main__":
     open("planes/index.html", "w", encoding="utf-8").write(fin(indice(
         "planes/index.html", "Planes de entrenamiento gratis: running, triatlón, bici y natación",
         "El plan completo hasta tu 5K, 10K, media, maratón, triatlón o marcha en bici, y semanas tipo para entrenar sin fecha. Gratis, con tus ritmos y en tu reloj.",
-        "PLANES GRATIS", 'PLANES DE<br><span class="orange">ENTRENAMIENTO</span>',
+        "PLANES GRATIS", 'PLANES DE<br><span class="orange" style="font-size:min(1em,8.2vw)">ENTRENAMIENTO</span>',
         "Todas las semanas hasta tu carrera, o una semana tipo si aún no tienes fecha. Con tus ritmos, y en tu Garmin, Coros, Suunto o Wahoo.", [("Con carrera: el plan completo", "".join(f'<a class="more-tool" href="{P}entrenos?carrera={k}#planes"><span class="tile-k">HASTA EL DÍA</span><b>{n}</b><span class="tile-go" aria-hidden="true">↗</span></a>' for k, n in
          [("5k", "5K"), ("10k", "10K"), ("media", "Media maratón"), ("maraton", "Maratón"), ("sprint", "Triatlón sprint"), ("olimpico", "Triatlón olímpico"), ("h70", "Medio Ironman"), ("im", "Ironman"), ("fondo", "Marcha en bici")])),
-         ("Sin carrera: una semana tipo", x + f'<a class="more-tool" href="{P}fuerza"><span class="tile-k">EN CASA · 20 MINUTOS</span><b>Fuerza</b><span class="tile-go" aria-hidden="true">↗</span></a>')], "Planes de entrenamiento"), "planes"))
+         bloque_carreras(), ("Sin carrera: una semana tipo", x + f'<a class="more-tool" href="{P}fuerza"><span class="tile-k">EN CASA · 20 MINUTOS</span><b>Fuerza</b><span class="tile-go" aria-hidden="true">↗</span></a>')], "Planes de entrenamiento"), "planes"))
     print("ok planes/index.html")
