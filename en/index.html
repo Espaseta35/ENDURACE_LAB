@@ -146,7 +146,8 @@
     .h-pro{display:grid;grid-template-columns:1.2fr .8fr;gap:16px;align-items:stretch}
     .h-pro .h-card{padding:40px}
     .h-pro ul{list-style:none;padding:0;margin:26px 0 30px;display:grid;gap:12px;color:#c9c6c0}
-    .h-pro li:before{content:"✓";color:var(--orange);font-weight:700;margin-right:12px}
+    .h-pro li{position:relative;padding-left:26px}
+    .h-pro li:before{content:"✓";position:absolute;left:0;color:var(--orange);font-weight:700}
     .h-price{font:800 56px/1 var(--font-head);font-stretch:110%;letter-spacing:-.03em;margin:18px 0 4px}
     .h-price small{font:500 15px var(--font-body);color:var(--muted);margin-left:6px}
     .h-rv{opacity:0;transform:translateY(26px);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}
@@ -316,14 +317,14 @@
           <div class="h-card h-rv" style="background:linear-gradient(150deg,rgba(255,91,31,.14),var(--panel) 55%);box-shadow:inset 0 0 0 1px rgba(255,91,31,.35)">
             <p class="h-e"><i></i>LAB PRO · <span data-pagos="no">Coming soon</span><span data-pagos="si" hidden>From €4.08 a month</span></p>
             <h2 class="h-d" style="font-size:clamp(2.1rem,3.6vw,3.4rem);margin-top:20px">Start<span class="o" style="display:block">for free</span></h2>
-            <ul><li>Your whole plan on your watch</li><li>It rearranges itself if you miss a day, travel or fall ill</li><li>Your daily status and an analysis of every workout</li></ul>
+            <ul><li>Your whole plan on your watch, in your calendar and as a PDF</li><li>It rearranges itself if you miss a day, travel or fall ill</li><li>Your daily status and an analysis of every workout</li></ul>
             <p class="h-fund" data-pagos="si" data-hasta="2027-01-31" hidden>Founder price: <b>€29 a year</b> for as long as you stay subscribed. Only 10 places, until 31 January.</p>
             <a class="button button-orange" href="en/pro#precios">See LAB PRO <span>→</span></a>
           </div>
           <div class="h-card h-rv">
             <p class="h-e">Free</p>
             <p class="h-price">€0<small>forever</small></p>
-            <ul><li data-mes-gratis hidden>Your first month of LAB PRO, free</li><li>Your full plan up to race day</li><li>The first 2 weeks on your watch</li><li>Full report of your workouts</li><li>All calculators</li></ul>
+            <ul><li data-mes-gratis hidden>Your first month of LAB PRO, free</li><li>You see your full plan up to race day</li><li>The first 2 weeks on your watch, in your calendar and as a PDF</li><li>Full report of your workouts</li><li>All calculators</li></ul>
             <a class="button button-outline" href="en/entrenos#planes" data-medir="cta_portada" data-donde="precio">Start now <span>→</span></a>
           </div>
         </div>

@@ -1,12 +1,12 @@
 /* ENDURACE LAB · Tu plan hasta la carrera (pestaña «Planes» de Entrenos).
    Las cuentas las hace plan-motor.js; las sesiones y el envío al reloj, editor.js (window.EditorLab).
-   Gratis: ver el plan entero, llevarlo al calendario del móvil o a un PDF y enviar al reloj las 2 primeras semanas.
-   LAB PRO: enviar el resto y que el plan se adapte si fallas un día, viajas o te pones malo. */
+   Gratis: ver el plan entero y llevarte 2 semanas al reloj, al calendario del móvil o en PDF.
+   LAB PRO: llevártelo entero y que se adapte si fallas un día, viajas o te pones malo. */
 (() => {
   const E = window.EditorLab, M = window.PlanMotor, $ = s => document.querySelector(s);
   if (!E || !M || !$("#pl")) return;
   const { esc, ps, mmss, store, iso, masDias } = E, { CARR, NFASE, hm, r5 } = M;
-  const LS = "endurace-plan-carrera", LIBRES = 2, hoy = () => iso(new Date());
+  const LS = "endurace-plan-carrera", LSG = "endurace-plan-gratis", LIBRES = 2, hoy = () => iso(new Date());
   const dia = f => new Date(f + "T12:00:00");
   const larga = f => dia(f).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
   const corta = f => dia(f).toLocaleDateString("en-GB", { day: "numeric", month: "short" }).replace(".", "");
@@ -16,13 +16,17 @@
   const LETRA = ["M", "T", "W", "T", "F", "S", "S"], DIAL = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
   /* ---------- Lo que se guarda: solo las respuestas; el plan se calcula al abrir ---------- */
-  let PC = store.get(LS, null), U = { ses: E.SESION, pro: false }, plan = null, autos = [], hechos = new Set(), abierta = -1, panel = "";
+  /* La sesión que ya está en el navegador, para que LAB PRO salga bien desde el primer momento; al final se comprueba con la cuenta */
+  const local = (() => { try { const k = Object.keys(localStorage).find(k => /^sb-.+-auth-token$/.test(k)), v = k && JSON.parse(localStorage.getItem(k)); return (v && v.user) || null; } catch (e) { return null; } })();
+  let PC = store.get(LS, null), U = { ses: E.SESION, pro: !!(local && window.Cuenta && Cuenta.esPro(local)) }, plan = null, autos = [], hechos = new Set(), abierta = -1, panel = "";
   if (PC && (!PC.conf || !CARR[PC.conf.k])) PC = null;
+  /* Las 2 semanas gratis cuentan desde la primera vez que te llevas el plan: { desde, hasta, carrera }. Rehacerlo o borrarlo no da otras 2; el siguiente, cuando pase esa carrera, sí. */
+  let GR = store.get(LSG, null);
   let nube = 0;   /* aplaza el guardado en la cuenta para no hacerlo en cada toque */
   function guardar() {
     if (PC) { PC.mod = Date.now(); store.set(LS, PC); } else { try { localStorage.removeItem(LS); localStorage.removeItem("endurace-plan-hoy"); } catch (e) {} }
     clearTimeout(nube);
-    if (U.ses && window.Cuenta && Cuenta.activo) nube = setTimeout(async () => { try { const d = await Cuenta.datos(); await Cuenta.guardarDatos({ ...d, plan: PC || null }); } catch (e) { console.warn("plan", e); } }, 1200);
+    if (U.ses && window.Cuenta && Cuenta.activo) nube = setTimeout(async () => { try { const d = await Cuenta.datos(); await Cuenta.guardarDatos({ ...d, plan: PC || null, ...(GR ? { planGratis: GR } : {}) }); } catch (e) { console.warn("plan", e); } }, 1200);
   }
 
   /* ---------- Tus ritmos ---------- */
@@ -198,19 +202,30 @@
   /* ---------- Llevárselo: reloj, calendario del móvil y PDF ---------- */
   const conectado = () => E.G.ok || !!E.clave();
   const quedan = () => plan.semanas.filter(s => s.fin >= hoy());
+  /* El mensaje de debajo de los botones, siempre el que está en la página: el plan se puede repintar a mitad de un envío */
+  const MSG = { set textContent(t) { const m = $("#pl-msg"); if (m) m.textContent = t; }, set innerHTML(t) { const m = $("#pl-msg"); if (m) m.innerHTML = t; } };
+  const ventana = () => { const Q = quedan(); return GR && GR.carrera >= hoy() && (!Q.length || Q[0].ini >= GR.desde) ? GR : null; };
+  const gratis = () => { const Q = quedan(), v = ventana(); return v ? Q.filter(s => s.fin <= v.hasta) : Q.slice(0, LIBRES); };
+  const puede = s => U.pro || gratis().includes(s);
+  function empieza() {   /* primera vez que te lo llevas: aquí empiezan a contar las 2 semanas */
+    const Q = quedan(); if (!Q.length || ventana()) return false;
+    GR = { desde: Q[0].ini, hasta: Q[Math.min(LIBRES, Q.length) - 1].fin, carrera: PC.conf.f }; store.set(LSG, GR); return true;
+  }
   function salidas(pasada) {
     if (pasada) return "";
-    const con = conectado(), Q = quedan(), libres = Q.filter(s => s.i < LIBRES);
+    const con = conectado(), Q = quedan(), libres = gratis(), falta = !U.pro && Q.length > libres.length, sello = falta && !libres.length ? ` <span class="pro-badge">PRO</span>` : "";
     const reloj = !con ? `<button type="button" class="button button-outline" id="pl-conecta">Send it to my watch</button>`
       : U.pro ? `<button type="button" class="button button-orange" data-plenv="4">Send ${Q.length > 4 ? "the next 4 weeks" : "what's left"} to my watch ↗</button>${Q.length > 4 ? `<button type="button" class="button button-outline" data-plenv="99">Send the whole plan</button>` : ""}`
-      : `<button type="button" class="button button-orange" data-plenv="libre">${libres.length ? (libres.length > 1 ? "Send the first 2 weeks to my watch ↗" : "Send this week to my watch ↗") : "Send the next weeks to my watch ↗"}</button>`;
-    const env = PC.env && PC.env.viejo ? `<p class="pl-nota">Your previous plan is still on your watch. When you send this one, I'll replace it.</p>` : PC.env && PC.env.hasta >= hoy() ? `<p class="pl-nota">On your watch until ${corta(PC.env.hasta)}${!U.pro && plan.N > LIBRES ? `. The rest, with <a href="pro">LAB PRO</a>` : ""}.</p>` : "";
-    return `<div class="pl-sal">${con ? reloj : ""}<button type="button" class="button ${con ? "button-outline" : "button-orange"}" id="pl-ics">Add it to my calendar</button>${con ? "" : reloj}<button type="button" class="button button-outline" id="pl-pdf">Download as PDF</button></div>${env}<p class="ed-msg" id="pl-msg" aria-live="polite"></p>`;
+      : `<button type="button" class="button button-orange" data-plenv="libre">${!libres.length ? "Send the next weeks to my watch ↗" : libres.length > 1 ? (libres[0].i ? "Send 2 weeks to my watch ↗" : "Send the first 2 weeks to my watch ↗") : libres[0].ini > hoy() ? "Send next week to my watch ↗" : "Send this week to my watch ↗"}${sello}</button>`;
+    const env = PC.env && PC.env.viejo ? `<p class="pl-nota">Your previous plan is still on your watch. When you send this one, I'll replace it.</p>` : PC.env && PC.env.hasta >= hoy() ? `<p class="pl-nota">On your watch until ${corta(PC.env.hasta)}.</p>` : "";
+    const tope = !falta ? "" : `<p class="pl-nota" id="pl-tope">${libres.length ? `You get 2 weeks for free, until ${corta(libres[libres.length - 1].fin)}.` : "You've used your 2 free weeks."} ${mesGratis() ? `The whole plan comes with <a href="pro">LAB PRO</a>. <a href="mi-cuenta?modo=crear&volver=entrenos">Create your account</a> and the first month is free.` : `The whole plan comes with <a href="pro">LAB PRO</a>.`}</p>`;
+    return `<div class="pl-sal">${con ? reloj : ""}<button type="button" class="button ${con ? "button-outline" : "button-orange"}" id="pl-ics">Add it to my calendar${sello}</button>${con ? "" : reloj}<button type="button" class="button button-outline" id="pl-pdf">Download as PDF${sello}</button></div>${env}${tope}<p class="ed-msg" id="pl-msg" aria-live="polite"></p>`;
   }
+  const mesGratis = () => !U.ses && (window.ENDURACE_PAGOS || {}).visibles && (window.ENDURACE_PAGOS || {}).mesGratis;   /* solo a quien aún no tiene cuenta */
   function invita() {
     if (U.ses) return "";
-    const mes = (window.ENDURACE_PAGOS || {}).visibles && (window.ENDURACE_PAGOS || {}).mesGratis;
-    return `<div class="ed-invita"><b>Don't lose your plan</b><p>Right now it's only in this browser. With a free account you have it on any phone${mes ? ", and your first month of LAB PRO is free: the plan adapts on its own and you send all of it to your watch" : ""}.</p><div class="fila"><a class="button button-orange" href="mi-cuenta?modo=crear&volver=entrenos" data-medir="invitacion_cuenta_clic" data-donde="plan_carrera">Save my plan for free <span>→</span></a><span class="ya">Already have an account? <a href="mi-cuenta?modo=entrar&volver=entrenos">Log in</a></span></div></div>`;
+    const mes = mesGratis();
+    return `<div class="ed-invita"><b>Don't lose your plan</b><p>Right now it's only in this browser. With a free account you have it on any phone${mes ? ", and your first month of LAB PRO is free: you take all of it to your watch, your calendar or a PDF, and it adapts by itself" : ""}.</p><div class="fila"><a class="button button-orange" href="mi-cuenta?modo=crear&volver=entrenos" data-medir="invitacion_cuenta_clic" data-donde="plan_carrera">Save my plan for free <span>→</span></a><span class="ya">Already have an account? <a href="mi-cuenta?modo=entrar&volver=entrenos">Log in</a></span></div></div>`;
   }
 
   /* Lo siguiente que toca, arriba del todo */
@@ -233,7 +248,7 @@
       return `<li class="${y.que === "carrera" ? "car " : ""}${y.clave ? "cl " : ""}${y.f === h ? "on " : ""}${mismo ? "mis" : ""}"><span class="ed-sem-d">${mismo ? "" : `${E.DIAS[d]}<small>${+y.f.slice(8)}</small>`}</span><div><b>${esc(x.nombre)}${listo ? ` <span class="pl-ok" title="Done">✓</span>` : ""}</b><small>${y.que === "carrera" ? "Your race" : `${TIPO[y.dep]} · ${hm(y.min)}${y.clave ? " · key session" : ""}${y.suavizada ? " · easier" : ""}`}</small>${x.des ? `<span class="ed-des">${esc(x.des)}</span>` : ""}
         ${x.para || y.dep === "fza" ? `<details class="pl-como"><summary>How to do it</summary>${x.para ? `<p>${x.para[0]}</p><p><b>How it should feel.</b> ${x.para[1]}</p><p><b>The key.</b> ${x.para[2]}</p>` : ""}${y.dep === "fza" ? `<a class="ed-mini" href="fuerza#${y.rol === "fa" ? "a" : "b"}">See the exercises</a>` : ""}${x.pasos && y.f >= h ? `<button type="button" class="ed-mini" data-pled="${y.id}">Change it in the editor</button>` : ""}${y.que !== "carrera" && y.dep !== "fza" && y.f >= h ? `<button type="button" class="ed-mini" data-plno="${y.id}">I can't that day</button>` : ""}</details>` : ""}</div></li>`; }).join("")}</ol>` : ""}
       ${s.fuerza ? `<p class="pl-nota">Plus ${hm(s.fuerza)} of strength.</p>` : ""}
-      ${conectado() && s.fin >= h && s.ses.some(y => y.pasos || y.que !== "carrera") ? `<button type="button" class="ed-mini pl-esta" data-plsem="${s.i}">${U.pro || s.i < LIBRES ? "Send only this week ↗" : `Send this week ↗ <span class="pro-badge">PRO</span>`}</button>` : ""}`;
+      ${conectado() && s.fin >= h && s.ses.some(y => y.pasos || y.que !== "carrera") ? `<button type="button" class="ed-mini pl-esta" data-plsem="${s.i}">${puede(s) ? "Send only this week ↗" : `Send this week ↗ <span class="pro-badge">PRO</span>`}</button>` : ""}`;
   }
   $("#pl-plan").addEventListener("toggle", e => { const d = e.target; if (d.matches && d.matches("details.pl-sem") && d.open) { abierta = +d.dataset.pls; llenar(d); $("#pl-tip").textContent = tip(plan.semanas[abierta]); } }, true);
   $("#pl-plan").addEventListener("pointerover", e => { const b = e.target.closest("[data-plb]"); if (b) $("#pl-tip").textContent = tip(plan.semanas[+b.dataset.plb]); });
@@ -256,8 +271,8 @@
     if (E.G.ok) return null;   /* Garmin: la fuerza se hace desde la web, con sus ejercicios */
     const pl = huella(y.nombre + y.f); return { ...x, dep: "WeightTraining", txt: `${y.nombre}\nExercises: endurace-lab.com/en/fuerza`, pie: `\n\nPlan ENDURACE LAB · ref. ${pl}`, pl, r: { exacto: true, s: y.min * 60 } };
   }
-  async function enviar(sems, bt) {
-    const msg = $("#pl-msg"), h = hoy(), S = sems.filter(s => s.fin >= h); if (!S.length) return;
+  async function enviar(sems, bt) {   /* true si ha ido bien */
+    const msg = MSG, h = hoy(), S = sems.filter(s => s.fin >= h); let bien = false; if (!S.length) return bien;
     const a = S[0].ini > h ? S[0].ini : h, b = S[S.length - 1].fin, hasta = PC.env && PC.env.hasta > b ? PC.env.hasta : b;
     const T = plan.semanas.flatMap(s => s.ses).filter(y => y.f >= a && y.f <= hasta && y.que !== "carrera").map(paraReloj).filter(Boolean), L = T.filter(x => S.some(s => x.fecha >= s.ini && x.fecha <= s.fin));
     if (bt) bt.disabled = true; msg.textContent = "Checking what's already on your watch…"; let n = 0, q = 0;
@@ -266,11 +281,12 @@
       const nuevas = L.filter(x => !ya.some(r => igual(r, x))), sobran = ya.filter(r => !r.mia && !T.some(x => igual(r, x)));   /* más allá de lo que se envía solo se quita lo que ya no está en el plan */
       for (const r of sobran) { await quitar(r); q++; }
       for (const x of nuevas) { msg.textContent = `Sending ${n + 1} of ${nuevas.length}…`; await E.enviarUna(x); n++; }
-      PC.env = { hasta: PC.env && !PC.env.viejo ? hasta : b }; guardar(); resumenHoy(); E.calendarioCambiado();
+      PC.env = { hasta: PC.env && !PC.env.viejo ? hasta : b }; empieza(); guardar(); resumenHoy(); E.calendarioCambiado(); bien = true;
       msg.textContent = !n && !q ? "Your watch was already up to date ✓" : `Done ✓ ${n ? `${n} ${n === 1 ? "workout" : "workouts"} in your calendar${E.G.ok ? " on Garmin" : " on Intervals.icu"}` : ""}${n && q ? " and " : ""}${q ? `${q} ${q === 1 ? "removed" : "removed"}` : ""}. Sync your watch.`;
       if (n) Mide("semana_enviada", { plan: "carrera", n });
     } catch (e) { msg.textContent = (n ? `I sent ${n}. ` : "") + (typeof e === "string" ? e : "I couldn't send it. Check your connection and try again."); }
     if (bt) bt.disabled = false;
+    return bien;
   }
   /* Borrar el plan: también quita del reloj lo que queda por hacer */
   async function borrar(b) {
@@ -283,8 +299,29 @@
   /* Candado: qué da LAB PRO justo en lo que has tocado */
   function candado(donde, txt) {
     Mide("candado_pro_visto", { donde });
-    const mes = !U.ses && (window.ENDURACE_PAGOS || {}).visibles && (window.ENDURACE_PAGOS || {}).mesGratis;
-    return `<div class="pl-pro"><span class="pro-badge">LAB PRO</span><p>${txt}</p>${mes ? `<a class="button button-orange" href="mi-cuenta?modo=crear&volver=entrenos">Create my account: first month free →</a>` : `<a class="button button-orange" href="pro#precios" data-medir="candado_pro_clic" data-donde="${donde}">See LAB PRO →</a>`}</div>`;
+    return `<div class="pl-pro"><span class="pro-badge">LAB PRO</span><p>${txt}</p>${mesGratis() ? `<a class="button button-orange" href="mi-cuenta?modo=crear&volver=entrenos" data-medir="invitacion_cuenta_clic" data-donde="${donde}">Create my account: first month free →</a><p class="pl-nota">Already have an account? <a href="mi-cuenta?modo=entrar&volver=entrenos">Log in</a></p>` : `<a class="button button-orange" href="pro#precios" data-medir="candado_pro_clic" data-donde="${donde}">See LAB PRO →</a>`}</div>`;
+  }
+
+  /* Debajo de los botones, lo que falta por llevarse. Una sola vez. */
+  function yElResto(donde, txt) {
+    if (U.pro || quedan().length <= gratis().length) return;
+    let c = $("#pl-sal-pro"); if (c && c.dataset.d === donde) return;
+    if (!c) { c = document.createElement("div"); c.id = "pl-sal-pro"; $("#pl-msg").after(c); }
+    c.dataset.d = donde; c.innerHTML = candado(donde, txt); if ($("#pl-tope")) $("#pl-tope").remove();   /* el recuadro ya dice lo mismo */
+  }
+  /* Calendario del móvil o PDF: 2 semanas gratis y, con LAB PRO, el plan entero */
+  async function bajar(id) {
+    MSG.textContent = "Preparing it…";
+    if (U.ses && !U.pro) await Promise.race([cuentaVista, new Promise(r => setTimeout(r, 6000))]);   /* con sesión, primero se mira si eres PRO */
+    const b = $("#" + id), msg = MSG, V = U.pro ? null : gratis(); if (!b) return;
+    if (V && !V.length) { msg.textContent = ""; return yElResto("descargar_plan", "You've used your 2 free weeks. With LAB PRO you take the whole plan with you, and it rearranges itself if you miss a day."); }
+    b.disabled = true; msg.textContent = "Preparing it…";
+    try { await salida(); const datos = { conf: PC.conf, plan, semanas: plan.semanas.map(s => ({ ...s, va: !V || V.includes(s), etiqueta: etiqueta(s), nota: nota(s), ses: s.ses.map(completa) })), ritmo: ritmoCarrera(), TIPO, ritmos: PC.conf.k in RIT_PDF ? (r => r.E ? RIT_PDF[PC.conf.k].map(k => [E.DEP.Run.RIT[k], mmss(r[k])]) : [])(ritmos()) : [] };
+      if (PlanSalida.APP) history.replaceState(null, "", enlace());   /* «Abrir en el navegador» se lleva el plan */
+      msg.innerHTML = await (id === "pl-ics" ? PlanSalida.ics(datos) : PlanSalida.pdf(datos)); Mide(id === "pl-ics" ? "plan_al_calendario" : "plan_en_pdf", { carrera: PC.conf.k });
+      if (!PlanSalida.APP) { if (empieza()) guardar(); yElResto("descargar_plan", "Here are 2 weeks. With LAB PRO you take the whole plan with you, and it rearranges itself if you miss a day."); } }
+    catch (err) { console.error(err); msg.textContent = "I couldn't prepare it. Reload the page and try again."; }
+    b.disabled = false;
   }
 
   /* ---------- Que se adapte (LAB PRO) ---------- */
@@ -351,7 +388,8 @@
     const faltan = pend.filter(({ y, s }) => { const a = act.find(a => !a.uso && a.d === y.dep && a.f >= s.ini && a.f <= s.fin); if (a) { a.uso = true; hechos.add(y.f + y.dep); return false; } return true; });
     const si = new Set(PC.conf.si || []);
     autos = act.length ? faltan.filter(({ y }) => !si.has(y.f + y.dep)).map(({ y }) => ({ t: "no", f: y.f, d: y.dep, c: masDias(y.f, 1), auto: 1 })) : [];   /* sin ningún entreno reciente no se da por hecho que hayas fallado */
-    const antes = plan; calcular(); const dif = U.pro ? cambios(antes, plan) : [], estaba = $("#pl-plan").hidden; if (estaba) return; pintarPlan();
+    const antes = plan; calcular(); const dif = U.pro ? cambios(antes, plan) : [], estaba = $("#pl-plan").hidden; if (estaba) return;
+    const m = $("#pl-msg"), t = m ? m.innerHTML : "", resto = $("#pl-sal-pro"); pintarPlan(); if (t || resto) { const n = $("#pl-msg"); if (n) { n.innerHTML = t; if (resto) { n.after(resto); if ($("#pl-tope")) $("#pl-tope").remove(); } } }   /* no se pierde el mensaje de lo que acabas de pulsar */
     const ult = autos.filter(a => a.f >= masDias(h, -7)); if (!ult.length) return;
     const n = base.semanas.flatMap(s => s.ses).find(y => y.f === ult[ult.length - 1].f && y.dep === ult[ult.length - 1].d), nom = n ? completa(n).nombre : "";
     const aviso = document.createElement("div"); aviso.className = "pl-av n1";
@@ -384,21 +422,13 @@
     else if (d.plb !== undefined) { const bt = $("#pl-todas"), det0 = $(`details[data-pls="${d.plb}"]`); if (bt && !det0.classList.contains("cer")) { todas = true; $("#pl-sems").classList.add("todas"); bt.remove(); }
       const det = $(`details[data-pls="${d.plb}"]`); document.querySelectorAll("details.pl-sem[open]").forEach(x => { if (x !== det) x.open = false; }); det.open = true; setTimeout(() => det.scrollIntoView({ behavior: "smooth", block: "start" }), 80); }
     else if (d.plenv) {
-      const Q = quedan();
-      if (d.plenv === "libre") { const L = Q.filter(s => s.i < LIBRES); if (L.length) await enviar(L, b); if (!L.length || (plan.N > LIBRES && !$("#pl-sal-pro"))) { const c = document.createElement("div"); c.id = "pl-sal-pro"; c.innerHTML = candado("enviar_plan", L.length ? "The other weeks reach your watch with LAB PRO, and the plan rearranges itself if you miss a day." : "You've used your 2 free weeks. With LAB PRO you send the rest and the plan rearranges itself if you miss a day."); $("#pl-msg").after(c); } }
-      else await enviar(Q.slice(0, +d.plenv), b);
+      if (d.plenv === "libre") { const L = gratis(); if (!L.length || await enviar(L, b)) yElResto("enviar_plan", L.length ? "The other weeks reach your watch with LAB PRO, and the plan rearranges itself if you miss a day." : "You've used your 2 free weeks. With LAB PRO you send the rest and the plan rearranges itself if you miss a day."); }
+      else await enviar(quedan().slice(0, +d.plenv), b);
     }
-    else if (d.plsem !== undefined) { const s = plan.semanas[+d.plsem]; if (U.pro || s.i < LIBRES) { $("#pl-msg").scrollIntoView({ behavior: "smooth", block: "center" }); await enviar([s], b); } else { b.outerHTML = candado("enviar_semana", "With LAB PRO you send every week to your watch."); } }
+    else if (d.plsem !== undefined) { const s = plan.semanas[+d.plsem]; if (puede(s)) { $("#pl-msg").scrollIntoView({ behavior: "smooth", block: "center" }); await enviar([s], b); } else { b.outerHTML = candado("enviar_semana", "With LAB PRO you send every week to your watch."); } }
     else if (b.id === "pl-actualiza") { await enviar(plan.semanas.filter(s => s.fin >= hoy() && s.ini <= PC.env.hasta), b); $("#pl-msg").scrollIntoView({ behavior: "smooth", block: "center" }); }
     else if (b.id === "pl-conecta") { $("#pl-msg").innerHTML = "You only connect it once. Taking you to “My watch”…"; setTimeout(() => E.verPestana("reloj", true), 900); }
-    else if (b.id === "pl-ics" || b.id === "pl-pdf") {
-      const msg = $("#pl-msg"); b.disabled = true; msg.textContent = "Preparing it…";
-      try { await salida(); const datos = { conf: PC.conf, plan, semanas: plan.semanas.map(s => ({ ...s, etiqueta: etiqueta(s), nota: nota(s), ses: s.ses.map(completa) })), ritmo: ritmoCarrera(), TIPO, ritmos: PC.conf.k in RIT_PDF ? (r => r.E ? RIT_PDF[PC.conf.k].map(k => [E.DEP.Run.RIT[k], mmss(r[k])]) : [])(ritmos()) : [] };
-        if (PlanSalida.APP) history.replaceState(null, "", enlace());   /* «Abrir en el navegador» se lleva el plan */
-        msg.innerHTML = await (b.id === "pl-ics" ? PlanSalida.ics(datos) : PlanSalida.pdf(datos)); Mide(b.id === "pl-ics" ? "plan_al_calendario" : "plan_en_pdf", { carrera: PC.conf.k }); }
-      catch (err) { console.error(err); msg.textContent = "I couldn't prepare it. Reload the page and try again."; }
-      b.disabled = false;
-    }
+    else if (b.id === "pl-ics" || b.id === "pl-pdf") await bajar(b.id);
     else if (d.plad) { panel = panel === d.plad ? "" : d.plad; elegida = ""; $("#pl-ad-caja").innerHTML = panelHtml(); document.querySelectorAll("[data-plad]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.plad === panel))); }
     else if (d.plok) aplicar(d.plok);
     else if (d.plno) { panel = "no"; elegida = d.plno; $("#pl-ad-caja").innerHTML = panelHtml(); document.querySelectorAll("[data-plad]").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.plad === "no"))); $(".pl-ad").scrollIntoView({ behavior: "smooth", block: "center" }); }
@@ -414,11 +444,12 @@
   if (QS.get("mi")) { const p = delEnlace(QS.get("mi")); if (p && (!PC || confirm("Replace your plan with the one in the link?"))) { PC = p; store.set(LS, PC); } history.replaceState(null, "", location.pathname + "#planes"); }
   if (!PC && q && CARR[q]) eligeCarrera(q); else pintarForm();
   if (PC) { calcular(); pintarPlan(); if (!plan) { PC = null; pintarPlan(); } }
-  (async () => {
+  const cuentaVista = (async () => {
     if (!window.Cuenta || !Cuenta.activo) return;
     const u = await Cuenta.usuario().catch(() => null); if (!u) { U.ses = false; if (plan) pintarPlan(); return; }
     U = { ses: true, pro: Cuenta.esPro(u) };
     const d = (u.user_metadata && u.user_metadata.perfil) || {}, h = hoy();
+    if (d.planGratis && d.planGratis.hasta) { GR = d.planGratis; store.set(LSG, GR); }
     if (d.plan && d.plan.conf && CARR[d.plan.conf.k] && (!PC || d.plan.mod > PC.mod)) { PC = d.plan; store.set(LS, PC); abierta = -1; }
     else if (PC && !d.plan) guardar();
     mias = (Array.isArray(d.carreras) ? d.carreras : []).filter(c => c && c.d >= h).sort((a, b) => a.d.localeCompare(b.d)).slice(0, 6); pintarMias();
@@ -429,5 +460,5 @@
       if (k) eligeCarrera(k); else pintarForm(); return;
     }
     if (PC) { calcular(); pintarPlan(); revisar(); }
-  })();
+  })().catch(e => console.warn("cuenta", e));
 })();

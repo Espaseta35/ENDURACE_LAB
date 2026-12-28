@@ -139,7 +139,7 @@ def ritmo_pagina(dist, t):
     </div></section>
 
     <section class="section section-dark seo-sec"><div class="container seo-grid">
-      <article class="seo-text">
+      <article class="seo-text" style="min-width:0">
         <h2>Tus parciales a ritmo constante</h2>
         <div class="scroll"><table><tr><th>Punto</th><th>Tiempo de paso</th></tr>{parc}</table></div>
         <h2>¿Qué marca necesitas en otras distancias?</h2>
@@ -246,7 +246,7 @@ def plan_pagina(p):
     car = CARRERA.get(p["k"])
     completo = f'''
         <h2>¿Tienes {car[1]} con fecha?</h2>
-        <p>Entonces te conviene el plan completo: todas las semanas hasta ese día, desde lo que entrenas ahora, con semanas de descarga y puesta a punto. Es gratis verlo entero, pasarlo a tu calendario y descargarlo en PDF.</p>
+        <p>Entonces te conviene el plan completo: todas las semanas hasta ese día, desde lo que entrenas ahora, con semanas de descarga y puesta a punto. Verlo entero es gratis, y te llevas las 2 primeras semanas a tu calendario o en PDF.</p>
         <p><a class="button button-orange" href="{P}entrenos?carrera={car[0]}#planes">Hacer mi plan hasta la carrera ↗</a></p>''' if car else ""
     body = f"""
   <main class="lab-page calc-page">
@@ -261,7 +261,7 @@ def plan_pagina(p):
     </div></section>
 
     <section class="section section-dark seo-sec" id="semana"><div class="container seo-grid">
-      <article class="seo-text">
+      <article class="seo-text" style="min-width:0">
         <h2>Tu semana</h2>
         <div class="scroll"><table><tr><th>Día</th><th>Sesión</th><th>Duración</th><th>Para qué</th></tr>{filas}</table></div>
         <p>En total, unas {dur(total)} a la semana. Si te viene mejor otro día, cámbialo, pero deja al menos un día suave detrás de cada sesión dura.</p>
@@ -311,7 +311,7 @@ _CODIGO = ('<iframe src="https://www.endurace-lab.com/w/ritmo" title="Calculador
            '<p><a href="https://www.endurace-lab.com/ritmo/">Calculadora de ritmo de ENDURACE LAB</a></p>')
 EMBED = f"""
     <section class="section section-dark section-line" id="tu-web"><div class="container seo-grid">
-      <article class="seo-text">
+      <article class="seo-text" style="min-width:0">
         <h2>Pon esta calculadora en tu web</h2>
         <p>¿Tienes un club, organizas una carrera o entrenas a gente? Copia este código y pégalo en tu web: tus corredores verán su ritmo por kilómetro y sus marcas equivalentes sin salir de tu página. Es gratis, no usa cookies y no mide a nadie.</p>
         <textarea id="embed-code" readonly rows="5" style="width:100%;font:13px/1.5 ui-monospace,Menlo,monospace;background:#101419;color:#f4f2ee;border:1px solid #3a4148;padding:12px;resize:vertical">{html.escape(_CODIGO)}</textarea>

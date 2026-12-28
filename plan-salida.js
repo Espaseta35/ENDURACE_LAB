@@ -1,5 +1,6 @@
 /* ENDURACE LAB · Llévate el plan sin reloj: archivo para el calendario del móvil (.ics) y PDF para imprimir.
-   Todo se hace en el navegador, sin librerías ni servidores. plan.js lo carga solo cuando se pulsa uno de los botones. */
+   Todo se hace en el navegador, sin librerías ni servidores. plan.js lo carga solo cuando se pulsa uno de los botones
+   y dice qué semanas van (s.va): 2 gratis, todas con LAB PRO. */
 (() => {
   const WEB = "endurace-lab.com", ua = navigator.userAgent || "";
   const IOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), ANDROID = /Android/.test(ua);
@@ -24,7 +25,7 @@
     const ahora = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z", version = Math.floor(Date.now() / 6e4) - 28e6, h = hoy();
     const L = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ENDURACE LAB//Plan//ES", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", `X-WR-CALNAME:${T("Plan · " + (d.conf.n || d.plan.C.n))}`];
     let n = 0;
-    d.semanas.forEach(s => s.ses.filter(x => x.fecha >= h).forEach(x => {
+    d.semanas.filter(s => s.va).forEach(s => s.ses.filter(x => x.fecha >= h).forEach(x => {
       const carrera = x.que === "carrera", y = window.PlanMotor.masDias(x.fecha, 1); n++;
       const txt = [carrera ? "" : x.des, x.para ? x.para[1] : "", x.para ? x.para[2] : "", `Semana ${s.i + 1} de ${d.plan.N} · ${s.etiqueta}`, `https://www.${WEB}/entrenos#planes`].filter(Boolean).join("\n\n");
       L.push("BEGIN:VEVENT", `UID:${F(d.conf.f)}-${d.conf.k}-${s.i}-${x.rol}@${WEB}`, `DTSTAMP:${ahora}`, `SEQUENCE:${version}`, `DTSTART;VALUE=DATE:${F(x.fecha)}`, `DTEND;VALUE=DATE:${F(y)}`,
@@ -91,7 +92,7 @@
     p.rect(M, y + alto, AN, .6, SUAVE); y += alto + 30;
     if (d.ritmos && d.ritmos.length) { p.txt(M, y, "Tus ritmos por km", 9, { b: true }); let x = M + 92; d.ritmos.forEach(([k, v]) => { p.txt(x, y, k, 9, { c: GRIS }); x += ancho(k, 9) + 4; p.txt(x, y, v, 9, { b: true }); x += ancho(v, 9, true) + 13; }); y += 24; }
     /* Semanas */
-    d.semanas.forEach(s => {
+    d.semanas.filter(s => s.va).forEach(s => {
       const filas = s.ses.map(x => ({ x, des: x.que === "carrera" ? [] : partir(x.dep === "fza" ? "Ejercicios en " + WEB + "/fuerza" : x.des, AN - 150, 8).slice(0, 2) })), alt = 30 + filas.reduce((t, r) => t + 17 + r.des.length * 10, 0) + 8;
       if (y + Math.min(alt, 700) > p.H - 46) cabecera();
       p.rect(M, y - 11, 3, 15, FASE[s.fase]); p.txt(M + 10, y, `Semana ${s.i + 1}`, 11, { b: true }); p.txt(M + 14 + ancho(`Semana ${s.i + 1}`, 11, true), y, `${fecha(s.ini, { day: "numeric", month: "short" })} al ${fecha(s.fin, { day: "numeric", month: "short" })} · ${s.etiqueta}`, 9.5, { c: GRIS });
@@ -107,6 +108,14 @@
       });
       y += 12;
     });
+    /* Sin LAB PRO: cuánto queda y dónde está */
+    const resto = d.semanas.filter(s => !s.va && s.fin >= hoy()).length;
+    if (resto) {
+      if (y > p.H - 140) cabecera();
+      p.rect(M, y - 8, AN, 46, [253, 240, 234]); p.rect(M, y - 8, 3, 46, NAR);
+      p.txt(M + 14, y + 10, resto === 1 ? "Queda 1 semana más" : `Quedan ${resto} semanas más`, 12, { b: true });
+      p.txt(M + 14, y + 26, `Las ves todas en ${WEB}/entrenos. Con LAB PRO te llevas el plan entero.`, 9, { c: GRIS }); y += 62;
+    }
     if (y > p.H - 70) cabecera();
     partir("Es una guía para personas sanas, no la supervisión de un entrenador. Si te duele algo al correr, para. Si tienes una lesión o una enfermedad, o llevas mucho sin hacer deporte, consulta antes con tu médico.", AN, 8).forEach(l => { p.txt(M, y, l, 8, { c: GRIS }); y += 11; });
     p.pags.forEach((o, i) => { p.o = o; p.txt(p.W - M, p.H - 24, `${i + 1} de ${p.pags.length}`, 8, { c: GRIS, der: true }); });

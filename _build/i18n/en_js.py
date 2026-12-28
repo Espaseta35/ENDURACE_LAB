@@ -4056,3 +4056,21 @@ TJ.update({
  'Los entrenos de tu entrenador': 'Your coach’s workouts',
  'Con tu cuenta gratis verás en tu calendario lo que te manda por TrainingPeaks, con sus notas.': 'With your free account you’ll see in your calendar what they send you on TrainingPeaks, with their notes.',
 })
+
+# Descargar el plan: 2 semanas gratis y entero con LAB PRO (28-dic-2026)
+NO |= {' <span class="pro-badge">PRO</span>'}
+TJ.update({
+ 'Las ves todas en {0}/entrenos. Con LAB PRO te llevas el plan entero.': 'See them all at {0}/entrenos. With LAB PRO you take the whole plan with you.',
+ 'Queda 1 semana más': '1 more week to go', 'Quedan {0} semanas más': '{0} more weeks to go',
+ ', y el primer mes de LAB PRO es gratis: te lo llevas entero al reloj, al calendario o en PDF, y se adapta solo': ', and your first month of LAB PRO is free: you take all of it to your watch, your calendar or a PDF, and it adapts by itself',
+ '<a class="button button-orange" href="mi-cuenta?modo=crear&volver=entrenos" data-medir="invitacion_cuenta_clic" data-donde="{0}">Crear mi cuenta: primer mes gratis →</a><p class="pl-nota">¿Ya tienes cuenta? <a href="mi-cuenta?modo=entrar&volver=entrenos">Entra</a></p>': '<a class="button button-orange" href="mi-cuenta?modo=crear&volver=entrenos" data-medir="invitacion_cuenta_clic" data-donde="{0}">Create my account: first month free →</a><p class="pl-nota">Already have an account? <a href="mi-cuenta?modo=entrar&volver=entrenos">Log in</a></p>',
+ '<div class="pl-sal">{0}<button type="button" class="button {1}" id="pl-ics">Ponerlo en mi calendario{2}</button>{3}<button type="button" class="button button-outline" id="pl-pdf">Descargar en PDF{4}</button></div>{5}{6}<p class="ed-msg" id="pl-msg" aria-live="polite"></p>': '<div class="pl-sal">{0}<button type="button" class="button {1}" id="pl-ics">Add it to my calendar{2}</button>{3}<button type="button" class="button button-outline" id="pl-pdf">Download as PDF{4}</button></div>{5}{6}<p class="ed-msg" id="pl-msg" aria-live="polite"></p>',
+ '<p class="pl-nota">En tu reloj hasta el {0}.</p>': '<p class="pl-nota">On your watch until {0}.</p>',
+ 'Aquí van 2 semanas. Con LAB PRO te llevas el plan entero, y se recoloca si fallas un día.': 'Here are 2 weeks. With LAB PRO you take the whole plan with you, and it rearranges itself if you miss a day.',
+ 'El plan entero, con <a href="pro">LAB PRO</a>.': 'The whole plan comes with <a href="pro">LAB PRO</a>.',
+ 'El plan entero, con <a href="pro">LAB PRO</a>. Al <a href="mi-cuenta?modo=crear&volver=entrenos">crear tu cuenta</a>, el primer mes es gratis.': 'The whole plan comes with <a href="pro">LAB PRO</a>. <a href="mi-cuenta?modo=crear&volver=entrenos">Create your account</a> and the first month is free.',
+ 'Enviar 2 semanas a mi reloj ↗': 'Send 2 weeks to my watch ↗', 'Enviar la próxima semana a mi reloj ↗': 'Send next week to my watch ↗',
+ 'Gratis te llevas 2 semanas, hasta el {0}.': 'You get 2 weeks for free, until {0}.',
+ 'Ya has usado las 2 semanas gratis. Con LAB PRO te llevas el plan entero, y se recoloca si fallas un día.': "You've used your 2 free weeks. With LAB PRO you take the whole plan with you, and it rearranges itself if you miss a day.",
+ 'Ya has usado tus 2 semanas gratis.': "You've used your 2 free weeks.",
+})

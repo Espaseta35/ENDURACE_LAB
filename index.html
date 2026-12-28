@@ -145,7 +145,8 @@
     .h-pro{display:grid;grid-template-columns:1.2fr .8fr;gap:16px;align-items:stretch}
     .h-pro .h-card{padding:40px}
     .h-pro ul{list-style:none;padding:0;margin:26px 0 30px;display:grid;gap:12px;color:#c9c6c0}
-    .h-pro li:before{content:"✓";color:var(--orange);font-weight:700;margin-right:12px}
+    .h-pro li{position:relative;padding-left:26px}
+    .h-pro li:before{content:"✓";position:absolute;left:0;color:var(--orange);font-weight:700}
     .h-price{font:800 56px/1 var(--font-head);font-stretch:110%;letter-spacing:-.03em;margin:18px 0 4px}
     .h-price small{font:500 15px var(--font-body);color:var(--muted);margin-left:6px}
     .h-rv{opacity:0;transform:translateY(26px);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1)}
@@ -315,14 +316,14 @@
           <div class="h-card h-rv" style="background:linear-gradient(150deg,rgba(255,91,31,.14),var(--panel) 55%);box-shadow:inset 0 0 0 1px rgba(255,91,31,.35)">
             <p class="h-e"><i></i>LAB PRO · <span data-pagos="no">Próximamente</span><span data-pagos="si" hidden>Desde 4,08 € al mes</span></p>
             <h2 class="h-d" style="font-size:clamp(2.1rem,3.6vw,3.4rem);margin-top:20px">Empieza<span class="o" style="display:block">gratis</span></h2>
-            <ul><li>Tu plan entero en el reloj</li><li>Se recoloca si fallas un día, viajas o te pones malo</li><li>Tu estado de cada día y análisis de cada entreno</li></ul>
+            <ul><li>Tu plan entero en el reloj, en tu calendario y en PDF</li><li>Se recoloca si fallas un día, viajas o te pones malo</li><li>Tu estado de cada día y análisis de cada entreno</li></ul>
             <p class="h-fund" data-pagos="si" data-hasta="2027-01-31" hidden>Precio de fundador: <b>29 € al año</b> mientras sigas suscrito. Solo 10 plazas, hasta el 31 de enero.</p>
             <a class="button button-orange" href="pro#precios">Ver LAB PRO <span>→</span></a>
           </div>
           <div class="h-card h-rv">
             <p class="h-e">Gratis</p>
             <p class="h-price">0 €<small>siempre</small></p>
-            <ul><li data-mes-gratis hidden>Tu primer mes de LAB PRO, gratis</li><li>Tu plan completo hasta la carrera</li><li>Las 2 primeras semanas en tu reloj</li><li>Informe completo de tus entrenos</li><li>Todas las calculadoras</li></ul>
+            <ul><li data-mes-gratis hidden>Tu primer mes de LAB PRO, gratis</li><li>Ves tu plan completo hasta la carrera</li><li>Las 2 primeras semanas en tu reloj, en tu calendario y en PDF</li><li>Informe completo de tus entrenos</li><li>Todas las calculadoras</li></ul>
             <a class="button button-outline" href="entrenos#planes" data-medir="cta_portada" data-donde="precio">Empezar ahora <span>→</span></a>
           </div>
         </div>
