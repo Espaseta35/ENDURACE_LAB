@@ -125,7 +125,7 @@
   function estado(fresco) {
     if (!E || fresco) E = (async () => {
       try {
-        const u = window.Cuenta && Cuenta.activo ? await Cuenta.usuario() : null; if (!u) { E = null; return { lista: false }; }   /* sin sesión no se recuerda: puede entrar luego */
+        const u = window.Cuenta && Cuenta.activo ? await Cuenta.usuario() : null; if (!u) { E = null; return { lista: false, sinCuenta: !!(window.Cuenta && Cuenta.activo) }; }   /* sin sesión no se recuerda: puede entrar luego */
         const { data, error } = await (await Cuenta.sb()).from("agendas").select("origen,leido,entrenos,error").eq("user_id", u.id).maybeSingle();
         return error ? { lista: false } : { lista: true, hay: !!data, ...(data || {}) };
       } catch (e) { return { lista: false }; }
@@ -183,9 +183,23 @@
   }
 
   /* ---------- Tarjeta de Entrenos → Mi reloj ---------- */
+  const COMO = `<details class="ag-como"><summary>Where to find the link</summary>
+        <h3>TrainingPeaks</h3><p>You need a Premium account. Sometimes your coach pays for it.</p>
+        <ol><li>Open trainingpeaks.com on a computer.</li><li>Click your name and go to <b>Settings → Account → Calendar</b>.</li><li>Copy the link that starts with “webcal”. If clicking it opens another app, right-click it and choose “Copy link”.</li></ol>
+        <h3>Garmin Connect</h3><p>It’s free and works if your workouts reach your watch. Garmin sometimes sends it empty: if you can, use the TrainingPeaks one.</p>
+        <ol><li>Open connect.garmin.com on a computer and go to the <b>Calendar</b>.</li><li>Click the three dots and choose <b>Publish Calendar</b>.</li><li>Copy the link.</li></ol>
+      </details>`;
   async function tarjeta(msg, cambiar) {
     const box = document.getElementById("ed-agenda"); if (!box) return;
-    const e = await estado(); box.hidden = !e.lista; if (!e.lista) return;
+    const e = await estado(); box.hidden = !e.lista && !e.sinCuenta; if (box.hidden) return;
+    if (e.sinCuenta) {   /* aún no ha entrado en su cuenta */
+      box.innerHTML = `<h2>YOUR COACH’S WORKOUTS</h2>
+      <p style="margin:0 0 12px">Does someone coach you on TrainingPeaks? With your free account you’ll see their workouts here, with their notes. Also in “Today”.</p>
+      <div class="ag-b"><a class="button button-orange" href="mi-cuenta?modo=crear&volver=agenda" data-medir="invitacion_cuenta_clic" data-donde="agenda">Create my free account</a></div>
+      <p class="ed-help">Already have one? <a href="mi-cuenta?modo=entrar&volver=agenda">Log in</a></p>
+      ${COMO}`;
+      return;
+    }
     const form = !e.hay || cambiar;
     box.innerHTML = `<h2>YOUR COACH’S WORKOUTS</h2>` + (form ? `
       <p style="margin:0 0 12px">Does someone coach you on TrainingPeaks? Paste the link to your calendar and you’ll see their workouts here, with their notes. Also in “Today”.</p>
@@ -194,12 +208,7 @@
       ${e.error ? `<p class="ag-aviso">${esc(problema(e))}</p>` : `<p style="margin:0">Connected to <b>${esc(sitio(e.origen))}</b>.${e.leido ? ` ${porDelante(e.entrenos)}. Updated ${hace(e.leido)}.` : ""}</p>`}
       <div class="ag-b"><button type="button" class="ed-mini" data-ag="ya">Update now</button><button type="button" class="ed-mini" data-ir="cal">See the calendar</button><button type="button" class="ed-mini" data-ag="cambiar">Change the link</button><button type="button" class="ed-mini ed-del" data-ag="quitar">Remove</button></div>`) + `
       <p class="ed-msg" id="ag-msg" aria-live="polite">${msg || ""}</p>` + (form ? `
-      <details class="ag-como"><summary>Where to find the link</summary>
-        <h3>TrainingPeaks</h3><p>You need a Premium account. Sometimes your coach pays for it.</p>
-        <ol><li>Open trainingpeaks.com on a computer.</li><li>Click your name and go to <b>Settings → Account → Calendar</b>.</li><li>Copy the link that starts with “webcal”. If clicking it opens another app, right-click it and choose “Copy link”.</li></ol>
-        <h3>Garmin Connect</h3><p>It’s free and works if your workouts reach your watch. Garmin sometimes sends it empty: if you can, use the TrainingPeaks one.</p>
-        <ol><li>Open connect.garmin.com on a computer and go to the <b>Calendar</b>.</li><li>Click the three dots and choose <b>Publish Calendar</b>.</li><li>Copy the link.</li></ol>
-      </details>
+      ${COMO}
       <p class="ed-help">We store the link, your workouts and your coach’s notes in your account. Nobody sees the link and you can remove it at any time. <a href="privacidad#agenda">Privacy</a></p>` : "");
   }
   function ir() { if (window.EditorLab) EditorLab.verPestana("reloj"); history.replaceState(null, "", "#reloj"); const c = document.getElementById("ed-agenda"); if (c) c.scrollIntoView({ behavior: "smooth", block: "center" }); }

@@ -113,6 +113,14 @@
     .h-wr small{font:700 9px var(--font-body);letter-spacing:.14em;color:var(--orange)}
     .h-wr b{font:800 30px var(--font-head);margin:4px 0}
     .h-wr span{font-size:10px;color:var(--muted)}
+    /* Los entrenos que pone tu entrenador: tarjeta ancha debajo de los tres pasos */
+    .h-ent{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:44px;align-items:center}
+    .h-ent h3{font-size:clamp(28px,3vw,38px)}
+    .h-ent p{max-width:46ch}
+    .h-ent .h-cond{max-width:none;margin-top:10px;font-size:.84rem}
+    .h-ent .h-ir{display:inline-block;margin-top:22px;color:var(--orange);font-weight:600}
+    .h-ent .h-ui{margin:0;height:auto}
+    .h-ent .h-nota{max-width:none;margin:-1px 0 5px;padding:0 12px 0 54px;font-size:12.5px;line-height:1.45;color:#cfccc6}
     .h-big{display:grid;grid-template-columns:.9fr 1.1fr;gap:16px}
     .h-big .h-card{padding:40px}
     .h-kpis{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:var(--line);border-radius:16px;overflow:hidden;margin-top:34px}
@@ -160,7 +168,7 @@
     @media(max-width:900px){#sobre-mi .about-grid{grid-template-columns:1fr;gap:36px}#sobre-mi .about-photo{position:static;max-width:460px}}
     @media(max-width:640px){#sobre-mi .about-copy h2{font-size:clamp(2rem,9.5vw,2.8rem)}}
     @media(prefers-reduced-motion:reduce){.h-rv{opacity:1;transform:none;transition:none}.h-marq div{animation:none}.h-draw{stroke-dashoffset:0;transition:none}}
-    @media(max-width:1020px){.h-hero .h-w{grid-template-columns:1fr}.h-stage{max-width:470px;margin:30px auto 0;width:100%}.h-steps,.h-big,.h-pro{grid-template-columns:1fr}.h-tools{grid-template-columns:1fr 1fr}}
+    @media(max-width:1020px){.h-hero .h-w{grid-template-columns:1fr}.h-stage{max-width:470px;margin:30px auto 0;width:100%}.h-steps,.h-big,.h-pro,.h-ent{grid-template-columns:1fr}.h-ent{gap:26px}.h-tools{grid-template-columns:1fr 1fr}}
     @media(max-width:640px){
       .h-w{width:calc(100% - 36px)}
       .h-hero{padding:40px 0 60px}.h-hero h1{font-size:12.4vw}.h-lead{font-size:1.04rem}
@@ -176,6 +184,7 @@
       .h-tools{grid-template-columns:1fr}.h-tool.x{grid-column:auto}.h-tool.x .v{font-size:52px}
       .h-kpis b{font-size:36px}.h-chart{min-height:280px}
     }
+    @media(max-width:400px){.h-hd h2{font-size:min(2.5rem,10.4vw)}}   /* móviles estrechos: el título más largo tiene que caber */
     /* Elegir objetivo en la portada: un toque y estás en tu plan */
     .h-pick{margin-top:30px}.h-pick-t{font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted,#9a968f);margin:0 0 12px;font-weight:700}
     .h-pick-g{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
@@ -251,6 +260,9 @@
             <div class="h-ui h-wr"><div><small>WARM-UP</small><b>10:00</b><span>easy pace</span></div></div></a>
           <a class="h-card h-rv" href="en/entrenos#cal"><span class="n">03</span><h3>It ticks itself off</h3><p>When you finish, the activity comes back on its own: see what was planned and what you did, day by day.</p>
             <div class="h-ui"><div class="h-cal"><i class="ok"></i><i class="ok"></i><i></i><i class="no"></i><i class="ok"></i><i></i><i class="ok"></i><i class="ok"></i><i class="ok"></i><i></i><i class="ok h"></i><i class="pe"></i><i></i><i class="pe"></i><i class="pe"></i><i></i><i class="pe"></i><i></i><i class="pe"></i><i></i><i class="pe"></i></div></div></a>
+          <a class="h-card h-ent h-rv" href="en/entrenos#agenda" data-medir="cta_portada" data-donde="entrenador">
+            <div><span class="n">GOT A COACH?</span><h3>Their workouts, in your calendar</h3><p>If someone coaches you on TrainingPeaks, you’ll see here what they send you, with their notes. You connect it once and it’s free with your account.</p><p class="h-cond">With TrainingPeaks Premium or your Garmin Connect calendar.</p><span class="h-ir">Get my workouts →</span></div>
+            <div class="h-ui h-pl" aria-hidden="true"><div><b>WED</b>6 × 800 m on the track<span>1h 05'</span></div><p class="h-nota">“Warm up well. The last two, by feel.”</p><div><b>THU</b>Rest day</div><div><b>FRI</b>Bike, 3 × 12 min<span>1h 30'</span></div></div></a>
         </div>
       </div>
     </section>

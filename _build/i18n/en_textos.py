@@ -6053,3 +6053,20 @@ T.update({
  'Puedes quitarlo cuando quieras en Entrenos → Mi reloj. Borramos el enlace y los entrenos que no has hecho; los que ya has hecho se quedan en tu calendario. Si borras tu cuenta, se borra todo.':
  'You can remove it at any time in Workouts → My watch. We delete the link and the workouts you haven’t done; the ones you have done stay in your calendar. If you delete your account, everything is deleted.',
 })
+
+# Portada y «Cómo funciona»: los entrenos de tu entrenador (28-dic)
+T.update({
+ '¿TIENES ENTRENADOR?': 'GOT A COACH?', 'Sus entrenos, en tu calendario': 'Their workouts, in your calendar',
+ 'Si te entrena alguien con TrainingPeaks, verás aquí lo que te manda, con sus notas. Se conecta una vez y es gratis con tu cuenta.':
+ 'If someone coaches you on TrainingPeaks, you’ll see here what they send you, with their notes. You connect it once and it’s free with your account.',
+ 'Con TrainingPeaks Premium o con tu calendario de Garmin Connect.': 'With TrainingPeaks Premium or your Garmin Connect calendar.',
+ 'Traer mis entrenos →': 'Get my workouts →', 'Traer mis entrenos': 'Get my workouts',
+ 'MIÉ': 'WED', 'VIE': 'FRI', '6 × 800 m en pista': '6 × 800 m on the track', '«Calienta bien. Las dos últimas, por sensaciones.»': '“Warm up well. The last two, by feel.”', 'Descanso': 'Rest day', 'Bici, 3 × 12 min': 'Bike, 3 × 12 min',
+ 'TU ENTRENADOR': 'YOUR COACH', 'SU PLAN': 'THEIR PLAN', 'TAMBIÉN AQUÍ': 'HERE TOO',
+ '¿Te entrena alguien con TrainingPeaks? Pega una vez el enlace de tu calendario y verás aquí lo que te manda: el entreno de cada día, con sus notas, la duración y la distancia. También sale en «Hoy».':
+ 'Does someone coach you on TrainingPeaks? Paste the link to your calendar once and you’ll see here what they send you: each day’s workout, with their notes, the duration and the distance. It also appears in “Today”.',
+ 'Si tu entrenador cambia algo, se actualiza al abrir la web. Al reloj te sigue llegando como hasta ahora.': 'If your coach changes something, it updates when you open the site. It keeps reaching your watch as it does now.',
+ 'Es gratis con tu cuenta. Necesitas TrainingPeaks Premium, que a veces paga el entrenador, o el calendario de Garmin Connect, que es gratis pero a veces llega vacío.':
+ 'It’s free with your account. You need TrainingPeaks Premium, which some coaches pay for, or your Garmin Connect calendar, which is free but sometimes comes through empty.',
+ 'Los entrenos de tu entrenador, si usa TrainingPeaks': 'Your coach’s workouts, if they use TrainingPeaks',
+})

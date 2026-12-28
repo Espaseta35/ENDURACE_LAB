@@ -27,6 +27,8 @@
     if (u && volver === "laboratorio") { location.replace("laboratorio#informe"); return; }
     if (u && volver === "pro") { location.replace("pro"); return; }
     if (u && volver === "entrenos") { location.replace("entrenos"); return; }
+    if (u && volver === "agenda") { location.replace("entrenos#agenda"); return; }
+    if (u && volver === "rodillo") { location.replace("rodillo"); return; }
     if (u && volver === "entrenador") { location.replace("entrenador"); return; }
     if (u && volver === "progreso") { location.replace("progreso"); return; }
     if (u && (volver === "hoy" || (recien && !volver && !esRecuperacion))) { location.replace("hoy"); return; }   /* al entrar, a tu día */
@@ -50,6 +52,7 @@
     hoy: ["Tu día, en una pantalla", "Con tu cuenta, Hoy te dice qué toca entrenar, cuánto falta para tu carrera y cómo va tu forma."],
     progreso: ["Mira cómo mejoras", "Con tu cuenta guardas cada informe y ves, mes a mes, si tu forma sube y tu motor mejora."],
     entrenos: ["Guarda tu plan y tus ritmos", "Crea tu cuenta y lo tendrás todo en cualquier móvil: tus ritmos, tu carrera y lo que toca hoy."],
+    agenda: ["Los entrenos de tu entrenador", "Con tu cuenta gratis verás en tu calendario lo que te manda por TrainingPeaks, con sus notas."],
     laboratorio: ["Guarda tus informes", "Crea tu cuenta y cada informe queda guardado para compararlo con el siguiente."],
   };
   function intro() {

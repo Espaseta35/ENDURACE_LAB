@@ -27,6 +27,8 @@
     if (u && volver === "laboratorio") { location.replace("laboratorio#informe"); return; }
     if (u && volver === "pro") { location.replace("pro"); return; }
     if (u && volver === "entrenos") { location.replace("entrenos"); return; }
+    if (u && volver === "agenda") { location.replace("entrenos#agenda"); return; }
+    if (u && volver === "rodillo") { location.replace("rodillo"); return; }
     if (u && volver === "entrenador") { location.replace("entrenador"); return; }
     if (u && volver === "progreso") { location.replace("progreso"); return; }
     if (u && (volver === "hoy" || (recien && !volver && !esRecuperacion))) { location.replace("hoy"); return; }   /* al entrar, a tu día */
@@ -50,6 +52,7 @@
     hoy: ["Your day on one screen", "With an account, Today shows what to train, how long until your race and how your fitness is going."],
     progreso: ["See how you improve", "With an account you save every report and see, month by month, whether your fitness and engine are improving."],
     entrenos: ["Save your plan and paces", "Create your account and have it all on any phone: your paces, your race and today's workout."],
+    agenda: ["Your coach’s workouts", "With your free account you’ll see in your calendar what they send you on TrainingPeaks, with their notes."],
     laboratorio: ["Save your reports", "Create your account and every report is saved so you can compare it with the next one."],
   };
   function intro() {
