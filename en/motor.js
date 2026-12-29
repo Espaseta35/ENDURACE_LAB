@@ -21,7 +21,7 @@
     { id: "cuervo", nombre: "Raven Pass", d: "A proper long climb", tema: "alpes", subidas: ["Raven Pass"], sprint: [1200, "Village Sprint"], t: [[2500, .5], [1000, 4], [2000, 6], [2000, 7.5], [1500, 8.5], [1000, 6.5], [500, 2], [3000, -6.5], [1500, 0]] },
     { id: "colinas", nombre: "The Three Hills", d: "Three short climbs to push on", tema: "campo", subidas: ["First Hill", "Mill Hill", "The Last Hill"], sprint: [5900, "Farm Sprint"], t: [[2500, 0], [1500, 5], [1200, -4.5], [2000, .5], [2000, 6.5], [1500, -5.5], [1500, .5], [1200, 8], [1500, -6], [2000, 0]] },
     { id: "desierto", nombre: "Red Desert", d: "Up and down all the way", tema: "desierto", subidas: ["Long Dune", "Canyon Pass", "Red Mesa", "Coyote Rise", "Final Rise"], sprint: [11000, "Oasis Sprint"], t: [[1500, 0], [900, 3], [700, -2.5], [1100, 4], [900, -3.5], [1500, 1.5], [800, 5], [1000, -4], [1200, 2.5], [900, -2], [2000, 0]] },
-    { id: "lago", nombre: "Lake loop", d: "Flat and fast through the trees", tema: "campo", subidas: ["Jetty kicker", "Lookout hill"], sprint: [9000, "Bridge sprint"], t: [[3000, 0], [600, 2.8], [600, -2], [5000, .3], [500, 3.2], [500, -2.5], [6000, 0], [2000, .5], [2000, 0]] },
+    { id: "lago", orilla: true, nombre: "Lake loop", d: "Flat and fast through the trees", tema: "campo", subidas: ["Jetty kicker", "Lookout hill"], sprint: [9000, "Bridge sprint"], t: [[3000, 0], [600, 2.8], [600, -2], [5000, .3], [500, 3.2], [500, -2.5], [6000, 0], [2000, .5], [2000, 0]] },
     { id: "nieves", nombre: "Snowfield Pass", d: "A 12 km climb at 7 %", tema: "alpes", subidas: ["Snowfield Pass"], sprint: [800, "Hamlet sprint"], t: [[2000, .5], [2000, 6], [3000, 7], [3000, 7.5], [2000, 8], [1000, 6], [4000, -7], [2000, 0]] },
     { id: "sierra", nombre: "Sierra ramps", d: "Short, very steep hills", tema: "desierto", subidas: ["Well ramp", "Eagle ramp", "Final ramp"], sprint: [6500, "Inn sprint"], t: [[2000, 0], [500, 12], [800, -6], [1500, 1], [600, 14], [900, -7], [2000, .5], [700, 13], [1200, -6], [1500, 0]] },
     { id: "crono", nombre: "Harbour time trial", d: "15 flat km to go all out", tema: "costa", subidas: [], sprint: [14500, "Finish sprint"], t: [[15000, 0]] },
@@ -52,6 +52,7 @@
     for (let i = 0; i < N; i++) y[i + 1] = y[i] + g[i] / 100 * SEG;
     const R = azar(r.id), real = r.xy && r.xy.length > 2 ? deTrazado(r.xy, r.pasoXY || 100, N, total) : null; let i = 0;
     if (real) c.set(real.c); else while (i < N) { const len = 40 + Math.floor(R() * 140), cv = R() < .3 ? 0 : (R() - .5) * 5; for (let j = 0; j < len && i < N; j++, i++) c[i] = cv * Math.min(1, j / 25, (len - j) / 25); }
+    if (r.orilla) for (let j = 0; j < N; j++) c[j] = c[j] * .3 - 6 / N / GIRO;   /* da la vuelta al lago: el agua siempre a la izquierda */
     if (vuelta) for (let j = 0; j < 40; j++) { c[j] *= j / 40; c[N - 1 - j] *= j / 40; }   /* que el circuito empalme */
     const T = TEMAS[r.tema];
     for (let k = 6; k < N; k += 4 + Math.floor(R() * 9)) obj.push({ i: k, lado: R() < .5 ? -1 : 1, tipo: T.obj[Math.floor(R() * T.obj.length)], d: 1.2 + R() * 3, e: .8 + R() * .5 });

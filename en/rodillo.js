@@ -479,7 +479,7 @@
   async function abrirCanal(nombre) {
     cerrarCanal(); const so = social(); if (!so.real || S.demo || !PRO || !window.Cuenta || !Cuenta.activo) return;
     try { const sb = await Cuenta.sb(); CANAL = sb.channel(nombre, { config: { broadcast: { self: false } } });
-      CANAL.on("broadcast", { event: "pos" }, ({ payload: q }) => { if (q && q.id && q.id !== MIID && isFinite(q.d)) REALES.set(q.id, { ...q, visto: Date.now(), lado: q.lado != null ? q.lado : 1 }); }).subscribe(); } catch (e) { CANAL = null; }
+      CANAL.on("broadcast", { event: "pos" }, ({ payload: q }) => { if (q && q.id && q.id !== MIID && isFinite(q.d)) { const a = REALES.get(q.id) || {}; REALES.set(q.id, { ...q, ds: a.ds, fv: a.fv, visto: Date.now(), lado: q.lado != null ? q.lado : 1 }); } }).subscribe(); } catch (e) { CANAL = null; }
   }
   function cerrarCanal() { try { CANAL && CANAL.unsubscribe(); } catch (e) {} CANAL = null; REALES.clear(); }
   function enviarPos() { if (!CANAL) return; try { CANAL.send({ type: "broadcast", event: "pos", payload: { id: MIID, alias: aliasYo(), color: ciclistaYo().maillot, d: Math.round(S.dist), v: +S.v.toFixed(2), cad: Math.round(S.vivo.cad), lado: .6, salida: S.salida ? S.salida.id : null } }); } catch (e) {} }
@@ -959,10 +959,13 @@
   }
   function fila(x, i) {
     const L = x.pasos, t = durTotal(L);
-    return `<button type="button" class="ro-it" data-sel="${i}" aria-pressed="${!!(S.sel && S.sel.key === x.key)}">
-      <span class="ro-it-t"><b>${esc(x.nombre)}</b><small>${esc(x.sub || "")}${t && L.length ? (x.sub ? " · " : "") + hm(t) : ""}</small></span>
+    return `<button type="button" class="ro-it${fotoDe(x) ? " con-foto" : ""}" data-sel="${i}" aria-pressed="${!!(S.sel && S.sel.key === x.key)}">
+      ${fotoHtml(x, "ro-mf")}<span class="ro-it-t"><b>${esc(x.nombre)}</b><small>${esc(x.sub || "")}${t && L.length ? (x.sub ? " · " : "") + hm(t) : ""}</small></span>
       ${x.P ? `<span class="ro-elev">${MU.mini(x.P)}</span>` : x.ruta ? `<span class="ro-elev">${MT.perfilSvg(x.ruta)}</span>` : L.length ? `<span class="bars ro-bars">${barras(L)}</span>` : `<span class="ro-libre">No steps</span>`}</button>`;
   }
+  /* la foto de cada recorrido, hecha con el propio rodillo (rodillo3d/fotos) */
+  const fotoDe = x => x.origen === "ruta" ? x.ruta.id : x.P && x.origen !== "tuya" ? x.P.slug : "";
+  const fotoHtml = (x, cl) => { const f = fotoDe(x); return f ? `<img class="${cl}" src="/rodillo3d/fotos/${f}.webp" alt="" width="640" height="360" loading="lazy" decoding="async">` : ""; };
   let LISTA = [], RUTAS_C = null, I_SES = -1;
 
   /* ---------- El mundo: puertos de verdad, tus salidas y el coche escoba (rodillo-mundo.js) ---------- */
@@ -982,7 +985,7 @@
   const GRUPOS_R = [["puertos", "Climbs"], ["mar", "By the sea"], ["tuyas", "Your rides"], ["inventados", "Virtual"], ["grupo", "Group rides"]];
   const TIEMPOS_R = [["", "All"], ["45", "Under 45 min"], ["75", "45 to 75 min"], ["mas", "Over 75 min"]];
   const chips = (L, on, dato, n) => `<div class="ro-chips" role="group" aria-label="${n}">${L.map(([k, t]) => `<button type="button" class="ro-chip" data-${dato}="${k}" aria-pressed="${k === on}">${t}</button>`).join("")}</div>`;
-  const tarjeta = x => { const P = x.P, i = LISTA.indexOf(x), mejor = P.tipo === "p" && (store.get(LS_TRAMOS, {}) || {})[P.id + ":0"]; return `<button type="button" class="ro-pt" data-sel="${i}" aria-pressed="${!!(S.sel && S.sel.key === x.key)}"><span class="ro-pt-g">${MU.mini(P, 220, 62)}</span><b>${esc(P.n)}</b><small>${esc(P.zona)}</small><span class="ro-pt-d"><span>${MU.n1(P.km)} km</span><span>${P.tipo === "p" ? MU.n1(P.media) + " %" : MU.n0(P.sube) + " m"}</span><span>${MU.hc(MU.ritmo(P, FTP, PESO).s)}</span></span>${mejor ? `<span class="ro-pt-m">Your best: ${ft(mejor)}</span>` : ""}</button>`; };
+  const tarjeta = x => { const P = x.P, i = LISTA.indexOf(x), mejor = P.tipo === "p" && (store.get(LS_TRAMOS, {}) || {})[P.id + ":0"]; return `<button type="button" class="ro-pt" data-sel="${i}" aria-pressed="${!!(S.sel && S.sel.key === x.key)}"><span class="ro-pt-g${fotoDe(x) ? " con-foto" : ""}">${fotoHtml(x, "ro-pf")}${MU.mini(P, 220, 62)}</span><b>${esc(P.n)}</b><small>${esc(P.zona)}</small><span class="ro-pt-d"><span>${MU.n1(P.km)} km</span><span>${P.tipo === "p" ? MU.n1(P.media) + " %" : MU.n0(P.sube) + " m"}</span><span>${MU.hc(MU.ritmo(P, FTP, PESO).s)}</span></span>${mejor ? `<span class="ro-pt-m">Your best: ${ft(mejor)}</span>` : ""}</button>`; };
   const FUENTE = `<p class="ro-fuente">Route: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors. Elevation: © Instituto Geográfico Nacional, Spain (CC BY 4.0), and IGN, France (Licence Ouverte 2.0).</p>`;   /* sus licencias piden citarlos donde se usan */
   function pintarPuertos() {
     const c = $("ro-puertos"); if (!c || !MU) return; const de = g => LISTA.filter(x => x.tab === "puertos" && x.g === g), g = GRUPOS_R.some(q => q[0] === VER.g) ? VER.g : "puertos"; let h = "";
@@ -1242,7 +1245,7 @@
     document.querySelectorAll("[data-sel]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.sel === String(i))));
     const L = S.sel.pasos, box = $("ro-prev");
     box.hidden = false;
-    box.innerHTML = `<p class="k">Up next</p><h2>${esc(S.sel.nombre)}</h2>
+    box.innerHTML = `${fotoHtml(S.sel, "ro-gf")}<p class="k">Up next</p><h2>${esc(S.sel.nombre)}</h2>
       ${S.sel.etapa ? MU.previaEtapa(S.sel.etapa, S.sel.ruta, FTP, PESO) : S.sel.P ? MU.previaPuerto(S.sel.P, S.sel.ruta, FTP, PESO) : S.sel.ruta ? `<div class="ro-elev ro-elev-big">${MT.perfilSvg(S.sel.ruta, 400, 90)}</div><p class="ro-sum"><b>${kmTxt(S.sel.ruta.total)} km</b> · ${S.sel.ruta.sube} m of climbing · max ${String(S.sel.ruta.max).replace(".", ".")} %</p><p class="ro-sum">The trainer sets the gradient of each section. If it gets too hard, lower the difficulty during the ride.</p>` : L.length ? `<div class="bars ro-big">${barras(L)}</div><p class="ro-sum"><b>${hm(durTotal(L))}</b> · ${L.length} steps · with your FTP of ${FTP} W</p>
       <ol class="ro-pasos">${L.slice(0, 40).map(q => `<li><i style="background:${colorDe(pctMedio(q))}"></i><b>${durTxt(q)}</b><span>${esc(q.n)} · ${objTxt(q)}${q.cad ? ` · ${q.cad[0]}${q.cad[1] !== q.cad[0] ? "–" + q.cad[1] : ""} rpm` : ""}</span></li>`).join("")}${L.length > 40 ? `<li class="mute">and ${L.length - 40} more steps</li>` : ""}</ol>` : `<p class="ro-sum">Ride at your own pace. Change the gradient with the buttons or the arrow keys.</p>`}
       ${S.sel.para ? `<p class="ro-nota">${esc(S.sel.para)}</p>` : ""}
@@ -1460,7 +1463,7 @@
   function pintarCam() { const b = $("rv-cam"); if (b) { b.textContent = "Camera: " + (CAMARAS.find(c => c[0] === camaraYo()) || CAMARAS[0])[1]; b.hidden = !USA3D; } }
   function cambiarCam() { const i = CAMARAS.findIndex(c => c[0] === camaraYo()); store.set(LS_CAM, CAMARAS[(i + 1) % CAMARAS.length][0]); pintarCam(); aviso((CAMARAS.find(c => c[0] === camaraYo()) || CAMARAS[0])[1]); }
   let M3 = null, USA3D = false;
-  function cargar3d() { if (M3 || store.get(LS_GFX, "3d") !== "3d") return; import("/rodillo3d/motor3d.js?v=8").then(m => { try { M3 = m.crear($("rv-3d")); } catch (e) { M3 = null; } if (S.corriendo && M3) activar3d(); }).catch(() => { M3 = null; }); }
+  function cargar3d() { if (M3 || store.get(LS_GFX, "3d") !== "3d") return; import("/rodillo3d/motor3d.js?v=9").then(m => { try { M3 = m.crear($("rv-3d")); } catch (e) { M3 = null; } if (S.corriendo && M3) activar3d(); }).catch(() => { M3 = null; }); }
   function activar3d() {
     USA3D = false;
     if (M3 && ESC && store.get(LS_GFX, "3d") === "3d") { try { M3.mundo(ESC); USA3D = true; } catch (e) { console.warn("3d", e); USA3D = false; } }
@@ -1487,19 +1490,19 @@
       b.lv = b.lv == null ? b.lado : b.lv; b.lv += ((b.ladoObj == null ? b.lado : b.ladoObj) - b.lv) * Math.min(1, dt * 1.6);
       return { d, lado: b.lv, color: b.color, casco: b.casco, estilo: b.estilo, nombre: b.nombre, fase: b.fv };
     });
-    for (const q of realesVivos()) { const dd = relativo(q.d + (mov ? q.v * Math.min(2, (Date.now() - q.visto) / 1000) : 0)) - (pos - S.dist); otros.push({ d: dd, lado: q.lado, color: q.color || "#3fb27f", nombre: q.alias + " ●", real: true, fase: performance.now() / 1000 * (q.cad || 85) / 60 * Math.PI * 2, estilo: { diseno: "franja", acento: "#f3f1ec" } }); }
+    for (const q of realesVivos()) { const dd = relativo(q.d + (mov ? q.v * Math.min(2, (Date.now() - q.visto) / 1000) : 0)) - (pos - S.dist); /* su sitio y sus piernas, sin saltos cuando llega un dato nuevo */ q.ds = q.ds == null || Math.abs(dd - q.ds) > 40 ? dd : q.ds + (dd - q.ds) * Math.min(1, dt * 2.5); q.fv = (q.fv || 0) + (q.cad || 85) / 60 * Math.PI * 2 * dt; otros.push({ d: q.ds, lado: q.lado, color: q.color || "#3fb27f", nombre: q.alias + " ●", real: true, fase: q.fv, estilo: { diseno: "franja", acento: "#f3f1ec" } }); }
     const otrosMapa = [...GRUPO.map(b => ({ pos: b.d })), ...realesVivos().map(q => ({ pos: q.d, real: true }))];
     /* el coche escoba: en el retrovisor mientras va detrás y en la carretera si te pasa */
-    let furgo = null; if (S.esc) {
+    let furgo = null, retro = null; if (S.esc) {
       const E = S.esc, dC = MU.dondeVa(E.C, S.t + E.t0 + extra), lejos = dC - pos; otrosMapa.push({ pos: Math.min(dC, ESC.total), escoba: true });
       if (lejos > -9 && !(S.rutaHecha && !E.cogido)) furgo = { d: lejos, lado: camaraYo() === "lateral" ? -2.75 : 1.55, v: mov ? 8 : 0 };
-      const ce = $("rv-esp"); if (ce && ce.offsetParent) { const [ex, eW, eH] = lienzo(ce); MU.espejo(ex, eW, eH, E.cogido || lejos > 2 || S.t + E.t0 < 1 ? null : -lejos, E.m, performance.now() / 1000, ESC.tema); }
+      const ce = $("rv-esp"); if (ce && ce.offsetParent) { const atras = E.cogido || lejos > 2 || S.t + E.t0 < 1 ? null : -lejos; if (USA3D && M3) retro = { lienzo: ce, dist: atras }; else { const [ex, eW, eH] = lienzo(ce); MU.espejo(ex, eW, eH, atras, E.m, performance.now() / 1000, ESC.tema); } }
     }
     VIS.fase += mov ? (S.vivo.cad || 0) / 60 * Math.PI * 2 * dt : 0;
     const fp = S.sel && S.sel.ruta ? fantasmaEn(S.t + extra) : null;
     if (fp != null) { otros.push({ d: fp - pos, lado: .9, color: "#9cc3df", nombre: "Your last time", fase: performance.now() / 1000 * 9, alfa: .45, fantasma: true, estilo: { diseno: "liso", bici: "#9cc3df", casco: "#cfe3f1", culote: "#5e86a3", piel: "#cfe3f1", calcetin: "#cfe3f1", zapatilla: "#cfe3f1" } }); otrosMapa.push({ pos: fp, fantasma: true }); }
     if (USA3D && M3) {
-      let etq = null; try { etq = M3.dibujar({ pos: Math.max(0, pos), otros, escoba: furgo, ladoYo: LADO_YO, fase: VIS.fase, v: V.v, dt, camara: camaraYo(), yo: { ...ciclistaYo(), esfuerzo: lim(S.vivo.p / Math.max(FTP, 1), .4, 1.6) } }); } catch (err) { console.warn("3d", err); USA3D = false; activar3d(); }
+      let etq = null; try { etq = M3.dibujar({ pos: Math.max(0, pos), otros, escoba: furgo, espejo: retro, ladoYo: LADO_YO, fase: VIS.fase, v: V.v, dt, camara: camaraYo(), yo: { ...ciclistaYo(), esfuerzo: lim(S.vivo.p / Math.max(FTP, 1), .4, 1.6) } }); } catch (err) { console.warn("3d", err); USA3D = false; activar3d(); }
       $("rv-carga").hidden = !!etq || !USA3D; MT.superponer(x, W, H, ESC, { pos: Math.max(0, pos), otrosMapa }, etq || []);
       return;
     }

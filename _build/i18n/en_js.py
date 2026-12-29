@@ -4336,3 +4336,7 @@ TJ.update({
 })
 NO.update(["700 11px Inter,sans-serif", "rf-nube ya", "ultima vez", "sb-{0}-auth-token", "clave,datos,actualizado"])
 RAW_JS += [('aria-label="Tono de piel ${i + 1}"', 'aria-label="Skin tone ${i + 1}"')]
+
+# 29-dic-2026: ritmo de natación sin descansos y fotos de los recorridos
+TJ.update({', <b>{0} /100 m</b> sin contar los descansos': ', <b>{0} /100 m</b> not counting rests', 'RITMO NADANDO': 'SWIM PACE', 'SWIM PACE': 'SWIM PACE', 'Descansos': 'Rest', 'Nadando': 'Swimming', 'nadando ': 'swimming ', ' con-foto': ' con-foto',
+    '{0}<p class="k">Vas a hacer</p><h2>{1}</h2>\n      {2}\n      {3}\n      {4}{5}{6}\n      {7}': '{0}<p class="k">Up next</p><h2>{1}</h2>\n      {2}\n      {3}\n      {4}{5}{6}\n      {7}'})

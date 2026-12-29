@@ -93,27 +93,29 @@ export function fabrica(MOD, { movil, sombras }) {
     const nb = o.tu && !movil ? [0, 0] : [1, 1], malla = new THREE.SkinnedMesh(geo(s, nb[0], nb[1]), mat); malla.bindMode = "detached"; malla.bind(sk, new THREE.Matrix4()); malla.bindMode = "detached"; malla.boundingSphere = new THREE.Sphere(new V3(0, .85, 0), 1.35); malla.castShadow = !!sombras && !fantasma; malla.receiveShadow = !!sombras; bici.add(malla);
     const ms = new THREE.MeshBasicMaterial({ map: sombraT, transparent: true, opacity: fantasma ? .15 : sombras ? .5 : .8, depthWrite: false }), so = new THREE.Mesh(sombraG, ms); so.rotation.x = -Math.PI / 2; so.scale.set(.34, 1.0, 1); so.position.y = .012; G.add(so);
     const base = o.alfa != null ? o.alfa : 1; if (base < 1) { mat.transparent = true; mat.opacity = base; }
-    return { G, bici, malla, sk, M, mat, s, D, tu: !!o.tu, base, alfa: base, giro: 0, rad: 0, pie: 0, inc: 0, fAnt: null, quieto: 0, lod: nb.join(""), fr: Math.floor(Math.random() * 3) };
+    return { G, bici, malla, sk, M, mat, s, D, tu: !!o.tu, base, alfa: base, giro: 0, rad: 0, pie: 0, inc: 0, fAnt: null, quieto: 0, az: Math.random() * 3, tr: Math.random() * 6.28, ef: null, alto: false, q: 0, tq: -1e9, lod: nb.join(""), fr: Math.floor(Math.random() * 3) };
   }
-  function detalle(c, dist) {   /* menos triángulos cuanto más lejos */
-    let t; if (c.tu) t = dist < 7 ? (movil ? "10" : "00") : dist < 14 ? "11" : "21"; else t = dist < 5 && !movil ? "01" : dist < 20 ? "11" : "21";
+  function detalle(c, dist) {   /* menos triángulos cuanto más lejos; con margen, para que no cambie de ida y vuelta justo en el límite */
+    if (c.dl && Math.abs(dist / c.dl - 1) < .06) return; c.dl = dist; let t; if (c.tu) t = dist < 7 ? (movil ? "10" : "00") : dist < 14 ? "11" : "21"; else t = dist < 5 && !movil ? "01" : dist < 20 ? "11" : "21";
     if (movil && c.tu && dist < 7) t = "00".replace("00", "01"); if (t !== c.lod) { c.lod = t; c.malla.geometry = geo(c.s, +t[0], +t[1]); }
   }
   /* e: fase de las bielas, dt, v (m/s), esfuerzo (1 = umbral), g pendiente, curva */
   function mueve(c, e) {
-    const D = c.D, M = c.M, f = e.fase || 0, dt = e.dt, ef = lim(e.esfuerzo || .8, .3, 1.7), t = performance.now() / 1000 + c.fr * 1.7;
+    const D = c.D, M = c.M, f = e.fase || 0, dt = e.dt, t = performance.now() / 1000 + c.az * 1.7, eo = lim(e.esfuerzo || .8, .3, 1.7);
+    /* c.az es fijo en cada ciclista (que no se muevan todos a la vez); c.fr solo cuenta fotogramas. El esfuerzo entra poco a poco: los vatios bailan y el cuerpo no */
+    if (c.ef == null) c.ef = eo; c.ef += (eo - c.ef) * Math.min(1, dt * 1.2); const ef = c.ef;
     const cad = c.fAnt == null ? 0 : lim((f - c.fAnt) / Math.max(dt, .001), 0, 14); c.fAnt = f; c.quieto += ((cad > .5 ? 1 : 0) - c.quieto) * Math.min(1, dt * 3);
     /* de pie en lo más duro, a ratos */
-    const quiere = c.quieto > .5 && (e.g > .085 || ef > 1.28) && Math.sin(t * .23 + c.fr * 2.1) > -.15 ? 1 : 0; c.pie += (quiere - c.pie) * Math.min(1, dt * 1.6); const P = c.pie * c.pie * (3 - 2 * c.pie);
-    const va = c.quieto * (.6 + ef * .5), sf = Math.sin(f), cf = Math.cos(f), res = Math.sin(t * (1.6 + ef * .9)) * .006;
-    /* la bici va de lado a lado cuando te levantas y se tumba un poco en las curvas */
-    c.inc += (lim((e.curva || 0) * (e.v || 0) * (e.v || 0) / 9.8, -.3, .3) - c.inc) * Math.min(1, dt * 3); const vaiven = -cf * (.010 * va + .105 * P * c.quieto); c.bici.rotation.z = -c.inc + vaiven;
+    c.alto = e.g > (c.alto ? .07 : .085) || ef > 1.28; const quiere = c.quieto > .5 && c.alto && Math.sin(t * .23 + c.az * 2.1) > -.15 ? 1 : 0; if (quiere !== c.q && Math.abs(t - c.tq) > 3) { c.q = quiere; c.tq = t; } c.pie += (c.q - c.pie) * Math.min(1, dt * 1.6); const P = c.pie * c.pie * (3 - 2 * c.pie);
+    const va = c.quieto * (.6 + ef * .5), sf = Math.sin(f), cf = Math.cos(f), res = Math.sin(c.tr += dt * (1.6 + ef * .9)) * .006;
+    /* al levantarte, la bici se inclina hacia el lado contrario de la pierna que empuja y el cuerpo se queda casi quieto encima; en las curvas se tumba un poco */
+    c.inc += (lim((e.curva || 0) * (e.v || 0) * (e.v || 0) / 9.8, -.3, .3) - c.inc) * Math.min(1, dt * 3); const vaiven = cf * (.004 * va + .100 * P * c.quieto); c.sube = P; c.bici.rotation.z = -c.inc + vaiven;
     /* bici */
     c.giro += (e.v || 0) * dt / .339; c.rad += Math.min((e.v || 0) / .339, 7.5) * dt; M[19].identity(); gira(M[20], null, EJE[0], c.giro); gira(M[21], null, EJE[1], c.giro); gira(M[22], null, BB, f); gira(M[25], null, EJE[0], c.rad); gira(M[26], null, EJE[1], c.rad);
     /* cadera, espalda y cabeza */
-    const hx = (cf * .006 * va) + cf * .030 * P, hy = P * (.050 + .012 * Math.cos(2 * f)) - .002 * va * Math.cos(2 * f), hz = P * .215;
-    gira(M[0], null, D.hc, -P * .16 + .010 * sf * sf * va, -vaiven * .8 * P + cf * .022 * va, sf * .025 * va); M[0].premultiply(_t.makeTranslation(hx, hy, hz));
-    gira(M[1], M[0], D.lumbar, -P * .05 + res * .8, -cf * .012 * va); gira(M[2], M[1], D.pecho, P * .06 + res, -cf * .010 * va - vaiven * .3 * P, -sf * .018 * va); gira(M[3], M[2], D.cuello, P * .06 - res + .02 * Math.sin(t * .7), cf * .012 * va); gira(M[4], M[3], D.cabeza, P * .07 - res + .025 * Math.sin(t * .43), cf * .010 * va, .05 * Math.sin(t * .31) * Math.sin(t * .17));
+    const hx = cf * .006 * va + P * (cf * .022 + vaiven * (D.hc.y + .05)), hy = P * (.050 + .012 * Math.cos(2 * f)) - .002 * va * Math.cos(2 * f), hz = P * .215;
+    gira(M[0], null, D.hc, -P * .16 + .010 * sf * sf * va, -vaiven * .95 * P + cf * .022 * va * (1 - P), sf * .025 * va); M[0].premultiply(_t.makeTranslation(hx, hy, hz));
+    gira(M[1], M[0], D.lumbar, -P * .05 + res * .8, -cf * .012 * va); gira(M[2], M[1], D.pecho, P * .06 + res, -cf * .010 * va * (1 - P), -sf * .018 * va); gira(M[3], M[2], D.cuello, P * .06 - res + .02 * Math.sin(t * .7), cf * .012 * va); gira(M[4], M[3], D.cabeza, P * .07 - res + .025 * Math.sin(t * .43), cf * .010 * va, .05 * Math.sin(t * .31) * Math.sin(t * .17));
     for (const o of D.L) { const B = o.base;
       /* pierna: el pie va con el pedal; la punta baja al subir la pierna */
       const fi = f + (o.s > 0 ? 0 : Math.PI), py = -BIELA * Math.cos(fi), pz = -BIELA * Math.sin(fi), gp = (1 - pz / BIELA) * .13 + (-py / BIELA + 1) * .035 + P * .12;

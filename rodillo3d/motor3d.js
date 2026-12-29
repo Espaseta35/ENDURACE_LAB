@@ -7,8 +7,8 @@ import { EffectComposer } from "/rodillo3d/jsm/postprocessing/EffectComposer.js"
 import { RenderPass } from "/rodillo3d/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "/rodillo3d/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "/rodillo3d/jsm/postprocessing/OutputPass.js";
-import { cargarModelo, fabrica } from "/rodillo3d/ciclista.js?v=1";
-import { crearPaisaje } from "/rodillo3d/paisaje.js?v=2";
+import { cargarModelo, fabrica } from "/rodillo3d/ciclista.js?v=2";
+import { crearPaisaje } from "/rodillo3d/paisaje.js?v=3";
 
 const MODELO = await cargarModelo("/rodillo3d/ciclistas.bin?v=1");
 const SEG = 5, EXA = 1.5, ANCHO = 3.6, GIRO = .006, COLA = 300;   /* COLA: la carretera sigue 1,5 km después de la meta */
@@ -75,6 +75,18 @@ export function crear(lienzo) {
     const on = Math.floor(performance.now() / 260) % 2; furgo.luces.forEach((l, k) => l.material.color.set(k === on ? "#ffc21a" : "#5a4210"));
   }
 
+  /* ---------- El retrovisor: la misma carretera, mirando hacia atrás ---------- */
+  const cam2 = new THREE.PerspectiveCamera(30, 2, .3, 6000); let turno = 0;
+  function retrovisor(q, e, mio) {
+    if (turno++ % (movil ? 6 : 3)) return; const c = q.lienzo, w = c.clientWidth, h = c.clientHeight; if (!w || !h) return; const dpr = Math.min(2, window.devicePixelRatio || 1), pr = renderer.getPixelRatio(), an = Math.min(lienzo.width, Math.round(w * dpr)), al = Math.min(lienzo.height, Math.round(h * dpr));
+    const hay = q.dist != null, cerca = hay ? lim(q.dist, 6, 320) : 0, antes = furgo && furgo.G.visible; if (hay) moverFurgo(e.pos, { d: -cerca, lado: .9 }); else if (furgo) furgo.G.visible = false;
+    const p = enRuta(e.pos), b = enRuta(e.pos - 26); cam2.position.set(p.x, p.y + 1.7, p.z); cam2.lookAt(b.x, b.y + 1.0, b.z); if (cam2.aspect !== w / h) { cam2.aspect = w / h; cam2.updateProjectionMatrix(); }
+    const vis = mio.G.visible, au = renderer.shadowMap.autoUpdate; mio.G.visible = false; renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(null); renderer.setViewport(0, 0, an / pr, al / pr); renderer.setScissor(0, 0, an / pr, al / pr); renderer.setScissorTest(true); renderer.render(escena, cam2);
+    if (c.width !== an || c.height !== al) { c.width = an; c.height = al; } const x = c.getContext("2d"); x.setTransform(-1, 0, 0, 1, an, 0); x.drawImage(lienzo, 0, lienzo.height - al, an, al, 0, 0, an, al); x.setTransform(1, 0, 0, 1, 0, 0);
+    if (hay && furgo && Math.floor(performance.now() / 260) % 2) { const v = furgo.G.position.clone(); v.y += 2.3; v.project(cam2); if (v.z < 1) { const X = (1 - v.x) / 2 * an, Y = (1 - v.y) / 2 * al, r = Math.max(5 * dpr, al * 1.5 / cerca), g = x.createRadialGradient(X, Y, 0, X, Y, r * 2); g.addColorStop(0, "rgba(255,190,30,.85)"); g.addColorStop(1, "rgba(255,180,0,0)"); x.fillStyle = g; x.fillRect(0, 0, an, al); } }
+    renderer.setScissorTest(false); renderer.setViewport(0, 0, lienzo.width / pr, lienzo.height / pr); renderer.shadowMap.autoUpdate = au; mio.G.visible = vis; if (furgo) furgo.G.visible = !!antes; if (e.escoba) moverFurgo(e.pos, e.escoba);
+  }
+
   /* ---------- Dibujar ---------- */
   let lento = .016, plano = 0, tPlano = 0;
   function tamano() { const W = lienzo.clientWidth, H = lienzo.clientHeight; if (!W || !H) return null; const r = renderer.getPixelRatio(); if (lienzo.width !== Math.floor(W * r) || lienzo.height !== Math.floor(H * r)) { renderer.setSize(W, H, false); composer.setPixelRatio(r); composer.setSize(W, H); camara.aspect = W / H; camara.updateProjectionMatrix(); } return [W, H]; }
@@ -100,7 +112,8 @@ export function crear(lienzo) {
   const CAMS = { detras: [-3.5, 1.75, .62, 7, .85, .1], cerca: [-2.0, 1.35, .42, 5, .9, .05], lateral: [.15, 1.1, 3.0, .35, .92, 0], alta: [-8.5, 6.2, .4, 9, .6, 0], frente: [4.3, 1.35, .95, -1.4, 1.0, 0], ojos: [.46, 1.60, 0, 2.7, .55, 0], baja: [-2.4, .42, .85, 4, 1.0, 0], dron: [16, 9, 13, 0, .8, 0], rueda: [1.9, .55, 1.15, -.4, .75, 0], cuneta: [10, 1.2, 5.6, 0, 1.0, 0] }, CINE = ["detras", "cuneta", "lateral", "dron", "frente", "baja", "rueda", "alta"];
   function dibujar(e) {
     if (!mundo) return null; const Z = tamano(); if (!Z) return null; const [W, H] = Z;
-    if (!mundo.R.vuelta) e = { ...e, pos: Math.min(e.pos, (mundo.N - 64) * SEG) };
+    /* en la salida te adelanta 9 m, que se van perdiendo al rodar: si no, la cámara no tiene sitio detrás y no se te ve en la cuenta atrás */
+    if (!mundo.R.vuelta) e = { ...e, pos: Math.min(e.pos + 9 * Math.exp(-Math.max(0, e.pos) / 30), (mundo.N - 64) * SEG) };
     const dt = Math.min(e.dt || .016, .1), vistos = new Set(); afina(e.dt || .016); if (cartel && performance.now() - tCartel > 500) { tCartel = performance.now(); cartel.textContent = `${Math.round(1 / lento)} fps · x${ratio.toFixed(2)}`; }
     const yo = "__yo", Y = e.yo || {}, sig = Y.maillot + Y.casco + Y.cuerpo + Y.piel;
     if (!ciclistas.has(yo) || ciclistas.get(yo).sig !== sig) { if (ciclistas.has(yo)) { escena.remove(ciclistas.get(yo).G); FAB.libera(ciclistas.get(yo)); } const mai = Y.maillot || "#ff5b1f", c = FAB.nuevo({ tu: true, logo: true, diseno: "lateral", acento: "#111216", bici: "#1c1d22", maillot: mai, casco: Y.casco, cuerpo: Y.cuerpo, piel: Y.piel }); c.sig = sig; escena.add(c.G); ciclistas.set(yo, c); }
@@ -122,7 +135,10 @@ export function crear(lienzo) {
     /* la cámara sigue la curva: su sitio y su mira salen de la propia carretera */
     const en = (a, l, y) => { const q = enRuta(e.pos + a), t = Math.max(-1, Math.min(1, a / 8)); return new THREE.Vector3(q.x + Math.cos(q.a) * (ladoYo + l), q.y + y, q.z + Math.sin(q.a) * (ladoYo + l)); };
     const cp = en(cc[0], cc[2], cc[1]), cm = en(cc[3], cc[5], cc[4]); cp.y += Math.sin(ahora * .9) * .012 + Math.sin(ahora * 7) * .003 * Math.min(1, (e.v || 0) / 10);
-    if (modo === "ojos") { mio.malla.updateWorldMatrix(true, false); cp.set(0, 1.61, -.075).applyMatrix4(mio.malla.matrixWorld); cp.x += nx * Math.sin(e.fase || 0) * .008; }
+    if (modo === "ojos") {   /* donde están tus ojos, sin el balanceo de la bici: la cabeza se mantiene quieta */
+      const q = new THREE.Vector3(0, 1.61, -.075).applyMatrix4(mio.M[4]), giro = mio.bici.rotation.z, s = mio.oy == null ? 1 : Math.min(1, dt * 2); mio.oy = (mio.oy || 0) + (q.y - (mio.oy || 0)) * s; mio.oz = (mio.oz || 0) + (q.z - (mio.oz || 0)) * s;
+      mio.bici.rotation.z = 0; mio.malla.updateWorldMatrix(true, false); cp.set(0, mio.oy, mio.oz).applyMatrix4(mio.malla.matrixWorld); mio.bici.rotation.z = giro; mio.malla.updateWorldMatrix(true, false); cp.x += nx * Math.sin(e.fase || 0) * .008;
+    }
     if (modo === "dron" || modo === "cuneta" || modo === "alta") { const lib = mundo.suelo(cp.x, cp.z) + (modo === "cuneta" ? 1.0 : 2.5); if (cp.y < lib) cp.y = lib; }
     const fov = (modo === "ojos" ? 76 : modo === "frente" || modo === "rueda" ? 42 : modo === "lateral" ? 46 : 54) + lim((e.v || 0) * .28, 0, 9) * (W < H ? 1.6 : 1); if (Math.abs(camara.fov - fov) > .05) { camara.fov += (fov - camara.fov) * (camPos ? Math.min(1, dt * 2) : 1); camara.updateProjectionMatrix(); }
     if (camModo !== modo) { camModo = modo; camPos = null; }
@@ -134,10 +150,11 @@ export function crear(lienzo) {
     pasoEscena.scene = escena; pasoEscena.camera = camara; renderer.info.reset();
     /* la primera vez, la gráfica prepara los materiales por detrás para no congelar la pantalla */
     if (!listo) {
-      const L = listo = { ok: false }, ya = () => { L.ok = true; }, tenue = FAB.nuevo({ maillot: "#9cc3df", alfa: .45, fantasma: true }); escena.add(tenue.G); ciclistas.set("__tenue", tenue); if (e.escoba && !furgo) furgo = nuevaFurgo();
+      const L = listo = { ok: false }, ya = () => { L.ok = true; }, tenue = FAB.nuevo({ maillot: "#9cc3df", alfa: .45, fantasma: true }); escena.add(tenue.G); ciclistas.set("__tenue", tenue); if ((e.escoba || e.espejo) && !furgo) furgo = nuevaFurgo();
       const antes = renderer.getRenderTarget(); renderer.setRenderTarget(rtC); try { renderer.compileAsync(escena, camara).then(ya, ya); } catch (err) { ya(); } renderer.setRenderTarget(antes); setTimeout(ya, 8000);
     }
     if (!listo.ok) return null;
+    if (e.espejo) retrovisor(e.espejo, e, mio);
     composer.render(dt);
     const out = [], _a = new THREE.Vector3();
     for (const l of etiquetas) { _a.copy(l.c.G.position); _a.y += 1.92; _a.project(camara); if (_a.z < 1 && _a.z > -1 && Math.abs(_a.x) < 1.1 && _a.y > -1.1 && _a.y < 1.1) out.push({ X: (_a.x + 1) / 2 * W, Y: (1 - _a.y) / 2 * H, t: l.n, fan: l.fan, real: l.real, d: l.d }); }

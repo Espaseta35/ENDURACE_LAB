@@ -59,7 +59,7 @@
       case "walk": pon(...DES); if (usaDist) pon(L("RITMO MEDIO", "AVG PACE"), ritmo(1000) + " /km"); pon(...FC); break;
       case "bike": pon(...VEL); pon(...POT); pon(...DES); pon(...FC); break;
       case "indoor": pon(...POT); pon(...FC); if (m >= 1000) pon(...DIST); pon(...KC); break;
-      case "swim": if (usaDist) pon(L("RITMO MEDIO", "AVG PACE"), ritmo(100) + " /100m"); pon(...FC); pon(...KC); break;
+      case "swim": { const n = window.Nado && Nado.segundos(a); if (usaDist && n) pon(L("SWIM PACE", "SWIM PACE"), mmss(n / (m / 100)) + " /100m"); } pon(...FC); pon(...KC); break;
       case "row": case "paddle": if (usaDist) pon(t.c === "row" ? L("RITMO / 500 M", "PACE / 500 M") : L("VELOCIDAD", "SPEED"), t.c === "row" ? ritmo(500) : VEL[1]); pon(...FC); pon(...POT); break;
       case "xc": pon(...VEL); pon(...DES); pon(...FC); break;
       case "ski": pon(...DES); pon(...DIST); pon(...FCX); break;

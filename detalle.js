@@ -76,8 +76,9 @@
     const cadU = t === "run" ? "pasos/min" : t === "bike" ? "rpm" : t === "swim" ? "brazadas/min" : "";
     if (+a.metros > 0) pon("Distancia", t === "swim" ? num(a.metros) + " m" : num(a.metros / 1000, 2) + " km");
     if (a.segundos) pon("Tiempo", hms(a.segundos));
-    if (a.movimiento && a.movimiento < a.segundos - 30) pon("En movimiento", hms(a.movimiento));
-    const vm = +a.vel_media || (+a.metros && +a.segundos ? a.metros / a.segundos : 0);
+    if (t !== "swim" && a.movimiento && a.movimiento < a.segundos - 30) pon("En movimiento", hms(a.movimiento));
+    const nado = t === "swim" && window.Nado ? Nado.segundos(a, det && det.series) : null, vm = t === "swim" ? (nado ? a.metros / nado : 0) : +a.vel_media || (+a.metros && +a.segundos ? a.metros / a.segundos : 0);
+    if (nado && nado < a.segundos - 15) { pon("Nadando", hms(nado)); pon("Descansos", hms(a.segundos - nado)); }
     if (vm) pon(t === "bike" ? "Velocidad media" : "Ritmo medio", t === "bike" ? num(vm * 3.6, 1) + " km/h" : t === "swim" ? ritmo(vm, 100) + " /100 m" : t === "run" ? ritmo(vm) + " /km" : num(vm * 3.6, 1) + " km/h");
     if (+a.vel_max) pon(t === "bike" ? "Velocidad máx." : "Ritmo máx.", t === "bike" || t === "otro" ? num(a.vel_max * 3.6, 1) + " km/h" : t === "swim" ? ritmo(a.vel_max, 100) + " /100 m" : ritmo(a.vel_max) + " /km");
     if (a.fc_media) pon("Pulso medio", a.fc_media + " ppm");
@@ -108,7 +109,7 @@
       if (t === "run" || t === "swim") {
         const por = t === "swim" ? 100 : 1000, P = s.v.map(v => v > (t === "swim" ? .3 : 1) ? por / v : null);
         const lim = (() => { const ok = P.filter(x => x).sort((x, y) => x - y); return ok[Math.floor(ok.length * .97)] || null; })();
-        G.push(grafica("Ritmo", X, P.map(x => x && lim && x > lim ? null : x), { u: t === "swim" ? "/100 m" : "/km", c: "rit", inv: true, f: "ritmo", fmt: hms, xu, media: +a.metros && +a.segundos ? por / (a.metros / a.segundos) : null }));
+        G.push(grafica("Ritmo", X, P.map(x => x && lim && x > lim ? null : x), { u: t === "swim" ? "/100 m" : "/km", c: "rit", inv: true, f: "ritmo", fmt: hms, xu, media: t === "swim" ? (n => n ? n / a.metros * 100 : null)(window.Nado && Nado.segundos(a, s)) : +a.metros && +a.segundos ? por / (a.metros / a.segundos) : null }));
       } else G.push(grafica("Velocidad", X, s.v.map(v => v == null ? null : v * 3.6), { u: "km/h", c: "vel", fmt: v => num(v, 1), xu, min: 0 }));
     }
     if (s.pot) G.push(grafica("Potencia", X, s.pot, { u: "W", c: "pot", fmt: v => num(v), xu, min: 0 }));
@@ -117,9 +118,10 @@
   }
 
   function vueltas(a, det) {
-    const V = det && det.vueltas; if (!Array.isArray(V) || V.length < 2) return "";
-    const t = tipo(a.deporte), conPot = V.some(v => v.pot), conFc = V.some(v => v.fc);
-    const rit = v => !v.v ? "–" : t === "bike" ? num(v.v * 3.6, 1) + " km/h" : t === "swim" ? ritmo(v.v, 100) + " /100 m" : ritmo(v.v) + " /km";
+    let V = det && det.vueltas; if (!Array.isArray(V) || V.length < 2) return "";
+    const t = tipo(a.deporte); if (t === "swim" && window.Nado) { const n = Nado.vueltas(V, det.series); V = V.map((v, i) => ({ ...v, nado: n[i], v: v.v || .01, s: n[i] || v.s })); }
+    const conPot = V.some(v => v.pot), conFc = V.some(v => v.fc);
+    const rit = v => !v.v ? "–" : t === "bike" ? num(v.v * 3.6, 1) + " km/h" : t === "swim" ? (v.nado ? ritmo(v.m / v.nado, 100) + " /100 m" : v.m > 0 ? "–" : "Descanso") : ritmo(v.v) + " /km";
     return `<div class="dt-vt"><table><thead><tr><th>Vuelta</th><th>Tiempo</th><th>Distancia</th><th>${t === "bike" ? "Velocidad" : "Ritmo"}</th>${conFc ? "<th>Pulso</th>" : ""}${conPot ? "<th>Potencia</th>" : ""}</tr></thead><tbody>
       ${V.map((v, i) => `<tr><td>${i + 1}</td><td>${hms(v.s)}</td><td>${v.m != null ? (t === "swim" ? num(v.m) + " m" : num(v.m / 1000, 2) + " km") : "–"}</td><td>${rit(v)}</td>${conFc ? `<td>${v.fc || "–"}</td>` : ""}${conPot ? `<td>${v.pot ? v.pot + " W" : "–"}</td>` : ""}</tr>`).join("")}</tbody></table></div>`;
   }

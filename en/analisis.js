@@ -67,7 +67,7 @@
     const p = (u.user_metadata && u.user_metadata.perfil) || {};
     let S = e.data && e.data.csv ? leerCSV(e.data.csv).filter(s => s.f >= desde) : [];
     for (const g of a.data || []) {
-      const s = { f: g.fecha, t: deporte(g.deporte), tipo: g.deporte || "", n: g.titulo || g.nombre || "", h: (g.segundos || 0) / 3600, km: (g.metros || 0) / 1000, hr: g.fc_media || 0, hrMax: g.fc_max || 0, pw: g.potencia || 0, sube: g.desnivel || 0, tss: 0, z: null, id: g.summary_id, aid: g.activity_id || null, cad: g.cad_media || 0, cinta: /TREADMILL|INDOOR|VIRTUAL/i.test(g.deporte || ""), src: "garmin" };
+      const s = { f: g.fecha, t: deporte(g.deporte), tipo: g.deporte || "", n: g.titulo || g.nombre || "", h: (g.segundos || 0) / 3600, km: (g.metros || 0) / 1000, hr: g.fc_media || 0, hrMax: g.fc_max || 0, pw: g.potencia || 0, sube: g.desnivel || 0, tss: 0, z: null, id: g.summary_id, aid: g.activity_id || null, nado: window.Nado && /SWIM/i.test(g.deporte || "") ? Nado.segundos(g) : null, cad: g.cad_media || 0, cinta: /TREADMILL|INDOOR|VIRTUAL/i.test(g.deporte || ""), src: "garmin" };
       if (!(s.h > 0)) continue;
       const igual = S.find(x => x.f === s.f && x.t === s.t && Math.abs(x.h - s.h) * 60 <= 3 && !(rod(x) && rod(s)));
       if (igual) { igual.id = s.id; igual.aid = s.aid; igual.cad = s.cad; igual.cinta = s.cinta; igual.hrMax = igual.hrMax || s.hrMax; igual.sube = s.sube; } else S.push(s);
@@ -117,7 +117,7 @@
     let res = `${nom}: <b>${hm(s.h)}</b>`;
     if (s.km > 0) res += s.t === "swim" ? `, <b>${n0(s.km * 1000)} m</b>` : `, <b>${n1(s.km)} km</b>`;
     if (s.t === "run" && ritmo) res += ` at <b>${mmss(ritmo)} /km</b>`;
-    if (s.t === "swim" && s.km > 0) res += ` (${mmss(ritmo / 10)} /100 m)`;
+    if (s.t === "swim" && s.km > 0 && s.nado) res += s.nado < s.h * 3600 - 15 ? `, <b>${mmss(s.nado / s.km / 10)} /100 m</b> not counting rests` : ` a <b>${mmss(s.nado / s.km / 10)} /100 m</b>`;
     if (s.t === "bike" && s.km > 0) res += ` at <b>${n1(s.km / s.h)} km/h</b>`;
     if (s.hr) res += `, average heart rate <b>${n0(s.hr)} bpm</b>`;
     if (s.pw) res += `, <b>${n0(s.pw)} W</b> average`;

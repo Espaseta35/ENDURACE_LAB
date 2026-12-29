@@ -44,10 +44,11 @@
     return best;
   }
   /* Menor tiempo para cubrir una distancia (m) */
-  function mejorTiempo(t, d, D) {
+  function mejorTiempo(t, d, D, largos) {   /* largos: en piscina la distancia sube de largo en largo; se cuenta desde que tocas la pared */
     if (!d || d[d.length - 1] - d[0] < D) return null;
     let best = null, j = 0;
     for (let i = 0; i < d.length; i++) {
+      if (largos && i && !(d[i] > d[i - 1])) continue;
       while (j < d.length && d[j] - d[i] < D) j++;
       if (j >= d.length) break;
       const s = t[j] - t[i]; if (s > 0 && (best == null || s < best)) best = s;
@@ -66,11 +67,12 @@
     const avgP = s.pot ? media(s.pot.map(x => x || 0), dt) : null;
     if (s.pot && avgP > 0) { out.np = np(t, s.pot); out.avgP = avgP; out.vi = out.np && out.np / avgP; out.kj = avgP * (a.segundos || t[t.length - 1]) / 1000; }
     /* Carga (TSS) e intensidad (IF): potencia > pulso > ritmo, como el resto de la web */
-    const fcm = a.fc_media || (s.fc ? media(s.fc, dt) : null), vel = a.vel_media || (a.metros && a.segundos ? a.metros / a.segundos : null);
+    const fcm = a.fc_media || (s.fc ? media(s.fc, dt) : null), nado = tipo === "swim" && window.Nado ? Nado.segundos(a, s) : null, vel = tipo === "swim" ? (nado ? a.metros / nado : null) : a.vel_media || (a.metros && a.segundos ? a.metros / a.segundos : null);
     if (tipo === "bike" && out.np && ftp) { out.IF = out.np / ftp; out.metodo = "normalized power and your FTP"; }
     else if (fcm && max && rep && max - rep > 40) { const lthr = rep + .88 * (max - rep); out.IF = (fcm - rep) / (lthr - rep); out.metodo = "your average heart rate and threshold heart rate"; }
     else if (tipo === "run" && vel && um) { out.IF = vel / (1000 / um); out.metodo = "your average pace and threshold pace"; }
     if (out.IF > 0) { out.IF = Math.max(.3, Math.min(1.3, out.IF)); out.tss = h * out.IF * out.IF * 100; }
+    out.nado = nado;
     /* TRIMP de Banister */
     if (okFc) out.trimp = s.fc.reduce((tot, x, i) => { if (!(x > 0)) return tot; const r = Math.max(0, Math.min(1, (x - rep) / (max - rep))); return tot + dt[i] / 60 * r * .64 * Math.exp(1.92 * r); }, 0);
     /* Desacoplamiento aeróbico: rendimiento por latido, primera mitad frente a la segunda */
@@ -84,7 +86,7 @@
     /* Mejores marcas */
     out.marcas = [];
     if (s.pot && avgP > 0) [[5, "5 s"], [60, "1 min"], [300, "5 min"], [1200, "20 min"], [3600, "60 min"]].forEach(([w, n]) => { const v = mejorMedia(t, s.pot, w); if (v) out.marcas.push(["Power " + n, num(v) + " W", w === 1200 && ftp ? `${num(v / ftp * 100)} % of your FTP` : ""]); });
-    if ((tipo === "run" || tipo === "swim") && s.d) (tipo === "swim" ? [[100, "100 m"], [400, "400 m"], [1000, "1000 m"]] : [[1000, "1 km"], [5000, "5 km"], [10000, "10 km"], [21097, "Half marathon"]]).forEach(([D, n]) => { const v = mejorTiempo(t, s.d, D); if (v) out.marcas.push(["Best " + n, X().hms(v), tipo === "swim" ? X().hms(v / D * 100) + " /100 m" : X().hms(v / D * 1000) + " /km"]); });
+    if ((tipo === "run" || tipo === "swim") && s.d) (tipo === "swim" ? [[100, "100 m"], [400, "400 m"], [1000, "1000 m"]] : [[1000, "1 km"], [5000, "5 km"], [10000, "10 km"], [21097, "Half marathon"]]).forEach(([D, n]) => { const v = mejorTiempo(tipo === "swim" && window.Nado && Nado.activo(s) || t, s.d, D, tipo === "swim"); if (v) out.marcas.push(["Best " + n, X().hms(v), tipo === "swim" ? X().hms(v / D * 100) + " /100 m" : X().hms(v / D * 1000) + " /km"]); });
     if (tipo === "bike" && s.v) [[300, "5 min"], [1200, "20 min"]].forEach(([w, n]) => { const v = mejorMedia(t, s.v, w); if (v) out.marcas.push(["Speed " + n, num(v * 3.6, 1) + " km/h", ""]); });
     if (s.fc) [[300, "5 min"], [1200, "20 min"]].forEach(([w, n]) => { const v = mejorMedia(t, s.fc, w); if (v) out.marcas.push(["Avg HR " + n, num(v) + " bpm", max ? `${num(v / max * 100)} % of your max` : ""]); });
     return out;
@@ -112,8 +114,9 @@
   function resumen(a, c) {
     const t = X().tipo(a.deporte), T = [];
     if (+a.metros > 0) T.push(tile("Distance", t === "swim" ? num(a.metros) + " m" : num(a.metros / 1000, 2) + " km"));
-    if (a.segundos) T.push(tile("Time", X().hms(a.segundos), a.movimiento && a.movimiento < a.segundos - 30 ? "moving " + X().hms(a.movimiento) : ""));
-    const v = +a.vel_media || (+a.metros && +a.segundos ? a.metros / a.segundos : 0);
+    const nado = t === "swim" && window.Nado ? (c && c.nado || Nado.segundos(a)) : null;
+    if (a.segundos) T.push(tile("Time", X().hms(a.segundos), nado ? (nado < a.segundos - 15 ? "swimming " + X().hms(nado) : "") : a.movimiento && a.movimiento < a.segundos - 30 ? "moving " + X().hms(a.movimiento) : ""));
+    const v = t === "swim" ? (nado ? a.metros / nado : 0) : +a.vel_media || (+a.metros && +a.segundos ? a.metros / a.segundos : 0);
     if (v) T.push(t === "bike" ? tile("Speed", num(v * 3.6, 1) + " km/h") : t === "swim" ? tile("Pace", X().ritmo(v, 100) + " /100 m") : t === "run" ? tile("Pace", X().ritmo(v) + " /km") : tile("Speed", num(v * 3.6, 1) + " km/h"));
     if (a.fc_media) T.push(tile("Avg HR", a.fc_media + " bpm", a.fc_max ? "max " + a.fc_max : ""));
     if (c && c.np) T.push(tile("Normalized power", num(c.np) + " W", "avg " + num(c.avgP) + " W"));

@@ -116,6 +116,7 @@ async function guardarActividad(userId: string, a: any, gps?: boolean) {
     movimiento: entero(a.movingDurationInSeconds), manual: typeof a.manual === "boolean" ? a.manual : null,
     lat: gps ? real(a.startingLatitudeInDegree) : null, lon: gps ? real(a.startingLongitudeInDegree) : null,
   };
+  if (/SWIM/.test(fila.deporte.toUpperCase()) && fila.movimiento == null) delete (fila as any).movimiento;   /* si ya se calculó con el detalle, no se borra */
   let { error } = await admin.from("garmin_actividades").upsert(fila, { onConflict: "summary_id" });
   if (error && /column/i.test(error.message || "")) {   /* SQL de «más datos» aún sin ejecutar: se guarda lo básico */
     const { vel_media, vel_max, cad_media, cad_max, desnivel_neg, pasos, largos, movimiento, manual, lat, lon, ...basico } = fila;
@@ -127,6 +128,23 @@ async function guardarActividad(userId: string, a: any, gps?: boolean) {
   const { data: e } = await admin.from("calendario").select("id").eq("user_id", userId).eq("fecha", fecha)
     .eq("deporte", familia(fila.deporte)).is("actividad", null).order("id").limit(1);
   if (e?.length) await admin.from("calendario").update({ actividad: fila.summary_id }).eq("id", e[0].id);
+}
+
+/* Natación: segundos nadando acumulados en cada muestra, sin los descansos (igual que nado.js en la web) */
+function nadando(t: number[], d: any[] | null, v: any[] | null): number[] | null {
+  const n = t.length, dt = t.map((x, i) => i ? Math.max(0, x - t[i - 1]) : 0), tot = t[n - 1] - t[0], A = new Array(n).fill(0);
+  const llena = (f: (i: number) => number) => { for (let i = 1; i < n; i++) A[i] = A[i - 1] + f(i); return A; };
+  /* 1. el reloj marca velocidad cero mientras descansas */
+  if (v && v.some(x => x > .3)) { let par = 0; for (let i = 1; i < n; i++) if (v[i] != null && v[i] <= .15) par += dt[i]; if (par > tot * .02 && par < tot * .85) return llena(i => v[i] != null && v[i] <= .15 ? 0 : dt[i]); }
+  if (!d) return null;
+  /* 2. un largo que tarda mucho más que los de al lado lleva dentro un descanso */
+  const T: any[] = []; let a = d.findIndex(x => x != null), quieto = 0; if (a < 0) return null; const ini = a;
+  for (let i = a + 1; i < n; i++) if (d[i] != null && d[i] > d[a]) { T.push({ a, b: i, s: t[i] - t[a], m: d[i] - d[a] }); a = i; }
+  if (T.length < 4) return null; quieto = t[n - 1] - t[a];
+  const q = T.map(x => x.s / x.m), ord = [...q].sort((x, y) => x - y), ref = ord[Math.floor(ord.length * .35)];
+  T.forEach((x, i) => { const al = Math.min(q[i - 1] ?? Infinity, q[i + 1] ?? Infinity); let r = q[i]; if (q[i] > al * 1.35) r = Math.max(al, ref * .8); if (r > ref * 2.2) r = ref; x.n = x.s - r * x.m >= 4 ? r * x.m : x.s; });
+  const F = new Float64Array(n).fill(1); T.forEach(x => { for (let i = x.a + 1; i <= x.b; i++) F[i] = x.n / x.s; }); for (let i = 1; i <= ini; i++) F[i] = 0; if (quieto > 4) for (let i = a + 1; i < n; i++) F[i] = 0;
+  return llena(i => dt[i] * F[i]);
 }
 
 /* ¿Guarda esta persona sus recorridos GPS? (Entrenos → Mi reloj; desactivado por defecto) */
@@ -151,6 +169,10 @@ async function guardarDetalle(userId: string, d: any, gps: boolean) {
     const v = col(campo, dec); if (v) series[k] = v;
   }
   if (!series.cad) { const v = col("bikeCadenceInRPM") || col("swimCadenceInStrokesPerMinute"); if (v) series.cad = v; }
+  /* Natación en piscina: el tiempo nadando de verdad, total y de cada vuelta */
+  const nada = /SWIM/i.test(String(sum.activityType || "")) && !/OPEN/i.test(String(sum.activityType)) && S.length > 5, hay = (k: string) => S.some((x: any) => x[k] != null) ? S.map((x: any) => x[k] == null || !Number.isFinite(+x[k]) ? null : +x[k]) : null;
+  const tS = S.map((x: any) => +x.startTimeInSeconds), nado = nada ? nadando(tS, hay("totalDistanceInMeters"), hay("speedMetersPerSecond")) : null;
+  if (nado && !Number.isFinite(+sum.movingDurationInSeconds) && nado[nado.length - 1] > 60) await admin.from("garmin_actividades").update({ movimiento: Math.round(nado[nado.length - 1]) }).eq("user_id", userId).eq("activity_id", String(aid));
   /* Vueltas: se calculan con las muestras de cada tramo */
   const inicios = (Array.isArray(d.laps) ? d.laps : []).map((l: any) => +l.startTimeInSeconds).filter(Number.isFinite).sort((x: number, y: number) => x - y);
   const vueltas = inicios.length > 1 ? inicios.map((ini: number, i: number) => {
@@ -159,7 +181,8 @@ async function guardarDetalle(userId: string, d: any, gps: boolean) {
     const media = (k: string) => { const v = tr.map((x: any) => +x[k]).filter((x: number) => Number.isFinite(x) && x > 0); return v.length ? Math.round(v.reduce((a: number, b: number) => a + b, 0) / v.length) : null; };
     const dI = +tr[0].totalDistanceInMeters, dF = +tr[tr.length - 1].totalDistanceInMeters, sg = +tr[tr.length - 1].startTimeInSeconds - +tr[0].startTimeInSeconds;
     const m = Number.isFinite(dI) && Number.isFinite(dF) ? Math.round(dF - dI) : null;
-    return { s: sg, m, fc: media("heartRate"), v: m && sg ? +(m / sg).toFixed(2) : null, pot: media("powerInWatts") };
+    const i0 = nado ? S.indexOf(tr[0]) : 0, n = nado && m ? Math.round(nado[i0 + tr.length - 1] - nado[i0]) : null;
+    return { ...(n ? { n } : {}), s: sg, m, fc: media("heartRate"), v: m && sg ? +(m / sg).toFixed(2) : null, pot: media("powerInWatts") };
   }).filter(Boolean) : null;
   const ruta = gps ? M.filter((x: any) => Number.isFinite(+x.latitudeInDegree) && Number.isFinite(+x.longitudeInDegree) && (+x.latitudeInDegree || +x.longitudeInDegree)).map((x: any) => [+(+x.latitudeInDegree).toFixed(5), +(+x.longitudeInDegree).toFixed(5)]) : [];
   const temps = (series.temp as (number | null)[] | undefined)?.filter((x): x is number => x !== null) || [];
