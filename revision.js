@@ -161,7 +161,7 @@
   /* ---------- Cambiar, deshacer y no volver a preguntar ---------- */
   async function guarda(c) {
     const d = { ...(await Cuenta.datos()), ...c }; Object.keys(c).forEach(k => { if (c[k] == null) delete d[k]; });
-    await Cuenta.guardarDatos(d); return d;
+    return await Cuenta.guardarDatos(d);
   }
   async function cambia(c) {
     const antes = await Cuenta.datos(), vuelta = { c: {}, l: {} };

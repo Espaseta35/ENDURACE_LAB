@@ -116,7 +116,12 @@
     clearInterval(reloj); if (++i < P.length) return mostrar();
     store.set("endurace-fuerza", [...store.get("endurace-fuerza", []), { f: iso(new Date()), r: rut, e: eta + 1 }].slice(-80));
     caja.dataset.t = "fin"; $("#fz-g-arr").textContent = "Rutina terminada"; $("#fz-g-n").textContent = "Bien hecho"; $("#fz-g-sub").textContent = "Mañana puedes tener agujetas. Es normal y se pasa en uno o dos días."; $("#fz-g-num").textContent = "✓"; $("#fz-g-cl").textContent = ""; $("#fz-g-bar").style.width = "100%"; $("#fz-ok").textContent = "Cerrar"; $("#fz-pausa").hidden = true; pita(1320, .5); dice("Rutina terminada. Bien hecho.");
-    if (window.Medir) Medir("fuerza_terminada", { rutina: rut, etapa: eta + 1 });
+    if (window.Medir) Medir("fuerza_terminada", { rutina: rut, etapa: eta + 1 }); alaCuenta();
+  }
+  /* Con la sesión abierta, tus rutinas hechas van también a tu cuenta. Sin sesión, la página no carga nada más */
+  const trae = src => new Promise((ok, mal) => { const s = document.createElement("script"); s.src = src; s.onload = ok; s.onerror = mal; document.head.appendChild(s); });
+  async function alaCuenta() {
+    try { if (!Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k))) return; if (!window.Cuenta) { await trae("cuenta-config.js?v=3"); await trae("cuenta.js?v=22"); } if (await Cuenta.juntarFuerza()) pinta(); } catch (e) {}
   }
   caja.addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
@@ -128,5 +133,5 @@
   $("#fz-voz").setAttribute("aria-pressed", String(voz)); if (!window.speechSynthesis) $("#fz-voz").hidden = true;
   addEventListener("keydown", e => { if (caja.hidden) return; if (e.key === "Escape") $("#fz-x").click(); if (e.key === "Tab") { const L = $$("button:not([hidden])", caja), a = L.indexOf(document.activeElement); e.preventDefault(); L[(a + (e.shiftKey ? L.length - 1 : 1)) % L.length].focus(); } });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && !caja.hidden) despierta(); });
-  pinta(); window.__fz = { FIG, postura, minutos };
+  pinta(); alaCuenta(); window.__fz = { FIG, postura, minutos };
 })();

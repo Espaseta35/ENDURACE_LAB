@@ -777,7 +777,7 @@
   const NFASEC = ["Base", "Desarrollo", "Específico", "Puesta a punto"];
   async function leerCarreras() {
     try {
-      const d = await Cuenta.datos(); if (Array.isArray(d.carreras)) return d.carreras.filter(c => c && c.d);
+      const d = await Cuenta.datosAhora(); if (Array.isArray(d.carreras)) return d.carreras.filter(c => c && c.d);
       const p = await Cuenta.perfil().catch(() => null); return p && p.carrera && p.carrera.d ? [{ n: p.carrera.n || "", d: p.carrera.d, k: p.carrera.k || "maraton", p: "A" }] : [];
     } catch (e) { return []; }
   }

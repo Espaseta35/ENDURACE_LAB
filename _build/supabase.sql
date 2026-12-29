@@ -842,3 +842,36 @@ alter table public.calendario add column if not exists ext_id text;     -- para 
 create unique index if not exists calendario_ext on public.calendario (user_id, origen, ext_id);
 
 select 'Listo: entrenos de tu entrenador' as resultado;
+
+-- ============================================================
+-- Rutas del rodillo: las que traes de tu Garmin o de un archivo .GPX, para verlas en todos tus aparatos.
+-- Cada persona solo ve y cambia lo suyo. Se borra al borrar la cuenta.
+-- ============================================================
+create table if not exists public.guardado (
+  user_id     uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  clave       text not null check (clave ~ '^[a-z]{1,20}:[A-Za-z0-9_.-]{1,50}$'),
+  datos       jsonb not null check (octet_length(datos::text) < 60000),
+  actualizado timestamptz not null default now(),
+  primary key (user_id, clave)
+);
+alter table public.guardado enable row level security;
+drop policy if exists "guardado propio" on public.guardado;
+create policy "guardado propio" on public.guardado
+  for all to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
+revoke all on public.guardado from anon;
+grant select, insert, update, delete on public.guardado to authenticated;
+-- Como mucho 60 cosas por persona
+create or replace function public.guardado_tope() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from public.guardado where user_id = new.user_id and clave = new.clave)
+     and (select count(*) from public.guardado where user_id = new.user_id) >= 60 then
+    raise exception 'Demasiadas cosas guardadas';
+  end if;
+  return new;
+end $$;
+revoke all on function public.guardado_tope() from public, anon, authenticated;
+drop trigger if exists guardado_tope on public.guardado;
+create trigger guardado_tope before insert on public.guardado for each row execute function public.guardado_tope();
+
+select 'Listo: rutas del rodillo' as resultado;

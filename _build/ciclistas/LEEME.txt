@@ -1,0 +1,7 @@
+Generadores de rodillo3d/ciclistas.bin (ciclistas, bicis y público del rodillo)
+
+- El cuerpo parte de la malla base de MakeHuman, con licencia CC0 (dominio público): https://github.com/makehumancommunity/makehuman
+- La bici, la ropa, el casco y las gafas están hechos aquí por código.
+- Antes de ejecutar: deja en mh/ los archivos de MakeHuman con los nombres que lee cuerpo.py (makehuman_data_3dobjs_base.obj, el esqueleto, los pesos y, en mh/t/, las formas) y crea la carpeta sal/.
+- Compila qem.c:  cc -O3 -shared -o qem.dylib qem.c
+- Ejecuta:  zsh todo.sh   (2 o 3 minutos). El resultado, sal/ciclistas.bin.gz, se copia a rodillo3d/ciclistas.bin

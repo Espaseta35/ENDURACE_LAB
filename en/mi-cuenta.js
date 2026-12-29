@@ -196,7 +196,8 @@
     $("#d-welcome").hidden = !nuevo;
     const h0 = location.hash.slice(1); tab(["graficos", "calendario", "datos", "historial", "ajustes"].includes(h0) ? h0 : nuevo ? "datos" : "resumen");
     C.sincronizarCarrera().catch(() => {});
-    try { [estado.lista, estado.perfil] = await Promise.all([C.informes(), C.perfil()]); }
+    const ahora = C.datosAhora().then(d => { if (!C.mismo(d, estado.d)) { estado.d = d; cabecera(); } }).catch(() => {});   /* por si lo has cambiado en otro aparato */
+    try { [estado.lista, estado.perfil] = await Promise.all([C.informes(), C.perfil(), ahora]); }
     catch (e) { console.error(e); $("#acc-list").innerHTML = `<p class="need">I couldn't load your history. Reload the page in a moment.</p>`; }
     $("#acc-empty").hidden = estado.lista.length > 0;
     pintarAvatar(); rellenarFormulario(); calendario();
@@ -382,8 +383,7 @@
   async function guardarCarreras(lista) {
     lista = lista.slice().sort((a, b) => a.d.localeCompare(b.d)).slice(-24);
     const d = { ...estado.d, carreras: lista };
-    await C.guardarDatos(d);
-    estado.d = d;
+    estado.d = await C.guardarDatos(d, estado.d);
     await asegurarConsentimiento();
     const sig = carrera(), car = sig ? { n: sig.n, d: sig.d, k: sig.k } : null;
     await C.guardarPerfil({ carrera: car });
@@ -513,11 +513,11 @@
     Object.keys(d).forEach(k => { if (d[k] === "" || d[k] === undefined) delete d[k]; });
     btn.disabled = true; msg.textContent = "Saving…";
     try {
-      await C.guardarDatos(d);
+      const queda = await C.guardarDatos(d, estado.d);
       /* Lo que cambias aquí manda también en el editor, el plan y el rodillo de este aparato */
       [["m10k", "endurace-editor-ref-Run", 1], ["nado", "endurace-editor-ref-Swim", 1], ["ftp", "endurace-rodillo-ftp"], ["ftp", "endurace-grupo-ftp"]].forEach(([k, l, siempre]) => {
         try { if (d[k] && d[k] !== estado.d[k] && (siempre || localStorage.getItem(l))) localStorage.setItem(l, JSON.stringify(d[k])); } catch (e) {} });
-      estado.d = d;
+      estado.d = queda;
       /* Lo importante ya está guardado: lo demás no debe convertir el guardado en «error» */
       try { await asegurarConsentimiento(); } catch (err) { console.warn("consentimiento", err); }
       try { cabecera(); tarjetas(); calendario(); } catch (err) { console.warn("repintar", err); }
@@ -569,8 +569,8 @@
       const yo = await C.usuario();
       const tabla = async (t, c = "*") => { try { const { data } = await (await C.sb()).from(t).select(c).eq("user_id", yo.id); return data || []; } catch (e) { return []; } };
       const relaciones = async () => { try { const { data } = await (await C.sb()).from("entrenador_atletas").select("estado,atleta_nombre,entrenador_nombre,consentimiento,creado,aceptado,atleta,entrenador").or(`atleta.eq.${yo.id},entrenador.eq.${yo.id}`); return (data || []).map(r => ({ papel: r.atleta === yo.id ? "atleta" : "entrenador", estado: r.estado, atleta: r.atleta_nombre, entrenador: r.entrenador_nombre, consentimiento: r.consentimiento, creado: r.creado, aceptado: r.aceptado })); } catch (e) { return []; } };
-      const [u, perfil, informes, entrenos, calendario, actividades_garmin, entrenadores, opinion, correo_lunes, agenda] = await Promise.all([C.usuario(), C.perfil(), C.informes(), C.entrenosLeer().catch(() => null), tabla("calendario"), tabla("garmin_actividades"), relaciones(), tabla("opiniones"), tabla("correo_semanal", "activo,idioma,plan,alta,baja,enviado"), window.Agenda ? Agenda.estado() : null]);
-      const blob = new Blob([JSON.stringify({ exportado: new Date().toISOString(), cuenta: { email: u.email, creada: u.created_at, datos: (u.user_metadata || {}).perfil || {} }, perfil, informes, entrenos, calendario, actividades_garmin, entrenadores, opinion, correo_lunes, enlace_calendario: agenda && agenda.hay ? { de: agenda.origen, leido: agenda.leido } : null }, null, 2)], { type: "application/json" });
+      const [u, perfil, informes, entrenos, calendario, actividades_garmin, entrenadores, opinion, correo_lunes, agenda, rutas_rodillo] = await Promise.all([C.usuario(), C.perfil(), C.informes(), C.entrenosLeer().catch(() => null), tabla("calendario"), tabla("garmin_actividades"), relaciones(), tabla("opiniones"), tabla("correo_semanal", "activo,idioma,plan,alta,baja,enviado"), window.Agenda ? Agenda.estado() : null, tabla("guardado", "clave,datos,actualizado")]);
+      const blob = new Blob([JSON.stringify({ exportado: new Date().toISOString(), cuenta: { email: u.email, creada: u.created_at, datos: (u.user_metadata || {}).perfil || {} }, perfil, informes, entrenos, calendario, actividades_garmin, entrenadores, opinion, correo_lunes, rutas_rodillo, enlace_calendario: agenda && agenda.hay ? { de: agenda.origen, leido: agenda.leido } : null }, null, 2)], { type: "application/json" });
       const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "endurace-lab-mis-datos.json"; a.click();
       setTimeout(() => URL.revokeObjectURL(a.href), 1000);
     } catch (e) { console.error(e); $("#acc-data-msg").textContent = "Couldn't download your data."; }
@@ -582,9 +582,9 @@
     catch (e) { fallo(e, $("#acc-data-msg")); }
   });
   $("#acc-garmin-del").addEventListener("click", async () => {
-    if (!confirm("Delete the activities that came from Garmin? Your uploaded files aren't touched and Garmin stays connected: new activities will keep arriving.")) return;
+    if (!confirm("Delete the activities that came from Garmin? Your files and your trainer workouts are not touched, and Garmin stays connected: new activities will keep arriving.")) return;
     try {
-      const { error } = await (await C.sb()).from("garmin_actividades").delete().eq("user_id", estado.u.id);
+      const { error } = await (await C.sb()).from("garmin_actividades").delete().eq("user_id", estado.u.id).not("summary_id", "like", "rodillo-%");
       if (error) throw error;
       $("#acc-data-msg").textContent = "Garmin activities have been deleted. Your files are unchanged."; pintarEntrenos();
     } catch (e) { fallo(e, $("#acc-data-msg")); }
@@ -772,7 +772,7 @@
     b.addEventListener("click", async () => {
       if (estado.d.interesPro) return;
       b.disabled = true;
-      try { const d = { ...estado.d, interesPro: new Date().toISOString() }; await C.guardarDatos(d); estado.d = d; pintarPlan(); pintarUpsell(); }
+      try { const d = { ...estado.d, interesPro: new Date().toISOString() }; estado.d = await C.guardarDatos(d, estado.d); pintarPlan(); pintarUpsell(); }
       catch (err) { fallo(err, el.querySelector("[data-interes-msg]")); b.disabled = false; }
     });
   }

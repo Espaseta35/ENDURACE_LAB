@@ -147,13 +147,14 @@
     if (!window.Cuenta || !Cuenta.activo) { $("hoy-cargando").textContent = "El servicio de cuentas no está disponible ahora mismo."; return; }
     const u = await Cuenta.usuario().catch(() => null);
     if (!u) { location.replace("mi-cuenta?volver=hoy"); return; }
-    const d = (u.user_metadata && u.user_metadata.perfil) || {};
+    let d = (u.user_metadata && u.user_metadata.perfil) || {};
     $("hoy-fecha").textContent = larga(HOY).toUpperCase();
     $("hoy-nombre").textContent = (d.nombre || (u.user_metadata && (u.user_metadata.full_name || u.user_metadata.name)) || "").split(" ")[0] || "de nuevo";
     const [an, cal, perfil] = await Promise.all([
       AN() ? AN().cargar(120).catch(() => null) : null,
       GA() ? GA().calendario(lunes(HOY), masDias(HOY, 14)).catch(() => ({ entrenos: [], actividades: [] })) : { entrenos: [], actividades: [] },
       Cuenta.perfil().catch(() => null),
+      Cuenta.datosAhora().then(x => { d = x; }).catch(() => {}),   /* por si lo has cambiado en otro aparato */
     ]);
     const S = (an && an.S) || [], P = S.length && AN() ? AN().pmc(S) : [];
     $("hoy-cargando").hidden = true; $("hoy-grid").hidden = false;

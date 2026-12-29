@@ -6126,3 +6126,5 @@ T.update({
  'Tu rodillo con puertos de verdad, entrenos por vatios y etapas contra el coche escoba, desde el navegador.': 'Your trainer with real climbs, power workouts and broom wagon stages, right from the browser.',
  'Angliru en el rodillo: la carretera en 3D al 19 %, la potencia, el pulso, la velocidad y el perfil': 'The Angliru on the trainer: the road in 3D at 19%, power, heart rate, speed and the profile',
 })
+
+T.update({"Compartir": "Share", "Preparando el paisaje…": "Getting the scenery ready…"})

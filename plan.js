@@ -26,7 +26,7 @@
   function guardar() {
     if (PC) { PC.mod = Date.now(); store.set(LS, PC); } else { try { localStorage.removeItem(LS); localStorage.removeItem("endurace-plan-hoy"); } catch (e) {} }
     clearTimeout(nube);
-    if (U.ses && window.Cuenta && Cuenta.activo) nube = setTimeout(async () => { try { const d = await Cuenta.datos(); await Cuenta.guardarDatos({ ...d, plan: PC || null, ...(GR ? { planGratis: GR } : {}) }); } catch (e) { console.warn("plan", e); } }, 1200);
+    if (U.ses && window.Cuenta && Cuenta.activo) nube = setTimeout(async () => { try { const d = await Cuenta.datos(); await Cuenta.guardarDatos({ ...d, plan: PC || null, planFuera: PC ? undefined : Date.now(), ...(GR ? { planGratis: GR } : {}) }); } catch (e) { console.warn("plan", e); } }, 1200);
   }
 
   /* ---------- Tus ritmos ---------- */
@@ -243,7 +243,7 @@
     return `<details class="pl-sem f${s.fase}${s.tipo === "descarga" ? " dc" : ""}${pasada ? " pas" : ""}${cerca ? " cer" : ""}" data-pls="${s.i}"${s.i === abierta ? " open" : ""}><summary><span class="n">${s.i + 1}</span><span class="t"><b>${corta(s.ini)} al ${corta(s.fin)}</b><small>${s.i === ia ? "<em>Esta semana</em> · " : ""}${etiqueta(s)}${s.tocada ? " · cambiada" : ""}</small></span><span class="h">${s.min ? horas(s.min - s.fuerza) : "0 min"}</span></summary><div class="pl-c"></div></details>`;
   }
   function llenar(det) {
-    const c = det.querySelector(".pl-c"); if (!c || c.dataset.ok) return; c.dataset.ok = "1";
+    const c = det.querySelector(".pl-c"); if (!c || c.dataset.ok || !plan) return; c.dataset.ok = "1";
     const s = plan.semanas[+det.dataset.pls], h = hoy(), fz = new Set(store.get("endurace-fuerza", []).map(x => x.f + "f" + x.r)); let ant = "";   /* fz: rutinas de fuerza terminadas en fuerza.js */
     c.innerHTML = `<p class="pl-nota">${nota(s)}</p>${s.ses.length ? `<ol class="ed-sem">${s.ses.map(y => { const x = completa(y), d = M.dsem(y.f), mismo = ant === y.f; ant = y.f; const listo = hechos.has(y.f + y.dep) || y.dep === "fza" && fz.has(y.f + y.rol);
       return `<li class="${y.que === "carrera" ? "car " : ""}${y.clave ? "cl " : ""}${y.f === h ? "on " : ""}${mismo ? "mis" : ""}"><span class="ed-sem-d">${mismo ? "" : `${E.DIAS[d]}<small>${+y.f.slice(8)}</small>`}</span><div><b>${esc(x.nombre)}${listo ? ` <span class="pl-ok" title="Hecho">✓</span>` : ""}</b><small>${y.que === "carrera" ? "Tu carrera" : `${TIPO[y.dep]} · ${hm(y.min)}${y.clave ? " · sesión clave" : ""}${y.suavizada ? " · más suave" : ""}`}</small>${x.des ? `<span class="ed-des">${esc(x.des)}</span>` : ""}
@@ -251,7 +251,7 @@
       ${s.fuerza ? `<p class="pl-nota">Más ${hm(s.fuerza)} de fuerza.</p>` : ""}
       ${conectado() && s.fin >= h && s.ses.some(y => y.pasos || y.que !== "carrera") ? `<button type="button" class="ed-mini pl-esta" data-plsem="${s.i}">${puede(s) ? "Enviar solo esta semana ↗" : `Enviar esta semana ↗ <span class="pro-badge">PRO</span>`}</button>` : ""}`;
   }
-  $("#pl-plan").addEventListener("toggle", e => { const d = e.target; if (d.matches && d.matches("details.pl-sem") && d.open) { abierta = +d.dataset.pls; llenar(d); $("#pl-tip").textContent = tip(plan.semanas[abierta]); } }, true);
+  $("#pl-plan").addEventListener("toggle", e => { const d = e.target; if (plan && d.matches && d.matches("details.pl-sem") && d.open) { abierta = +d.dataset.pls; llenar(d); $("#pl-tip").textContent = tip(plan.semanas[abierta]); } }, true);
   $("#pl-plan").addEventListener("pointerover", e => { const b = e.target.closest("[data-plb]"); if (b) $("#pl-tip").textContent = tip(plan.semanas[+b.dataset.plb]); });
 
   /* ---------- Enviar al reloj ----------
@@ -453,9 +453,10 @@
     if (!window.Cuenta || !Cuenta.activo) return;
     const u = await Cuenta.usuario().catch(() => null); if (!u) { U.ses = false; if (plan && !$("#pl-plan").hidden) pintarPlan(); return; }
     U = { ses: true, pro: Cuenta.esPro(u) };
-    const d = (u.user_metadata && u.user_metadata.perfil) || {}, h = hoy();
+    const d = await Cuenta.datosAhora(), h = hoy();
     if (d.planGratis && d.planGratis.hasta) { GR = d.planGratis; store.set(LSG, GR); }
     if (d.plan && d.plan.conf && CARR[d.plan.conf.k] && (!PC || d.plan.mod > PC.mod)) { PC = d.plan; store.set(LS, PC); abierta = -1; }
+    else if (PC && !d.plan && d.planFuera > PC.mod) { PC = null; try { localStorage.removeItem(LS); localStorage.removeItem("endurace-plan-hoy"); } catch (e) {} calcular(); pintarPlan(); }   /* lo quitaste en otro aparato */
     else if (PC && !d.plan) guardar();
     mias = (Array.isArray(d.carreras) ? d.carreras : []).filter(c => c && c.d >= h).sort((a, b) => a.d.localeCompare(b.d)).slice(0, 6); pintarMias();
     if (ficha && (!PC || ficha.d !== PC.conf.f)) { calcular(); if (plan) cambiar(); if (!F.k) eligeCarrera(q); return; }   /* su formulario ya se ve: no se toca lo que estés rellenando */
@@ -466,5 +467,6 @@
       if (k) eligeCarrera(k); else pintarForm(); return;
     }
     if (PC) { calcular(); pintarPlan(); revisar(); }
+    if (await Cuenta.juntarFuerza() && PC) pintarPlan();   /* la fuerza que hiciste con otro aparato */
   })().catch(e => console.warn("cuenta", e));
 })();

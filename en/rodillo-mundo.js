@@ -78,12 +78,11 @@
   const logradas = () => ETAPAS.filter((_, i) => (escoba()[i + 1] || {}).e).length;
   /* Apunta el resultado si mejora el que había */
   function apuntar(n, r) { const E = escoba(), y = E[n]; if (!y || r.e > (y.e || 0) || (r.e === (y.e || 0) && r.m > y.m)) { E[n] = r; store.set(LS_ESC, E); return true; } return false; }
-  function mezclar(X) { const E = escoba(); let c = false; for (const n in X || {}) { const r = X[n]; if (r && (!E[n] || r.e > E[n].e || (r.e === E[n].e && r.m > E[n].m))) { E[n] = r; c = true; } } if (c) store.set(LS_ESC, E); return c; }
   const signos = (e, de = 3) => `<span class="es-st" aria-label="${e} de ${de} estrellas">${Array.from({ length: de }, (_, i) => `<i${i < e ? ' class="on"' : ""}>★</i>`).join("")}</span>`;
 
   /* ---------- Tus salidas (Garmin) y archivos .GPX ---------- */
-  const LS_TUS = "endurace-rodillo-salidas", MAXG = 12; let TUS = null;
-  function guardadas() { if (!TUS) TUS = (store.get(LS_TUS, []) || []).map(f => { try { return carretera(f); } catch (e) { return null; } }).filter(Boolean); return TUS; }
+  const LS_TUS = "endurace-rodillo-salidas", MAXG = 24; let TUS = null;
+  function guardadas() { if (!TUS) TUS = (store.get(LS_TUS, []) || []).map(f => { try { const P = carretera(f); P.enCuenta = !!f[9]; return P; } catch (e) { return null; } }).filter(Boolean); return TUS; }
   const metros = (a, b) => { const r = Math.PI / 180, h = Math.sin((b[0] - a[0]) * r / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin((b[1] - a[1]) * r / 2) ** 2; return 12742000 * Math.asin(Math.min(1, Math.sqrt(h))); };
   /* D: metros; A: altura; LL: puntos [lat, lon] o null. Deja un punto cada 100 m, con la altura suavizada (los GPS tiemblan) */
   function preparar(id, nombre, zona, D, A, LL) {
@@ -99,7 +98,7 @@
     const mx = Math.max(...alt), mn = Math.min(...alt), tema = mx > 1000 ? "alpes" : mn < 25 && mx < 400 ? "costa" : "campo";
     const f = [id, String(nombre || "").slice(0, 60), zona, "", tema, "s", Math.round(total / 10) / 100, cierra(saltos(alt.map(z => Math.round(z * 10)))), LL ? cierra(saltos(la).flatMap((v, k) => [v, saltos(lo)[k]])) : ""];
     let L = [f, ...(store.get(LS_TUS, []) || []).filter(x => x[0] !== id)].slice(0, MAXG); while (!store.set(LS_TUS, L) && L.length > 1) L = L.slice(0, -1);
-    TUS = null; return carretera(f);
+    TUS = null; subirSalida(id); return carretera(f);
   }
   const columnas = P => ({ map0: P.map(p => p[0]), map1: P.map(p => p[1]) });
   function deGpx(txt, archivo) {
@@ -128,7 +127,18 @@
     }
     return preparar("a" + s.aid, s.n || "Your ride", fechaCorta(s.f), D, A, LL);
   }
-  function olvidar(id) { store.set(LS_TUS, (store.get(LS_TUS, []) || []).filter(f => "tu-" + f[0] !== id)); TUS = null; }
+  function olvidar(id) { store.set(LS_TUS, (store.get(LS_TUS, []) || []).filter(f => "tu-" + f[0] !== id)); TUS = null; if (window.Cuenta && Cuenta.quitarGuardado) Cuenta.quitarGuardado("ruta:" + id.slice(3)); }
+  /* También en tu cuenta, para verlas en todos tus aparatos. f[9] = 1: ya está subida (si luego no aparece en la cuenta, es que la borraste en otro sitio) */
+  async function subirSalida(id) {
+    const f = (store.get(LS_TUS, []) || []).find(x => x[0] === id); if (!f || !window.Cuenta || !Cuenta.ponerGuardado || !(await Cuenta.ponerGuardado("ruta:" + id, f.slice(0, 9)))) return;
+    const L = store.get(LS_TUS, []) || [], g = L.find(x => x[0] === id); if (g) { g[9] = 1; store.set(LS_TUS, L); if (TUS) TUS.forEach(P => { if (P.slug === id) P.enCuenta = true; }); }
+  }
+  async function sincronizarSalidas() {
+    const N = window.Cuenta && Cuenta.leerGuardado ? await Cuenta.leerGuardado("ruta:") : null; if (!N) return false;
+    const L = store.get(LS_TUS, []) || [], nube = N.map(x => x.datos).filter(f => Array.isArray(f) && f.length >= 8 && f[5] === "s" && typeof f[7] === "string"), hay = new Set(nube.map(f => f[0]));
+    const quedan = L.filter(f => !f[9] || hay.has(f[0])), M = [...quedan, ...nube.filter(f => !quedan.some(x => x[0] === f[0])).map(f => [...f.slice(0, 9), 1])].slice(0, MAXG), cambia = JSON.stringify(M) !== JSON.stringify(L);
+    if (cambia) { store.set(LS_TUS, M); TUS = null; } for (const f of M) if (!f[9]) await subirSalida(f[0]); return cambia;
+  }
 
   /* ---------- Textos de la vista previa ---------- */
   /* En las rutas llanas, el dibujo es más bajo y sin números */
@@ -205,5 +215,5 @@
     return c;
   }
 
-  window.RodilloMundo = { ETAPAS, VENTAJA, todas, una, porId, definicion, mini, ritmo, coche, dondeVa, pasaPor, margen, metas, estrellas, escoba, abierta, logradas, apuntar, mezclar, signos, guardadas, deGpx, salidasGarmin, deGarmin, olvidar, fechaCorta, previaPuerto, previaEtapa, furgo, espejo, dorsal, ms, hm, hc, n0, n1 };
+  window.RodilloMundo = { ETAPAS, VENTAJA, todas, una, porId, definicion, mini, ritmo, coche, dondeVa, pasaPor, margen, metas, estrellas, escoba, abierta, logradas, apuntar, signos, guardadas, deGpx, salidasGarmin, deGarmin, olvidar, sincronizarSalidas, fechaCorta, previaPuerto, previaEtapa, furgo, espejo, dorsal, ms, hm, hc, n0, n1 };
 })();

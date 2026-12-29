@@ -138,9 +138,59 @@
     const u = await usuario();
     return (u && u.user_metadata && u.user_metadata.perfil) || {};
   }
-  async function guardarDatos(perfil) {
-    const { error } = await (await sb()).auth.updateUser({ data: { perfil } });
-    if (error) throw error;
+  /* Lo que hay ahora mismo en el servidor (la copia de este aparato puede tener hasta una hora). De paso, pone al día esa copia */
+  async function datosAhora() {
+    const antes = await datos();
+    try {
+      const { data, error } = await conTiempo((await sb()).auth.getUser(), 8000); if (error || !data || !data.user) return antes;
+      const d = (data.user.user_metadata || {}).perfil || {}; if (!mismo(d, antes)) ponCopia(data.user); return d;
+    } catch (e) { return antes; }
+  }
+  /* Solo cambia tus datos dentro de la sesión guardada: las llaves de la sesión no se tocan */
+  function ponCopia(user) { try { const k = `sb-${new URL(C.url).hostname.split(".")[0]}-auth-token`, v = JSON.parse(almacen.getItem(k)); if (v && v.access_token && v.user && v.user.id === user.id) { v.user = user; almacen.setItem(k, JSON.stringify(v)); } } catch (e) {} }
+  /* Guarda solo lo que cambia, encima de lo que haya ahora en el servidor: así el móvil no borra lo que acabas de hacer en el ordenador.
+     «base»: los datos de los que partía quien guarda (si no, los de este aparato). Un dato se quita mandándolo vacío (undefined) o,
+     si es del formulario de «Mis datos», no mandándolo. Devuelve cómo ha quedado todo */
+  const DEL_FORMULARIO = ["nombre", "deporte", "objetivo", "peso", "fcmax", "fcrep", "umbral", "ftp", "m10k", "nado", "vbici"];
+  /* ¿Son lo mismo? (sin mirar el orden de los campos: la base de datos los reordena) */
+  const enOrden = v => JSON.stringify(v, (k, x) => x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort(([p], [q]) => p < q ? -1 : 1)) : x), mismo = (a, b) => enOrden(a) === enOrden(b);
+  let filaDatos = Promise.resolve();
+  const deUnoEnUno = fn => { const va = filaDatos.then(fn); filaDatos = va.catch(() => {}); return va; };
+  async function escribirDatos(perfil) { const { error } = await conTiempo((await sb()).auth.updateUser({ data: { perfil } })); if (error) throw error; return perfil; }
+  const guardarDatos = (perfil, base) => deUnoEnUno(async () => {
+    const antes = base || await datos(), nuevo = { ...(await datosAhora()) };
+    for (const k of Object.keys(perfil)) if (!mismo(antes[k], perfil[k])) { if (perfil[k] === undefined) delete nuevo[k]; else nuevo[k] = perfil[k]; }
+    for (const k of DEL_FORMULARIO) if (k in antes && !(k in perfil)) delete nuevo[k];
+    return escribirDatos(nuevo);
+  });
+  /* Cambios que se calculan con lo que hay ahora en el servidor: fn(datos) → campos que cambian */
+  const cambiarDatos = fn => deUnoEnUno(async () => {
+    const d = await datosAhora(), c = fn(d) || {}, nuevo = { ...d, ...c }; for (const k in c) if (c[k] === undefined) delete nuevo[k];
+    return mismo(nuevo, d) ? d : escribirDatos(nuevo);
+  });
+  /* Tus rutinas de fuerza hechas (fuerza.js las apunta en el aparato): aquí van a tu cuenta y vuelven a cada aparato. Devuelve true si hay algo nuevo aquí.
+     En la cuenta es una lista corta: 261229a1 = 29-12-26, rutina A, etapa 1 */
+  async function juntarFuerza() {
+    const K = "endurace-fuerza", KD = "endurace-fuerza-de", lee = k => { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } };
+    try {
+      const u = await usuario(); if (!u) return false;
+      const de = lee(KD), suya = !de || de === u.id, aqui = suya && Array.isArray(lee(K)) ? lee(K) : []; localStorage.setItem(KD, JSON.stringify(u.id));   /* si entra otra persona, no se mezclan */
+      const nube = d => String(d.fuerza || "").split(",").map(x => /^(\d\d)(\d\d)(\d\d)([ab])([1-3])$/.exec(x)).filter(Boolean).map(m => ({ f: `20${m[1]}-${m[2]}-${m[3]}`, r: m[4], e: +m[5] }));
+      const une = d => { const M = new Map(); [...nube(d), ...aqui].forEach(x => M.set(x.f + x.r + x.e, x)); return [...M.values()].sort((a, b) => a.f.localeCompare(b.f)).slice(-80); }, corta = L => L.map(x => x.f.slice(2).replace(/-/g, "") + x.r + x.e).join(",");
+      const d = await cambiarDatos(d => { const L = une(d); return L.length ? { fuerza: corta(L) } : {}; }), L = une(d);
+      if (mismo(L, lee(K) || [])) return false; localStorage.setItem(K, JSON.stringify(L)); return true;
+    } catch (e) { return false; }
+  }
+  /* Lo que ocupa más (tus rutas del rodillo): una fila por cosa en la tabla «guardado», solo tuya.
+     Si la tabla aún no está creada o no hay red, devuelve null y cada cosa sigue guardada en este aparato */
+  async function leerGuardado(prefijo) {
+    try { const u = await usuario(); if (!u) return null; const { data, error } = await (await sb()).from("guardado").select("clave,datos").eq("user_id", u.id).like("clave", prefijo + "%"); return error ? null : data || []; } catch (e) { return null; }
+  }
+  async function ponerGuardado(clave, datos) {
+    try { const u = await usuario(); if (!u) return false; const { error } = await (await sb()).from("guardado").upsert({ user_id: u.id, clave, datos, actualizado: new Date().toISOString() }); return !error; } catch (e) { return false; }
+  }
+  async function quitarGuardado(clave) {
+    try { const u = await usuario(); if (!u) return false; const { error } = await (await sb()).from("guardado").delete().eq("user_id", u.id).eq("clave", clave); return !error; } catch (e) { return false; }
   }
   /* Foto: recorte cuadrado de 200 px en JPEG, hecho en el navegador */
   function reducirFoto(file, lado = 200) {
@@ -193,7 +243,7 @@
 
   window.Cuenta = { activo, google: !!C.google, sb, usuario, perfil, aceptar, guardarPerfil, guardarInforme, informes,
                     borrarInforme, borrarCuenta, entrarEmail, entrarGoogle, salir, sincronizarCarrera, PAGINA,
-                    entrarPassword, registrar, recuperar, cambiarPassword, mensaje, datos, guardarDatos, reducirFoto, guardarFoto, sesionPerdida, alCambiar, esPro, LIMITE_GRATIS, entrenosLeer, entrenosGuardar, entrenosBorrar };
+                    entrarPassword, registrar, recuperar, cambiarPassword, mensaje, datos, datosAhora, guardarDatos, cambiarDatos, mismo, juntarFuerza, leerGuardado, ponerGuardado, quitarGuardado, reducirFoto, guardarFoto, sesionPerdida, alCambiar, esPro, LIMITE_GRATIS, entrenosLeer, entrenosGuardar, entrenosBorrar };
 
   if (!activo) return;
 

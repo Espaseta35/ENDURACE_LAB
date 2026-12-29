@@ -372,18 +372,26 @@
     const L = R.vuelta ? R.N * SEG : R.total, dd = R.vuelta ? ((d % L) + L) % L : lim(d, 0, R.total), f = dd / (8 * SEG), i = Math.min(R.mapa.length - 2, Math.floor(f)), t = f - i;
     const a = R.mapa[i], b = R.mapa[i + 1]; return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
   }
+  /* Mapa: lo que queda, con el color de su pendiente; lo hecho, en gris; tú, una flecha que apunta hacia donde vas */
   function mapa(x, W, H, R, e) {
     const fin = R.vuelta ? R.mapa.length : Math.min(R.mapa.length, Math.round(R.total / (8 * SEG)) + 1), pts = R.mapa.slice(0, fin);
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity; for (const [a, b] of pts) { x0 = Math.min(x0, a); x1 = Math.max(x1, a); y0 = Math.min(y0, b); y1 = Math.max(y1, b); }
-    const bw = Math.min(190, W * .26), bh = bw * .72, bx = W - bw - 12, by = H - bh - 12, k = Math.min((bw - 24) / Math.max(1, x1 - x0), (bh - 24) / Math.max(1, y1 - y0));
-    const P = ([a, b]) => [bx + 12 + (a - x0) * k + ((bw - 24) - (x1 - x0) * k) / 2, by + 12 + (b - y0) * k + ((bh - 24) - (y1 - y0) * k) / 2];
-    x.fillStyle = "rgba(9,9,10,.72)"; x.strokeStyle = "rgba(255,255,255,.16)"; x.lineWidth = 1; x.beginPath(); x.roundRect ? x.roundRect(bx, by, bw, bh, 12) : x.rect(bx, by, bw, bh); x.fill(); x.stroke();
+    const m = W < 520 ? 9 : 14, bw = lim(W * .24, 104, 230), bh = bw * (W < 520 ? .8 : .74), bx = W - bw - (W < 520 ? 8 : 12), by = H - bh - (W < 520 ? 8 : 12), k = Math.min((bw - m * 2) / Math.max(1, x1 - x0), (bh - m * 2) / Math.max(1, y1 - y0));
+    const P = ([a, b]) => [bx + m + (a - x0) * k + ((bw - m * 2) - (x1 - x0) * k) / 2, by + m + (b - y0) * k + ((bh - m * 2) - (y1 - y0) * k) / 2], Q = pts.map(P);
+    const caja = () => { x.beginPath(); x.roundRect ? x.roundRect(bx, by, bw, bh, 14) : x.rect(bx, by, bw, bh); };
+    const fo = x.createLinearGradient(0, by, 0, by + bh); fo.addColorStop(0, "rgba(16,17,20,.78)"); fo.addColorStop(1, "rgba(7,7,9,.86)"); x.fillStyle = fo; caja(); x.fill(); x.strokeStyle = "rgba(255,255,255,.14)"; x.lineWidth = 1; x.stroke();
     x.lineCap = "round"; x.lineJoin = "round";
-    x.strokeStyle = "rgba(243,241,236,.35)"; x.lineWidth = 3; x.beginPath(); pts.forEach((p, i) => { const [u, v] = P(p); i ? x.lineTo(u, v) : x.moveTo(u, v); }); x.stroke();
-    if (!R.vuelta) { const hasta = Math.min(pts.length, Math.floor(lim(e.pos, 0, R.total) / (8 * SEG)) + 1); x.strokeStyle = "#ff5b1f"; x.beginPath(); pts.slice(0, hasta).forEach((p, i) => { const [u, v] = P(p); i ? x.lineTo(u, v) : x.moveTo(u, v); }); const [u, v] = P(enMapa(R, e.pos)); x.lineTo(u, v); x.stroke();
-      const [mxp, myp] = P(pts[pts.length - 1]); x.fillStyle = "#f3f1ec"; x.fillRect(mxp - 3, myp - 3, 6, 6); }
-    for (const o of e.otrosMapa || []) { const [u, v] = P(enMapa(R, o.pos)); x.fillStyle = o.escoba ? "#ffb400" : o.fantasma ? "#9cc3df" : o.real ? "#ffb48f" : "rgba(243,241,236,.85)"; x.beginPath(); x.arc(u, v, o.escoba ? 4.5 : o.fantasma || o.real ? 3.5 : 2.5, 0, 7); x.fill(); }
-    const [u, v] = P(enMapa(R, e.pos)); x.fillStyle = "#ff5b1f"; x.strokeStyle = "#0b0b0b"; x.lineWidth = 2; x.beginPath(); x.arc(u, v, 5, 0, 7); x.fill(); x.stroke();
+    const traza = (a, b, color, an) => { if (b <= a) return; x.strokeStyle = color; x.lineWidth = an; x.beginPath(); for (let i = a; i <= b; i++) i > a ? x.lineTo(Q[i][0], Q[i][1]) : x.moveTo(Q[i][0], Q[i][1]); x.stroke(); };
+    const n = Q.length - 1, gr = W < 520 ? 2.5 : 3.5, yo = P(enMapa(R, e.pos)), va = R.vuelta ? 0 : Math.min(n, Math.floor(lim(e.pos, 0, R.total) / (8 * SEG)));
+    traza(0, n, "rgba(0,0,0,.6)", gr + 3); traza(0, va, "rgba(243,241,236,.32)", gr);
+    const col = i => { const d = i * 8 * SEG; return colorPend(R.real ? R.P.kms[Math.min(R.P.kms.length - 1, Math.floor(d / 1000))].g : R.g[Math.min(R.g.length - 1, i * 8)]); };
+    for (let i = va, c; i < n;) { c = col(i); let j = i + 1; while (j < n && col(j) === c) j++; traza(i, j, c, gr); i = j; }
+    /* salida o meta: banderita de cuadros */
+    { const [u, v] = Q[R.vuelta ? 0 : n], q = W < 520 ? 2 : 2.6; x.fillStyle = "#0b0b0d"; x.fillRect(u - q * 2 - 1, v - q * 2 - 1, q * 4 + 2, q * 4 + 2); for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) { x.fillStyle = (a + b) % 2 ? "#0b0b0d" : "#f3f1ec"; x.fillRect(u - q * 2 + a * q, v - q * 2 + b * q, q, q); } }
+    for (const o of e.otrosMapa || []) { const [u, v] = P(enMapa(R, o.pos)); x.fillStyle = o.escoba ? "#ffb400" : o.fantasma ? "#9cc3df" : o.real ? "#ffb48f" : "#f3f1ec"; x.strokeStyle = "rgba(0,0,0,.7)"; x.lineWidth = 1.5; x.beginPath(); x.arc(u, v, o.escoba ? 4.5 : o.fantasma || o.real ? 3.5 : 2.4, 0, 7); x.fill(); x.stroke(); }
+    const [u, v] = yo, A = P(enMapa(R, e.pos - 30)), B = P(enMapa(R, e.pos + 60)), an = Math.atan2(B[1] - A[1], B[0] - A[0]), t = W < 520 ? 6 : 8;
+    x.fillStyle = "rgba(255,91,31,.25)"; x.beginPath(); x.arc(u, v, t * 1.7, 0, 7); x.fill();
+    x.save(); x.translate(u, v); x.rotate(an); x.fillStyle = "#ff5b1f"; x.strokeStyle = "#fff"; x.lineWidth = 1.5; x.beginPath(); x.moveTo(t, 0); x.lineTo(-t * .75, t * .72); x.lineTo(-t * .35, 0); x.lineTo(-t * .75, -t * .72); x.closePath(); x.fill(); x.stroke(); x.restore();
   }
 
   /* En modo 3D: este lienzo solo pone encima los nombres y el mapa */

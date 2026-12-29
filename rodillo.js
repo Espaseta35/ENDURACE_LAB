@@ -18,9 +18,20 @@
   const LS_FTP = "endurace-rodillo-ftp", LS_PESO = "endurace-rodillo-peso", LS_REC = "endurace-rodillo-grabacion", LS_IV = "endurace-intervals";
   const claveIV = () => { try { return localStorage.getItem(LS_IV) || ""; } catch (e) { return ""; } };
 
-  /* Lo que se guarda en la cuenta va de uno en uno: cada cambio parte del anterior, así no se pisan entre ellos */
-  let COLA_CUENTA = Promise.resolve();
-  const enCuenta = campos => COLA_CUENTA = COLA_CUENTA.then(async () => { try { if (window.Cuenta && Cuenta.activo && await Cuenta.usuario()) await Cuenta.guardarDatos({ ...(await Cuenta.datos()), ...campos }); } catch (e) {} });
+  /* Lo tuyo se junta siempre con lo que ya haya en tu cuenta: en las marcas gana la mejor y en lo demás, lo último que tocaste */
+  const masNuevo = (a, b) => !a ? b : !b ? a : (b.mod || 0) > (a.mod || 0) ? b : a;
+  const JUNTA = {
+    rodillo: (a, b) => { if (!a || !b) return a || b; const g = (b.xp || 0) > (a.xp || 0) ? b : a; return { ...g, logros: { ...a.logros, ...b.logros }, rutas: { ...a.rutas, ...b.rutas } }; },
+    rodilloMejores: (a, b) => { const G = { ...a }; for (const k in b || {}) if (b[k] && (!G[k] || b[k].w > G[k].w)) G[k] = b[k]; return G; },
+    rodilloTramos: (a, b) => { const M = { ...a }; for (const k in b || {}) if (!M[k] || b[k] < M[k]) M[k] = b[k]; return M; },
+    rodilloEscoba: (a, b) => { const E = { ...a }; for (const n in b || {}) if (b[n] && (!E[n] || b[n].e > E[n].e || (b[n].e === E[n].e && b[n].m > E[n].m))) E[n] = b[n]; return E; },
+    rodilloPlan: (a, b) => { const p = masNuevo(a, b); return a && b && a.id && a.id === b.id && a.ini === b.ini ? { ...p, hechos: { ...a.hechos, ...b.hechos } } : p; },
+    rodilloRutas: (a, b) => { const A = a || [], B = Array.isArray(b) ? b : []; return [...new Set([...A, ...B].map(r => r.id))].map(id => masNuevo(A.find(r => r.id === id), B.find(r => r.id === id))).sort((x, y) => (y.mod || 0) - (x.mod || 0)).slice(0, 24); },
+    rodilloSocial: masNuevo, rodilloYo: masNuevo
+  };
+  /* El perfil viaja en cada petición: de tus recorridos solo suben los que caben */
+  const cabe = L => { let n = 0; return L.filter(r => (n += JSON.stringify(r).length) < 3000); }, juntos = (k, a, b) => k === "rodilloRutas" ? cabe(JUNTA[k](a, b)) : JUNTA[k] ? JUNTA[k](a, b) : a;
+  const enCuenta = async campos => { try { if (window.Cuenta && Cuenta.activo && await Cuenta.usuario()) await Cuenta.cambiarDatos(d => Object.fromEntries(Object.entries(campos).map(([k, v]) => [k, juntos(k, v, d[k])]))); } catch (e) { console.warn("cuenta", e); } };
 
   /* ---------- Perfil: FTP y peso ---------- */
   const META = (() => { try { const k = Object.keys(localStorage).find(k => /^sb-.+-auth-token$/.test(k)); const v = k && JSON.parse(localStorage.getItem(k)); return (v && v.user && v.user.user_metadata && v.user.user_metadata.perfil) || {}; } catch (e) { return {}; } })();
@@ -299,7 +310,7 @@
   const pase = () => PRO || !!(SESION && S.sel && S.sel.gratis);
   async function comprobarPro() {
     try { const u = window.Cuenta && Cuenta.activo ? await Cuenta.usuario() : null; SESION = !!u; PRO = !!(u && Cuenta.esPro && Cuenta.esPro(u)); } catch (e) { PRO = false; }
-    pintarDisp(); if (LISTA.length) { pintarPuertos(); pintarEtapas(); } if (PRO) conectarGuardados();
+    pintarDisp(); if (LISTA.length) { pintarPuertos(); pintarEtapas(); } pintarNivel(); traerFantasma(S.sel); if (PRO) conectarGuardados();
   }
   const OPC = [UUID.ftms, UUID.fec, UUID.cps, UUID.hrs, UUID.csc, UUID.bat];
   const FILTRO = { rodillo: { filters: [{ services: [UUID.ftms] }, { services: [UUID.fec] }, { services: [UUID.cps] }], optionalServices: OPC }, pulso: { filters: [{ services: [UUID.hrs] }], optionalServices: OPC },
@@ -401,7 +412,7 @@
   }
 
   /* ---------- Gente rodando contigo (y tu fantasma) ---------- */
-  const NOMBRES_GRUPO = ["Marta", "Leo", "Nuria", "Iker", "Sara", "Pau", "Lucía", "Dani", "Irene", "Hugo", "Alba", "Marc", "Clara", "Rubén", "Aitana", "Bruno"];
+  const NOMBRES_GRUPO = ["Marta", "Leo", "Nuria", "Iker", "Sara", "Pau", "Lucía", "Dani", "Irene", "Hugo", "Alba", "Marc", "Clara", "Rubén", "Aitana", "Bruno"], ELLAS = ["Marta", "Nuria", "Sara", "Lucía", "Irene", "Alba", "Clara", "Aitana"];
   const COLORES_GRUPO = ["#2f6fd6", "#3fb27f", "#e0566b", "#f2c14e", "#9b6bd6", "#e9e5dc", "#14a3b8", "#ff8a3d", "#7fd9a0", "#c4432f"];
   let GRUPO = [];
   const PIELES = ["#f1c9a5", "#e0ac84", "#c68a62", "#9a6440", "#6e4429"], DISENOS = ["liso", "franja", "lateral", "cuello", "rayas"], BICIS = ["#1c1d22", "#e9e5dc", "#c4432f", "#2f6fd6", "#3a3b42", "#d4af37"];
@@ -410,7 +421,7 @@
     if (S.esc) { GRUPO = []; return; }
     const base = FTP / PESO, nombres = NOMBRES_GRUPO.slice().sort(() => Math.random() - .5);
     GRUPO = Array.from({ length: 9 }, (_, k) => ({ nombre: nombres[k], color: COLORES_GRUPO[k % COLORES_GRUPO.length], wkg: base * (.5 + Math.random() * .4), peso: 58 + Math.random() * 28,
-      d: (Math.random() - .4) * 260, v: 8, lado: (k % 2 ? 1 : -1) * (.4 + Math.random() * 1.6), fase: Math.random() * 6, cad: 80 + Math.random() * 14, ritmo: Math.random() * 6, estilo: estiloAzar() }));
+      d: (Math.random() - .4) * 260, v: 8, lado: (k % 2 ? 1 : -1) * (.4 + Math.random() * 1.6), fase: Math.random() * 6, cad: 80 + Math.random() * 14, ritmo: Math.random() * 6, estilo: { ...estiloAzar(), cuerpo: ELLAS.includes(nombres[k]) ? "m" : "h" } }));
     /* Liebres: siempre al mismo W/kg (las tres más cerca de tu ritmo de fondo) */
     if (S.carrera) GRUPO.forEach((b, k) => { b.d = -(k % 3) * 2.2; b.lado = -2.2 + (k % 5) * 1.1; b.wkg = base * (.6 + Math.random() * .35); });
     const ritmo = base * .68;
@@ -461,7 +472,7 @@
   const LS_SOCIAL = "endurace-rodillo-social";
   const social = () => Object.assign({ alias: "", clasif: false, real: false }, store.get(LS_SOCIAL, {}) || {});
   const aliasYo = () => (social().alias || (META.nombre || "").split(" ")[0] || "Ciclista").slice(0, 20);
-  function guardarSocial(o) { store.set(LS_SOCIAL, o); enCuenta({ rodilloSocial: o }); }
+  function guardarSocial(o) { o = { ...o, mod: Date.now() }; store.set(LS_SOCIAL, o); enCuenta({ rodilloSocial: o }); }
   const MIID = Math.random().toString(36).slice(2, 10);
   /* gente real: canal en directo de Supabase (solo nombre, color y posición; no se guarda) */
   const REALES = new Map(); let CANAL = null;
@@ -564,7 +575,7 @@
   const CASCOS_YO = [["#f3f1ec", 1], ["#1c1d22", 1], ["#ff5b1f", 3], ["#2f6fd6", 6], ["#d4af37", 10]];
   const progreso = () => Object.assign({ xp: 0, km: 0, sube: 0, n: 0, seg: 0, logros: {}, rutas: {} }, store.get(LS_PROG, {}) || {});
   const nivelDe = xp => Math.floor((-1 + Math.sqrt(1 + 8 * xp / 100)) / 2) + 1, xpNivel = L => 100 * (L - 1) * L / 2;
-  const ciclistaYo = () => { const y = store.get(LS_YO, {}) || {}, L = nivelDe(progreso().xp), ok = (lista, c) => (lista.find(x => x[0] === c) || [0, 99])[1] <= L; return { maillot: ok(COLORES_YO, y.maillot) ? y.maillot : "#ff5b1f", casco: ok(CASCOS_YO, y.casco) ? y.casco : "#f3f1ec" }; };
+  const ciclistaYo = () => { const y = store.get(LS_YO, {}) || {}, L = nivelDe(progreso().xp), ok = (lista, c) => (lista.find(x => x[0] === c) || [0, 99])[1] <= L; return { maillot: ok(COLORES_YO, y.maillot) ? y.maillot : "#ff5b1f", casco: ok(CASCOS_YO, y.casco) ? y.casco : "#f3f1ec", cuerpo: y.cuerpo === "m" ? "m" : "h", piel: PIELES.includes(y.piel) ? y.piel : PIELES[1] }; };
   function pintarNivel() {
     const caja = $("ro-nivel"); if (!caja) return;
     const P = progreso(), L = nivelDe(P.xp), a = xpNivel(L), b = xpNivel(L + 1), yo = ciclistaYo(), hechos = LOGROS.filter(l => P.logros[l[0]]).length;
@@ -572,11 +583,13 @@
     caja.innerHTML = `<p class="k">Tu nivel en el rodillo</p>
       <div class="ro-lv"><b>${L}</b><div><div class="ro-lvb"><i style="width:${Math.round((P.xp - a) / (b - a) * 100)}%"></i></div><small>${P.xp - a} de ${b - a} puntos para el nivel ${L + 1}</small></div></div>
       <p class="ro-tot"><span><b>${Math.round(P.km).toLocaleString("es-ES")}</b> km</span><span><b>${Math.round(P.sube).toLocaleString("es-ES")}</b> m de desnivel</span><span><b>${P.n}</b> entrenos</span></p>
-      <p class="k">Tu ciclista</p><div class="ro-yo"><span>Maillot</span><div class="ro-sws">${sw(COLORES_YO, "m", yo.maillot)}</div><span>Casco</span><div class="ro-sws">${sw(CASCOS_YO, "c", yo.casco)}</div></div>
+      <p class="k">Tu ciclista</p><div class="ro-yo"><span>Maillot</span><div class="ro-sws">${sw(COLORES_YO, "m", yo.maillot)}</div><span>Casco</span><div class="ro-sws">${sw(CASCOS_YO, "c", yo.casco)}</div><span>Piel</span><div class="ro-sws">${PIELES.map((c, i) => `<button type="button" class="ro-sw" style="--c:${c}" aria-pressed="${yo.piel === c}" data-yo-p="${c}" aria-label="Tono de piel ${i + 1}"></button>`).join("")}</div><span>Cuerpo</span><div class="ro-sws">${[["h", "Hombre"], ["m", "Mujer"]].map(([k, t]) => `<button type="button" class="b2 sm" data-yo-k="${k}" aria-pressed="${yo.cuerpo === k}">${t}</button>`).join("")}</div></div>
       <p class="k">Con más gente</p><div class="ro-soc"><label>Tu nombre<input id="ro-alias" maxlength="20" value="${esc(social().alias)}" placeholder="${esc(aliasYo())}"></label>
         <label class="ro-chk"><input type="checkbox" id="ro-clasif"${social().clasif ? " checked" : ""}> Salir en las clasificaciones de los tramos</label>
         <label class="ro-chk"><input type="checkbox" id="ro-real"${social().real ? " checked" : ""}> Rodar con gente real (ven tu nombre y dónde vas, nada más)</label></div>
-      <details class="ro-logros"><summary>Logros · ${hechos} de ${LOGROS.length}</summary><div>${LOGROS.map(([k, n, d]) => `<span class="ro-lg${P.logros[k] ? " ok" : ""}" title="${d}"><b>${P.logros[k] ? "✓" : "·"}</b>${n}<small>${d}</small></span>`).join("")}</div></details>`;
+      <details class="ro-logros"><summary>Logros · ${hechos} de ${LOGROS.length}</summary><div>${LOGROS.map(([k, n, d]) => `<span class="ro-lg${P.logros[k] ? " ok" : ""}" title="${d}"><b>${P.logros[k] ? "✓" : "·"}</b>${n}<small>${d}</small></span>`).join("")}</div></details>
+      ${SESION ? `<p class="ro-nota">Se guarda en tu cuenta: entrenos, nivel, marcas, etapas, plan, recorridos y ciclista. Lo tendrás en cualquier aparato.</p>` : `<p class="ro-nota">Esto solo está en este navegador. <a href="mi-cuenta?volver=rodillo">Entra en tu cuenta</a> y lo tendrás en cualquier aparato.</p>`}
+      ${(r => r && r.guardado && r.M && Date.now() - r.t < 7 * 864e5 ? `<button type="button" class="ro-olvidar" id="ro-ultimo">Ver tu último entreno: ${esc(r.nombre)}</button>` : "")(store.get(LS_REC, null))}`;
   }
   /* Al terminar: puntos, totales y logros nuevos (la demo no cuenta) */
   function sumarProgreso(st) {
@@ -624,7 +637,7 @@
   const lunesDe = f => { const d = new Date(f + "T12:00:00"); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d); };
   const masD = (f, n) => { const d = new Date(f + "T12:00:00"); d.setDate(d.getDate() + n); return iso(d); };
   const planActivo = () => { const P = store.get(LS_PLANR, null); return P && SES && SES.PLANES.find(p => p.id === P.id) ? P : null; };
-  function guardarPlan(P) { store.set(LS_PLANR, P); enCuenta({ rodilloPlan: P }); }
+  function guardarPlan(P) { P = { ...(P || { id: null }), mod: Date.now() }; store.set(LS_PLANR, P); enCuenta({ rodilloPlan: P }); }
   /* Cada día del plan: fecha, semana y qué toca (con la duración ajustada a tu tiempo) */
   function diasPlan(P) {
     const def = SES.PLANES.find(p => p.id === P.id), out = [];
@@ -669,16 +682,48 @@
       <p class="ro-nota">Empieza el ${corto(ini)}.</p><button type="button" class="b1 sm" data-plan-empezar="${id}" data-ini="${ini}">Empezar el plan</button>`;
   }
 
-  /* El progreso guardado en tu cuenta (si en otro dispositivo has ido más lejos) */
+  /* ---------- Tu FTP y tu peso: los mismos aquí y en «Mis datos» ---------- */
+  const LS_IGUAL = "endurace-rodillo-igual";   /* lo último que estaba igual en los dos sitios */
+  function ponerYo(campo, v, nube) {
+    if (campo === "ftp") { FTP = v; store.set(LS_FTP, v); $("ro-ftp").value = v; } else { PESO = v; store.set(LS_PESO, v); $("ro-peso").value = v; }
+    if (SESION || nube) store.set(LS_IGUAL, { ...(store.get(LS_IGUAL, {}) || {}), [campo]: v });
+    if (!nube) enCuenta({ [campo]: v });
+  }
+  /* Si aquí tenías otro número de antes, no se adivina: se pregunta una vez */
+  function preguntarYo(L) {
+    const c = $("ro-duda"); if (!c) return; c.hidden = !L.length; if (!L.length) return; const x = L[0], u = x.campo === "ftp" ? "W" : "kg", n = v => String(v).replace(".", ",") + " " + u;
+    c.innerHTML = `<span>${x.campo === "ftp" ? `En tu cuenta tienes un FTP de <b>${n(x.nube)}</b> y aquí, <b>${n(x.aqui)}</b>.` : `En tu cuenta pesas <b>${n(x.nube)}</b> y aquí, <b>${n(x.aqui)}</b>.`} ¿Cuál es el bueno?</span><span class="row">${[x.aqui, x.nube].map(v => `<button type="button" class="b2 sm" data-duda="${v}">${n(v)}</button>`).join("")}</span>`;
+    c.onclick = e => { const b = e.target.closest("[data-duda]"); if (!b) return; ponerYo(x.campo, +b.dataset.duda); alCambiarYo(); preguntarYo(L.slice(1)); };
+  }
+
+  /* Si en este aparato entra otra persona, no se mezclan: lo de la anterior se guarda aparte y vuelve cuando vuelva a entrar */
+  const LS_DE = "endurace-rodillo-de", SUYO = /^endurace-rodillo-(progreso|mejores|tramos|plan-activo|misrutas|social|ciclista|ftp|peso|igual|escoba|salidas|fantasma-.*|grabacion|pendientes|sel|tab|ses)$/;
+  function otraPersona(id) {
+    const de = store.get(LS_DE, null); if (de === id) return false; store.set(LS_DE, id); if (!de || store.get(LS_DE, null) !== id) return false;
+    const caja = {}; Object.keys(localStorage).filter(k => SUYO.test(k)).forEach(k => { caja[k] = localStorage.getItem(k); localStorage.removeItem(k); });
+    try { localStorage.setItem("endurace-rodillo-caja-" + de, JSON.stringify(caja)); } catch (e) {}
+    const mia = store.get("endurace-rodillo-caja-" + id, null); if (mia) { for (const k in mia) localStorage.setItem(k, mia[k]); localStorage.removeItem("endurace-rodillo-caja-" + id); }
+    return true;
+  }
+  /* Al entrar se junta lo de tu cuenta con lo de este aparato, y lo que falte en la cuenta se sube */
   async function traerProgreso() {
-    try { if (!(window.Cuenta && Cuenta.activo && await Cuenta.usuario())) return; const d = await Cuenta.datos(), r = d && d.rodillo;
-      if (r && (r.xp || 0) > progreso().xp) { store.set(LS_PROG, r); pintarNivel(); }
-      if (d.rodilloPlan && !store.get(LS_PLANR, null)) { store.set(LS_PLANR, d.rodilloPlan); pintarPlanR(); cargarLista(); }
-      if (d.rodilloMejores && !store.get(LS_MEJ, null)) store.set(LS_MEJ, d.rodilloMejores);
-      if (d.rodilloSocial && !store.get(LS_SOCIAL, null)) store.set(LS_SOCIAL, d.rodilloSocial);
-      if (Array.isArray(d.rodilloRutas) && !store.get(LS_MISRUTAS, null)) { store.set(LS_MISRUTAS, d.rodilloRutas); cargarLista(); }
-      if (MU && d.rodilloEscoba && MU.mezclar(d.rodilloEscoba)) pintarEtapas();
-      if (d.rodilloTramos) { const M = store.get(LS_TRAMOS, {}) || {}; for (const k in d.rodilloTramos) if (!M[k] || d.rodilloTramos[k] < M[k]) M[k] = d.rodilloTramos[k]; store.set(LS_TRAMOS, M); } } catch (e) {}
+    try {
+      const u = window.Cuenta && Cuenta.activo ? await Cuenta.usuario() : null; if (!u) return; if (otraPersona(u.id)) return location.reload();
+      const d = await Cuenta.datosAhora(), sube = {}, SITIO = { rodillo: LS_PROG, rodilloMejores: LS_MEJ, rodilloTramos: LS_TRAMOS, rodilloEscoba: "endurace-rodillo-escoba", rodilloPlan: LS_PLANR, rodilloRutas: LS_MISRUTAS, rodilloSocial: LS_SOCIAL, rodilloYo: LS_YO }, nuevo = {};
+      for (const k in SITIO) {
+        const aqui = store.get(SITIO[k], null); if (!aqui && !d[k]) continue;
+        const v = JUNTA[k](aqui || undefined, d[k]); if (!Cuenta.mismo(v, aqui)) { store.set(SITIO[k], v); nuevo[k] = 1; } if (!Cuenta.mismo(juntos(k, v, d[k]), d[k])) sube[k] = v;
+      }
+      const dudas = []; let nuevoYo = false;
+      for (const [campo, ls, min, max] of [["ftp", LS_FTP, 60, 600], ["peso", LS_PESO, 30, 160]]) {
+        const aqui = +store.get(ls, 0) || 0, nube = +d[campo] >= min && +d[campo] <= max ? +d[campo] : 0, igual = (store.get(LS_IGUAL, {}) || {})[campo];
+        if (nube && (!aqui || aqui === nube || aqui === igual)) { nuevoYo = nuevoYo || (campo === "ftp" ? FTP : PESO) !== nube; ponerYo(campo, nube, true); } else if (nube) dudas.push({ campo, aqui, nube }); else if (aqui) { sube[campo] = aqui; ponerYo(campo, aqui, true); }
+      }
+      if (Object.keys(sube).length) enCuenta(sube);
+      if (MU && await MU.sincronizarSalidas()) { nuevo.salidas = 1; for (const k in HECHAS) if (k.startsWith("tu-")) delete HECHAS[k]; }
+      if (nuevo.rodilloRutas) RUTAS_C = null;
+      preguntarYo(dudas); pintarNivel(); pintarPlanR(); if (Object.keys(nuevo).length && !S.corriendo) { await cargarLista(); pintarEtapas(); } if (nuevoYo) alCambiarYo();
+    } catch (e) { console.warn("traer", e); }
   }
 
   /* ---------- El entreno en marcha ---------- */
@@ -812,6 +857,7 @@
     if (DEV.rodillo && !DEV.sim && S.corriendo && !DEV.reconectando && DEV.ctl && Date.now() - DEV.vistoRod > 7000) reconectar(DEV.rodillo);
     if (CAL.activo) { const k = $("ro-cal-kmh"); if (k) k.textContent = (S.vivo.kmh || 0).toFixed(1).replace(".", ","); }
     enviarAlRodillo(false);
+    if (S.corriendo && S.pausa && Math.floor(ahora / 1000) % 15 === 0) guardarLocal();   /* en pausa sigue vivo: otra pestaña no lo da por cortado */
     pintarVivo();
   }
 
@@ -947,7 +993,7 @@
         + FUENTE;
     } else if (g === "tuyas") {
       const L = de(g);
-      h = `<p class="ro-nota">Repite en casa una salida que ya has hecho en la calle, o abre la ruta de tu próxima marcha. Se quedan en este navegador.</p>${L.length ? `<div class="ro-pts">${L.map(tarjeta).join("")}</div>` : ""}
+      h = `<p class="ro-nota">Repite en casa una salida que ya has hecho en la calle, o abre la ruta de tu próxima marcha. ${MU.guardadas().some(P => P.enCuenta) ? "Se guardan en tu cuenta." : "Se quedan en este navegador."}</p>${L.length ? `<div class="ro-pts">${L.map(tarjeta).join("")}</div>` : ""}
         <div class="ro-g ro-tuyas"><button type="button" class="ro-it ro-file" data-gar-ver><span class="ro-it-t"><b>Elegir una salida de Garmin</b><small>Tus últimas salidas de bici al aire libre</small></span></button>
         <label class="ro-it ro-file"><span class="ro-it-t"><b>Abrir un archivo .GPX</b><small>De Strava, Garmin, Komoot o la web de la marcha</small></span><input type="file" id="ro-gpx" accept=".gpx,application/gpx+xml" hidden></label></div><p class="ro-msg" id="ro-gpx-msg" aria-live="polite"></p><div id="ro-gar"></div>`;
     } else if (g === "inventados") {
@@ -992,7 +1038,13 @@
   /* ---------- Tus recorridos: los creas tú con tramos de distancia y pendiente ---------- */
   const LS_MISRUTAS = "endurace-rodillo-misrutas";
   const misRutas = () => (store.get(LS_MISRUTAS, []) || []).filter(r => r && Array.isArray(r.t) && r.t.length);
-  function guardarMisRutas(L) { store.set(LS_MISRUTAS, L.slice(0, 12)); enCuenta({ rodilloRutas: L.slice(0, 12) }); }
+  /* Cada ruta lleva la fecha de su último cambio, y de las borradas queda solo el nombre interno: así se juntan bien las de varios aparatos */
+  function guardarMisRutas(L) {
+    const antes = store.get(LS_MISRUTAS, []) || [], mod = Date.now(), sin = r => JSON.stringify({ ...r, mod: 0 });
+    const vivas = L.slice(0, 12).map(r => { const v = antes.find(x => x.id === r.id); return v && sin(v) === sin(r) ? v : { ...r, mod }; });
+    const todo = [...vivas, ...antes.filter(r => !vivas.some(x => x.id === r.id)).map(r => r.t ? { id: r.id, mod } : r).slice(0, 12)];
+    store.set(LS_MISRUTAS, todo); enCuenta({ rodilloRutas: todo });
+  }
   const TEMAS_N = [["costa", "Costa"], ["campo", "Campo"], ["alpes", "Montaña"], ["desierto", "Desierto"], ["noche", "Noche"]];
   let EDITOR = null;
   function editorRuta(r) {
@@ -1196,7 +1248,7 @@
       ${S.sel.para ? `<p class="ro-nota">${esc(S.sel.para)}</p>` : ""}
       ${S.sel.ruta && !S.sel.etapa ? `<label class="ro-chk ro-carrera"><input type="checkbox" id="ro-carrera"${store.get("endurace-rodillo-carrera", false) || S.sel.salida ? " checked" : ""}${S.sel.salida ? " disabled" : ""}> <span><b>Modo carrera</b>: salida conjunta con el grupo y las liebres, y clasificación al llegar</span></label><div id="ro-clasi"></div>` : ""}${S.sel.mia ? `<button type="button" class="b2 sm" data-ed-editar>Editar este recorrido</button>` : ""}${S.sel.origen === "tuya" ? `<button type="button" class="ro-olvidar" data-olvida-ruta="${esc(S.sel.P.id)}">Quitar de tus salidas</button>` : ""}
       ${S.sel.notas ? `<p class="ro-nota"><b>De tu entrenador</b> ${esc(S.sel.notas)}</p>` : ""}`;
-    if (PRO) pintarEmpezar(); else pintarDisp();   /* sin PRO, lo que se puede conectar depende de lo elegido */
+    traerFantasma(S.sel); if (PRO) pintarEmpezar(); else pintarDisp();   /* sin PRO, lo que se puede conectar depende de lo elegido */
     if (S.sel.ruta && !S.sel.etapa && (S.sel.ruta.tramos || []).length) clasificacion(S.sel.ruta).then(C => { const c = $("ro-clasi"); if (!c || !C || !C.some(x => x.filas.length)) return;
       c.innerHTML = `<p class="k">Clasificación de los tramos</p>` + C.filter(x => x.filas.length).map(x => `<div class="ro-cl"><b>${esc(x.t.n)}</b><ol>${x.filas.map(f => `<li><span>${esc(f.alias)}</span><em>${ft(f.segundos)}</em></li>`).join("")}</ol></div>`).join(""); });
     if (!sinScroll && matchMedia("(max-width:900px)").matches) box.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -1254,7 +1306,7 @@
   /* Salir de la pantalla de rodar: con más de un minuto, al resumen (para guardarlo); si no, vuelta al principio */
   function salir() {
     if (!S.corriendo) return;
-    if (S.t >= 60) { if (confirm("¿Terminar el entreno? Después podrás guardarlo.")) terminar(); return; }
+    if (S.t >= 60) { if (confirm("¿Terminar el entreno? Se guardará en tu cuenta.")) terminar(); return; }
     if (!confirm("¿Salir? Aún no llevas ni un minuto: no se guardará nada.")) return;
     S.corriendo = false; enviarAlRodillo(true);
     try { lock && lock.release(); } catch (e) {} lock = null;
@@ -1403,16 +1455,16 @@
   let ESC = null, ultimo = 0;
   const VIS = { pos: null, v: 0, fase: 0 };
   /* Gráficos 3D (rodillo3d/motor3d.js, WebGL). Si no hay 3D o lo apagas, se dibuja en 2D */
-  const LS_GFX = "endurace-rodillo-graficos", LS_CAM = "endurace-rodillo-camara", CAMARAS = [["detras", "Detrás"], ["cerca", "Cerca"], ["lateral", "Lateral"], ["alta", "Alta"]];
+  const LS_GFX = "endurace-rodillo-graficos", LS_CAM = "endurace-rodillo-camara", CAMARAS = [["detras", "Detrás"], ["cerca", "Cerca"], ["lateral", "Lateral"], ["frente", "De frente"], ["ojos", "Tus ojos"], ["alta", "Desde arriba"], ["cine", "Cine"]];
   const camaraYo = () => store.get(LS_CAM, "detras");
   function pintarCam() { const b = $("rv-cam"); if (b) { b.textContent = "Cámara: " + (CAMARAS.find(c => c[0] === camaraYo()) || CAMARAS[0])[1]; b.hidden = !USA3D; } }
   function cambiarCam() { const i = CAMARAS.findIndex(c => c[0] === camaraYo()); store.set(LS_CAM, CAMARAS[(i + 1) % CAMARAS.length][0]); pintarCam(); aviso((CAMARAS.find(c => c[0] === camaraYo()) || CAMARAS[0])[1]); }
   let M3 = null, USA3D = false;
-  function cargar3d() { if (M3 || store.get(LS_GFX, "3d") !== "3d") return; import("/rodillo3d/motor3d.js?v=6").then(m => { try { M3 = m.crear($("rv-3d")); } catch (e) { M3 = null; } if (S.corriendo && M3) activar3d(); }).catch(() => { M3 = null; }); }
+  function cargar3d() { if (M3 || store.get(LS_GFX, "3d") !== "3d") return; import("/rodillo3d/motor3d.js?v=7").then(m => { try { M3 = m.crear($("rv-3d")); } catch (e) { M3 = null; } if (S.corriendo && M3) activar3d(); }).catch(() => { M3 = null; }); }
   function activar3d() {
     USA3D = false;
     if (M3 && ESC && store.get(LS_GFX, "3d") === "3d") { try { M3.mundo(ESC); USA3D = true; } catch (e) { console.warn("3d", e); USA3D = false; } }
-    const c3 = $("rv-3d"); if (c3) c3.hidden = !USA3D;
+    const c3 = $("rv-3d"); if (c3) { c3.hidden = !USA3D; $("rv-carga").hidden = !USA3D; }
     const b = $("rv-gfx"); if (b) { b.textContent = USA3D ? "3D" : "2D"; b.setAttribute("aria-pressed", String(USA3D)); }
     pintarCam();
   }
@@ -1448,7 +1500,7 @@
     if (fp != null) { otros.push({ d: fp - pos, lado: .9, color: "#9cc3df", nombre: "Tu última vez", fase: performance.now() / 1000 * 9, alfa: .45, fantasma: true, estilo: { diseno: "liso", bici: "#9cc3df", casco: "#cfe3f1", culote: "#5e86a3", piel: "#cfe3f1", calcetin: "#cfe3f1", zapatilla: "#cfe3f1" } }); otrosMapa.push({ pos: fp, fantasma: true }); }
     if (USA3D && M3) {
       let etq = null; try { etq = M3.dibujar({ pos: Math.max(0, pos), otros, escoba: furgo, ladoYo: LADO_YO, fase: VIS.fase, v: V.v, dt, camara: camaraYo(), yo: { ...ciclistaYo(), esfuerzo: lim(S.vivo.p / Math.max(FTP, 1), .4, 1.6) } }); } catch (err) { console.warn("3d", err); USA3D = false; activar3d(); }
-      MT.superponer(x, W, H, ESC, { pos: Math.max(0, pos), otrosMapa }, etq || []);
+      $("rv-carga").hidden = !!etq || !USA3D; MT.superponer(x, W, H, ESC, { pos: Math.max(0, pos), otrosMapa }, etq || []);
       return;
     }
     MT.dibujar(x, W, H, ESC, { pos: Math.max(0, pos), cad: S.vivo.cad, mov, dt, v: S.v, otros: furgo ? [...otros, { d: furgo.d, lado: furgo.lado, escoba: true }] : otros, otrosMapa, ladoYo: LADO_YO, yo: { ...ciclistaYo(), esfuerzo: lim(S.vivo.p / Math.max(FTP, 1), .4, 1.6) } });
@@ -1457,16 +1509,28 @@
   function perfilRuta(x, W, H, R) {
     const fin = Math.round(R.total / MT.SEG), n = Math.max(2, Math.min(fin, Math.round(W))), ys = [];
     for (let k = 0; k <= n; k++) ys.push(R.y[Math.round(k / n * fin)]);
-    const mn = Math.min(...ys), mx = Math.max(...ys, mn + 40), Y = v => H - 4 - (v - mn) / (mx - mn) * (H - 14), hecho = S.dist / R.total;
-    for (let k = 0; k < n; k++) { x.fillStyle = MT.colorPend(R.real ? R.P.kms[Math.min(R.P.kms.length - 1, Math.floor(k / n * R.total / 1000))].g : R.g[Math.round(k / n * fin)]); x.globalAlpha = k / n < hecho ? .4 : .9; x.fillRect(k / n * W, Y(ys[k]), W / n + .6, H - Y(ys[k])); }
-    x.globalAlpha = 1; x.font = "600 10px Inter,sans-serif"; x.fillStyle = "rgba(243,241,236,.4)";
-    const kmT = R.total > 15000 ? 5000 : 2000; for (let d = kmT; d < R.total; d += kmT) { x.textAlign = "center"; x.fillText(d / 1000 + " km", d / R.total * W, H - 3); }
-    x.textAlign = "left"; x.fillText(Math.round(mx - mn) + " m", 6, 14);
-    (R.tramos || []).filter(t => !t.todo).forEach(t => { x.fillStyle = t.tipo === "sprint" ? "#3fb27f" : "#f3f1ec"; x.fillRect(t.ini / R.total * W, 1, Math.max(2, (t.fin - t.ini) / R.total * W), 3); });
-    const px = lim(hecho, 0, 1) * W;
-    if (S.esc) { const e = lim(MU.dondeVa(S.esc.C, S.t + S.esc.t0) / R.total, 0, 1) * W; x.fillStyle = "#ffb400"; x.fillRect(e - 1, 0, 2, H); x.beginPath(); x.roundRect ? x.roundRect(e - 7, 2, 14, 10, 3) : x.rect(e - 7, 2, 14, 10); x.fill(); }
-    x.fillStyle = "#f3f1ec"; x.fillRect(px - 1, 0, 2, H); x.beginPath(); x.arc(px, Y(MT.alturaEn(R, Math.min(S.dist, R.total))), 4, 0, 7); x.fill();
+    const mn = Math.min(...ys), mx = Math.max(...ys, mn + 40), arr = H > 60 ? 20 : 12, Y = v => H - 8 - (v - mn) / (mx - mn) * (H - 8 - arr), hecho = lim(S.dist / R.total, 0, 1), X = d => d / R.total * W;
+    const gEn = k => R.real ? R.P.kms[Math.min(R.P.kms.length - 1, Math.floor(k / n * R.total / 1000))].g : R.g[Math.round(k / n * fin)];
+    const silueta = () => { x.beginPath(); x.moveTo(0, H); for (let k = 0; k <= n; k++) x.lineTo(k / n * W, Y(ys[k])); x.lineTo(W, H); x.closePath(); };
+    x.save(); silueta(); x.clip();
+    for (let k = 0; k < n;) { const c = MT.colorPend(gEn(k)); let q = k + 1; while (q < n && MT.colorPend(gEn(q)) === c) q++; x.fillStyle = c; x.fillRect(k / n * W, 0, (q - k) / n * W + .6, H); k = q; }
+    const so = x.createLinearGradient(0, arr, 0, H); so.addColorStop(0, "rgba(10,10,12,0)"); so.addColorStop(1, "rgba(10,10,12,.62)"); x.fillStyle = so; x.fillRect(0, 0, W, H);
+    x.fillStyle = "rgba(10,10,12,.6)"; x.fillRect(0, 0, hecho * W, H);
+    if (R.real) { x.fillStyle = "rgba(10,10,12,.35)"; for (let d = 1000; d < R.total; d += 1000) x.fillRect(X(d) - .5, 0, 1, H); }
+    x.restore();
+    x.strokeStyle = "rgba(243,241,236,.85)"; x.lineWidth = 1.6; x.lineJoin = "round"; x.beginPath(); for (let k = 0; k <= n; k++) k ? x.lineTo(k / n * W, Y(ys[k])) : x.moveTo(0, Y(ys[0])); x.stroke();
+    /* la pendiente de cada kilómetro si cabe; si no, los kilómetros */
+    x.textAlign = "center"; const anchoKm = X(1000);
+    if (R.real && anchoKm > 44) { x.font = "700 11px Inter,sans-serif"; R.P.kms.forEach((q, i) => { const a = X(i * 1000), b = Math.min(W, X((i + 1) * 1000)); if (b - a < 34) return; x.fillStyle = b < hecho * W ? "rgba(243,241,236,.45)" : "#fff"; x.fillText(numeroG(q.g), (a + b) / 2, H - 5); }); }
+    else { x.font = "600 10px Inter,sans-serif"; x.fillStyle = "rgba(243,241,236,.75)"; const kmT = R.total > 60000 ? 20000 : R.total > 15000 ? 5000 : 2000; for (let d = kmT; d < R.total - kmT * .3; d += kmT) x.fillText(d / 1000 + " km", X(d), H - 4); }
+    (R.tramos || []).filter(t => !t.todo).forEach(t => { x.fillStyle = t.tipo === "sprint" ? "#3fb27f" : "#f3f1ec"; x.beginPath(); x.roundRect ? x.roundRect(X(t.ini), 2, Math.max(4, X(t.fin - t.ini)), 3, 1.5) : x.rect(X(t.ini), 2, Math.max(4, X(t.fin - t.ini)), 3); x.fill(); });
+    x.font = "600 10px Inter,sans-serif"; x.fillStyle = "rgba(243,241,236,.6)"; const des = "↑ " + Math.round(mx - mn) + " m"; if (Y(ys[Math.round(Math.min(n, 60 / W * n))]) > 26) { x.textAlign = "left"; x.fillText(des, 8, 17); } else if (Y(ys[n]) > 26) { x.textAlign = "right"; x.fillText(des, W - 8, 17); }
+    const punto = (d, c, r) => { const q = lim(d, 0, R.total); x.fillStyle = c; x.strokeStyle = "rgba(0,0,0,.75)"; x.lineWidth = 1.5; x.beginPath(); x.arc(X(q), Y(MT.alturaEn(R, q)), r, 0, 7); x.fill(); x.stroke(); };
+    if (!largoVuelta()) { GRUPO.forEach(b => punto(b.d, "#f3f1ec", 2.6)); realesVivos().forEach(q => punto(q.d, "#ffb48f", 3.2)); }
+    if (S.esc) { const e = X(lim(MU.dondeVa(S.esc.C, S.t + S.esc.t0), 0, R.total)); x.fillStyle = "#ffb400"; x.fillRect(e - 1, 0, 2, H); x.beginPath(); x.roundRect ? x.roundRect(e - 7, 2, 14, 10, 3) : x.rect(e - 7, 2, 14, 10); x.fill(); }
+    x.fillStyle = "rgba(255,91,31,.9)"; x.fillRect(hecho * W - 1, 0, 2, H); punto(S.dist, "#ff5b1f", 5.5);
   }
+  const numeroG = g => (Math.round(g * 10) / 10).toLocaleString(document.documentElement.lang === "en" ? "en-GB" : "es-ES") + " %";
 
   /* ---------- Pantalla 3: resumen ---------- */
   function stats(M, ftp) {
@@ -1480,8 +1544,9 @@
     return { s: M.length, pw, np, IF, tss, hr: med("hr"), cad: med("cad"), hrMax, pMax, kj: Math.round(M.reduce((a, m) => a + m.p, 0) / 1000), d: M.length ? M[M.length - 1].d : 0, mejor20, sube: Math.round(sube), bal };
   }
   let FIN = null;
+  const planCal = () => S.sel && S.sel.key && S.sel.key.startsWith("c:") ? +S.sel.key.slice(2) : null;   /* el entreno de tu calendario que estás haciendo */
   function resumen(rec) {
-    const R = rec || { nombre: S.sel.nombre, fecha: iso(new Date(S.inicio)), inicio: S.inicio, M: S.muestras, test: S.sel.test, ftp: FTP, demo: S.demo, plan: S.sel.key && S.sel.key.startsWith("c:") ? +S.sel.key.slice(2) : null, pasos: S.sel.pasos, vueltas: (S.vueltas || []).slice(), etapa: S.esc, km: S.sel.ruta && S.sel.ruta.real ? S.kmsH.slice() : null, P: S.sel.ruta && S.sel.ruta.P, llego: S.rutaHecha };
+    const R = rec || { nombre: S.sel.nombre, fecha: iso(new Date(S.inicio)), inicio: S.inicio, M: S.muestras, test: S.sel.test, ftp: FTP, demo: S.demo, plan: planCal(), pasos: S.sel.pasos, vueltas: (S.vueltas || []).slice(), etapa: S.esc, km: S.sel.ruta && S.sel.ruta.real ? S.kmsH.slice() : null, P: S.sel.ruta && S.sel.ruta.P, llego: S.rutaHecha };
     FIN = R; FIN.st = stats(R.M, R.ftp || FTP);
     const st = FIN.st;
     $("ro-prep").hidden = true; $("ro-ride").hidden = true; $("ro-fin").hidden = false;
@@ -1498,12 +1563,13 @@
     if (nuevo) $("rf-test").innerHTML = `<p class="k">Tu test de FTP</p><p>Media de tus 20 minutos: <b>${st.mejor20} W</b>. Tu FTP estimado es <b>${nuevo} W</b>${R.ftp ? ` (antes ${R.ftp} W)` : ""}.</p><button type="button" class="b1" id="rf-ftp">Usar ${nuevo} W como mi FTP</button>`;
     $("rf-msg").textContent = "";
     $("rf-iv").hidden = !claveIV(); $("rf-strava").hidden = !FN_STRAVA || !!R.demo;
-    $("rf-guardar").disabled = false; $("rf-guardar").textContent = "Guardar en mi cuenta";
-    $("rf-guardar").hidden = $("rf-tcx").hidden = !!R.demo; if (R.demo) $("rf-iv").hidden = true;
+    $("rf-guardar").textContent = "Guardar en mi cuenta"; $("rf-nube").className = "rf-nube"; $("rf-nube").textContent = "";
+    $("rf-guardar").hidden = $("rf-tcx").hidden = $("rf-tcx2").hidden = !!R.demo; if (R.demo) $("rf-iv").hidden = true;
     if (R.demo) $("rf-msg").innerHTML = PRO ? "Era una demo con datos simulados: no se guarda." : `Era una demo con datos simulados. Con <a href="pro#precios">LAB PRO</a> conectas tu rodillo y tu pulsómetro, y guardas tus entrenos.`;
     pintarExtra(rec ? null : sumarProgreso(st), rec ? [] : S.tramosHechos || [], st, R);
     requestAnimationFrame(() => { dibujarFin(R.M); dibujarCad(R.M); });
     window.scrollTo({ top: 0 });
+    if (R.guardado) pintarGuardado(); else if (!R.demo && (rec || st.s >= 180 || R.llego)) guardarCuenta(); else if (!R.demo) $("rf-nube").textContent = "Ha durado menos de 3 minutos, así que no lo guardo solo.";
   }
   function pintarExtra(pg, tramos, st, R) {
     const caja = $("rf-extra"); if (!caja) return;
@@ -1568,9 +1634,8 @@
   /* Volver a la pantalla de preparar. Si el entreno no está guardado, se recuerda arriba */
   function volverAPreparar(clave) {
     $("ro-fin").hidden = true; $("ro-prep").hidden = false; FIN = null; if (clave) store.set("endurace-rodillo-sel", clave);
-    avisoSinGuardar(); window.scrollTo({ top: 0 }); pintarNivel(); pintarPlanR(); return cargarLista();
+    ponerAlDia(); window.scrollTo({ top: 0 }); pintarNivel(); pintarPlanR(); return cargarLista();
   }
-  function avisoSinGuardar() { const r = store.get(LS_REC, null), si = !!(r && r.M && r.M.length >= 60 && Date.now() - r.t < 2 * 864e5); $("ro-rec").hidden = !si; if (si) $("ro-rec-txt").textContent = `${r.nombre} · ${hm(r.M.length)}`; }
   /* Cumplimiento: cuánto tiempo hiciste del plan y cuánto estuviste en tu rango (±10 %), paso a paso */
   function cumplimiento(R) {
     const L = R.pasos || []; if (!L.length || !R.M || R.M.length < 60) return null;
@@ -1733,50 +1798,103 @@ ${pts}
       else if (ch === '"') q = true; else if (ch === ",") { f.push(c); c = ""; } else if (ch === "\n") { f.push(c); out.push(f); f = []; c = ""; } else if (ch !== "\r") c += ch; }
     if (c || f.length) { f.push(c); out.push(f); } return out; };
   const qcsv = v => '"' + String(v ?? "").replace(/"/g, '""') + '"';
-  async function guardarCuenta() {
-    const msg = $("rf-msg"), b = $("rf-guardar");
-    if (!window.Cuenta || !Cuenta.activo) { msg.textContent = "El servicio de cuentas no está disponible ahora mismo. Descarga el archivo para no perderlo."; return; }
-    const u = await Cuenta.usuario().catch(() => null);
-    if (!u) { msg.innerHTML = `Entra en tu cuenta para guardarlo. <a href="mi-cuenta?volver=rodillo">Entrar</a> (no se pierde: queda guardado en este navegador).`; return; }
-    const p = await Cuenta.perfil().catch(() => null);
-    if (!p || !p.consentimiento) { msg.innerHTML = `Para guardar entrenos en tu cuenta, primero acepta que se guarden en <a href="mi-cuenta">Mi cuenta</a>.`; return; }
-    b.disabled = true; msg.textContent = "Guardando…";
-    try {
-      const st = FIN.st, nube = await Cuenta.entrenosLeer();
-      const CAB = "Title,WorkoutType,WorkoutDay,TimeTotalInHours,DistanceInMeters,HeartRateAverage,PowerAverage,IF,TSS,Fuente";
-      const L = nube && nube.csv ? csvFilas(nube.csv.trim()) : [CAB.split(",")], cab = L[0], idx = n => cab.findIndex(h => h.trim().toLowerCase() === n.toLowerCase());
-      if (idx("Fuente") < 0) cab.push("Fuente");
-      const val = { Title: FIN.nombre, WorkoutType: "Bike", WorkoutDay: FIN.fecha, TimeTotalInHours: +(st.s / 3600).toFixed(4), DistanceInMeters: st.d, HeartRateAverage: st.hr || "", PowerAverage: st.pw || "", IF: st.IF ? +st.IF.toFixed(2) : "", TSS: st.tss ? +st.tss.toFixed(1) : "", Fuente: "rodillo" };
-      const filaN = cab.map(h => { const k = Object.keys(val).find(k => k.toLowerCase() === h.trim().toLowerCase()); return k ? val[k] : /zone/i.test(h) ? 0 : ""; });
-      const ya = L.slice(1).some(f => f[idx("WorkoutDay")] === FIN.fecha && f[idx("Title")] === FIN.nombre && Math.abs(+f[idx("TimeTotalInHours")] * 3600 - st.s) < 90);
-      if (!ya) L.push(filaN);
-      const filas = L.slice(1).filter(f => f.length > 2 && f[idx("WorkoutDay")]), dias = filas.map(f => f[idx("WorkoutDay")].slice(0, 10)).sort();
-      const csv = [cab.join(","), ...filas.map(f => f.map((v, i) => /^(title|workouttype|fuente)$/i.test((cab[i] || "").trim()) ? qcsv(v) : v).join(","))].join("\n") + "\n";
-      await Cuenta.entrenosGuardar({ csv, n: filas.length, desde: dias[0], hasta: dias[dias.length - 1] });
-      store.set(LS_REC, null);
-      const srv = await guardarServidor();
-      msg.innerHTML = `${ya ? "Ya estaba guardado" : "Guardado en tu cuenta"} ✓ ${srv && srv.enlazado ? "Marcado como hecho en tu calendario. " : ""}Lo verás en tu <a href="entrenos#cal">calendario</a> y en tu informe.${srv && srv.id ? ` <a href="entreno?id=${encodeURIComponent(srv.id)}">Ver el entreno →</a>` : ""}`;
-      b.textContent = "Guardado ✓";
-    } catch (e) { console.warn("guardar", e); msg.textContent = "No he podido guardarlo. Descarga el archivo para no perderlo e inténtalo luego."; b.disabled = false; }
+  /* Al terminar se guarda solo. Primero se apunta aquí (LS_COLA) y no se borra hasta que la cuenta lo tiene: si falta la sesión, el permiso o la red, sube la próxima vez que entres */
+  const LS_COLA = "endurace-rodillo-pendientes", cola = () => store.get(LS_COLA, []) || [], TARDE = 2.9 * 864e5;   /* la función «rodillo» admite sesiones de hasta 3 días */
+  const deCola = P => store.set(LS_COLA, cola().filter(x => x.inicio !== P.inicio)), enCola = P => store.set(LS_COLA, [...cola().filter(x => x.inicio !== P.inicio), P].slice(-12));
+  /* Lo justo para guardarlo: el resumen y, como mucho, 600 puntos de las gráficas */
+  function paquete(F) {
+    const M = F.M, st = F.st, paso = Math.max(1, Math.ceil(M.length / 600)), P = M.filter((_, i) => i % paso === 0), hay = k => P.some(m => m[k]);
+    const series = { t: P.map((_, i) => i * paso), d: P.map(m => m.d), pot: P.map(m => m.p) };
+    if (hay("hr")) series.fc = P.map(m => m.hr || null); if (hay("cad")) series.cad = P.map(m => m.cad || null); if (P.some(m => m.alt != null)) series.alt = P.map(m => m.alt ?? null);
+    series.v = P.map((m, i) => i ? Math.max(0, (m.d - P[i - 1].d) / paso) : 0);
+    return { inicio: F.inicio, nombre: F.nombre, fecha: F.fecha, s: st.s, m: st.d, plan: F.plan || null, series,
+      fila: { Title: F.nombre, WorkoutType: "Bike", WorkoutDay: F.fecha, TimeTotalInHours: +(st.s / 3600).toFixed(4), DistanceInMeters: st.d, HeartRateAverage: st.hr || "", PowerAverage: st.pw || "", IF: st.IF ? +st.IF.toFixed(2) : "", TSS: st.tss ? +st.tss.toFixed(1) : "", Fuente: "rodillo" },
+      sesion: { fecha: F.fecha, inicio: F.inicio, nombre: F.nombre, segundos: st.s, metros: st.d, fc: st.hr, fcMax: st.hrMax, potencia: st.pw, kcal: st.kj, desnivel: st.sube || 0, cad: st.cad, velMedia: st.d / st.s } };
+  }
+  /* Una fila más en tus entrenos (los que usan tu informe y tus gráficos). quitar = true: la contraria */
+  async function enEntrenos(P, quitar) {
+    const nube = await Cuenta.entrenosLeer(), CAB = "Title,WorkoutType,WorkoutDay,TimeTotalInHours,DistanceInMeters,HeartRateAverage,PowerAverage,IF,TSS,Fuente";
+    const L = nube && nube.csv ? csvFilas(nube.csv.trim()) : [CAB.split(",")], cab = L[0], idx = n => cab.findIndex(h => h.trim().toLowerCase() === n.toLowerCase());
+    if (idx("Fuente") < 0) cab.push("Fuente");
+    const esta = f => f[idx("WorkoutDay")] === P.fecha && f[idx("Title")] === P.nombre && Math.abs(+f[idx("TimeTotalInHours")] * 3600 - P.s) < 2 && Math.abs(+f[idx("DistanceInMeters")] - P.m) < 30, k = L.findIndex((f, i) => i && esta(f));
+    if (quitar ? k < 0 : k > 0) return !quitar;
+    if (quitar) L.splice(k, 1); else L.push(cab.map(h => { const q = Object.keys(P.fila).find(x => x.toLowerCase() === h.trim().toLowerCase()); return q ? P.fila[q] : /zone/i.test(h) ? 0 : ""; }));
+    const filas = L.slice(1).filter(f => f.length > 2 && f[idx("WorkoutDay")]), dias = filas.map(f => f[idx("WorkoutDay")].slice(0, 10)).sort(); if (!filas.length) { await Cuenta.entrenosBorrar(); return true; }
+    const csv = [cab.join(","), ...filas.map(f => f.map((v, i) => /^(title|workouttype|fuente)$/i.test((cab[i] || "").trim()) ? qcsv(v) : v).join(","))].join("\n") + "\n";
+    await Cuenta.entrenosGuardar({ csv, n: filas.length, desde: dias[0], hasta: dias[dias.length - 1] }); return false;
   }
   /* La sesión como actividad (función «rodillo»): sale en el calendario, en la página del entreno y a tu entrenador */
-  async function guardarServidor() {
+  async function enServidor(P) {
+    try { const { data, error } = await (await Cuenta.sb()).functions.invoke((window.ENDURACE_CUENTA || {}).rodillo || "rodillo", { body: { accion: "guardar", plan: P.plan, series: P.series, sesion: P.sesion } }); return error || !data || !data.id ? null : { id: data.id, enlazado: data.enlazado || null }; } catch (e) { return null; }
+  }
+  /* → { ok, srv } o { motivo: "sesion" | "permiso" | "red" } */
+  let FILA_REC = Promise.resolve();
+  const subirRec = P => FILA_REC = FILA_REC.catch(() => {}).then(async () => {
+    let u, p; try { if (!window.Cuenta || !Cuenta.activo) return { motivo: "red" }; u = await Cuenta.usuario(); if (!u) return { motivo: "sesion" }; p = await Cuenta.perfil(); } catch (e) { return { motivo: "red" }; }
+    if (!p || !p.consentimiento) return { motivo: "permiso" };
+    try { if (!P.csv) { await enEntrenos(P); P.csv = true; enCola(P); } } catch (e) { console.warn("guardar", e); return { motivo: "red" }; }
+    const aTiempo = Date.now() - P.inicio < TARDE; if (!P.srv && aTiempo) P.srv = await enServidor(P);
+    if (P.srv || !aTiempo) deCola(P); else enCola(P);
+    const r = store.get(LS_REC, null); if (r && r.inicio === P.inicio) store.set(LS_REC, { ...r, guardado: true, srv: P.srv || null });
+    return { ok: true, srv: P.srv };
+  });
+  async function guardarCuenta() {
+    const F = FIN, c = $("rf-nube"), b = $("rf-guardar"); if (!F || F.demo) return;
+    const P = F.pq || (F.pq = paquete(F)); enCola(P); b.hidden = true; c.className = "rf-nube"; c.textContent = "Guardando en tu cuenta…";
+    const r = await subirRec(P); if (FIN !== F) return;
+    if (r.ok) { F.guardado = true; F.srv = r.srv; if (!store.get(LS_REC, null)) guardarLocal(true); return pintarGuardado(); }
+    c.classList.add("falta"); b.hidden = r.motivo !== "red"; b.textContent = "Probar otra vez";
+    c.innerHTML = r.motivo === "sesion" ? `Entra en tu cuenta y se guarda solo. No se pierde: te espera en este navegador. <a href="mi-cuenta?volver=rodillo">Entrar</a>`
+      : r.motivo === "permiso" ? `Para guardar entrenos en tu cuenta, primero acéptalo en <a href="mi-cuenta?volver=rodillo">Mi cuenta</a>. Mientras tanto, este te espera aquí.` : "No hay conexión con tu cuenta. No se pierde: se guardará solo la próxima vez que abras el rodillo.";
+  }
+  function pintarGuardado() {
+    const c = $("rf-nube"), s = FIN.srv; $("rf-guardar").hidden = true; c.className = "rf-nube ya";
+    c.innerHTML = `<b>Guardado en tu cuenta</b><span>${s && s.enlazado ? "Marcado como hecho en tu calendario." : s ? "Ya está en tu calendario, tus gráficos y tu informe." : "Ya está en tus gráficos y tu informe. En tu calendario saldrá la próxima vez que abras el rodillo."}</span><span class="row">${s ? `<a href="entreno?id=${encodeURIComponent(s.id)}">Ver el entreno</a>` : `<a href="entrenos#cal">Ver mi calendario</a>`}<button type="button" class="ro-olvidar" id="rf-quitar">Quitarlo de mi cuenta</button></span>`;
+  }
+  async function quitarDeCuenta() {
+    const F = FIN, c = $("rf-nube"); if (!F || !confirm("¿Quitar este entreno de tu cuenta? Saldrá también de tu calendario, tus gráficos y tu informe.")) return;
+    const P = F.pq || (F.pq = paquete(F)); c.className = "rf-nube"; c.textContent = "Quitando…";
     try {
-      const M = FIN.M, st = FIN.st, paso = Math.max(1, Math.ceil(M.length / 600)), P = M.filter((_, i) => i % paso === 0), hay = k => P.some(m => m[k]);
-      const series = { t: P.map((_, i) => i * paso), d: P.map(m => m.d), pot: P.map(m => m.p) };
-      if (hay("hr")) series.fc = P.map(m => m.hr || null); if (hay("cad")) series.cad = P.map(m => m.cad || null); if (P.some(m => m.alt != null)) series.alt = P.map(m => m.alt ?? null);
-      series.v = P.map((m, i) => i ? Math.max(0, (m.d - P[i - 1].d) / paso) : 0);
-      const { data, error } = await (await Cuenta.sb()).functions.invoke((window.ENDURACE_CUENTA || {}).rodillo || "rodillo", { body: { accion: "guardar", plan: FIN.plan, series,
-        sesion: { fecha: FIN.fecha, inicio: FIN.inicio, nombre: FIN.nombre, segundos: st.s, metros: st.d, fc: st.hr, fcMax: st.hrMax, potencia: st.pw, kcal: st.kj, desnivel: st.sube || 0, cad: st.cad, velMedia: st.d / st.s } } });
-      return error ? null : data;
-    } catch (e) { return null; }
+      const u = await Cuenta.usuario(), sb = await Cuenta.sb(); await enEntrenos(P, true); deCola(P);
+      if (F.srv) { const { error } = await sb.from("garmin_actividades").delete().eq("user_id", u.id).eq("summary_id", F.srv.id); if (error) throw error;
+        if (F.srv.enlazado && window.Garmin) try { const { data } = await sb.from("calendario").select("fecha").eq("id", F.srv.enlazado).maybeSingle(); if (data) await Garmin.mover(F.srv.enlazado, data.fecha); } catch (e) {} }   /* el del calendario vuelve a estar por hacer */
+      F.guardado = false; F.srv = null; F.pq = null; const r = store.get(LS_REC, null); if (r && r.inicio === F.inicio) store.set(LS_REC, null);
+      if (FIN !== F) return; c.textContent = "Quitado de tu cuenta."; const b = $("rf-guardar"); b.hidden = false; b.textContent = "Guardar en mi cuenta";
+    } catch (e) { console.warn("quitar", e); if (FIN === F) { pintarGuardado(); $("rf-msg").textContent = "No he podido quitarlo. Prueba otra vez en un momento."; } }
+  }
+  /* Al abrir el rodillo: lo que se cortó a medias o no pudo subir se guarda ahora */
+  const cuandoFue = f => f === iso(new Date()) ? "hoy" : new Date(f + "T12:00:00").toLocaleDateString("es-ES", { weekday: "long", day: "numeric", month: "long" });
+  async function ponerAlDia() {
+    const caja = $("ro-rec"), r = store.get(LS_REC, null), hace = r ? Date.now() - r.t : 0, suelto = r && !r.guardado && r.M && r.M.length >= 60 && hace < 14 * 864e5 && !cola().some(P => P.inicio === r.inicio) ? r : null;
+    const pinta = (txt, ...b) => { caja.hidden = false; caja.innerHTML = `<span>${txt}</span><span class="row">${b.join("")}</span>`; }, bt = (id, t, c = "b2 sm") => `<button type="button" class="${c}" id="${id}">${t}</button>`, ficha = x => `<b>${esc(x.nombre)}</b>, ${hm(x.s || x.M.length)}`;
+    caja.hidden = true; let u = null; try { u = window.Cuenta && Cuenta.activo ? await Cuenta.usuario() : null; } catch (e) {}
+    const solo = suelto && suelto.M.length >= 180 && hace > 9e4, L = cola(); if (u && solo) { const P = paquete({ ...suelto, st: stats(suelto.M, suelto.ftp || FTP) }); P.corte = true; enCola(P); L.push(P); }
+    if (!L.length && !suelto) return; if (S.corriendo) return;
+    if (!u) return pinta(`Tienes un entreno sin guardar: ${ficha(suelto || L[0])}. Entra en tu cuenta y se guarda solo.`, `<a class="b1 sm" href="mi-cuenta?volver=rodillo">Entrar</a>`, suelto ? bt("ro-rec-ver", "Verlo") : "");
+    const hechos = []; let mal = ""; for (const P of L) { const era = P.csv, x = await subirRec(P); if (x.motivo) { mal = x.motivo; break; } if (!era) hechos.push(P); }
+    if (S.corriendo) return; if (mal === "permiso") return pinta(`Tienes un entreno sin guardar: ${ficha(L[0])}. Para guardarlo en tu cuenta, acéptalo en Mi cuenta.`, `<a class="b1 sm" href="mi-cuenta?volver=rodillo">Ir a Mi cuenta</a>`);
+    if (mal) return pinta(`Tienes un entreno sin guardar: ${ficha(L[0])}. Ahora no hay conexión con tu cuenta: lo vuelvo a probar la próxima vez.`);
+    if (hechos.length) { const P = hechos[hechos.length - 1]; pinta(hechos.length > 1 ? `He guardado en tu cuenta ${hechos.length} entrenos que faltaban.` : `Guardado en tu cuenta: ${ficha(P)} (${cuandoFue(P.fecha)})${P.corte ? ", que se cortó antes de terminar" : ""}.`, P.corte ? bt("ro-rec-ver", "Verlo") : "", bt("ro-rec-vale", "Vale")); pintarNivel(); return; }
+    if (suelto && !solo) pinta(`Tienes un entreno sin guardar: ${ficha(suelto)}.`, bt("ro-rec-ver", "Ver y guardar", "b1 sm"), bt("ro-rec-no", "Descartar"));
+  }
+  /* «Tu última vez» en un aparato nuevo: sale del último entreno guardado con ese nombre */
+  const FANT_MIRADO = new Set();
+  async function traerFantasma(sel) {
+    const R = sel && sel.ruta; if (!R || R.vuelta || !SESION || !window.Garmin || FANT_MIRADO.has(R.id) || store.get(LS_FANT(R.id), null)) return; FANT_MIRADO.add(R.id);
+    try {
+      const u = await Cuenta.usuario(), { data } = await (await Cuenta.sb()).from("garmin_actividades").select("activity_id,fecha,metros").eq("user_id", u.id).eq("dispositivo", "ENDURACE LAB · Rodillo").eq("nombre", sel.nombre).order("inicio", { ascending: false }).limit(8);
+      const a = (data || []).find(x => x.metros >= R.total - 30) || (data || [])[0], D = a && await Garmin.detalle(a.activity_id, u.id), s = D && D.series; if (!s || !Array.isArray(s.d) || s.d.length < 10 || s.t.length !== s.d.length) return;
+      const d = [], fin = s.t[s.t.length - 1]; let j = 0; for (let t = 0; t <= fin; t += 5) { while (j < s.t.length - 2 && s.t[j + 1] < t) j++; d.push(Math.round(s.d[j] + (s.d[j + 1] - s.d[j]) * lim((t - s.t[j]) / Math.max(1, s.t[j + 1] - s.t[j]), 0, 1))); }
+      const k = d.findIndex(x => x >= R.total - 1), llega = k > 0 ? Math.round((k - 1 + (R.total - d[k - 1]) / Math.max(1, d[k] - d[k - 1])) * 5) : a.metros >= R.total - 30 ? fin : null;
+      if (!store.get(LS_FANT(R.id), null)) store.set(LS_FANT(R.id), { fecha: a.fecha, t: llega, d: k > 0 ? d.slice(0, k + 1) : d });
+    } catch (e) { console.warn("ultima vez", e); }
   }
   /* Copia de seguridad en el navegador por si se cierra la página a mitad */
   function guardarLocal(forzar) {
     if (!forzar && (!S.muestras.length || S.demo)) return;
-    if (forzar && FIN) { store.set(LS_REC, { nombre: FIN.nombre, fecha: FIN.fecha, inicio: FIN.inicio, M: FIN.M, test: FIN.test, ftp: FIN.ftp, t: Date.now() }); return; }
+    if (forzar && FIN) { store.set(LS_REC, { nombre: FIN.nombre, fecha: FIN.fecha, inicio: FIN.inicio, M: FIN.M, test: FIN.test, ftp: FIN.ftp, plan: FIN.plan, guardado: FIN.guardado, srv: FIN.srv, t: Date.now() }); return; }
     const M = S.muestras.length > 14400 ? S.muestras.slice(-14400) : S.muestras;
-    store.set(LS_REC, { nombre: S.sel.nombre, fecha: iso(new Date(S.inicio)), inicio: S.inicio, M, test: S.sel.test, ftp: FTP, t: Date.now() });
+    store.set(LS_REC, { nombre: S.sel.nombre, fecha: iso(new Date(S.inicio)), inicio: S.inicio, M, test: S.sel.test, ftp: FTP, plan: planCal(), t: Date.now() });
   }
 
   /* ---------- Arranque y eventos ---------- */
@@ -1786,15 +1904,15 @@ ${pts}
     if (!$("ro-prep")) return;
     $("ro-bt").hidden = BT;
     $("ro-ftp").value = FTP; $("ro-peso").value = PESO;
-    $("ro-ftp").addEventListener("change", e => { const v = Math.round(+e.target.value); if (v >= 60 && v <= 600) { FTP = v; store.set(LS_FTP, v); alCambiarYo(); } else e.target.value = FTP; });
-    $("ro-peso").addEventListener("change", e => { const v = +String(e.target.value).replace(",", "."); if (v >= 30 && v <= 160) { PESO = v; store.set(LS_PESO, v); alCambiarYo(); } else e.target.value = PESO; });
+    $("ro-ftp").addEventListener("change", e => { const v = Math.round(+e.target.value); if (v >= 60 && v <= 600) { ponerYo("ftp", v); alCambiarYo(); } else e.target.value = FTP; });
+    $("ro-peso").addEventListener("change", e => { const v = +String(e.target.value).replace(",", "."); if (v >= 30 && v <= 160) { ponerYo("peso", v); alCambiarYo(); } else e.target.value = PESO; });
     document.addEventListener("click", e => {
       const t = e.target.closest("button"); if (!t) return;
       if (t.dataset.sesM) return cambiarSesion("min", +t.dataset.sesM);
       if (t.dataset.planVer) return configPlan(t.dataset.planVer);
       if (t.dataset.planMult) { document.querySelectorAll("[data-plan-mult]").forEach(b => b.setAttribute("aria-pressed", String(b === t))); return; }
       if (t.dataset.planEmpezar) { const m = +((document.querySelector("[data-plan-mult][aria-pressed=true]") || {}).dataset || {}).planMult || 1; guardarPlan({ id: t.dataset.planEmpezar, ini: t.dataset.ini, mult: m, hechos: {}, ...($("ro-meta") ? { meta: $("ro-meta").value } : {}) }); pintarPlanR(); cargarLista(); return; }
-      if (t.dataset.planDejar != null) { if (!confirm("¿Dejar este plan? Se borra lo que llevas.")) return; store.set(LS_PLANR, null); guardarPlan(null); pintarPlanR(); cargarLista(); return; }
+      if (t.dataset.planDejar != null) { if (!confirm("¿Dejar este plan? Se borra lo que llevas.")) return; guardarPlan(null); pintarPlanR(); cargarLista(); return; }
       if (t.dataset.planDia) { const i = LISTA.findIndex(x => x.key === "pr:" + t.dataset.planDia); if (i >= 0) elegir(i); return; }
       if (t.dataset.edNuevo != null) return editorRuta(null);
       if (t.dataset.edEditar != null && S.sel && S.sel.mia) { editorRuta(S.sel.mia); const c = $("ro-editor"); if (c) c.scrollIntoView({ behavior: "smooth", block: "center" }); return; }
@@ -1807,7 +1925,7 @@ ${pts}
       if (t.dataset.salCrear != null) return crearSalida();
       if (t.dataset.calibrar != null) return calibrar();
       if (t.dataset.calCerrar != null) { if (CAL.activo && DEV.ctl === "ftms") escribir([0x13, 0x02]); CAL.activo = false; $("ro-cal").hidden = true; return; }
-      if (t.dataset.yoM || t.dataset.yoC) { const y = store.get(LS_YO, {}) || {}; if (t.dataset.yoM) y.maillot = t.dataset.yoM; else y.casco = t.dataset.yoC; store.set(LS_YO, y); return pintarNivel(); }
+      if (t.dataset.yoM || t.dataset.yoC || t.dataset.yoP || t.dataset.yoK) { const y = store.get(LS_YO, {}) || {}; if (t.dataset.yoM) y.maillot = t.dataset.yoM; else if (t.dataset.yoC) y.casco = t.dataset.yoC; else if (t.dataset.yoP) y.piel = t.dataset.yoP; else y.cuerpo = t.dataset.yoK; y.mod = Date.now(); store.set(LS_YO, y); enCuenta({ rodilloYo: y }); return pintarNivel(); }
       if (t.dataset.sel != null) return elegir(+t.dataset.sel);
       if (t.dataset.tab) return abrirTab(t.dataset.tab, true);
       if (t.dataset.grupoR) { VER.g = t.dataset.grupoR; guardarVer(); return pintarPuertos(); }
@@ -1847,12 +1965,14 @@ ${pts}
         case "rv-ayuda": return ayuda();
         case "rf-iv": return aIntervals();
         case "rf-guardar": return guardarCuenta();
-        case "rf-ftp": { const v = Math.round(FIN.st.mejor20 * .95); FTP = v; store.set(LS_FTP, v); $("ro-ftp").value = v;
-          enCuenta({ ftp: v });
+        case "rf-ftp": { const v = Math.round(FIN.st.mejor20 * .95); ponerYo("ftp", v);
           t.textContent = `Tu FTP ahora es ${v} W ✓`; t.disabled = true; return; }
         case "rf-otro": return volverAPreparar(FIN && FIN.etapa && FIN.etapa.e && !FIN.demo ? "esc:" + siguienteEtapa() : null);
         case "ro-rec-ver": { const r = store.get(LS_REC, null); $("ro-rec").hidden = true; if (r) resumen(r); return; }
-        case "ro-rec-no": store.set(LS_REC, null); $("ro-rec").hidden = true; return;
+        case "ro-rec-no": if (confirm("¿Descartar este entreno? No se podrá recuperar.")) { store.set(LS_REC, null); $("ro-rec").hidden = true; } return;
+        case "ro-rec-vale": $("ro-rec").hidden = true; return;
+        case "ro-ultimo": { const r = store.get(LS_REC, null); if (r) resumen(r); return; }
+        case "rf-quitar": return quitarDeCuenta();
       }
     });
     $("ro-vol").addEventListener("click", e => { try { if (document.referrer && new URL(document.referrer).origin === location.origin && history.length > 1) { e.preventDefault(); history.back(); } } catch (_) {} });
@@ -1879,16 +1999,12 @@ ${pts}
     window.addEventListener("beforeunload", e => { if (S.corriendo) { guardarLocal(); e.preventDefault(); e.returnValue = ""; } });
     document.addEventListener("visibilitychange", async () => { if (document.visibilityState === "visible" && S.corriendo && !lock) { try { lock = await navigator.wakeLock.request("screen"); } catch (e) {} } });
     window.addEventListener("resize", () => { if (!$("ro-ride").hidden) dibujarPerfil(); if (!$("ro-fin").hidden && FIN) { dibujarFin(FIN.M); dibujarCad(FIN.M); } });
-    avisoSinGuardar();
+    ponerAlDia();
     /* la barra de abajo solo sale si el botón grande no se ve */
     if (window.IntersectionObserver) { const ve = new Map(), io = new IntersectionObserver(L => { L.forEach(e => ve.set(e.target, e.isIntersecting)); $("ro-barra").classList.toggle("tapada", [...ve.values()].some(Boolean)); }); [$("ro-empezar"), document.querySelector(".footer-bottom")].forEach(b => b && io.observe(b)); } else $("ro-barra").classList.remove("tapada");
     { const m = new URLSearchParams(location.search).get("meta"); if (m && MU && SES && !planActivo()) setTimeout(() => { abrirTab("entrenos"); const d = SES.PLANES.find(p => p.semanas.some(s => s.some(x => x.ruta === "meta"))); if (d) { configPlan(d.id, "pto-" + m); const c = $("ro-plan"); if (c) c.scrollIntoView({ block: "center" }); } }, 900); }
     $("rv-p-box").addEventListener("click", () => { const i = SUAVES.indexOf(suaveN()); store.set(LS_SUAVE, SUAVES[(i + 1) % SUAVES.length]); pintarSuave(); });
     pintarDisp(); cargarLista(); comprobarPro(); pintarNivel(); pintarPlanR(); traerProgreso(); cargar3d(); volverDeStrava();
-    /* el FTP y el peso de tu perfil, si los tienes y no has puesto otros aquí */
-    (async () => { try { if (window.Cuenta && Cuenta.activo && await Cuenta.usuario()) { const d = (await Cuenta.datos()) || {};
-      if (!store.get(LS_FTP, 0) && +d.ftp) { FTP = +d.ftp; $("ro-ftp").value = FTP; alCambiarYo(); }
-      if (!store.get(LS_PESO, 0) && +d.peso) { PESO = +d.peso; $("ro-peso").value = PESO; alCambiarYo(); } } } catch (e) {} })();
     setInterval(tic, 1000);
     requestAnimationFrame(escena);
   }
