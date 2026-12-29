@@ -49,7 +49,7 @@ def fecha_git(f):
 
 def escribir():
     os.chdir(RAIZ)
-    todos = [f for pat in ("*.html", "blog/*.html", "ritmo/*.html", "planes/*.html", "carreras/*.html", "en/*.html", "en/blog/*.html")
+    todos = [f for pat in ("*.html", "blog/*.html", "ritmo/*.html", "planes/*.html", "carreras/*.html", "puertos/*.html", "en/*.html", "en/blog/*.html")
              for f in glob.glob(pat) if not DUP.search(f) and not os.path.basename(f).startswith("t_")]
     pags = sorted(f for f in todos if indexable(f))
     try:

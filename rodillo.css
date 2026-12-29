@@ -9,6 +9,7 @@
 .ro-demo{flex-basis:100%;color:var(--muted);font-size:.8rem}
 .ro-rec{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}
 .ro-grid{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:16px;align-items:start}
+.ro-grid>*{min-width:0}
 .ro-col{display:grid;gap:16px}
 .ro-disp{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid var(--line)}
 .ro-dn{font-weight:600}
@@ -58,7 +59,7 @@ html.ro-rodando .site-header,html.ro-rodando .footer,html.ro-rodando .app-bar,ht
 .rv{position:fixed;inset:0;z-index:50;background:var(--black);display:grid;grid-template-rows:auto minmax(0,1fr) auto 90px;gap:10px;padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
 .rv[hidden]{display:none}
 .rv-top{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
-.rv-tt{flex:1;min-width:0}
+.rv-tt{flex:1;min-width:min(120px,30%)}
 .rv-tt b{display:block;font:800 1.05rem var(--font-head);font-stretch:112%;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rv-tt span{font:700 1.05rem var(--font-body);font-variant-numeric:tabular-nums}
 .rv-tt small{color:var(--muted);font-weight:500;font-size:.85rem;margin-left:6px}
@@ -117,6 +118,7 @@ html.ro-rodando .site-header,html.ro-rodando .footer,html.ro-rodando .app-bar,ht
 @media (max-width:900px){
   .ro-grid{grid-template-columns:1fr}
   .ro-elige{order:-1}
+  .ro-elige.cd{padding:14px}
   .rv{grid-template-rows:auto minmax(0,1fr) auto 70px;padding:10px 10px calc(10px + env(safe-area-inset-bottom));gap:8px}
   .rv-datos{grid-template-columns:repeat(3,1fr);gap:8px}
   .rv-pot{grid-column:span 3}
@@ -216,10 +218,10 @@ html.ro-rodando .site-header,html.ro-rodando .footer,html.ro-rodando .app-bar,ht
 .rv-d[data-estado="bajo"]{border-color:#e0566b}.rv-d[data-estado="bajo"] .rv-n{color:#ff8a9a}
 /* Móvil: más escena y datos más compactos al rodar */
 @media (max-width:900px){
-  .rv{grid-template-rows:auto minmax(0,1fr) auto 54px;gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}
+  .rv{grid-template-rows:auto minmax(240px,1fr) auto 54px;overflow-y:auto;gap:6px;padding:8px 8px calc(8px + env(safe-area-inset-bottom))}   /* si no cabe, se baja con el dedo: nada se monta encima */
   .rv-top{gap:6px 8px}.rv-top .row{gap:6px}.rv-top .b2.sm{padding:6px 10px;font-size:.74rem}
   .rv-tt b{font-size:.92rem}.rv-tt span{font-size:.92rem}
-  .rv-escena{border-radius:14px;min-height:240px}
+  .rv-escena{border-radius:14px;min-height:0}
   .rv-paso{left:8px;top:8px;width:min(62%,250px);padding:8px 10px;border-radius:12px}
   .rv-paso .k,.rv-sig,.rv-paso-nota{display:none}
   .rv-paso-t{font-size:1.55rem;margin:0}.rv-paso-n{font-size:.78rem}.rv-pb{margin:6px 0}
@@ -231,6 +233,8 @@ html.ro-rodando .site-header,html.ro-rodando .footer,html.ro-rodando .app-bar,ht
   .rv-aj{padding:6px 10px}.rv-rd{width:32px;height:32px;font-size:1.1rem}.rv-ajb b{font-size:1.15rem;min-width:56px}
   .rv-perfil{height:54px;border-radius:10px}
 }
+
+@media (max-width:640px) and (max-height:700px){.rv{grid-template-rows:auto minmax(196px,1fr) auto 48px;gap:6px}.rv-perfil{height:48px}.rv-pot .rv-n{font-size:2rem}}
 
 /* Zonas, atajos y potencia */
 .rv-pot{cursor:pointer}
@@ -311,3 +315,105 @@ html.ro-rodando .site-header,html.ro-rodando .footer,html.ro-rodando .app-bar,ht
 .rf-vu td b{color:var(--white)}
 @media (max-width:900px){.rf-cadz div{grid-template-columns:56px 1fr 96px}}
 .rf-extra .k{margin-top:24px}.rf-extra .k:first-child{margin-top:0}
+
+/* Pestañas: entrenos, puertos y coche escoba */
+.ro-tabs{display:flex;gap:4px;margin:0 0 16px;padding:4px;background:var(--panel2);border:1px solid var(--line);border-radius:14px;overflow-x:auto;scrollbar-width:none}
+.ro-tabs::-webkit-scrollbar{display:none}
+.ro-tabs button{flex:1 0 auto;border:0;background:none;color:#c9c6c0;border-radius:10px;padding:10px 14px;font:700 .88rem var(--font-body);cursor:pointer;white-space:nowrap}
+.ro-tabs button:hover{color:var(--white)}
+.ro-tabs button[aria-selected="true"]{background:var(--orange);color:#0b0b0b}
+.ro-tabs button:focus-visible{outline:2px solid var(--white);outline-offset:-2px}
+.ro-t-ent{display:grid;gap:22px}.ro-t-ent[hidden]{display:none}
+.ro-t-ent .ro-plan.con{order:-1}
+#ro-puertos>.ro-chips{margin:0 0 12px}
+#ro-puertos>.ro-nota,.ro-plan .ro-nota{margin:0 0 12px}
+#ro-puertos .ro-chips+.ro-pts{margin-top:12px}
+.ro-fuente{color:var(--muted);font-size:.72rem;margin:14px 0 0}.ro-fuente a{color:inherit;text-decoration:underline}
+
+/* Tarjetas de los puertos */
+.ro-pts{display:grid;grid-template-columns:repeat(auto-fill,minmax(172px,1fr));gap:8px}
+.ro-pt{display:block;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:0 0 12px;color:var(--white);cursor:pointer;font:inherit;overflow:hidden;min-width:0}
+.ro-pt:hover{border-color:var(--line2)}
+.ro-pt[aria-pressed="true"]{border-color:var(--orange);background:linear-gradient(160deg,#1d120c,#17171a 60%)}
+.ro-pt-g{display:block;height:58px;padding:8px 0 0;background:rgba(255,255,255,.02)}
+.ro-pt-g svg{display:block;width:100%;height:100%}
+.ro-pt b{display:block;padding:10px 12px 0;font-size:.92rem;line-height:1.25}
+.ro-pt small{display:block;padding:0 12px;color:var(--muted);font-size:.76rem}
+.ro-pt-d{display:flex;flex-wrap:wrap;gap:2px 10px;padding:6px 12px 0;color:#c9c6c0;font-size:.76rem;font-variant-numeric:tabular-nums}
+.ro-pt-m{display:block;padding:4px 12px 0;color:var(--orange);font-weight:700;font-size:.76rem;font-variant-numeric:tabular-nums}
+.ro-gs{grid-template-columns:minmax(0,1fr) auto}
+.ro-tuyas{margin-top:12px}
+.ro-meta{display:grid;gap:4px;margin:10px 0 0;font-size:.8rem;color:var(--muted)}
+.ro-meta select{background:var(--panel2);border:1px solid var(--line2);border-radius:10px;color:var(--white);font:600 .92rem var(--font-body);padding:9px 10px}
+
+/* Vista previa de un puerto o de una etapa */
+.ro-alti{margin:0 0 12px}
+.alti{display:block;width:100%;height:auto}
+.alti text{fill:#e6e2da;font:700 8.5px var(--font-body)}
+.ro .ro-cif{grid-template-columns:repeat(4,1fr);margin:0 0 12px}
+.ro-cif dd{white-space:nowrap}
+.ro-cif dd small{display:block;color:var(--muted);font:500 .72rem var(--font-body)}
+.ro-enl{color:var(--orange);font-weight:600}
+.es-met{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:6px}
+.es-met li{display:flex;align-items:center;gap:12px;font-size:.88rem;color:#c9c6c0}
+.es-st{display:inline-flex;gap:2px;font-size:.95rem;line-height:1}.es-st i{font-style:normal;color:rgba(255,255,255,.18)}.es-st i.on{color:var(--orange)}
+
+/* Las 12 etapas del coche escoba */
+.es-cab p{margin:0 0 12px;color:#c9c6c0;font-size:.92rem}
+.es-cab .es-tot{color:var(--muted);font-size:.86rem}.es-tot b{color:var(--white);font:800 1.2rem var(--font-head)}.es-tot span{margin:0 6px}
+.es-l{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.es-et{display:grid;grid-template-columns:40px minmax(0,1fr) minmax(70px,22%) 78px;gap:12px;align-items:center;width:100%;text-align:left;background:var(--panel2);border:1px solid var(--line);border-radius:14px;padding:10px 12px;color:var(--white);cursor:pointer;font:inherit}
+.es-et:hover{border-color:var(--line2)}
+.es-et[aria-pressed="true"]{border-color:var(--orange);background:linear-gradient(160deg,#1d120c,#17171a 60%)}
+.es-n{display:grid;place-items:center;width:40px;height:40px;border-radius:10px;background:#f3f1ec;color:#0b0b0d;font:900 1.25rem/1 var(--font-head);border-top:7px solid var(--orange)}
+.es-t b{display:block;font-size:.95rem}.es-t small{display:block;color:var(--muted);font-size:.78rem;margin-top:2px}
+.es-g{height:30px}.es-g svg{display:block;width:100%;height:100%}
+.es-r{text-align:right;white-space:nowrap}
+.es-c{font:700 .72rem var(--font-body);color:var(--muted)}.es-c.on{color:var(--orange)}
+.es-et.cerrada .es-n{background:#2a2b30;color:#8d8b86;border-top-color:#3a3b42}.es-et.cerrada .es-g{opacity:.35}.es-et.cerrada .es-t b{color:#c9c6c0}
+
+/* Barra de abajo: lo elegido y el botón, cuando el grande no se ve */
+.ro-barra{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:35;width:min(560px,calc(100% - 24px));display:flex;align-items:center;justify-content:space-between;gap:14px;background:rgba(20,20,23,.96);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line2);border-radius:16px;padding:10px 10px 10px 16px;box-shadow:0 14px 40px rgba(0,0,0,.5)}
+.ro-barra[hidden],.ro-barra.tapada{display:none}
+.ro-barra span{min-width:0}.ro-barra b{display:block;font-size:.92rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ro-barra small{display:block;color:var(--muted);font-size:.78rem}
+.ro-barra .b1{flex:0 0 auto;padding:11px 18px;font-size:.9rem}
+.app .ro-barra{bottom:calc(74px + env(safe-area-inset-bottom))}
+.ro-disps{transition:border-color .3s,box-shadow .3s}.ro-disps.mira{border-color:var(--orange);box-shadow:0 0 0 3px rgba(255,91,31,.25)}
+
+/* El retrovisor */
+.rv-esc{position:absolute;right:12px;top:12px;width:236px;background:#0b0b0d;border:3px solid #2a2b30;border-radius:18px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.45);transition:border-color .3s}
+.rv-esc[hidden]{display:none}
+.rv-escena .rv-esc canvas{position:static;display:block;width:100%;height:112px}
+.rv-esc p{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0;padding:8px 12px 9px}
+.rv-esc b{font:800 1.5rem/1 var(--font-head);font-variant-numeric:tabular-nums}
+.rv-esc small{color:#c9c6c0;font-size:.78rem;text-align:right;font-variant-numeric:tabular-nums}
+.rv-esc[data-estado="bien"] b{color:#7fd9a0}
+.rv-esc[data-estado="cerca"]{border-color:#ffb400}.rv-esc[data-estado="cerca"] b{color:#ffb400}
+.rv-esc[data-estado="encima"]{border-color:#ff3b0a;animation:rv-late .7s ease-in-out infinite alternate}.rv-esc[data-estado="encima"] b{color:#ff8a6a}
+.rv-esc[data-estado="cogido"]{border-color:#5e5a55}.rv-esc[data-estado="cogido"] b{color:#c9c6c0}
+@keyframes rv-late{to{box-shadow:0 0 0 6px rgba(255,59,10,.35)}}
+@media (prefers-reduced-motion:reduce){.rv-esc{animation:none!important}}
+
+/* Resumen de la etapa y kilómetro a kilómetro */
+.es-fin{display:grid;grid-template-columns:minmax(0,1fr);gap:22px;align-items:center}
+.es-fin.gana{grid-template-columns:minmax(0,1fr) 220px}
+#rf-etapa:not([hidden]){border-color:rgba(255,91,31,.45);background:radial-gradient(120% 140% at 100% 0,rgba(255,91,31,.14),transparent 60%),var(--panel)}
+.es-fin h2{font:800 1.9rem/1.05 var(--font-head);font-stretch:112%;text-transform:uppercase;margin:4px 0 8px}
+.es-fin .es-st{font-size:1.6rem;margin:0 0 8px}
+.es-fin p{color:#c9c6c0;margin:0 0 14px}.es-fin p b{color:var(--white)}.es-fin .k{margin:0}
+.es-dor canvas{display:block;width:100%;height:auto;border-radius:14px;border:1px solid var(--line2)}
+.rf-km td:nth-child(2){white-space:nowrap}.rf-km td i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px;vertical-align:-1px}
+.rf-km .bien{color:#7fd9a0}.rf-km .mal{color:#ffb48f}
+
+@media (max-width:900px){
+  .ro-go{display:none}
+  .ro-tabs{margin:0 0 14px;gap:2px;padding:3px}.ro-tabs button{flex:1 1 auto;padding:10px 7px;font-size:.79rem}
+  .ro-pts{grid-template-columns:1fr 1fr}.ro-pt-d{gap:2px 7px}
+  .ro .ro-cif{grid-template-columns:1fr 1fr}
+  .es-et{grid-template-columns:38px minmax(0,1fr) auto;gap:10px}.es-g{display:none}.es-n{width:38px;height:38px}
+  .es-fin.gana{grid-template-columns:1fr}.es-dor{max-width:240px}
+  #ro-prep{padding-bottom:84px}
+  .rv-esc{right:8px;top:8px;width:min(34%,132px);border-width:2px;border-radius:12px}
+  .rv-escena .rv-esc canvas{height:66px}
+  .rv-esc p{display:block;padding:4px 7px 6px}.rv-esc b{font-size:1.05rem}.rv-esc small{display:block;font-size:.62rem;text-align:left;line-height:1.25}
+}

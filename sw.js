@@ -1,11 +1,11 @@
 /* ENDURACE LAB · service worker.
    Estrategia "red primero": siempre sirve la versión más reciente y, si no hay conexión,
    usa la copia guardada. Así las calculadoras funcionan sin cobertura el día de la carrera. */
-const CACHE = "endurace-v74";
+const CACHE = "endurace-v75";
 const CORE = ["./", "laboratorio", "pro", "blog",
   "calculadora-ritmo-maraton", "calculadora-zonas-entrenamiento", "calculadora-nutricion-carrera", "cuenta-atras-carrera", "calculadora-ritmo-tiempo", "calculadora-vo2max", "calculadora-tiempo-triatlon", "entrenos", "fuerza", "hoy",
-  "style.css?v=8", "lab.css?v=25", "app.css?v=7", "app.js?v=15", "app.js?v=17", "app.js?v=18", "fx.js", "importar.js?v=2", "calc.js?v=6", "temporada.js?v=3", "diseno.css?v=16", "pagos.js?v=6",
-  "fuerza.js?v=1", "fuerza.css?v=1", "editor.js?v=29", "grupo", "grupo.js?v=1", "grupo.css?v=1", "plan-motor.js?v=1", "plan.js?v=3", "plan-salida.js?v=2", "plan.css?v=2", "carreras/", "carreras.js?v=2", "carreras.css?v=2", "logo.svg", "posts.json"];
+  "style.css?v=8", "lab.css?v=25", "app.css?v=7", "app.js?v=15", "app.js?v=17", "app.js?v=19", "fx.js", "importar.js?v=2", "calc.js?v=6", "temporada.js?v=3", "diseno.css?v=16", "pagos.js?v=6",
+  "fuerza.js?v=1", "fuerza.css?v=1", "editor.js?v=29", "grupo", "grupo.js?v=1", "grupo.css?v=1", "plan-motor.js?v=1", "plan.js?v=3", "plan-salida.js?v=2", "plan.css?v=2", "carreras/", "carreras.js?v=2", "carreras.css?v=2", "puertos/", "puertos.js?v=1", "puertos.css?v=1", "puertos-datos.js?v=1", "logo.svg", "posts.json"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE)

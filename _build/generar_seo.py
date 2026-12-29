@@ -9,6 +9,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from plantilla import head, nav, footer, faq_html, faq_ld, crumbs_ld, ft, limpia, SITE  # noqa: E402
 from datos_editor import PLANES, PARA, TIPOS  # noqa: E402
 from carreras_datos import CARRERAS  # noqa: E402
+from puertos_datos import PUERTOS  # noqa: E402
 os.chdir(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 P = "../"
 
@@ -221,7 +222,7 @@ EXTRA = {
                  h1=("MEJORA EN BICI", "EN 3 DÍAS"), kw="bici",
                  progreso="<p>Alarga los bloques de umbral y de tempo un par de minutos cada semana y la salida larga unos 15 minutos. Cada 3 o 4 semanas, una semana más suave.</p><p>Repite el test de FTP cada 6 semanas y actualízalo en Mi cuenta: así los vatios de cada sesión siguen siendo los tuyos.</p>",
                  faqs=[("¿Qué es el FTP?", "La potencia que podrías sostener durante una hora, aproximadamente. Calcula tus zonas en la <a href=\"../calculadora-zonas-entrenamiento.html\">calculadora de zonas</a>."),
-                       ("¿Puedo hacerlo en rodillo?", "Sí. Las sesiones de umbral y tempo salen incluso mejor en rodillo, porque no hay cruces ni bajadas."),
+                       ("¿Puedo hacerlo en rodillo?", "Sí. Las sesiones de umbral y tempo salen incluso mejor en rodillo, porque no hay cruces ni bajadas. Y la salida larga la puedes cambiar por <a href=\"../puertos/\">un puerto de verdad</a>."),
                        ("¿Y si no tengo potenciómetro?", "Puedes hacerlas por pulso o por sensaciones. Cada sesión explica cómo debe sentirse.")]),
     "nado": dict(slug="plan-natacion", titulo="Plan de natación para nadar mejor: 3 días a la semana, gratis",
                  desc="Plan gratis de natación con 3 días a la semana: técnica, base aeróbica y series a tu ritmo umbral (CSS), con tus ritmos por 100 m y enviado a tu reloj.",
@@ -298,7 +299,7 @@ def plan_pagina(p):
 
 
 def indice(path, titulo, desc, eyebrow, h1, intro, bloques, crumb, extra=""):
-    secs = "".join(f'<h2>{t}</h2><div class="more-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:0 0 40px">{x}</div>' for t, x in bloques)
+    secs = "".join(f'<h2 style="margin:0 0 16px">{t}</h2><div class="more-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin:0 0 40px">{x}</div>' for t, x in bloques)
     ld = [crumbs_ld([("Inicio", ""), (crumb, path.replace("index.html", ""))])]
     body = f"""
   <main class="lab-page calc-page">
@@ -319,6 +320,12 @@ def bloque_carreras(*dist):
     """Las carreras con página propia (carreras/), para los índices de ritmos y de planes"""
     L = sorted((c for c in CARRERAS if not dist or c["dist"] in dist), key=lambda c: c["d"])
     return (f"Carreras de {L[0]['d'][:4]}", "".join(f'<a class="more-tool" href="{P}carreras/{c["slug"]}"><span class="tile-k">{int(c["d"][8:])} {MES3[int(c["d"][5:7]) - 1].upper()}</span><b>{c["n"].replace("Media maratón", "Media")}</b><span class="tile-go" aria-hidden="true">↗</span></a>' for c in L))
+
+
+def bloque_puertos():
+    """Los puertos más conocidos (puertos/), para el índice de planes"""
+    tarjeta = lambda h, k, b: f'<a class="more-tool" href="{P}{h}"><span class="tile-k">{k}</span><b>{b}</b><span class="tile-go" aria-hidden="true">↗</span></a>'
+    return ("Si vas a por un puerto", "".join(tarjeta("puertos/" + c["slug"], c["zona"].upper(), c["n"]) for c in PUERTOS[:7]) + tarjeta("puertos/", f"LOS {len(PUERTOS)}", "Todos los puertos"))
 
 
 # Para clubes, carreras y entrenadores: la calculadora en su web (w/ritmo.html) con un enlace de vuelta
@@ -367,5 +374,5 @@ if __name__ == "__main__":
         "PLANES GRATIS", 'PLANES DE<br><span class="orange" style="font-size:min(1em,8.2vw)">ENTRENAMIENTO</span>',
         "Todas las semanas hasta tu carrera, o una semana tipo si aún no tienes fecha. Con tus ritmos, y en tu Garmin, Coros, Suunto o Wahoo.", [("Con carrera: el plan completo", "".join(f'<a class="more-tool" href="{P}entrenos?carrera={k}#planes"><span class="tile-k">HASTA EL DÍA</span><b>{n}</b><span class="tile-go" aria-hidden="true">↗</span></a>' for k, n in
          [("5k", "5K"), ("10k", "10K"), ("media", "Media maratón"), ("maraton", "Maratón"), ("sprint", "Triatlón sprint"), ("olimpico", "Triatlón olímpico"), ("h70", "Medio Ironman"), ("im", "Ironman"), ("fondo", "Marcha en bici")])),
-         bloque_carreras(), ("Sin carrera: una semana tipo", x + f'<a class="more-tool" href="{P}fuerza"><span class="tile-k">EN CASA · 20 MINUTOS</span><b>Fuerza</b><span class="tile-go" aria-hidden="true">↗</span></a>')], "Planes de entrenamiento"), "planes"))
+         bloque_carreras(), bloque_puertos(), ("Sin carrera: una semana tipo", x + f'<a class="more-tool" href="{P}fuerza"><span class="tile-k">EN CASA · 20 MINUTOS</span><b>Fuerza</b><span class="tile-go" aria-hidden="true">↗</span></a>')], "Planes de entrenamiento"), "planes"))
     print("ok planes/index.html")

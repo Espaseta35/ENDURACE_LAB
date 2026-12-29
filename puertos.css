@@ -1,0 +1,46 @@
+/* ENDURACE LAB · Puertos. Se carga después de carreras.css, de donde salen el perfil, las tarjetas y la tabla (clases cr-). */
+/* Perfil por kilómetros */
+.pt-perfil{padding:30px 30px 20px}
+.pt-linea{fill:none;stroke:#f3f1ec;stroke-width:2.2;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.pt-corte{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--panel)}
+.pt-g{position:absolute;bottom:7px;translate:-50% 0;font:700 .8rem/1 var(--font-body);color:#0b0b0d;font-variant-numeric:tabular-nums;pointer-events:none}
+.pt-perfil .cr-y i{z-index:1}
+.pt-perfil .cr-pico{z-index:1;text-shadow:0 0 6px #17171a,0 0 6px #17171a}
+.pt-perfil .cr-pico.izq{translate:2px -8px}
+.pt-ley{display:flex;flex-wrap:wrap;gap:6px 18px;list-style:none;margin:16px 0 0;padding:0;font-size:.8rem;color:#bdb9b2}
+.pt-ley li{display:flex;align-items:center;gap:8px}.pt-ley i,.pt-c{display:inline-block;width:11px;height:11px;border-radius:3px}.pt-c{margin-right:9px;vertical-align:-1px}
+
+/* Calculadora */
+.pt-val{display:flex;align-items:baseline;gap:8px;margin:0 0 6px}
+.pt-val input{width:3.6ch;min-width:0;padding:0;border:0;border-bottom:2px solid var(--line2);background:none;color:var(--white);font:800 2.5rem/1.15 var(--font-head);font-stretch:104%;font-variant-numeric:tabular-nums;outline:none}
+.pt-val input:focus{border-bottom-color:var(--orange)}.pt-val span{color:var(--muted);font-weight:600}
+.pt-page .tool-controls .slider+.ctl-label{margin-top:26px}
+.pt-nota{margin:12px 0 26px;font-size:.88rem;line-height:1.55;color:#cfccc6}
+.pt-t.line-input{max-width:190px}
+.pt-tit{margin:26px 0 12px}
+.pt-page .cr-tabla td:nth-child(3){font-weight:400}.pt-page .cr-tabla td:nth-child(4){font-weight:700;color:var(--white)}.pt-page .cr-tabla .fin td{color:var(--orange)}
+.pt-page .seo-text .pt-marchas td,.pt-page .seo-text .pt-todos td{font:500 .95rem var(--font-body);font-variant-numeric:tabular-nums}
+.pt-page .seo-text .reco td:first-child{color:var(--orange);font-weight:700}
+
+/* Índice */
+.pt-tu{display:flex;flex-wrap:wrap;gap:16px 44px;align-items:end;margin:38px 0 26px;padding:22px 26px;border-radius:20px;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line)}
+.pt-tu label{font-size:.78rem;font-weight:600;color:var(--muted)}.pt-tu .pt-val{margin:4px 0 0}.pt-tu p{margin:0 0 8px;font:800 1.25rem var(--font-head);color:var(--orange);font-variant-numeric:tabular-nums}
+.pt-filtros{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between;margin:0 0 18px}
+.pt-filtros .chips{margin:0;flex-wrap:wrap}
+.pt-orden{display:flex;align-items:center;gap:10px;font-size:.86rem;color:var(--muted)}
+.pt-orden select{padding:9px 12px;border:1px solid var(--line2);border-radius:10px;background:var(--panel2);color:var(--white);font:600 .88rem var(--font-body)}
+.pt-lista{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+a.pt-t{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 14px;padding:0 0 18px;border-radius:20px;overflow:hidden;background:var(--panel);box-shadow:inset 0 0 0 1px var(--line);color:var(--white);text-decoration:none;transition:box-shadow .2s,background .2s}
+a.pt-t[hidden]{display:none}
+a.pt-t:hover,a.pt-t:focus-visible{background:var(--panel2);box-shadow:inset 0 0 0 1px rgba(255,91,31,.55)}
+.pt-t-g{grid-column:1/-1;height:92px;padding:16px 0 0;margin-bottom:14px}.pt-t-g svg{display:block;width:100%;height:100%}
+.pt-t-t{padding-left:20px;min-width:0}.pt-page .pt-t h2{margin:0 0 4px;font-size:1.28rem;line-height:1.1;font-stretch:104%;letter-spacing:-.01em}.pt-t-t small{color:var(--muted);font-size:.84rem}
+.pt-t-d{padding-right:20px;text-align:right;font-variant-numeric:tabular-nums}.pt-t-d b{display:block;font:800 1.28rem/1.1 var(--font-head);margin-bottom:4px}.pt-t-d span{color:var(--orange);font-weight:700;font-size:.92rem;white-space:nowrap}
+
+@media(max-width:1000px){.pt-lista{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){
+  .pt-perfil{padding:20px 14px 16px}.pt-perfil .cr-plot,.pt-perfil .cr-x{margin-left:0}.pt-perfil .cr-y i{right:auto;left:4px;top:-1.35em;padding:0;font-size:.66rem;color:rgba(243,241,236,.45)}
+  .pt-g{font-size:.66rem;bottom:8px}.pt-g.corto,.pt-perfil.muchos .pt-g{display:none}
+  .pt-lista{grid-template-columns:1fr}.pt-tu{gap:14px 30px;padding:18px 20px;margin:28px 0 20px}.pt-tu .pt-val input{font-size:2rem}
+  .pt-filtros .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -20px;padding:0 20px;max-width:100vw}.pt-filtros .chips button{flex:0 0 auto}
+}

@@ -32,6 +32,17 @@
   const circuito = () => { const k = Object.keys(TEMAS), tema = k[Math.floor(Date.now() / 864e5) % k.length]; return construir({ id: "circuito-" + tema, nombre: "", tema, t: [[24000, 0]] }, true); };
 
   function azar(semilla) { let s = 7; for (const c of semilla) s = (s * 31 + c.charCodeAt(0)) >>> 0; return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296); }
+  /* Carretera de verdad: r.xy son sus puntos en metros (este, sur), uno cada r.pasoXY. De ahí salen el mapa y las curvas.
+     Las horquillas no caben en 3D (el terreno se pisaría): se suavizan y el rumbo vuelve poco a poco a la dirección general */
+  const GIRO = .006;
+  function deTrazado(xy, paso, N, total) {
+    const M = xy.length - 1, rumbo = [], c = new Float32Array(N), crudo = new Float32Array(N), mapa = [];
+    for (let i = 0; i < M; i++) { let u = Math.atan2(xy[i + 1][0] - xy[i][0], xy[i][1] - xy[i + 1][1]); const p = i ? rumbo[i - 1] : u; while (u - p > Math.PI) u -= Math.PI * 2; while (u - p < -Math.PI) u += Math.PI * 2; rumbo.push(u); }
+    for (let k = 0; k < N; k++) { const i = Math.floor(k * SEG / paso - .5); crudo[k] = i < 0 || i >= M - 1 ? 0 : lim((rumbo[i + 1] - rumbo[i]) / (paso / SEG) / GIRO, -5, 5); }
+    let s = 0, a = 0; for (let k = -7; k < N; k++) { s += (crudo[k + 7] || 0) - (crudo[k - 8] || 0); if (k >= 0) { c[k] = lim(s / 15 - a * 1.4, -5, 5); a += c[k] * GIRO; } }
+    for (let d = 0; d <= total + 8 * SEG; d += 8 * SEG) { const f = Math.min(M - 1e-6, d / paso), i = Math.floor(f), q = f - i; mapa.push([xy[i][0] + (xy[i + 1][0] - xy[i][0]) * q, xy[i][1] + (xy[i + 1][1] - xy[i][1]) * q]); }
+    return { c, mapa };
+  }
   function construir(r, vuelta) {
     const total = r.t.reduce((a, x) => a + x[0], 0), N = Math.ceil((total + (vuelta ? 0 : 3000)) / SEG);
     const bruto = new Float32Array(N), g = new Float32Array(N), y = new Float32Array(N + 1), c = new Float32Array(N), obj = [];
@@ -39,17 +50,20 @@
     r.t.forEach(([m, p]) => { const a = Math.round(pos / SEG), b = Math.round((pos + m) / SEG); for (let i = a; i < b && i < N; i++) bruto[i] = p; pos += m; });
     for (let i = 0; i < N; i++) { let s = 0, n = 0; for (let j = i - 12; j <= i + 12; j++) if (j >= 0 && j < N) { s += bruto[j]; n++; } g[i] = s / n; }
     for (let i = 0; i < N; i++) y[i + 1] = y[i] + g[i] / 100 * SEG;
-    const R = azar(r.id); let i = 0;
-    while (i < N) { const len = 40 + Math.floor(R() * 140), cv = R() < .3 ? 0 : (R() - .5) * 5; for (let j = 0; j < len && i < N; j++, i++) c[i] = cv * Math.min(1, j / 25, (len - j) / 25); }
+    const R = azar(r.id), real = r.xy && r.xy.length > 2 ? deTrazado(r.xy, r.pasoXY || 100, N, total) : null; let i = 0;
+    if (real) c.set(real.c); else while (i < N) { const len = 40 + Math.floor(R() * 140), cv = R() < .3 ? 0 : (R() - .5) * 5; for (let j = 0; j < len && i < N; j++, i++) c[i] = cv * Math.min(1, j / 25, (len - j) / 25); }
     if (vuelta) for (let j = 0; j < 40; j++) { c[j] *= j / 40; c[N - 1 - j] *= j / 40; }   /* que el circuito empalme */
     const T = TEMAS[r.tema];
     for (let k = 6; k < N; k += 4 + Math.floor(R() * 9)) obj.push({ i: k, lado: R() < .5 ? -1 : 1, tipo: T.obj[Math.floor(R() * T.obj.length)], d: 1.2 + R() * 3, e: .8 + R() * .5 });
     if (!vuelta) obj.push({ i: Math.round(total / SEG), lado: 0, tipo: "meta" });
     const tramos = [];
-    if (!vuelta) {
+    if (r.puerto) {   /* un puerto de verdad: el crono va de abajo a la cima, y solo se anuncia el último kilómetro */
+      tramos.push({ tipo: "subida", n: r.nombre, ini: 1, fin: Math.floor(total) - 1, todo: true });
+      if (total > 2500) obj.push({ i: Math.round((total - 1000) / SEG), lado: 0, tipo: "arco", texto: "1 KM", color: "#c4432f" });
+    } else if (!vuelta) {
       const finR = Math.round(total / SEG); let k = 0;
       while (k < finR) { if (g[k] >= 2.2) { let j = k; while (j < finR && g[j] >= 1.2) j++; const largo = (j - k) * SEG; if (largo >= 300 && y[j] - y[k] >= 10) tramos.push({ tipo: "subida", ini: k * SEG, fin: j * SEG }); k = j; } else k++; }
-      tramos.forEach((t, n) => t.n = (r.subidas || [])[n] || "Climb " + (n + 1));
+      tramos.forEach((t, n) => { t.n = (r.subidas || [])[n]; if (!t.n) { t.n = "Climb " + (n + 1); t.sinNombre = true; } });
       if (r.sprint) tramos.push({ tipo: "sprint", n: r.sprint[1], ini: r.sprint[0], fin: r.sprint[0] + 400 });
       tramos.sort((a, b) => a.ini - b.ini);
       tramos.forEach(t => { const color = t.tipo === "sprint" ? "#3fb27f" : "#c4432f"; obj.push({ i: Math.round(t.ini / SEG), lado: 0, tipo: "arco", texto: t.tipo === "sprint" ? "SPRINT" : "SUBIDA", color }, { i: Math.round(t.fin / SEG), lado: 0, tipo: "arco", texto: "FIN", color }); });
@@ -68,8 +82,9 @@
       let prev = 0; for (let k = 0; k <= N; k++) { const a = Math.atan2(xs[(k + 1) % N] - xs[k % N], -(zs[(k + 1) % N] - zs[k % N])); let u = a; while (u - prev > Math.PI) u -= Math.PI * 2; while (u - prev < -Math.PI) u += Math.PI * 2; as[k] = k ? u : a; prev = as[k]; }
       for (let k = 0; k < N; k++) c[k] = (as[k + 1] - as[k]) / .004;
       lazo = { xs, zs, as }; mapa = []; for (let k = 0; k <= N; k += 8) mapa.push([xs[k], zs[k]]);
-    } else for (let k = 0; k < N; k++) { ang += c[k] * .004; mx += Math.sin(ang) * SEG; my -= Math.cos(ang) * SEG; if (k % 8 === 7) mapa.push([mx, my]); }
-    return { ...r, total, N, g, y, c, obj, porSeg, mapa, lazo, tramos, vuelta: !!vuelta, sube: Math.round(sube), max: Math.round(max * 10) / 10, montes };
+    } else if (real) mapa = real.mapa;
+    else for (let k = 0; k < N; k++) { ang += c[k] * .004; mx += Math.sin(ang) * SEG; my -= Math.cos(ang) * SEG; if (k % 8 === 7) mapa.push([mx, my]); }
+    return { ...r, total, N, g, y, c, obj, porSeg, mapa, lazo, tramos, vuelta: !!vuelta, sube: r.P ? r.P.sube : Math.round(sube), max: Math.round(max * 10) / 10, montes };
   }
   const segDe = (R, d) => R.vuelta ? ((Math.floor(d / SEG) % R.N) + R.N) % R.N : lim(Math.floor(d / SEG), 0, R.N - 1);
   const pendienteEn = (R, d) => R.g[segDe(R, d)];
@@ -85,6 +100,23 @@
     const ini = i * SEG, largo = (j - i) * SEG; if (largo < 300) return null;
     const desn = R.y[j] - R.y[i];
     return { enSubida, falta: Math.max(0, ini - d), queda: Math.max(0, ini + largo - d), largo, media: desn / largo * 100 };
+  }
+  /* El color de cada pendiente (el mismo en la lista, en la vista previa, rodando y en las fichas de los puertos) */
+  const PEND = [[-2, "#4f6274"], [3, "#5e86a3"], [6, "#c79a5b"], [9, "#ff8a3d"], [12, "#f2490f"], [99, "#c2185b"]];
+  const colorPend = g => PEND.find(p => g < p[0])[1];
+  /* Altimetría de un recorrido de verdad: una columna por tramo (1 km, o más si es largo) con su color y, si cabe, su pendiente */
+  function altimetria(R, w = 400, h = 120, num = true) {
+    const fin = Math.round(R.total / SEG), km = R.total / 1000, paso = km <= 26 ? 1 : km <= 60 ? 2 : 5, y = d => R.y[Math.min(fin, Math.round(d * 1000 / SEG))];
+    let mn = Infinity, mx = -Infinity; for (let k = 0; k <= fin; k += 4) { mn = Math.min(mn, R.y[k]); mx = Math.max(mx, R.y[k]); }
+    const base = num ? 18 : 3, X = d => d / km * w, Y = v => h - base - (v - mn) / Math.max(mx - mn, 90) * (h - base - 8); let s = "", linea = "";
+    for (let a = 0; a < km - .05; a += paso) {
+      const b = Math.min(km, a + paso < km - .15 ? a + paso : km), g = (y(b) - y(a)) / (b - a) / 10, pts = [], n = Math.max(3, Math.round((b - a) * 10));
+      for (let k = 0; k <= n; k++) pts.push(`${X(a + (b - a) * k / n).toFixed(1)},${Y(y(a + (b - a) * k / n)).toFixed(1)}`);
+      s += `<polygon points="${X(a).toFixed(1)},${h} ${pts.join(" ")} ${(X(b) - .8).toFixed(1)},${h}" fill="${colorPend(g)}"/>`; linea += (linea ? " " : "") + pts.join(" ");
+      if (num && X(b) - X(a) > 14) s += `<text x="${((X(a) + X(b)) / 2).toFixed(1)}" y="${h - 5}" text-anchor="middle">${Math.abs(g) >= 9.95 || Math.abs(g) < .05 ? Math.round(g) : g.toFixed(1).replace(".", ".")}</text>`;
+      if (b === km) break;
+    }
+    return `<svg viewBox="0 0 ${w} ${h}" ${num ? "" : 'preserveAspectRatio="none" '}class="alti" aria-hidden="true">${s}<polyline points="${linea}" fill="none" stroke="#f3f1ec" stroke-width="1.6" vector-effect="non-scaling-stroke"/></svg>`;
   }
   /* Perfil en SVG (lista y vista previa) */
   function perfilSvg(R, w = 160, h = 40) {
@@ -233,6 +265,20 @@
     if (hr > 5) { x.strokeStyle = "rgba(0,0,0,.4)"; x.lineWidth = Math.max(1, hr * .1); for (const k of [-.45, 0, .45]) { x.beginPath(); x.moveTo(hc[0] + k * hr, hc[1] - hr * .6); x.lineTo(hc[0] + k * hr * 1.1, hc[1] + hr * .1); x.stroke(); } }
     x.restore();
   }
+  /* El coche escoba visto desde atrás (cuando te ha pasado), con la misma perspectiva que los ciclistas */
+  function furgoneta(x, proy, X0, G0, Z0, ppm, alfa) {
+    const [cx, by] = proy(X0, G0, Z0), luz = Math.floor(performance.now() / 260) % 2 === 0; x.save(); x.globalAlpha = alfa; x.translate(cx, by); x.scale(ppm, ppm);
+    x.fillStyle = "rgba(0,0,0,.35)"; x.beginPath(); x.ellipse(0, 0, 1.3, .14, 0, 0, 7); x.fill();
+    x.fillStyle = "#0d0e11"; x.fillRect(-.95, -.4, .3, .4); x.fillRect(.65, -.4, .3, .4);
+    x.fillStyle = "#f3f1ec"; x.beginPath(); x.roundRect ? x.roundRect(-1, -2.3, 2, 2.05, .16) : x.rect(-1, -2.3, 2, 2.05); x.fill();
+    x.fillStyle = "#16202b"; x.fillRect(-.8, -2.08, .74, .6); x.fillRect(.06, -2.08, .74, .6);
+    x.fillStyle = "#ff5b1f"; x.fillRect(-1, -1.36, 2, .42); x.fillStyle = "rgba(0,0,0,.25)"; x.fillRect(-.015, -2.2, .03, 1.85);
+    x.fillStyle = "#e0342a"; x.fillRect(-.98, -.86, .16, .36); x.fillRect(.82, -.86, .16, .36);
+    x.strokeStyle = "#b98a4a"; x.lineWidth = .07; x.beginPath(); x.moveTo(-.7, -2.3); x.lineTo(-.95, -3); x.moveTo(.7, -2.3); x.lineTo(.95, -3); x.stroke();
+    x.fillStyle = "#d8b070"; [-1, 1].forEach(l => { x.beginPath(); x.moveTo(l * .88, -2.92); x.lineTo(l * 1.06, -2.98); x.lineTo(l * 1.28, -3.48); x.lineTo(l * .84, -3.36); x.closePath(); x.fill(); });
+    x.fillStyle = luz ? "#ffb400" : "#7a5a12"; x.fillRect(-.46, -2.46, .4, .16); x.fillStyle = luz ? "#7a5a12" : "#ffb400"; x.fillRect(.06, -2.46, .4, .16);
+    x.restore();
+  }
   /* e: { pos (m), cad (rpm), mov (bool), dt (s) } */
   let fase = 0, cielo = 0;
   function dibujar(x, W, H, R, e) {
@@ -302,6 +348,7 @@
         const o = c.o, z0 = c.z, x0 = centroEn(z0) + c.lado, g0 = sueloEn(z0), sube = sueloEn(z0 + 1) - g0, ppm = PROF / z0 * W / 2;
         if (ppm * 1.6 < 4) continue;
         const nb = c.yo ? 0 : niebla;
+        if (o.escoba) { furgoneta(x, proy, x0, g0, z0, ppm, (o.alfa || 1) * (1 - nb * .8)); continue; }
         bici3d(x, proy, x0, g0, z0, sube, ppm, o.fase || 0, { ...(o.estilo || {}), maillot: o.color, casco: o.casco || (o.estilo || {}).casco, alfa: (o.alfa || 1) * (1 - nb * .8), esfuerzo: c.yo && e.yo ? e.yo.esfuerzo : 1 });
         if (o.nombre && ppm > 9) { const [lx, ly] = proy(x0, g0 + 1.72, z0 + .7); etiquetas.push({ X: lx, Y: ly, fs: Math.min(13, Math.max(9, ppm * .09)), t: o.nombre, fan: o.fantasma, al: 1 - nb }); }
       }
@@ -335,7 +382,7 @@
     x.strokeStyle = "rgba(243,241,236,.35)"; x.lineWidth = 3; x.beginPath(); pts.forEach((p, i) => { const [u, v] = P(p); i ? x.lineTo(u, v) : x.moveTo(u, v); }); x.stroke();
     if (!R.vuelta) { const hasta = Math.min(pts.length, Math.floor(lim(e.pos, 0, R.total) / (8 * SEG)) + 1); x.strokeStyle = "#ff5b1f"; x.beginPath(); pts.slice(0, hasta).forEach((p, i) => { const [u, v] = P(p); i ? x.lineTo(u, v) : x.moveTo(u, v); }); const [u, v] = P(enMapa(R, e.pos)); x.lineTo(u, v); x.stroke();
       const [mxp, myp] = P(pts[pts.length - 1]); x.fillStyle = "#f3f1ec"; x.fillRect(mxp - 3, myp - 3, 6, 6); }
-    for (const o of e.otrosMapa || []) { const [u, v] = P(enMapa(R, o.pos)); x.fillStyle = o.fantasma ? "#9cc3df" : o.real ? "#ffb48f" : "rgba(243,241,236,.85)"; x.beginPath(); x.arc(u, v, o.fantasma || o.real ? 3.5 : 2.5, 0, 7); x.fill(); }
+    for (const o of e.otrosMapa || []) { const [u, v] = P(enMapa(R, o.pos)); x.fillStyle = o.escoba ? "#ffb400" : o.fantasma ? "#9cc3df" : o.real ? "#ffb48f" : "rgba(243,241,236,.85)"; x.beginPath(); x.arc(u, v, o.escoba ? 4.5 : o.fantasma || o.real ? 3.5 : 2.5, 0, 7); x.fill(); }
     const [u, v] = P(enMapa(R, e.pos)); x.fillStyle = "#ff5b1f"; x.strokeStyle = "#0b0b0b"; x.lineWidth = 2; x.beginPath(); x.arc(u, v, 5, 0, 7); x.fill(); x.stroke();
   }
 
@@ -351,5 +398,5 @@
     });
     if (e.mapa !== false) mapa(x, W, H, R, e);
   }
-  window.RodilloMotor = { TEMAS, RUTAS, construir, circuito, pendienteEn, alturaEn, subidaCerca, perfilSvg, dibujar, superponer, SEG };
+  window.RodilloMotor = { TEMAS, RUTAS, construir, circuito, pendienteEn, alturaEn, subidaCerca, perfilSvg, altimetria, colorPend, dibujar, superponer, SEG };
 })();

@@ -6099,3 +6099,30 @@ T.update({
  "Cada persona abre el enlace, pone su 10K y ve a cuánto le toca cada serie. No hace falta cuenta.": "Each person opens the link, enters their 10K and sees their time for each rep. No account needed.", "Copiar el enlace": "Copy the link", "Hora": "Time", "Mandar por WhatsApp ↗": "Send on WhatsApp ↗", "Mandarlo a mi grupo": "Send it to my group", "Pista de atletismo": "Athletics track", "Sitio": "Place", "Ver cómo les sale": "See what they’ll see",
 })
 RAW += [("https://www.endurace-lab.com/grupo-og.jpg", "https://www.endurace-lab.com/grupo-og-en.jpg")]
+
+# Puertos, coche escoba y tus salidas: el mundo del rodillo (29-dic-2026)
+T.update({
+ 'Puertos': 'Climbs',
+ 'Puertos de verdad, el coche escoba y tus entrenos': 'Real climbs, the broom wagon and your workouts',
+ 'El pedal se endurece donde la carretera se empina. Elige entre 23 puertos de verdad, sube tus propias salidas o escapa del coche escoba.': 'Pedalling gets harder where the road gets steeper. Choose from 23 real climbs, ride your own routes again or outrun the broom wagon.',
+ 'Elegir un puerto': 'Choose a climb',
+ 'Primera etapa gratis': 'First stage free',
+ 'Sube el Angliru': 'Climb the Angliru',
+ 'desde casa': 'from home',
+ '12 etapas contra el coche escoba, la primera gratis': '12 stages against the broom wagon, the first one free',
+ 'El pedal se endurece donde la carretera se empina: en el Angliru, en el Tourmalet y en 21 puertos más.': 'Pedalling gets harder where the road gets steeper: on the Angliru, the Tourmalet and 21 more climbs.',
+ 'La primera etapa del coche escoba, en el rodillo': 'The first broom wagon stage, on the trainer',
+ 'Puertos de verdad en tu rodillo': 'Real climbs on your trainer',
+ 'Tu tiempo en cada kilómetro, contra tu última vez': 'Your time for each kilometre, against your last ride',
+ 'Tus entrenos por vatios, en modo ERG': 'Your power workouts, in ERG mode',
+ 'Tus propias salidas, desde Garmin o con un archivo GPX': 'Your own rides, from Garmin or a GPX file',
+ 'con 23 puertos, coche escoba y modo ERG': 'with 23 climbs, the broom wagon and ERG mode',
+ 'Con tu FTP salen los vatios de cada entreno y el ritmo del coche escoba. Con tu peso, lo que tardas en cada puerto.': 'Your FTP sets the watts of each workout and the pace of the broom wagon. Your weight sets how long each climb takes you.',
+ 'Conecta tu rodillo y elige: un entreno por vatios, un puerto de verdad o una etapa contra el coche escoba.': 'Connect your trainer and choose: a power workout, a real climb or a stage against the broom wagon.',
+ 'El coche escoba': 'Broom wagon',
+ 'La primera etapa del coche escoba es gratis con tu cuenta. Lo demás lo puedes ver con la demo, con datos simulados.': 'The first broom wagon stage is free with your account. You can see the rest in the demo, with simulated data.',
+ 'Puertos y rutas': 'Climbs and routes',
+ 'Qué quieres hacer': 'What do you want to do',
+ 'Tu rodillo con puertos de verdad, entrenos por vatios y etapas contra el coche escoba, desde el navegador.': 'Your trainer with real climbs, power workouts and broom wagon stages, right from the browser.',
+ 'Angliru en el rodillo: la carretera en 3D al 19 %, la potencia, el pulso, la velocidad y el perfil': 'The Angliru on the trainer: the road in 3D at 19%, power, heart rate, speed and the profile',
+})

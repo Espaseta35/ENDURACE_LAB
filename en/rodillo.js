@@ -3,6 +3,7 @@
    - Más sensores: potenciómetro aparte (el ERG se guía por él), sensor de cadencia y sensor de velocidad (rodillo clásico con potencia estimada).
    - Modo ERG: el rodillo pone los vatios de cada paso del entreno. Modo libre: tú eliges la pendiente.
    - Entrenos: tu calendario (los tuyos y los de tu entrenador), el que tienes en el editor y sesiones rápidas.
+   - Puertos de verdad, tus salidas y el coche escoba (rodillo-mundo.js), con los recorridos inventados de motor.js.
    - Al acabar: resumen, guardar en tu cuenta, subir a Intervals.icu o descargar el archivo .TCX.
    Solo Chrome y Edge (ordenador y Android) tienen Bluetooth en la web. Usa cuenta.js y garmin.js si están. */
 (() => {
@@ -16,6 +17,10 @@
   const BT = !!(navigator.bluetooth && navigator.bluetooth.requestDevice);
   const LS_FTP = "endurace-rodillo-ftp", LS_PESO = "endurace-rodillo-peso", LS_REC = "endurace-rodillo-grabacion", LS_IV = "endurace-intervals";
   const claveIV = () => { try { return localStorage.getItem(LS_IV) || ""; } catch (e) { return ""; } };
+
+  /* Lo que se guarda en la cuenta va de uno en uno: cada cambio parte del anterior, así no se pisan entre ellos */
+  let COLA_CUENTA = Promise.resolve();
+  const enCuenta = campos => COLA_CUENTA = COLA_CUENTA.then(async () => { try { if (window.Cuenta && Cuenta.activo && await Cuenta.usuario()) await Cuenta.guardarDatos({ ...(await Cuenta.datos()), ...campos }); } catch (e) {} });
 
   /* ---------- Perfil: FTP y peso ---------- */
   const META = (() => { try { const k = Object.keys(localStorage).find(k => /^sb-.+-auth-token$/.test(k)); const v = k && JSON.parse(localStorage.getItem(k)); return (v && v.user && v.user.user_metadata && v.user.user_metadata.perfil) || {}; } catch (e) { return {}; } })();
@@ -288,11 +293,13 @@
   const NOMBRE_Q = { rodillo: "your trainer", pulso: "your heart rate monitor", pot: "your power meter", cad: "your cadence sensor", vel: "your speed sensor" };
   /* Con un aparato basta para empezar: rodillo, potenciómetro, o sensor de velocidad con rodillo clásico */
   const hayAparato = () => !!(DEV.rodillo || DEV.sim || DEV.pot || (CLAS.tipo && (DEV.vel || DEV.cad)));
-  /* El rodillo es de LAB PRO: sin PRO se ve todo y se puede probar la demo con el simulador */
+  /* El rodillo es de LAB PRO: sin PRO se ve todo y se puede probar la demo con el simulador.
+     La primera etapa del coche escoba se hace con tu rodillo solo con tener cuenta (S.sel.gratis) */
   let PRO = null, SESION = false;
+  const pase = () => PRO || !!(SESION && S.sel && S.sel.gratis);
   async function comprobarPro() {
     try { const u = window.Cuenta && Cuenta.activo ? await Cuenta.usuario() : null; SESION = !!u; PRO = !!(u && Cuenta.esPro && Cuenta.esPro(u)); } catch (e) { PRO = false; }
-    pintarDisp(); if (PRO) conectarGuardados();
+    pintarDisp(); if (LISTA.length) { pintarPuertos(); pintarEtapas(); } if (PRO) conectarGuardados();
   }
   const OPC = [UUID.ftms, UUID.fec, UUID.cps, UUID.hrs, UUID.csc, UUID.bat];
   const FILTRO = { rodillo: { filters: [{ services: [UUID.ftms] }, { services: [UUID.fec] }, { services: [UUID.cps] }], optionalServices: OPC }, pulso: { filters: [{ services: [UUID.hrs] }], optionalServices: OPC },
@@ -315,7 +322,7 @@
   const usar = (que, dev) => que === "rodillo" ? usarRodillo(dev) : usarSensor(que, dev);
   /* Elegir en la lista del navegador. «solo»: buscar solo el aparato guardado (por su nombre) */
   async function elegirAparato(que, solo) {
-    const msg = $("ro-msg"); if (!BT || !PRO) return;
+    const msg = $("ro-msg"); if (!BT || !pase()) return;
     const g = guardados()[que], opc = solo && g && g.name ? { filters: [{ name: g.name }], optionalServices: OPC } : FILTRO[que];
     try {
       const dev = await navigator.bluetooth.requestDevice(opc);
@@ -326,7 +333,7 @@
   }
   /* Conectar el guardado: sin preguntar si el navegador lo recuerda; si no, la lista solo con ese aparato */
   async function conectarGuardado(que) {
-    if (!PRO) return;
+    if (!pase()) return;
     const g = guardados()[que]; if (!g) return elegirAparato(que);
     const dev = await aparatoRecordado(g);
     if (!dev) return elegirAparato(que, true);
@@ -376,7 +383,8 @@
   function simular() {
     if (!DEV.sim) return;
     const activo = S.corriendo && !S.pausa;
-    const obj = activo ? (S.modo === "erg" && S.objetivo ? S.objetivo : FTP * .62 + S.pendiente * 18) : 0;
+    const cuesta = S.sel && S.sel.ruta && ESC && !S.rutaHecha ? lim(MT.pendienteEn(S.sel.ruta, S.dist), 0, 8) : 0;
+    const obj = activo ? (S.modo === "erg" && S.objetivo ? S.objetivo : S.esc ? S.esc.C.w * (1.03 + .1 * Math.sin(S.t / 70)) : S.sel && S.sel.ruta ? FTP * (.66 + cuesta * .025) : FTP * .62 + S.pendiente * 18) : 0;
     const p = obj ? Math.max(0, obj * (1 + (Math.random() - .5) * .07)) : 0, q = paso(), qc = q && !S.enLibre && q.cad;
     S.vivo.p = Math.round(p); S.vivo.cad = p ? Math.round(qc ? (qc[0] + qc[1]) / 2 + (Math.random() - .5) * (qc[1] - qc[0] + 8) : 86 + Math.random() * 6) : 0;
     S.vivo.bal = p ? Math.round((48.5 + Math.random() * 2.5) * 2) / 2 : 0;
@@ -399,6 +407,7 @@
   const PIELES = ["#f1c9a5", "#e0ac84", "#c68a62", "#9a6440", "#6e4429"], DISENOS = ["liso", "franja", "lateral", "cuello", "rayas"], BICIS = ["#1c1d22", "#e9e5dc", "#c4432f", "#2f6fd6", "#3a3b42", "#d4af37"];
   const estiloAzar = () => { const r = a => a[Math.floor(Math.random() * a.length)]; return { piel: r(PIELES), diseno: r(DISENOS), acento: r(["#0b0b0d", "#f3f1ec", "#ff5b1f", "#1c1d22"]), bici: r(BICIS), casco: r(["#f3f1ec", "#1c1d22", "#e9e5dc", "#2f6fd6"]), calcetin: r(["#f3f1ec", "#1c1d22", "#ff5b1f"]), zapatilla: r(["#f3f1ec", "#1c1d22"]), culote: r(["#141518", "#141518", "#1f2a44"]) }; };
   function crearGrupo() {
+    if (S.esc) { GRUPO = []; return; }
     const base = FTP / PESO, nombres = NOMBRES_GRUPO.slice().sort(() => Math.random() - .5);
     GRUPO = Array.from({ length: 9 }, (_, k) => ({ nombre: nombres[k], color: COLORES_GRUPO[k % COLORES_GRUPO.length], wkg: base * (.5 + Math.random() * .4), peso: 58 + Math.random() * 28,
       d: (Math.random() - .4) * 260, v: 8, lado: (k % 2 ? 1 : -1) * (.4 + Math.random() * 1.6), fase: Math.random() * 6, cad: 80 + Math.random() * 14, ritmo: Math.random() * 6, estilo: estiloAzar() }));
@@ -407,6 +416,7 @@
     const ritmo = base * .68;
     [1.5, 2, 2.5, 3, 3.5, 4, 4.5].sort((a, b) => Math.abs(a - ritmo) - Math.abs(b - ritmo)).slice(0, 3).sort((a, b) => a - b).forEach((w, k) =>
       GRUPO.push({ nombre: `Pacer ${String(w).replace(".", ".")} W/kg`, liebre: true, color: "#f3f1ec", casco: "#ff5b1f", wkg: w, peso: 72, d: S.carrera ? -6 - k * 2 : 20 + k * 45, v: 8, lado: [-.6, .6, 0][k], fase: k, cad: 90, ritmo: 0, estilo: { ...estiloAzar(), diseno: "franja", acento: "#ff5b1f", bici: "#1c1d22" } }));
+    if (S.dist) GRUPO.forEach(b => { b.d += S.dist; });   /* pruebas con ?salto=: salen contigo */
   }
   const LADO_YO = -.95;
   const largoVuelta = () => ESC && ESC.vuelta ? ESC.N * MT.SEG : 0;
@@ -429,14 +439,15 @@
   /* El fantasma: tu última vez en este recorrido (distancia cada 5 s, guardada en este navegador) */
   const LS_FANT = id => "endurace-rodillo-fantasma-" + id;
   function fantasmaEn(t) { const F = S.fant; if (!F) return null; const f = t / 5, i = Math.floor(f); if (i >= F.d.length - 1) return null; return F.d[i] + (F.d[i + 1] - F.d[i]) * (f - i); }
-  function tiempoFantasma(d) { const F = S.fant; if (!F || !F.d.length || d > F.d[F.d.length - 1]) return null; let lo = 0, hi = F.d.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; F.d[m] < d ? lo = m + 1 : hi = m; } if (!lo) return 0; const a = F.d[lo - 1], b = F.d[lo]; return (lo - 1 + (b > a ? (d - a) / (b - a) : 0)) * 5; }
+  const tiempoFantasma = d => tiempoDe(S.fant, d);
+  function tiempoDe(F, d) { if (!F || !F.d.length || d > F.d[F.d.length - 1]) return null; let lo = 0, hi = F.d.length - 1; while (lo < hi) { const m = (lo + hi) >> 1; F.d[m] < d ? lo = m + 1 : hi = m; } if (!lo) return 0; const a = F.d[lo - 1], b = F.d[lo]; return (lo - 1 + (b > a ? (d - a) / (b - a) : 0)) * 5; }
   function guardarFantasma() {
     const R = S.sel && S.sel.ruta; if (!R || S.demo || S.dist < 500 || !S.traza || S.traza.length < 3) return;
     store.set(LS_FANT(R.id), { fecha: iso(new Date(S.inicio)), t: S.rutaHecha ? S.tRuta : null, d: S.traza });
   }
   const mmss = s => { s = Math.round(Math.abs(s)); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); };
   function pintarGrupo() {
-    const caja = $("rv-grupo"); if (!caja) return;
+    const caja = $("rv-grupo"); if (!caja) return; if (S.esc) { caja.innerHTML = ""; return; }
     const filas = [...GRUPO.map(b => ({ n: b.nombre, rel: relativo(b.d), c: b.color })), ...realesVivos().map(q => ({ n: q.alias + " ●", rel: relativo(q.d), c: q.color || "#3fb27f" }))];
     const gF = S.fant && S.sel.ruta ? tiempoFantasma(S.dist) : null;
     const cerca = filas.sort((a, b) => Math.abs(a.rel) - Math.abs(b.rel)).slice(0, 4).sort((a, b) => b.rel - a.rel);
@@ -450,7 +461,7 @@
   const LS_SOCIAL = "endurace-rodillo-social";
   const social = () => Object.assign({ alias: "", clasif: false, real: false }, store.get(LS_SOCIAL, {}) || {});
   const aliasYo = () => (social().alias || (META.nombre || "").split(" ")[0] || "Rider").slice(0, 20);
-  function guardarSocial(o) { store.set(LS_SOCIAL, o); (async () => { try { if (window.Cuenta && Cuenta.activo && await Cuenta.usuario()) { const x = await Cuenta.datos(); await Cuenta.guardarDatos({ ...x, rodilloSocial: o }); } } catch (e) {} })(); }
+  function guardarSocial(o) { store.set(LS_SOCIAL, o); enCuenta({ rodilloSocial: o }); }
   const MIID = Math.random().toString(36).slice(2, 10);
   /* gente real: canal en directo de Supabase (solo nombre, color y posición; no se guarda) */
   const REALES = new Map(); let CANAL = null;
@@ -487,22 +498,65 @@
       if (S.dist >= t.fin) {
         const seg = S.t - S.tramo.t0, M = store.get(LS_TRAMOS, {}) || {}, k = R.id + ":" + S.tramo.i, mejor = M[k], record = !mejor || seg < mejor;
         { const L = S.muestras.slice(-seg); subirMarca(k, seg, L.reduce((a, m) => a + m.p, 0) / Math.max(1, L.length)); }
-        if (record && !S.demo) { M[k] = seg; store.set(LS_TRAMOS, M); (async () => { try { if (window.Cuenta && Cuenta.activo && await Cuenta.usuario()) { const x = await Cuenta.datos(); await Cuenta.guardarDatos({ ...x, rodilloTramos: M }); } } catch (e) {} })(); }
+        if (record && !S.demo) { M[k] = seg; store.set(LS_TRAMOS, M); enCuenta({ rodilloTramos: M }); }
         S.tramosHechos.push({ n: t.n, tipo: t.tipo, seg, mejor, record: record && !!mejor, primero: !mejor });
-        aviso(record && mejor ? `${t.n}: ${ft(seg)} · personal best!` : mejor ? `${t.n}: ${ft(seg)} · your best ${ft(mejor)}` : `${t.n}: ${ft(seg)}`); decir(record && mejor ? `${t.n}. Personal best.` : `${t.n} done.`); pitar(); S.tramo = null;
+        if (!t.todo) aviso(record && mejor ? `${t.n}: ${ft(seg)} · personal best!` : mejor ? `${t.n}: ${ft(seg)} · your best ${ft(mejor)}` : `${t.n}: ${ft(seg)}`); if (!t.todo) decir(record && mejor ? `${t.n}. Personal best.` : `${t.n} done.`); pitar(); S.tramo = null;
       }
       return;
     }
     R.tramos.forEach((t, i) => { if (!S.tramo && antes < t.ini && S.dist >= t.ini && S.dist < t.fin) {
       S.tramo = { i, t0: S.t }; const mejor = (store.get(LS_TRAMOS, {}) || {})[R.id + ":" + i];
+      if (t.todo) { if (mejor && !S.esc) aviso(`Your best time here: ${ft(mejor)}`); return; }
+      if (t.sinNombre) { aviso(`${t.n} · ${kmTxt(t.fin - t.ini)} km${mejor ? " · your best " + ft(mejor) : ""}`); decir(`${t.n}.`); pitar(.5); return; }
       aviso(`${t.tipo === "sprint" ? "Sprint" : "Climb"}: ${t.n}${mejor ? " · your best " + ft(mejor) : ""}`); decir(`${t.tipo === "sprint" ? "Sprint starts" : "Climb starts"}: ${t.n}.`); pitar(.5); } });
+  }
+
+  /* ---------- Carreteras de verdad: el tiempo de cada kilómetro ---------- */
+  const pct = g => (Math.abs(g) >= 9.95 ? String(Math.round(g)) : Math.abs(g) < .05 ? "0" : g.toFixed(1).replace(".", ".")).replace("-", "−");
+  const alPct = g => Math.abs(g) < .25 ? "flat" : g < 0 ? `downhill at ${pct(-g)}%` : `at ${pct(g)}%`, alVoz = g => Math.abs(g) < .25 ? "flat" : g < 0 ? `downhill at ${pct(-g)} per cent` : `at ${pct(g)} per cent`;
+  const minVoz = s => { s = Math.round(s); const m = Math.floor(s / 60), x = s % 60; return !m ? `${x} seconds` : `${m} ${m === 1 ? "minute" : "minutes"}${x ? ` and ${x}` : ""}`; };
+  function vigilarKm(R) {
+    if (!R || !R.real || S.rutaHecha) return; const K = R.P.kms, k = K[S.kmI]; if (!k || S.dist < Math.min(k.b * 1000, R.total)) return;
+    const seg = S.t - S.kmT, L = S.muestras.slice(-Math.max(1, seg)); if (!S.kmParcial) S.kmsH.push({ i: S.kmI, seg, p: L.length ? Math.round(L.reduce((a, m) => a + m.p, 0) / L.length) : 0 });
+    S.kmParcial = false; S.kmT = S.t; S.kmI++; const sig = K[S.kmI]; if (!sig) return;
+    const n = S.kmI, ultimo = S.kmI === K.length - 1, resto = Math.round((R.total - S.dist) / 100) * 100, corto = resto < 950;
+    if (S.esc) { if (!S.esc.cogido) { aviso(`Km ${n} in ${ft(seg)} · ${mmss(S.esc.m)} ahead`); decir(`Kilometre ${n}. You’re ${minVoz(S.esc.m)} ahead.${ultimo ? corto ? ` ${resto} metres to go.` : " One kilometre to go." : ""}`); } return; }
+    if (!R.puerto && K.length > 12 && n % 5) return;   /* en rutas largas y llanas, cada 5 km */
+    aviso(ultimo ? corto ? `Last ${resto} m · ${alPct(sig.g)}` : `Last kilometre · ${alPct(sig.g)}` : `Km ${n} in ${ft(seg)} · now ${alPct(sig.g)}`);
+    decir(ultimo ? corto ? `Last ${resto} metres, ${alVoz(sig.g)}.` : `Last kilometre, ${alVoz(sig.g)}.` : `Kilometre ${n}, in ${minVoz(seg)}. The next one, ${alVoz(sig.g)}.`);
+  }
+
+  /* ---------- El coche escoba, en marcha (el ritmo lo calcula rodillo-mundo.js) ---------- */
+  function vigilarEscoba() {
+    const E = S.esc; if (E.fin) return; const reloj = S.t + E.t0;
+    E.m = MU.margen(E.C, S.dist, reloj); E.d = MU.dondeVa(E.C, reloj);
+    if (reloj === MU.VENTAJA) { aviso("The broom wagon has set off"); decir("The broom wagon has set off."); }
+    if (!E.cogido && E.m <= 0) { E.cogido = S.dist; aviso(`It caught you at km ${kmTxt(S.dist)} · you can still ride to the finish`); decir("The broom wagon caught you. You can keep going to the finish.", true); pitar(); }
+    else if (!E.cogido) {
+      const nivel = E.m < 10 ? 2 : E.m < 20 ? 1 : 0;
+      if (nivel > E.nivel && S.t > 5) { aviso(nivel === 2 ? "It’s right behind you!" : "The broom wagon is 20 seconds behind"); decir(nivel === 2 ? "It’s right behind you. Push!" : "The broom wagon is 20 seconds behind.", true); pitar(); }
+      E.nivel = E.m > 26 ? 0 : Math.max(nivel, E.m > 14 ? Math.min(E.nivel, 1) : E.nivel);
+    }
+    if (S.rutaHecha) {
+      E.fin = true; E.m = MU.margen(E.C, E.C.P.km * 1000, S.tRuta + E.t0); E.e = E.cogido ? 0 : MU.estrellas(E.C, E.m);
+      if (E.e) { aviso(`Stage cleared! You finished ${mmss(E.m)} ahead`); decir(`Stage cleared. You finished ${minVoz(E.m)} ahead.`, true); } else aviso(`You finished in ${ft(S.tRuta)}`);
+      if (E.e && !S.demo && MU.apuntar(E.n, { e: E.e, m: Math.round(E.m), t: S.tRuta, f: iso(new Date()) })) enCuenta({ rodilloEscoba: MU.escoba() });
+    }
+  }
+  function pintarEscoba() {
+    const c = $("rv-esc"); if (!c) return; const E = S.esc; c.hidden = !E; if (!E) return;
+    const lejos = E.d - S.dist, m = E.fin || !E.cogido ? E.m : MU.margen(E.C, S.dist, S.t + E.t0);
+    c.dataset.estado = E.cogido ? "cogido" : E.fin ? "bien" : m < 10 ? "encima" : m < 20 ? "cerca" : "bien";
+    $("rv-esc-m").textContent = (Math.round(m) ? m > 0 ? "+" : "−" : "") + mmss(m);
+    $("rv-esc-d").textContent = E.fin ? (E.e ? "Stage cleared" : "You made it") : E.cogido ? `${Math.max(0, Math.round(lejos))} m ahead` : S.t + E.t0 < MU.VENTAJA ? `Leaves in ${MU.VENTAJA - S.t - E.t0} s` : `${Math.max(0, Math.round(-lejos))} m behind`;
   }
 
   /* ---------- Nivel, logros y tu ciclista (en este navegador y en tu cuenta) ---------- */
   const LS_PROG = "endurace-rodillo-progreso", LS_YO = "endurace-rodillo-ciclista";
   const LOGROS = [
     ["primero", "First workout", "Your first trainer session"], ["diez", "10 workouts", "Ten sessions on the trainer"], ["hora", "One hour", "One hour in one go"], ["dos", "Two hours", "Two hours in one go"],
-    ["ruta", "First route", "Complete a route"], ["cuervo", "Raven Pass", "Summit Raven Pass"], ["muro", "The Wall", "Climb The Midnight Wall"], ["todas", "All five", "Complete all 5 routes"],
+    ["ruta", "First route", "Complete a route"], ["cuervo", "Raven Pass", "Summit Raven Pass"], ["muro", "The Wall", "Climb The Midnight Wall"], ["todas", "All ten", "Complete the 10 virtual routes"],
+    ["puerto", "First climb", "Reach the top of a real climb"], ["grande", "Over a thousand", "Reach the top of a climb with over 1,000 m of ascent"], ["escoba1", "Breakaway", "Clear a broom wagon stage"], ["escoba12", "All twelve stages", "Clear all 12 broom wagon stages"],
     ["km100", "100 km", "100 km on the trainer"], ["km500", "500 km", "500 km on the trainer"], ["sube1000", "1.000 m", "1,000 m of total climbing"], ["sube5000", "5.000 m", "5,000 m of total climbing"],
     ["marca", "Personal best", "Beat your best time on a segment"], ["fantasma", "Faster", "Beat your last time on a route"], ["rueda", "Drafting", "10 minutes drafting in one workout"], ["test", "Test done", "Do an FTP test"],
   ];
@@ -532,13 +586,14 @@
     Object.assign(P, { xp: P.xp + xp, km: P.km + km, sube: P.sube + (st.sube || 0), n: P.n + 1, seg: P.seg + st.s });
     if (R && S.rutaHecha) P.rutas[R.id] = true;
     const cumple = { primero: 1, diez: P.n >= 10, hora: st.s >= 3600, dos: st.s >= 7200, ruta: R && S.rutaHecha, cuervo: R && S.rutaHecha && R.id === "cuervo", muro: R && S.rutaHecha && R.id === "muro",
+      puerto: R && S.rutaHecha && R.puerto, grande: R && S.rutaHecha && R.puerto && R.P.sube >= 1000, escoba1: MU && MU.logradas() >= 1, escoba12: MU && MU.logradas() >= 12,
       todas: (MT ? MT.RUTAS : []).every(r => P.rutas[r.id]), km100: P.km >= 100, km500: P.km >= 500, sube1000: P.sube >= 1000, sube5000: P.sube >= 5000,
       marca: (S.tramosHechos || []).some(t => t.record), fantasma: S.fantAntes && S.fantAntes.t && S.rutaHecha && S.tRuta < S.fantAntes.t, rueda: (S.tRueda || 0) >= 600, test: S.sel.test && st.s >= 2400 };
     for (const [k] of LOGROS) if (cumple[k] && !P.logros[k]) { P.logros[k] = iso(new Date()); nuevos.push(k); }
     store.set(LS_PROG, P);
     const mej = sumarMejores(S.muestras);
     if (S.sel.origen === "planr") { const PA = planActivo(); if (PA && st.s >= .6 * (S.sel.ruta ? 1200 : durTotal(S.sel.pasos))) { PA.hechos = PA.hechos || {}; PA.hechos[S.sel.fecha] = iso(new Date()); guardarPlan(PA); } }
-    (async () => { try { if (window.Cuenta && Cuenta.activo && await Cuenta.usuario()) { const d = await Cuenta.datos(); await Cuenta.guardarDatos({ ...d, rodillo: P }); } } catch (e) {} })();
+    enCuenta({ rodillo: P });
     return { xp, L0, L: nivelDe(P.xp), nuevos, mej };
   }
   /* ---------- Tus mejores potencias (curva de potencia) ---------- */
@@ -555,7 +610,7 @@
     /* lo que aguantas más tiempo también vale para menos tiempo: la curva solo baja */
     for (let k = DURS.length - 2; k >= 0; k--) { const a = G[DURS[k]], b = G[DURS[k + 1]]; if (b && (!a || a.w < b.w)) G[DURS[k]] = { ...b }; }
     store.set(LS_MEJ, G);
-    (async () => { try { if (window.Cuenta && Cuenta.activo && await Cuenta.usuario()) { const x = await Cuenta.datos(); await Cuenta.guardarDatos({ ...x, rodilloMejores: G }); } } catch (e) {} })();
+    enCuenta({ rodilloMejores: G });
     return { hoy, G, rec };
   }
   function curvaSvg(hoy, G) {
@@ -569,7 +624,7 @@
   const lunesDe = f => { const d = new Date(f + "T12:00:00"); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(d); };
   const masD = (f, n) => { const d = new Date(f + "T12:00:00"); d.setDate(d.getDate() + n); return iso(d); };
   const planActivo = () => { const P = store.get(LS_PLANR, null); return P && SES && SES.PLANES.find(p => p.id === P.id) ? P : null; };
-  function guardarPlan(P) { store.set(LS_PLANR, P); (async () => { try { if (window.Cuenta && Cuenta.activo && await Cuenta.usuario()) { const x = await Cuenta.datos(); await Cuenta.guardarDatos({ ...x, rodilloPlan: P }); } } catch (e) {} })(); }
+  function guardarPlan(P) { store.set(LS_PLANR, P); enCuenta({ rodilloPlan: P }); }
   /* Cada día del plan: fecha, semana y qué toca (con la duración ajustada a tu tiempo) */
   function diasPlan(P) {
     const def = SES.PLANES.find(p => p.id === P.id), out = [];
@@ -582,12 +637,12 @@
   function itemPlan(x) {
     const P = planActivo(), hoy = iso(new Date()), cuandoP = x.fecha === hoy ? "Today" : corto(x.fecha), base = { key: "pr:" + x.fecha, origen: "planr", fecha: x.fecha, sub: `${cuandoP} · week ${x.semana} of your plan` };
     if (x.test) { const r = RAPIDAS.find(r => r.test); return { ...base, nombre: r.nombre, pasos: planos(r.ed), test: true }; }
-    if (x.ruta) { RUTAS_C = RUTAS_C || (MT ? MT.RUTAS.map(r => MT.construir(r)) : []); const R = RUTAS_C.find(r => r.id === x.ruta); return R ? { ...base, nombre: R.nombre, sub: base.sub + ` · ${kmTxt(R.total)} km`, pasos: [], ruta: R } : null; }
+    if (x.ruta) { const R = rutaPorId(x.ruta === "meta" ? P.meta || "pto-lagos-de-covadonga" : x.ruta); return R ? { ...base, nombre: R.nombre, sub: base.sub + ` · ${kmTxt(R.total)} km`, pasos: [], ruta: R } : null; }
     const s = SES.crear(x.t, x.min); return { ...base, nombre: s.nombre, pasos: planos(s.ed), para: s.para };
   }
   function pintarPlanR() {
     const caja = $("ro-plan"); if (!caja || !SES) return;
-    const P = planActivo(), hoy = iso(new Date());
+    const P = planActivo(), hoy = iso(new Date()); caja.classList.toggle("con", !!P);
     if (!P) {
       caja.innerHTML = `<p class="k">Trainer plans</p><p class="ro-nota" style="margin:0 0 10px">Whole weeks of workouts that line up on their own. You just pedal.</p>
         <div class="ro-planes">${SES.PLANES.map(p => `<button type="button" class="ro-pl" data-plan-ver="${p.id}"><b>${p.nombre}</b><small>${p.d}</small></button>`).join("")}</div>
@@ -599,17 +654,18 @@
     const celda = k => { const f = masD(ini, k), x = D.find(y => y.fecha === f), it = x && itemPlan(x), est = !x ? "lib" : P.hechos && P.hechos[f] ? "ok" : f < hoy ? "no" : f === hoy ? "hoy" : "fut";
       return `<button type="button" class="ro-dia ${est}" ${x ? `data-plan-dia="${f}"` : "disabled"}><span>${nombreDia[k]}</span><b>${x ? (est === "ok" ? "✓" : est === "no" ? "×" : (it.ruta ? "⛰" : x.test ? "T" : x.min + "'")) : ""}</b><small>${x ? esc(it.nombre.split(" ")[0]) : ""}</small></button>`; };
     caja.innerHTML = `<p class="k">Your trainer plan</p><h3 class="ro-pl-t">${esc(def.nombre)}</h3>
-      <p class="ro-nota" style="margin:0 0 10px">${hoy > fin ? "Plan finished!" : hoy < P.ini ? "Starts on " + corto(P.ini) : `Week ${sem} of ${def.semanas.length}`} · ${hechos} of ${D.length} sessions done</p>
+      <p class="ro-nota" style="margin:0 0 10px">${P.meta && MU && MU.porId(P.meta) ? `Your climb: ${esc(MU.porId(P.meta).nombre)} · ` : ""}${hoy > fin ? "Plan finished!" : hoy < P.ini ? "Starts on " + corto(P.ini) : `Week ${sem} of ${def.semanas.length}`} · ${hechos} of ${D.length} sessions done</p>
       <div class="ro-semana">${Array.from({ length: 7 }, (_, k) => celda(k)).join("")}</div>
       <button type="button" class="ro-olvidar" data-plan-dejar>${hoy > fin ? "Choose another plan" : "Leave the plan"}</button>`;
   }
-  function configPlan(id) {
+  function configPlan(id, meta) {
     const caja = $("ro-pl-cfg"), def = SES.PLANES.find(p => p.id === id); if (!caja || !def) return;
     document.querySelectorAll(".ro-pl").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.planVer === id)));
     const hoy = iso(new Date()), dow = (new Date().getDay() + 6) % 7, ini = dow <= 1 ? lunesDe(hoy) : masD(lunesDe(hoy), 7);
     caja.hidden = false;
     caja.innerHTML = `<p><b>${esc(def.nombre)}</b> · ${esc(def.d)}</p><p class="ro-nota" style="margin:4px 0 8px">Time you have</p>
       <div class="ro-chips" role="group" aria-label="Time">${[["Less", .75], ["Normal", 1], ["More", 1.25]].map(([n, m]) => `<button type="button" class="ro-chip" data-plan-mult="${m}" aria-pressed="${m === 1}">${n}</button>`).join("")}</div>
+      ${MU && def.semanas.some(s => s.some(x => x.ruta === "meta")) ? `<label class="ro-meta">The climb you’re preparing for<select id="ro-meta">${MU.todas().filter(p => p.tipo === "p").map(p => `<option value="${p.id}"${p.id === (meta || "pto-lagos-de-covadonga") ? " selected" : ""}>${esc(p.n)}</option>`).join("")}</select></label>` : ""}
       <p class="ro-nota">Starts on ${corto(ini)}.</p><button type="button" class="b1 sm" data-plan-empezar="${id}" data-ini="${ini}">Start the plan</button>`;
   }
 
@@ -621,6 +677,7 @@
       if (d.rodilloMejores && !store.get(LS_MEJ, null)) store.set(LS_MEJ, d.rodilloMejores);
       if (d.rodilloSocial && !store.get(LS_SOCIAL, null)) store.set(LS_SOCIAL, d.rodilloSocial);
       if (Array.isArray(d.rodilloRutas) && !store.get(LS_MISRUTAS, null)) { store.set(LS_MISRUTAS, d.rodilloRutas); cargarLista(); }
+      if (MU && d.rodilloEscoba && MU.mezclar(d.rodilloEscoba)) pintarEtapas();
       if (d.rodilloTramos) { const M = store.get(LS_TRAMOS, {}) || {}; for (const k in d.rodilloTramos) if (!M[k] || d.rodilloTramos[k] < M[k]) M[k] = d.rodilloTramos[k]; store.set(LS_TRAMOS, M); } } catch (e) {}
   }
 
@@ -692,12 +749,13 @@
       enviarPos(); pintarVivo(); return;
     }
     if (S.corriendo && S.cuenta > 0) {   /* 3, 2, 1… */
-      S.cuenta--; const c = $("rv-cuenta"); if (c) { c.hidden = false; c.innerHTML = S.cuenta ? String(S.cuenta) : "GO!"; } if (S.cuenta) { decir(String(S.cuenta), true); pitar(.5); } else { decir("Ya", true); pitar(); setTimeout(() => { if (c) c.hidden = true; }, 900); }
+      S.cuenta--; const c = $("rv-cuenta"); if (c) { c.hidden = false; c.innerHTML = S.cuenta > 3 ? "<small>Get ready</small>" : S.cuenta ? String(S.cuenta) : "GO!"; } if (S.cuenta > 3) {} else if (S.cuenta) { decir(String(S.cuenta), true); pitar(.5); } else { decir("Ya", true); pitar(); setTimeout(() => { if (c) c.hidden = true; }, 900); }
       enviarPos(); pintarVivo(); return;
     }
     if (S.corriendo && !S.pausa) {
       /* pausa automática: si dejas de pedalear (solo con rodillo de verdad) */
-      const parado = !DEV.sim && S.vivo.p === 0 && S.vivo.cad === 0;
+      /* contra el coche escoba no hay pausa automática: si paras, se acerca. Solo si el aparato deja de mandar datos */
+      const parado = !DEV.sim && S.vivo.p === 0 && S.vivo.cad === 0 && (!S.esc || DEV.reconectando || !hayAparato() || ahora - Math.max(S.vistos.p, S.vistos.cad, DEV.rodillo ? DEV.vistoRod : 0) > 4000);
       S.quieto = parado ? (S.quieto || 0) + 1 : 0;
       if (S.quieto >= 3 && S.t > 0) { if (!S.autoPausa) { S.autoPausa = true; aviso("Paused · start pedalling to carry on"); } }
       else if (S.autoPausa && !parado) { S.autoPausa = false; aviso("Back on it"); }
@@ -711,10 +769,10 @@
         const antes = S.dist;
         S.t++; S.tPaso++; S.dist += S.v; S.dPaso += S.v;
         if (S.rueda) S.tRueda = (S.tRueda || 0) + 1;
-        vigilarTramos(R, antes);
+        vigilarTramos(R, antes); vigilarKm(R);
         { const r = S.vivo.p / Math.max(1, FTP); let z = 0; while (z < 5 && r > ZBORDES[z]) z++; if (S.vivo.p > 0) S.zonas[z]++; }
         const qc = q && !S.enLibre && q.cad ? q.cad : null;
-        S.muestras.push({ ts: ahora, p: S.vivo.p, hr: S.vivo.hr, cad: Math.round(S.vivo.cad), d: Math.round(S.dist), w: S.objetivo, i: S.enLibre ? -1 : S.i, ...(R ? { alt: Math.round(MT.alturaEn(R, S.dist) * 10) / 10 } : {}), ...(qc ? { cl: qc[0], ch: qc[1] } : {}), ...(S.vivo.bal > 0 ? { b: S.vivo.bal } : {}) });
+        S.muestras.push({ ts: ahora, p: S.vivo.p, hr: S.vivo.hr, cad: Math.round(S.vivo.cad), d: Math.round(S.dist), w: S.objetivo, i: S.enLibre ? -1 : S.i, ...(R ? { alt: Math.round((MT.alturaEn(R, S.dist) + (R.alt0 || 0)) * 10) / 10 } : {}), ...(qc ? { cl: qc[0], ch: qc[1] } : {}), ...(S.vivo.bal > 0 ? { b: S.vivo.bal } : {}) });
         /* NP en directo: media móvil de 30 s elevada a 4 */
         { const M = S.muestras, k = M.length - 1; S.sumP += M[k].p; S.s30 += M[k].p - (k >= 30 ? M[k - 30].p : 0); if (k >= 29) { S.sum4 += (S.s30 / 30) ** 4; S.n4++; } }
         if (S.vivo.cad > 0) { S.sumCad += S.vivo.cad; S.nCad++; }
@@ -729,7 +787,8 @@
         } else S.tCadFuera = 0;
         /* potenciómetro + rodillo: aprendo cuánto se desvía el rodillo (con datos estables) para que el ERG apunte bien */
         if (pmGuia() && fresca("p", "rod") && S.objetivo > 0 && S.tPaso > 5) { const pm = FU.p.pm.v, rd = FU.p.rod.v; if (pm > 40 && rd > 40 && Math.abs(pm - S.objetivo) < S.objetivo * .3) S.pmRatio = lim((S.pmRatio || 1) * .95 + rd / pm * .05, .8, 1.25); }
-        if (R && !R.vuelta && !S.rutaHecha && S.dist >= R.total) { S.rutaHecha = true; S.tRuta = S.t; aviso("Route completed in " + ft(S.t)); decir("Route complete.", true); pitar(); enviarAlRodillo(true); }
+        if (R && !R.vuelta && !S.rutaHecha && S.dist >= R.total) { S.rutaHecha = true; S.tRuta = S.t; const marca = R.puerto && S.tramosHechos.length && S.tramosHechos[0].record; aviso(R.puerto ? `${R.nombre} en ${ft(S.t)}${marca ? " · your best time!" : ""}` : "Route completed in " + ft(S.t)); decir(marca ? "You made it to the top. It’s your best time." : R.puerto ? "You made it to the top. Well done." : "Route complete.", true); pitar(); enviarAlRodillo(true); }
+        if (S.esc) vigilarEscoba();
         if (q && !S.enLibre) {
           const queda = q.s ? q.s - S.tPaso : q.m ? (q.m - S.dPaso) / Math.max(S.v, 1) : Infinity;
           if (queda <= 3.5 && queda > 2.5) pitar(.5);
@@ -813,8 +872,9 @@
     };
     const caja0 = $("ro-pro"); if (caja0) { caja0.hidden = PRO !== false; caja0.querySelector("[data-entrar]").hidden = SESION; }
     const mas = { pot: "Connect power meter", cad: "Connect cadence sensor", vel: "Connect speed sensor" };
-    if (PRO !== true && !DEV.sim) {
-      r.innerHTML = `<span class="ro-lock">${PRO === null ? "Checking your account…" : "With LAB PRO"}</span><button type="button" class="b2" id="ro-c-sim">Try the demo</button>`;
+    if (!pase() && !DEV.sim) {
+      const libre = PRO !== null && !SESION && S.sel && S.sel.gratis;   /* la primera etapa: basta con tener cuenta */
+      r.innerHTML = `<span class="ro-lock">${PRO === null ? "Checking your account…" : libre ? "Free with your account" : "With LAB PRO"}</span>${libre ? `<a class="b1" href="mi-cuenta?volver=rodillo">Log in or create an account</a>` : ""}<button type="button" class="b2" id="ro-c-sim">Try the demo</button>`;
       h.innerHTML = `<span class="ro-lock">${PRO === null ? "" : "With LAB PRO"}</span>`;
       Object.keys(mas).forEach(q => { const el = $("ro-" + q); if (el) el.innerHTML = `<span class="ro-lock">${PRO === null ? "" : "With LAB PRO"}</span>`; });
       if (txt != null) $("ro-msg").textContent = txt;
@@ -822,8 +882,8 @@
     }
     r.innerHTML = DEV.sim ? `<span class="ro-ok"><i></i>Simulator (no trainer)</span><button type="button" class="b2 sm" data-q="rodillo">Remove</button>` + (PRO ? "" : `<span class="ro-demo">Demo with simulated data</span>`)
       : (caja("rodillo", "Indoor trainer", DEV.rodillo && !DEV.cp ? " · power only, no ERG mode" : "") || `<button type="button" class="b1" id="ro-c-rod"${dis}>Connect trainer</button>`) + (DEV.rodillo || BUSCANDO.rodillo ? "" : `<button type="button" class="b2" id="ro-c-sim">Try without a trainer</button>`);
-    h.innerHTML = !PRO ? `<span class="ro-lock">With LAB PRO</span>` : caja("pulso", "Heart rate monitor") || `<button type="button" class="b2" id="ro-c-hr"${dis}>Connect heart rate monitor</button>`;
-    Object.keys(mas).forEach(q => { const el = $("ro-" + q); if (el) el.innerHTML = !PRO ? `<span class="ro-lock">With LAB PRO</span>` : caja(q, NOMBRE_Q[q]) || `<button type="button" class="b2" data-conectar="${q}"${dis}>${mas[q]}</button>`; });
+    h.innerHTML = !pase() ? `<span class="ro-lock">With LAB PRO</span>` : caja("pulso", "Heart rate monitor") || `<button type="button" class="b2" id="ro-c-hr"${dis}>Connect heart rate monitor</button>`;
+    Object.keys(mas).forEach(q => { const el = $("ro-" + q); if (el) el.innerHTML = !pase() ? `<span class="ro-lock">With LAB PRO</span>` : caja(q, NOMBRE_Q[q]) || `<button type="button" class="b2" data-conectar="${q}"${dis}>${mas[q]}</button>`; });
     if (txt != null) $("ro-msg").textContent = txt;
     pintarSen(); pintarEmpezar();
     const rv = $("rv-disp"); if (rv) rv.textContent = DEV.rodillo || DEV.sim || (S.corriendo && !S.conRodillo && hayAparato()) ? "" : "Trainer disconnected";
@@ -841,22 +901,98 @@
       + (CLAS.tipo ? `<p class="ro-nota">I work out your power from your wheel speed and a typical curve for that kind of trainer. It's approximate: use it to compare your own sessions, not against other trainers.</p>` : "");
     caja.innerHTML = h; caja.hidden = !h;
   }
+  /* El botón grande y la barra del móvil: empezar, conectar o probar la demo, según lo que falte */
   function pintarEmpezar() {
     const b = $("ro-empezar"); if (!b) return;
-    b.disabled = !(S.sel && hayAparato());
-    $("ro-falta").textContent = !S.sel ? "Choose a workout." : !hayAparato() ? (DEV.vel || DEV.cad ? "Connect your trainer or choose which classic trainer you have." : "Connect your trainer to start.") : "";
+    const x = S.sel, cerrada = !!(x && x.etapa && !MU.abierta(x.etapa)), demo = !!x && !cerrada && PRO !== null && !pase() && !DEV.sim, listo = !!x && !cerrada && hayAparato() && (pase() || DEV.sim);
+    b.disabled = !(listo || demo); b.dataset.hacer = demo ? "demo" : "empezar"; b.textContent = demo ? "Try the demo" : x && x.etapa ? "Start the stage" : "Start";
+    $("ro-falta").textContent = !x ? "Choose a workout." : cerrada ? `Clear stage ${x.etapa - 1} to open this one.` : demo ? "With simulated data, to see what it’s like." : !hayAparato() ? (DEV.vel || DEV.cad ? "Connect your trainer or choose which classic trainer you have." : "Connect your trainer to start.") : "";
+    const bar = $("ro-barra"); if (!bar) return; bar.hidden = !x; if (!x) return;
+    $("ro-barra-n").textContent = x.nombre; $("ro-barra-d").textContent = x.P ? `${MU.n1(x.P.km)} km · ${x.etapa ? MU.n0(x.P.sube) + " m" : MU.hm(MU.ritmo(x.P, FTP, PESO).s)}` : x.ruta ? kmTxt(x.ruta.total) + " km" : x.pasos.length ? hm(durTotal(x.pasos)) : "No steps";
+    const bb = $("ro-barra-b"); bb.dataset.hacer = cerrada ? "" : listo ? "empezar" : demo ? "demo" : "conectar"; bb.disabled = cerrada || PRO === null; bb.textContent = cerrada ? "Locked" : listo ? "Start" : demo ? "Try the demo" : "Connect";
   }
   function fila(x, i) {
     const L = x.pasos, t = durTotal(L);
     return `<button type="button" class="ro-it" data-sel="${i}" aria-pressed="${!!(S.sel && S.sel.key === x.key)}">
       <span class="ro-it-t"><b>${esc(x.nombre)}</b><small>${esc(x.sub || "")}${t && L.length ? (x.sub ? " · " : "") + hm(t) : ""}</small></span>
-      ${x.ruta ? `<span class="ro-elev">${MT.perfilSvg(x.ruta)}</span>` : L.length ? `<span class="bars ro-bars">${barras(L)}</span>` : `<span class="ro-libre">No steps</span>`}</button>`;
+      ${x.P ? `<span class="ro-elev">${MU.mini(x.P)}</span>` : x.ruta ? `<span class="ro-elev">${MT.perfilSvg(x.ruta)}</span>` : L.length ? `<span class="bars ro-bars">${barras(L)}</span>` : `<span class="ro-libre">No steps</span>`}</button>`;
   }
   let LISTA = [], RUTAS_C = null, I_SES = -1;
+
+  /* ---------- El mundo: puertos de verdad, tus salidas y el coche escoba (rodillo-mundo.js) ---------- */
+  const MU = window.RodilloMundo || null, LS_TAB = "endurace-rodillo-tab", HECHAS = {};
+  let VER = Object.assign({ tab: "entrenos", g: "puertos", t: "", sel: {} }, store.get(LS_TAB, {}) || {}), GAR = null;
+  const guardarVer = () => store.set(LS_TAB, VER);
+  function rutaPorId(id) { RUTAS_C = RUTAS_C || (MT ? MT.RUTAS.map(r => MT.construir(r)) : []); const R = RUTAS_C.find(r => r.id === id); if (R) return R; const d = MU && MU.porId(id); return d ? HECHAS[id] || (HECHAS[id] = MT.construir(d)) : null; }
+  /* La carretera se construye la primera vez que hace falta, no al pintar la lista */
+  const conRuta = (x, id) => Object.defineProperty(x, "ruta", { get: () => rutaPorId(id) });
+  function itemsMundo() {
+    if (!MU) return { puertos: [], costa: [], tuyas: [], etapas: [] };
+    const it = (P, origen) => conRuta({ key: "pto:" + (origen === "tuya" ? "tu-" : "") + P.slug, nombre: P.n, sub: `${P.zona} · ${MU.n1(P.km)} km · ${MU.n0(P.sube)} m`, pasos: [], P, origen, tab: "puertos", g: origen === "puerto" ? "puertos" : origen === "costa" ? "mar" : "tuyas" }, P.id), T = MU.todas();
+    return { puertos: T.filter(p => p.tipo === "p").map(p => it(p, "puerto")), costa: T.filter(p => p.tipo === "c").map(p => it(p, "costa")), tuyas: MU.guardadas().map(p => it(p, "tuya")),
+      etapas: MU.ETAPAS.map((sl, i) => { const P = MU.una(sl); return conRuta({ key: "esc:" + (i + 1), nombre: `Stage ${i + 1} · ${P.n}`, sub: P.zona, pasos: [], P, origen: "etapa", etapa: i + 1, gratis: i === 0, tab: "escoba" }, P.id); }) };
+  }
+  const siguienteEtapa = () => { if (!MU) return 1; for (let n = 1; n <= 12; n++) if (!(MU.escoba()[n] || {}).e) return n; return 12; };
+  const GRUPOS_R = [["puertos", "Climbs"], ["mar", "By the sea"], ["tuyas", "Your rides"], ["inventados", "Virtual"], ["grupo", "Group rides"]];
+  const TIEMPOS_R = [["", "All"], ["45", "Under 45 min"], ["75", "45 to 75 min"], ["mas", "Over 75 min"]];
+  const chips = (L, on, dato, n) => `<div class="ro-chips" role="group" aria-label="${n}">${L.map(([k, t]) => `<button type="button" class="ro-chip" data-${dato}="${k}" aria-pressed="${k === on}">${t}</button>`).join("")}</div>`;
+  const tarjeta = x => { const P = x.P, i = LISTA.indexOf(x), mejor = P.tipo === "p" && (store.get(LS_TRAMOS, {}) || {})[P.id + ":0"]; return `<button type="button" class="ro-pt" data-sel="${i}" aria-pressed="${!!(S.sel && S.sel.key === x.key)}"><span class="ro-pt-g">${MU.mini(P, 220, 62)}</span><b>${esc(P.n)}</b><small>${esc(P.zona)}</small><span class="ro-pt-d"><span>${MU.n1(P.km)} km</span><span>${P.tipo === "p" ? MU.n1(P.media) + " %" : MU.n0(P.sube) + " m"}</span><span>${MU.hc(MU.ritmo(P, FTP, PESO).s)}</span></span>${mejor ? `<span class="ro-pt-m">Your best: ${ft(mejor)}</span>` : ""}</button>`; };
+  const FUENTE = `<p class="ro-fuente">Route: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors. Elevation: © Instituto Geográfico Nacional, Spain (CC BY 4.0), and IGN, France (Licence Ouverte 2.0).</p>`;   /* sus licencias piden citarlos donde se usan */
+  function pintarPuertos() {
+    const c = $("ro-puertos"); if (!c || !MU) return; const de = g => LISTA.filter(x => x.tab === "puertos" && x.g === g), g = GRUPOS_R.some(q => q[0] === VER.g) ? VER.g : "puertos"; let h = "";
+    if (g === "puertos" || g === "mar") {
+      const min = x => MU.ritmo(x.P, FTP, PESO).s / 60, L = de(g).filter(x => g === "mar" || !VER.t || (VER.t === "45" ? min(x) < 45 : VER.t === "75" ? min(x) >= 45 && min(x) <= 75 : min(x) > 75));
+      h = (g === "puertos" ? `<p class="ro-nota">Real climbs, with the road’s gradient every 100 metres. The time is yours at a good pace, with your FTP and your weight.</p>${chips(TIEMPOS_R, VER.t, "tiempo-r", "How long it takes")}` : `<p class="ro-nota">Seaside roads for long rides without big hills.</p>`)
+        + (L.length ? `<div class="ro-pts">${L.map(tarjeta).join("")}</div>` : `<p class="ro-nota">With your FTP and your weight, no climb takes that long.</p>`)
+        + FUENTE;
+    } else if (g === "tuyas") {
+      const L = de(g);
+      h = `<p class="ro-nota">Ride one of your outdoor rides again at home, or open the route of your next event. They stay in this browser.</p>${L.length ? `<div class="ro-pts">${L.map(tarjeta).join("")}</div>` : ""}
+        <div class="ro-g ro-tuyas"><button type="button" class="ro-it ro-file" data-gar-ver><span class="ro-it-t"><b>Choose a Garmin ride</b><small>Your latest outdoor rides</small></span></button>
+        <label class="ro-it ro-file"><span class="ro-it-t"><b>Open a .GPX file</b><small>From Strava, Garmin, Komoot or the event’s website</small></span><input type="file" id="ro-gpx" accept=".gpx,application/gpx+xml" hidden></label></div><p class="ro-msg" id="ro-gpx-msg" aria-live="polite"></p><div id="ro-gar"></div>`;
+    } else if (g === "inventados") {
+      h = `<p class="ro-nota">Ten routes designed for the trainer, with timed sprints and climbs, plus the ones you make.</p><div class="ro-g">${de(g).map(x => fila(x, LISTA.indexOf(x))).join("")}<button type="button" class="ro-it ro-file" data-ed-nuevo><span class="ro-it-t"><b>+ Create a route</b><small>You choose the sections: distance and gradient</small></span></button><div class="ro-editor cd" id="ro-editor" hidden></div></div>`;
+    } else {
+      const op = (L, f) => L.map(f).join("");
+      h = `<p class="ro-nota">Agree on a time and ride the same route together.</p><div class="ro-g">${de(g).map(x => fila(x, LISTA.indexOf(x))).join("") || `<p class="ro-nota">No group rides in the next few days.</p>`}${PRO ? `<details class="ro-sal"><summary>+ Organise a group ride</summary><div class="ro-ed-f"><label>Name<input id="ro-sal-n" maxlength="80" placeholder="Thursday ride"></label><label>Route<select id="ro-sal-r"><optgroup label="Climbs">${op(MU.todas().filter(p => p.tipo === "p"), p => `<option value="${p.id}">${esc(p.n)}</option>`)}</optgroup><optgroup label="By the sea">${op(MU.todas().filter(p => p.tipo === "c"), p => `<option value="${p.id}">${esc(p.n)}</option>`)}</optgroup><optgroup label="Virtual">${op(RUTAS_C || [], R => `<option value="${R.id}">${esc(R.nombre)}</option>`)}</optgroup></select></label><label>Day and time<input id="ro-sal-f" type="datetime-local"></label></div><div class="row"><button type="button" class="b1 sm" data-sal-crear>Create ride</button></div><p class="ro-msg" id="ro-sal-msg"></p></details>` : ""}</div>`;
+    }
+    c.innerHTML = chips(GRUPOS_R, g, "grupo-r", "Which routes") + h; if (GAR && g === "tuyas") pintarGar();
+  }
+  /* La vuelta del coche escoba: las 12 etapas */
+  function pintarEtapas() {
+    const c = $("ro-escoba"); if (!c || !MU) return; const E = MU.escoba(), n = MU.logradas(), sig = siguienteEtapa(), est = Object.values(E).reduce((a, r) => a + (r.e || 0), 0);
+    c.innerHTML = `<div class="es-cab"><p>A broom wagon sets off 40 seconds behind you and never stops. Its pace comes from your FTP, so it’s just as hard for everyone. Reach the finish before it catches you and the next stage opens.</p><p class="es-tot"><b>${n}</b> of 12 stages <span>·</span> <b>${est}</b> of 36 stars</p></div>
+      <ol class="es-l">${LISTA.filter(x => x.etapa).map(x => { const P = x.P, r = E[x.etapa], ab = MU.abierta(x.etapa); return `<li><button type="button" class="es-et${ab ? "" : " cerrada"}${x.etapa === sig ? " sig" : ""}" data-sel="${LISTA.indexOf(x)}" aria-pressed="${!!(S.sel && S.sel.key === x.key)}"><span class="es-n">${x.etapa}</span><span class="es-t"><b>${esc(P.n)}</b><small>${esc(P.zona)} · ${MU.n1(P.km)} km · ${MU.n0(P.sube)} m</small></span><span class="es-g">${MU.mini(P, 120, 30)}</span><span class="es-r">${r && r.e ? MU.signos(r.e) : !ab ? `<span class="es-c">Locked</span>` : x.gratis && PRO !== true ? `<span class="es-c on">Free</span>` : x.etapa === sig ? `<span class="es-c on">Up next</span>` : MU.signos(0)}</span></button></li>`; }).join("")}</ol>` + FUENTE;
+  }
+  /* Tus salidas de Garmin: se piden al pulsar, y el recorrido, al elegir una */
+  async function verGarmin() {
+    const c = $("ro-gar"); if (!c) return; c.innerHTML = `<p class="mute">Looking for your rides…</p>`;
+    try { if (!window.Cuenta || !Cuenta.activo || !(await Cuenta.usuario())) { c.innerHTML = `<p class="ro-nota"><a href="mi-cuenta?volver=rodillo">Log in</a> to see your Garmin rides.</p>`; return; }
+      GAR = await MU.salidasGarmin(); if (!GAR || !GAR.L.length) { GAR = null; c.innerHTML = `<p class="ro-nota">I can’t find any bike rides from the last few months. If you use Garmin, <a href="entrenos#reloj">connect your watch</a>; if not, open a .GPX file.</p>`; return; } pintarGar();
+    } catch (e) { GAR = null; c.innerHTML = `<p class="ro-nota">I couldn’t read your rides. Try again or open a .GPX file.</p>`; }
+  }
+  function pintarGar() { const c = $("ro-gar"); if (c && GAR) c.innerHTML = `<p class="k">Your latest rides</p><div class="ro-g">${GAR.L.map((s, i) => `<button type="button" class="ro-it ro-gs" data-gar="${i}"><span class="ro-it-t"><b>${esc(s.n || "Bike ride")}</b><small>${MU.fechaCorta(s.f)}</small></span><span class="ro-libre">${MU.n1(s.km)} km${s.sube ? " · " + MU.n0(s.sube) + " m" : ""}</span></button>`).join("")}</div>`; }
+  function meterSalida(P) { const m = itemsMundo().tuyas; LISTA = [...LISTA.filter(x => x.origen !== "tuya"), ...m]; const i = LISTA.findIndex(x => x.P && x.P.id === P.id); VER.g = "tuyas"; delete HECHAS[P.id]; pintarPuertos(); if (i >= 0) elegir(i); }
+  async function usarGarmin(i) {
+    const s = GAR && GAR.L[i], m = $("ro-gpx-msg"); if (!s) return; m.textContent = "Preparing the route…";
+    try { const P = await MU.deGarmin(s, GAR.u); m.textContent = ""; meterSalida(P); } catch (e) { m.textContent = e === "larga" ? "It’s too long: the maximum is 120 km." : "That ride has no elevation data. Try another one or open its .GPX file."; }
+  }
+  async function abrirGpx(f) {
+    const m = $("ro-gpx-msg"); m.textContent = "Reading the route…";
+    try { if (f.size > 25e6) throw "larga"; const r = MU.deGpx(await f.text(), f.name); meterSalida(r.P); const m2 = $("ro-gpx-msg"); if (m2) m2.textContent = r.llano ? "That file has no elevation data, so the route will be flat." : ""; }
+    catch (e) { console.warn("gpx", e); m.textContent = e === "corta" ? "The route has to be at least 1 km long." : e === "larga" ? "It’s too long: the maximum is 120 km." : "I couldn’t read that route. Open a .GPX file."; }
+  }
+  /* Pestañas. Al abrir una, se elige lo último que tenías en ella */
+  function abrirTab(t, elige) {
+    if (!["entrenos", "puertos", "escoba"].includes(t) || (t !== "entrenos" && !MU)) t = "entrenos"; VER.tab = t; guardarVer();
+    document.querySelectorAll("[data-tab]").forEach(b => { const on = b.dataset.tab === t; b.setAttribute("aria-selected", String(on)); b.tabIndex = on ? 0 : -1; const p = $(b.getAttribute("aria-controls")); if (p) p.hidden = !on; });
+    if (!elige) return; const x = t === "escoba" ? LISTA.find(x => x.etapa === siguienteEtapa()) : LISTA.find(x => (x.tab || "entrenos") === t && x.key === VER.sel[t]) || (t === "puertos" ? LISTA.find(x => x.tab === t) : PORDEF); if (x) elegir(LISTA.indexOf(x), true);
+  }
+  let PORDEF = null;
   /* ---------- Tus recorridos: los creas tú con tramos de distancia y pendiente ---------- */
   const LS_MISRUTAS = "endurace-rodillo-misrutas";
   const misRutas = () => (store.get(LS_MISRUTAS, []) || []).filter(r => r && Array.isArray(r.t) && r.t.length);
-  function guardarMisRutas(L) { store.set(LS_MISRUTAS, L.slice(0, 12)); (async () => { try { if (window.Cuenta && Cuenta.activo && await Cuenta.usuario()) { const x = await Cuenta.datos(); await Cuenta.guardarDatos({ ...x, rodilloRutas: L.slice(0, 12) }); } } catch (e) {} })(); }
+  function guardarMisRutas(L) { store.set(LS_MISRUTAS, L.slice(0, 12)); enCuenta({ rodilloRutas: L.slice(0, 12) }); }
   const TEMAS_N = [["costa", "Coast"], ["campo", "Countryside"], ["alpes", "Mountains"], ["desierto", "Desert"], ["noche", "Night"]];
   let EDITOR = null;
   function editorRuta(r) {
@@ -1025,38 +1161,43 @@
       (async () => { iv = await deIntervalsCal(); })(),
     ]);
     RUTAS_C = RUTAS_C || (MT ? MT.RUTAS.map(r => MT.construir(r)) : []);
-    const mias = misRutas().map(r => { try { const R = MT.construir(r); return { key: "u:" + r.id, nombre: r.nombre || "My route", sub: `Yours · ${kmTxt(R.total)} km · ${R.sube} m`, pasos: [], ruta: R, origen: "mia", mia: r }; } catch (e) { return null; } }).filter(Boolean);
+    const inv = { tab: "puertos", g: "inventados" }, mias = misRutas().map(r => { try { const R = MT.construir(r); return { key: "u:" + r.id, nombre: r.nombre || "My route", sub: `Yours · ${kmTxt(R.total)} km · ${R.sube} m`, pasos: [], ruta: R, origen: "mia", mia: r, ...inv }; } catch (e) { return null; } }).filter(Boolean);
     SALIDAS = await cargarSalidas();
-    const salidas = SALIDAS.map(x => { const R = RUTAS_C.find(r => r.id === x.ruta); if (!R) return null; const f = new Date(x.empieza); return { key: "g:" + x.id, nombre: x.nombre, sub: `${f.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })} · ${f.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} · ${R.nombre}`, pasos: [], ruta: R, origen: "salida", salida: x }; }).filter(Boolean);
-    const rutas = RUTAS_C.map(R => ({ key: "m:" + R.id, nombre: R.nombre, sub: `${R.d} · ${kmTxt(R.total)} km · ${R.sube} m`, pasos: [], ruta: R, origen: "ruta" }));
+    const salidas = SALIDAS.map(x => { const R = rutaPorId(x.ruta); if (!R) return null; const f = new Date(x.empieza); return { key: "g:" + x.id, nombre: x.nombre, sub: `${f.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short" })} · ${f.toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })} · ${R.nombre}`, pasos: [], ruta: R, origen: "salida", salida: x, tab: "puertos", g: "grupo" }; }).filter(Boolean);
+    const rutas = RUTAS_C.map(R => ({ key: "m:" + R.id, nombre: R.nombre, sub: `${R.d} · ${kmTxt(R.total)} km · ${R.sube} m`, pasos: [], ruta: R, origen: "ruta", ...inv })), W = itemsMundo();
     const ses = SES ? sesionItems() : [], tests = rap.filter(x => x.test);
     const PA = SES ? planActivo() : null, ini7 = lunesDe(hoy);
     const planR = PA ? diasPlan(PA).filter(x => x.fecha >= ini7 && x.fecha <= masD(ini7, 6)).map(itemPlan).filter(Boolean) : [];
-    LISTA = [...planR, ...cal, ...plan, ...iv, ...delEditor, ...bib, ...salidas, ...ses, ...rutas, ...mias, ...archivos, ...tests, libre];
+    LISTA = [...planR, ...cal, ...plan, ...iv, ...delEditor, ...bib, ...ses, ...archivos, ...tests, libre, ...W.puertos, ...W.costa, ...W.tuyas, ...salidas, ...rutas, ...mias, ...W.etapas];
     I_SES = ses.length ? LISTA.indexOf(ses[0]) : -1;
     const grupo = (t, L, extra = "") => L.length || extra ? `<p class="k">${t}</p><div class="ro-g">${L.map(x => fila(x, LISTA.indexOf(x))).join("")}${extra}</div>` : "";
     const abrir = `<label class="ro-it ro-file"><span class="ro-it-t"><b>+ Open a workout file</b><small>.zwo, .erg or .mrc, from TrainingPeaks, Zwift and other apps</small></span><input type="file" id="ro-archivo" accept=".zwo,.erg,.mrc" hidden></label>`;
-    caja.innerHTML = grupo("Your trainer plan this week", planR) + grupo("From your calendar", cal) + grupo("From your weekly plan", plan) + grupo("From Intervals.icu", iv) + grupo("From your editor", delEditor) + grupo("From your library", bib) + (ses.length ? `<p class="k">Trainer workouts</p>${panelSesiones()}` : "") + grupo("Group rides", salidas, PRO ? `<details class="ro-sal"><summary>+ Organise a group ride</summary><div class="ro-ed-f"><label>Name<input id="ro-sal-n" maxlength="80" placeholder="Thursday ride"></label><label>Route<select id="ro-sal-r">${RUTAS_C.map(R => `<option value="${R.id}">${esc(R.nombre)}</option>`).join("")}</select></label><label>Day and time<input id="ro-sal-f" type="datetime-local"></label></div><div class="row"><button type="button" class="b1 sm" data-sal-crear>Create ride</button></div><p class="ro-msg" id="ro-sal-msg"></p></details>` : "") + grupo("Routes", rutas) + grupo("Your routes", mias, `<button type="button" class="ro-it ro-file" data-ed-nuevo><span class="ro-it-t"><b>+ Create a route</b><small>You choose the sections: distance and gradient</small></span></button><div class="ro-editor cd" id="ro-editor" hidden></div>`) +
+    caja.innerHTML = grupo("Your trainer plan this week", planR) + grupo("From your calendar", cal) + grupo("From your weekly plan", plan) + grupo("From Intervals.icu", iv) + grupo("From your editor", delEditor) + grupo("From your library", bib) + (ses.length ? `<p class="k">Trainer workouts</p>${panelSesiones()}` : "") +
       grupo("Your files", archivos, abrir) + grupo("Tests", tests) + grupo("No workout", [libre]) +
       (cal.length || plan.length || iv.length ? "" : `<p class="ro-nota">The bike workouts in your calendar or weekly plan will show up here. <a href="entrenos#crear">Create one in Workouts</a>.</p>`);
-    const pedido = new URLSearchParams(location.search).get("e"), prev = store.get("endurace-rodillo-sel", "");
-    const x = (pedido && LISTA.find(x => x.key === pedido)) || LISTA.find(x => x.key === prev && x.origen === "archivo") || [...planR, ...cal, ...plan, ...iv].find(x => x.fecha === hoy && !(PA && PA.hechos && PA.hechos[x.fecha] && x.origen === "planr")) || LISTA.find(x => x.key === prev);
-    if (x) elegir(LISTA.indexOf(x), true); else if (I_SES >= 0) elegir(I_SES + Math.max(0, SES.TIPOS.findIndex(t => t.id === elegido().id)), true);
+    pintarPuertos(); pintarEtapas();
+    /* qué queda elegido: lo que pide el enlace (?e= o ?ver=), el entreno de hoy o lo último que tenías */
+    const q = new URLSearchParams(location.search), prev = store.get("endurace-rodillo-sel", ""), deHoy = [...planR, ...cal, ...plan, ...iv].find(x => x.fecha === hoy && !(PA && PA.hechos && PA.hechos[x.fecha] && x.origen === "planr")), en = k => LISTA.find(x => x.key === k);
+    PORDEF = [en(prev)].find(x => x && x.origen === "archivo") || deHoy || [en(VER.sel.entrenos), en(prev)].find(x => x && !x.tab) || LISTA[I_SES >= 0 ? I_SES + Math.max(0, SES.TIPOS.findIndex(t => t.id === elegido().id)) : LISTA.indexOf(libre)];
+    const pedido = PRIMERA && q.get("e") && en(q.get("e")), x = pedido || (PRIMERA ? null : en(prev)); const ver = PRIMERA && !pedido && q.get("ver"); PRIMERA = false;
+    if (x) { if (x.g) { VER.g = x.g; pintarPuertos(); } abrirTab(x.tab || "entrenos"); elegir(LISTA.indexOf(x), true); } else abrirTab(ver || (deHoy ? "entrenos" : VER.tab), true);
   }
+  let PRIMERA = true;
   function elegir(i, sinScroll) {
     S.sel = LISTA[i]; if (!S.sel) return; store.set("endurace-rodillo-sel", S.sel.key);
+    const tab = S.sel.tab || "entrenos"; VER.sel[tab] = S.sel.key; if (tab !== VER.tab) abrirTab(tab); else guardarVer();
     if (S.sel.origen === "sesion") { const c = elegido(); c.id = S.sel.tipo; store.set(LS_SES, c); }
-    document.querySelectorAll(".ro-it").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.sel === String(i))));
+    document.querySelectorAll("[data-sel]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.sel === String(i))));
     const L = S.sel.pasos, box = $("ro-prev");
     box.hidden = false;
     box.innerHTML = `<p class="k">Up next</p><h2>${esc(S.sel.nombre)}</h2>
-      ${S.sel.ruta ? `<div class="ro-elev ro-elev-big">${MT.perfilSvg(S.sel.ruta, 400, 90)}</div><p class="ro-sum"><b>${kmTxt(S.sel.ruta.total)} km</b> · ${S.sel.ruta.sube} m of climbing · max ${String(S.sel.ruta.max).replace(".", ".")} %</p><p class="ro-sum">The trainer sets the gradient of each section. If it gets too hard, lower the difficulty during the ride.</p>` : L.length ? `<div class="bars ro-big">${barras(L)}</div><p class="ro-sum"><b>${hm(durTotal(L))}</b> · ${L.length} steps · with your FTP of ${FTP} W</p>
+      ${S.sel.etapa ? MU.previaEtapa(S.sel.etapa, S.sel.ruta, FTP, PESO) : S.sel.P ? MU.previaPuerto(S.sel.P, S.sel.ruta, FTP, PESO) : S.sel.ruta ? `<div class="ro-elev ro-elev-big">${MT.perfilSvg(S.sel.ruta, 400, 90)}</div><p class="ro-sum"><b>${kmTxt(S.sel.ruta.total)} km</b> · ${S.sel.ruta.sube} m of climbing · max ${String(S.sel.ruta.max).replace(".", ".")} %</p><p class="ro-sum">The trainer sets the gradient of each section. If it gets too hard, lower the difficulty during the ride.</p>` : L.length ? `<div class="bars ro-big">${barras(L)}</div><p class="ro-sum"><b>${hm(durTotal(L))}</b> · ${L.length} steps · with your FTP of ${FTP} W</p>
       <ol class="ro-pasos">${L.slice(0, 40).map(q => `<li><i style="background:${colorDe(pctMedio(q))}"></i><b>${durTxt(q)}</b><span>${esc(q.n)} · ${objTxt(q)}${q.cad ? ` · ${q.cad[0]}${q.cad[1] !== q.cad[0] ? "–" + q.cad[1] : ""} rpm` : ""}</span></li>`).join("")}${L.length > 40 ? `<li class="mute">and ${L.length - 40} more steps</li>` : ""}</ol>` : `<p class="ro-sum">Ride at your own pace. Change the gradient with the buttons or the arrow keys.</p>`}
       ${S.sel.para ? `<p class="ro-nota">${esc(S.sel.para)}</p>` : ""}
-      ${S.sel.ruta ? `<label class="ro-chk ro-carrera"><input type="checkbox" id="ro-carrera"${store.get("endurace-rodillo-carrera", false) || S.sel.salida ? " checked" : ""}${S.sel.salida ? " disabled" : ""}> <b>Race mode</b>: mass start with the group and pacers, and results at the finish</label><div id="ro-clasi"></div>` : ""}${S.sel.mia ? `<button type="button" class="b2 sm" data-ed-editar>Edit this route</button>` : ""}
+      ${S.sel.ruta && !S.sel.etapa ? `<label class="ro-chk ro-carrera"><input type="checkbox" id="ro-carrera"${store.get("endurace-rodillo-carrera", false) || S.sel.salida ? " checked" : ""}${S.sel.salida ? " disabled" : ""}> <span><b>Race mode</b>: mass start with the group and pacers, and results at the finish</span></label><div id="ro-clasi"></div>` : ""}${S.sel.mia ? `<button type="button" class="b2 sm" data-ed-editar>Edit this route</button>` : ""}${S.sel.origen === "tuya" ? `<button type="button" class="ro-olvidar" data-olvida-ruta="${esc(S.sel.P.id)}">Remove from your rides</button>` : ""}
       ${S.sel.notas ? `<p class="ro-nota"><b>From your coach</b> ${esc(S.sel.notas)}</p>` : ""}`;
-    pintarEmpezar();
-    if (S.sel.ruta && (S.sel.ruta.tramos || []).length) clasificacion(S.sel.ruta).then(C => { const c = $("ro-clasi"); if (!c || !C || !C.some(x => x.filas.length)) return;
+    if (PRO) pintarEmpezar(); else pintarDisp();   /* sin PRO, lo que se puede conectar depende de lo elegido */
+    if (S.sel.ruta && !S.sel.etapa && (S.sel.ruta.tramos || []).length) clasificacion(S.sel.ruta).then(C => { const c = $("ro-clasi"); if (!c || !C || !C.some(x => x.filas.length)) return;
       c.innerHTML = `<p class="k">Segment leaderboard</p>` + C.filter(x => x.filas.length).map(x => `<div class="ro-cl"><b>${esc(x.t.n)}</b><ol>${x.filas.map(f => `<li><span>${esc(f.alias)}</span><em>${ft(f.segundos)}</em></li>`).join("")}</ol></div>`).join(""); });
     if (!sinScroll && matchMedia("(max-width:900px)").matches) box.scrollIntoView({ behavior: "smooth", block: "start" });
   }
@@ -1064,7 +1205,7 @@
   /* ---------- Pantalla 2: rodando ---------- */
   let lock = null;
   async function empezar() {
-    if (!S.sel || !hayAparato() || (!PRO && !DEV.sim)) return;
+    if (!S.sel || !hayAparato() || (!pase() && !DEV.sim) || (S.sel.etapa && !MU.abierta(S.sel.etapa))) return;
     Object.assign(S, { corriendo: true, pausa: false, autoPausa: false, fin: false, enLibre: false, t: 0, i: 0, tPaso: 0, dPaso: 0, dist: 0, v: 0, muestras: [], inicio: Date.now(), ajuste: 100, pendiente: 0, quieto: 0, demo: DEV.sim,
       sumP: 0, s30: 0, sum4: 0, n4: 0, sumCad: 0, nCad: 0, cadObjS: 0, cadOkS: 0, tCadFuera: 0, vueltas: [], vIni: { k: 0, d: 0 }, pmRatio: lim(+store.get(LS_PMR, 1) || 1, .8, 1.25), conRodillo: !!DEV.rodillo });
     try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); AC.resume(); } catch (e) {}
@@ -1072,11 +1213,13 @@
     S.modo = conPasos && (DEV.cp || DEV.sim) ? "erg" : "libre";
     if (!conPasos) S.enLibre = true;
     S.dificultad = 100; S.rutaHecha = false; ESC = S.sel.ruta || (MT ? MT.circuito() : null);
-    const ch = $("ro-carrera"); S.carrera = !!(S.sel.ruta && (S.sel.salida || (ch && ch.checked))); if (ch && !S.sel.salida) store.set("endurace-rodillo-carrera", ch.checked);
-    S.salida = S.sel.salida || null; S.cuenta = S.carrera ? 4 : 0; S.esperaSalida = S.salida ? Math.max(0, Math.round((new Date(S.salida.empieza) - Date.now()) / 1000)) : 0;
-    { const salto = +new URLSearchParams(location.search).get("salto"); if (salto > 0) S.dist = salto; }   /* solo para pruebas: empezar en el metro que digas */
+    const ch = $("ro-carrera"); S.carrera = !!(S.sel.ruta && !S.sel.etapa && (S.sel.salida || (ch && ch.checked))); if (ch && !S.sel.salida) store.set("endurace-rodillo-carrera", ch.checked);
+    S.salida = S.sel.salida || null; S.cuenta = S.sel.etapa ? 9 : S.carrera ? 4 : 0; S.esperaSalida = S.salida ? Math.max(0, Math.round((new Date(S.salida.empieza) - Date.now()) / 1000)) : 0;
+    { const salto = location.hostname === "localhost" ? +new URLSearchParams(location.search).get("salto") : 0; if (salto > 0) S.dist = salto;
+      const RP = S.sel.ruta && S.sel.ruta.P; S.kmI = RP ? Math.max(0, RP.kms.findIndex(k => k.b * 1000 > S.dist)) : 0; S.kmT = 0; S.kmsH = []; S.kmParcial = salto > 0;
+      const C = S.sel.etapa ? MU.coche(S.sel.etapa, FTP, PESO) : null; S.esc = C ? { n: S.sel.etapa, C, t0: S.dist ? MU.pasaPor(C, S.dist) : 0, m: MU.VENTAJA, d: S.dist, cogido: null, fin: false, e: 0, nivel: 0 } : null; }   /* solo para pruebas: empezar en el metro que digas */
     VIS.pos = null; activar3d(); S.zonas = [0, 0, 0, 0, 0, 0]; S.traza = [0];
-    abrirCanal(S.salida ? "rodillo-salida-" + S.salida.id : "rodillo-" + (S.sel.ruta ? S.sel.ruta.id : "circuito-" + (ESC ? ESC.tema : ""))); S.tramo = null; S.tramosHechos = []; S.tRueda = 0; S.fant = S.sel.ruta ? store.get(LS_FANT(S.sel.ruta.id), null) : null; S.fantAntes = S.fant; crearGrupo();
+    if (S.esc) cerrarCanal(); else abrirCanal(S.salida ? "rodillo-salida-" + S.salida.id : "rodillo-" + (S.sel.ruta ? S.sel.ruta.id : "circuito-" + (ESC ? ESC.tema : ""))); S.tramo = null; S.tramosHechos = []; S.tRueda = 0; S.fant = S.sel.ruta ? store.get(LS_FANT(S.sel.ruta.id), null) : null; S.fantAntes = S.fant; if (S.esc) S.fant = null; crearGrupo();
     S.objetivo = conPasos ? objetivoDe(paso(), 0) : 0;
     $("ro-prep").hidden = true; $("ro-ride").hidden = false; $("ro-fin").hidden = true;
     $("rv-pausa").textContent = "Pause"; $("ro-ride").classList.remove("pausado");
@@ -1085,7 +1228,7 @@
     try { lock = await navigator.wakeLock.request("screen"); } catch (e) {}
     pintarRide(); pintarDisp(); enviarAlRodillo(true);
     if (conPasos && S.modo === "libre") aviso(DEV.rodillo ? "Your trainer doesn't allow resistance control: follow the watts yourself" : "No smart trainer: follow the watts yourself");
-    else { const q = paso(); aviso(S.sel.ruta ? S.sel.nombre + " · " + kmTxt(S.sel.ruta.total) + " km" : q ? q.n + " · " + objTxt(q) : "Let's ride"); if (q && !S.sel.ruta) decirPaso(q); else decir(S.sel.nombre + ". A rodar.", true); }
+    else { const q = paso(); aviso(S.sel.ruta ? S.sel.nombre + " · " + kmTxt(S.sel.ruta.total) + " km" : q ? q.n + " · " + objTxt(q) : "Let's ride"); if (q && !S.sel.ruta) decirPaso(q); else decir(S.esc ? `${S.sel.nombre}. The broom wagon sets off 40 seconds behind you.` : S.sel.nombre + ". A rodar.", true); }
     pintarVoz(); pintarSuave();
   }
   function pausar() {
@@ -1140,7 +1283,7 @@
     $("rv-modo").textContent = erg ? "ERG" : "Free";
     $("rv-modo").setAttribute("aria-pressed", String(erg));
     const ruta = !!S.sel.ruta;
-    $("rv-modo").hidden = ruta; $("rv-paso-k").textContent = ruta ? "Route" : "This step";
+    $("rv-modo").hidden = ruta; $("rv-paso-k").textContent = S.sel.etapa ? "To the finish" : ruta ? "Route" : "This step";
     $("rv-aj-k").textContent = ruta ? "Difficulty" : erg ? "Intensity" : "Planned";
     $("rv-aj").textContent = ruta ? S.dificultad + " %" : erg ? S.ajuste + " %" : S.pendiente.toLocaleString("en-GB") + " %";
     dibujarPerfil();
@@ -1190,13 +1333,13 @@
       $("rv-paso-bar").style.width = (q.s ? lim(S.tPaso / q.s, 0, 1) : q.m ? lim(S.dPaso / q.m, 0, 1) : 0) * 100 + "%";
       $("rv-skip").hidden = false;
     } else if (S.sel.ruta) {
-      const R = S.sel.ruta, g = S.rutaHecha ? 0 : MT.pendienteEn(R, S.dist), sc = S.rutaHecha ? null : MT.subidaCerca(R, S.dist), pc = v => v.toFixed(1).replace(".", ".");
+      const R = S.sel.ruta, g = S.rutaHecha ? 0 : MT.pendienteEn(R, S.dist), sc = S.rutaHecha ? null : MT.subidaCerca(R, S.dist), pc = v => (Math.abs(v) < .05 ? 0 : v).toFixed(1).replace(".", ".").replace("-", "−");
       obj.innerHTML = `gradient <b>${pc(g)} %</b>`;
       $("rv-p-box").dataset.estado = "";
       $("rv-paso-t").textContent = S.rutaHecha ? "Done!" : kmTxt(Math.max(0, R.total - S.dist)) + " km";
       $("rv-paso-n").textContent = S.rutaHecha ? `Completed in ${ft(S.tRuta)}` : `gradient ${pc(g)} %`;
       $("rv-paso-nota").textContent = "";
-      $("rv-sig").innerHTML = S.tramo ? (() => { const t = R.tramos[S.tramo.i], mejor = (store.get(LS_TRAMOS, {}) || {})[R.id + ":" + S.tramo.i]; return `<b>${esc(t.n)}</b> · ${ft(S.t - S.tramo.t0)} · ${kmTxt(Math.max(0, t.fin - S.dist))} km to go${mejor ? ` · your best ${ft(mejor)}` : ""}`; })() : S.rutaHecha ? "Keep riding or press Finish" : !sc ? "No more climbs" : sc.enSubida ? `Climbing: <b>${kmTxt(sc.queda)} km</b> to go at ${pc(sc.media)} %` : sc.falta < 50 ? `A climb starts: <b>${kmTxt(sc.largo)} km</b> at ${pc(sc.media)} %` : `Climb in ${Math.round(sc.falta / 50) * 50} m: <b>${kmTxt(sc.largo)} km</b> at ${pc(sc.media)} %`;
+      $("rv-sig").innerHTML = R.real && !S.rutaHecha ? (() => { const K = R.P.kms, i = Math.min(S.kmI, K.length - 1), sg = K[i + 1], mejor = R.puerto && (store.get(LS_TRAMOS, {}) || {})[R.id + ":0"]; return `Km <b>${i + 1}</b> of ${K.length}, ${alPct(K[i].g)}${sg ? ` · then ${alPct(sg.g)}` : " · the last one"}${mejor && !S.esc ? ` · your best ${ft(mejor)}` : ""}`; })() : S.tramo ? (() => { const t = R.tramos[S.tramo.i], mejor = (store.get(LS_TRAMOS, {}) || {})[R.id + ":" + S.tramo.i]; return `<b>${esc(t.n)}</b> · ${ft(S.t - S.tramo.t0)} · ${kmTxt(Math.max(0, t.fin - S.dist))} km to go${mejor ? ` · your best ${ft(mejor)}` : ""}`; })() : S.rutaHecha ? "Keep riding or press Finish" : !sc ? "No more climbs" : sc.enSubida ? `Climbing: <b>${kmTxt(sc.queda)} km</b> to go at ${pc(sc.media)} %` : sc.falta < 50 ? `A climb starts: <b>${kmTxt(sc.largo)} km</b> at ${pc(sc.media)} %` : `Climb in ${Math.round(sc.falta / 50) * 50} m: <b>${kmTxt(sc.largo)} km</b> at ${pc(sc.media)} %`;
       $("rv-paso-bar").style.width = lim(S.dist / R.total, 0, 1) * 100 + "%";
       $("rv-skip").hidden = true; $("rv-queda").textContent = "";
     } else {
@@ -1206,7 +1349,7 @@
       $("rv-paso-nota").textContent = ""; $("rv-sig").textContent = ""; $("rv-paso-bar").style.width = "0"; $("rv-skip").hidden = true;
     }
     $("rv-estado").textContent = S.pausa ? "Paused" : S.autoPausa ? "Auto-pause" : "";
-    pintarGrupo();
+    pintarGrupo(); pintarEscoba();
     if (S.t % 2 === 0) dibujarPerfil();
   }
   /* Tiempo del plan ya recorrido (los pasos hechos + lo que llevas del actual) */
@@ -1265,7 +1408,7 @@
   function pintarCam() { const b = $("rv-cam"); if (b) { b.textContent = "Camera: " + (CAMARAS.find(c => c[0] === camaraYo()) || CAMARAS[0])[1]; b.hidden = !USA3D; } }
   function cambiarCam() { const i = CAMARAS.findIndex(c => c[0] === camaraYo()); store.set(LS_CAM, CAMARAS[(i + 1) % CAMARAS.length][0]); pintarCam(); aviso((CAMARAS.find(c => c[0] === camaraYo()) || CAMARAS[0])[1]); }
   let M3 = null, USA3D = false;
-  function cargar3d() { if (M3 || store.get(LS_GFX, "3d") !== "3d") return; import("/rodillo3d/motor3d.js?v=5").then(m => { try { M3 = m.crear($("rv-3d")); } catch (e) { M3 = null; } if (S.corriendo && M3) activar3d(); }).catch(() => { M3 = null; }); }
+  function cargar3d() { if (M3 || store.get(LS_GFX, "3d") !== "3d") return; import("/rodillo3d/motor3d.js?v=6").then(m => { try { M3 = m.crear($("rv-3d")); } catch (e) { M3 = null; } if (S.corriendo && M3) activar3d(); }).catch(() => { M3 = null; }); }
   function activar3d() {
     USA3D = false;
     if (M3 && ESC && store.get(LS_GFX, "3d") === "3d") { try { M3.mundo(ESC); USA3D = true; } catch (e) { console.warn("3d", e); USA3D = false; } }
@@ -1294,27 +1437,34 @@
     });
     for (const q of realesVivos()) { const dd = relativo(q.d + (mov ? q.v * Math.min(2, (Date.now() - q.visto) / 1000) : 0)) - (pos - S.dist); otros.push({ d: dd, lado: q.lado, color: q.color || "#3fb27f", nombre: q.alias + " ●", real: true, fase: performance.now() / 1000 * (q.cad || 85) / 60 * Math.PI * 2, estilo: { diseno: "franja", acento: "#f3f1ec" } }); }
     const otrosMapa = [...GRUPO.map(b => ({ pos: b.d })), ...realesVivos().map(q => ({ pos: q.d, real: true }))];
+    /* el coche escoba: en el retrovisor mientras va detrás y en la carretera si te pasa */
+    let furgo = null; if (S.esc) {
+      const E = S.esc, dC = MU.dondeVa(E.C, S.t + E.t0 + extra), lejos = dC - pos; otrosMapa.push({ pos: Math.min(dC, ESC.total), escoba: true });
+      if (lejos > -9 && !(S.rutaHecha && !E.cogido)) furgo = { d: lejos, lado: camaraYo() === "lateral" ? -2.75 : 1.55, v: mov ? 8 : 0 };
+      const ce = $("rv-esp"); if (ce && ce.offsetParent) { const [ex, eW, eH] = lienzo(ce); MU.espejo(ex, eW, eH, E.cogido || lejos > 2 || S.t + E.t0 < 1 ? null : -lejos, E.m, performance.now() / 1000, ESC.tema); }
+    }
     VIS.fase += mov ? (S.vivo.cad || 0) / 60 * Math.PI * 2 * dt : 0;
     const fp = S.sel && S.sel.ruta ? fantasmaEn(S.t + extra) : null;
     if (fp != null) { otros.push({ d: fp - pos, lado: .9, color: "#9cc3df", nombre: "Your last time", fase: performance.now() / 1000 * 9, alfa: .45, fantasma: true, estilo: { diseno: "liso", bici: "#9cc3df", casco: "#cfe3f1", culote: "#5e86a3", piel: "#cfe3f1", calcetin: "#cfe3f1", zapatilla: "#cfe3f1" } }); otrosMapa.push({ pos: fp, fantasma: true }); }
     if (USA3D && M3) {
-      let etq = null; try { etq = M3.dibujar({ pos: Math.max(0, pos), otros, ladoYo: LADO_YO, fase: VIS.fase, v: V.v, dt, camara: camaraYo(), yo: { ...ciclistaYo(), esfuerzo: lim(S.vivo.p / Math.max(FTP, 1), .4, 1.6) } }); } catch (err) { console.warn("3d", err); USA3D = false; activar3d(); }
+      let etq = null; try { etq = M3.dibujar({ pos: Math.max(0, pos), otros, escoba: furgo, ladoYo: LADO_YO, fase: VIS.fase, v: V.v, dt, camara: camaraYo(), yo: { ...ciclistaYo(), esfuerzo: lim(S.vivo.p / Math.max(FTP, 1), .4, 1.6) } }); } catch (err) { console.warn("3d", err); USA3D = false; activar3d(); }
       MT.superponer(x, W, H, ESC, { pos: Math.max(0, pos), otrosMapa }, etq || []);
       return;
     }
-    MT.dibujar(x, W, H, ESC, { pos: Math.max(0, pos), cad: S.vivo.cad, mov, dt, v: S.v, otros, otrosMapa, ladoYo: LADO_YO, yo: { ...ciclistaYo(), esfuerzo: lim(S.vivo.p / Math.max(FTP, 1), .4, 1.6) } });
+    MT.dibujar(x, W, H, ESC, { pos: Math.max(0, pos), cad: S.vivo.cad, mov, dt, v: S.v, otros: furgo ? [...otros, { d: furgo.d, lado: furgo.lado, escoba: true }] : otros, otrosMapa, ladoYo: LADO_YO, yo: { ...ciclistaYo(), esfuerzo: lim(S.vivo.p / Math.max(FTP, 1), .4, 1.6) } });
   }
   /* Perfil del recorrido, coloreado por pendiente, con dónde vas */
   function perfilRuta(x, W, H, R) {
     const fin = Math.round(R.total / MT.SEG), n = Math.max(2, Math.min(fin, Math.round(W))), ys = [];
     for (let k = 0; k <= n; k++) ys.push(R.y[Math.round(k / n * fin)]);
     const mn = Math.min(...ys), mx = Math.max(...ys, mn + 40), Y = v => H - 4 - (v - mn) / (mx - mn) * (H - 14), hecho = S.dist / R.total;
-    for (let k = 0; k < n; k++) { const gi = R.g[Math.round(k / n * fin)]; x.fillStyle = gi >= 8 ? "#ff3b0a" : gi >= 5 ? "#ff5b1f" : gi >= 2.5 ? "#d9783c" : gi <= -2 ? "#4f6274" : "#5e86a3"; x.globalAlpha = k / n < hecho ? .4 : .9; x.fillRect(k / n * W, Y(ys[k]), W / n + .6, H - Y(ys[k])); }
+    for (let k = 0; k < n; k++) { x.fillStyle = MT.colorPend(R.real ? R.P.kms[Math.min(R.P.kms.length - 1, Math.floor(k / n * R.total / 1000))].g : R.g[Math.round(k / n * fin)]); x.globalAlpha = k / n < hecho ? .4 : .9; x.fillRect(k / n * W, Y(ys[k]), W / n + .6, H - Y(ys[k])); }
     x.globalAlpha = 1; x.font = "600 10px Inter,sans-serif"; x.fillStyle = "rgba(243,241,236,.4)";
     const kmT = R.total > 15000 ? 5000 : 2000; for (let d = kmT; d < R.total; d += kmT) { x.textAlign = "center"; x.fillText(d / 1000 + " km", d / R.total * W, H - 3); }
     x.textAlign = "left"; x.fillText(Math.round(mx - mn) + " m", 6, 14);
-    (R.tramos || []).forEach(t => { x.fillStyle = t.tipo === "sprint" ? "#3fb27f" : "#f3f1ec"; x.fillRect(t.ini / R.total * W, 1, Math.max(2, (t.fin - t.ini) / R.total * W), 3); });
+    (R.tramos || []).filter(t => !t.todo).forEach(t => { x.fillStyle = t.tipo === "sprint" ? "#3fb27f" : "#f3f1ec"; x.fillRect(t.ini / R.total * W, 1, Math.max(2, (t.fin - t.ini) / R.total * W), 3); });
     const px = lim(hecho, 0, 1) * W;
+    if (S.esc) { const e = lim(MU.dondeVa(S.esc.C, S.t + S.esc.t0) / R.total, 0, 1) * W; x.fillStyle = "#ffb400"; x.fillRect(e - 1, 0, 2, H); x.beginPath(); x.roundRect ? x.roundRect(e - 7, 2, 14, 10, 3) : x.rect(e - 7, 2, 14, 10); x.fill(); }
     x.fillStyle = "#f3f1ec"; x.fillRect(px - 1, 0, 2, H); x.beginPath(); x.arc(px, Y(MT.alturaEn(R, Math.min(S.dist, R.total))), 4, 0, 7); x.fill();
   }
 
@@ -1331,7 +1481,7 @@
   }
   let FIN = null;
   function resumen(rec) {
-    const R = rec || { nombre: S.sel.nombre, fecha: iso(new Date(S.inicio)), inicio: S.inicio, M: S.muestras, test: S.sel.test, ftp: FTP, demo: S.demo, plan: S.sel.key && S.sel.key.startsWith("c:") ? +S.sel.key.slice(2) : null, pasos: S.sel.pasos, vueltas: (S.vueltas || []).slice() };
+    const R = rec || { nombre: S.sel.nombre, fecha: iso(new Date(S.inicio)), inicio: S.inicio, M: S.muestras, test: S.sel.test, ftp: FTP, demo: S.demo, plan: S.sel.key && S.sel.key.startsWith("c:") ? +S.sel.key.slice(2) : null, pasos: S.sel.pasos, vueltas: (S.vueltas || []).slice(), etapa: S.esc, km: S.sel.ruta && S.sel.ruta.real ? S.kmsH.slice() : null, P: S.sel.ruta && S.sel.ruta.P, llego: S.rutaHecha };
     FIN = R; FIN.st = stats(R.M, R.ftp || FTP);
     const st = FIN.st;
     $("ro-prep").hidden = true; $("ro-ride").hidden = true; $("ro-fin").hidden = false;
@@ -1358,6 +1508,7 @@
   function pintarExtra(pg, tramos, st, R) {
     const caja = $("rf-extra"); if (!caja) return;
     const LG = k => LOGROS.find(l => l[0] === k);
+    const top = $("rf-etapa"), tj = R.etapa ? tarjetaEtapa(R) : R.P && R.P.tipo === "p" && R.llego && !R.demo ? tarjetaPuerto(R) : ""; top.innerHTML = tj; top.hidden = !tj; if (tj) ponerDorsal(R);
     let h = "";
     if (pg) h += `<div class="rf-xp"><b>+${pg.xp}</b> points${pg.L > pg.L0 ? ` · <span class="rf-up">You reach level ${pg.L}!</span>` : ` · level ${pg.L}`}</div>`
       + (pg.nuevos.length ? `<div class="rf-lg">${pg.nuevos.map(k => `<span><b>✓</b>${LG(k)[1]}<small>${LG(k)[2]}</small></span>`).join("")}</div>` : "");
@@ -1376,11 +1527,50 @@
       const L = [{ n: "You", t: S.tRuta, yo: true }, ...GRUPO.filter(b => b.tFin).map(b => ({ n: b.nombre, t: b.tFin })), ...(S.fantAntes && S.fantAntes.t ? [{ n: "Your last time", t: S.fantAntes.t }] : [])].sort((a, b) => a.t - b.t), pos = L.findIndex(x => x.yo) + 1;
       h += `<p class="k">Race results</p><p class="rf-rec">You finished ${pos} of ${L.length + GRUPO.filter(b => !b.tFin).length}</p><ol class="rf-tr">${L.slice(0, 10).map((x, i) => `<li${x.yo ? ' class="yo"' : ""}><span>${i + 1}. ${esc(x.n)}</span><b>${ft(x.t)}</b><small>${i ? "+" + ft(x.t - L[0].t) : ""}</small></li>`).join("")}</ol>`;
     }
+    if (R.km && R.km.length > 1) h += kmAkm(R);
     if (tramos.length) h += `<p class="k">Your segments</p><ul class="rf-tr">${tramos.map(t => `<li><span>${esc(t.n)}</span><b>${ft(t.seg)}</b>${t.record ? `<em>Personal best</em>` : t.primero ? `<em class="pr0">First time</em>` : `<small>your best ${ft(t.mejor)}</small>`}</li>`).join("")}</ul>`;
     h += `<div id="rf-forma"></div>`;
     caja.innerHTML = h; caja.hidden = !h;
     if (!R.demo && st.tss > 0) formaTras(st.tss);
   }
+  /* Carretera de verdad: cada kilómetro con su pendiente, tu tiempo y la diferencia con la última vez */
+  function kmAkm(R) {
+    const K = R.P.kms, F = S.fantAntes, de = R.km.length > 26 ? 5 : 1, L = [];
+    for (let j = 0; j < R.km.length; j += de) { const g = R.km.slice(j, j + de), a = K[g[0].i], b = K[g[g.length - 1].i], seg = g.reduce((x, k) => x + k.seg, 0), tb = tiempoDe(F, b.b * 1000 - 8), ta = tiempoDe(F, a.a * 1000);
+      L.push({ n: g.length > 1 ? `${g[0].i + 1}–${g[g.length - 1].i + 1}` : g[0].i + 1, g: (R.P.z(b.b) - R.P.z(a.a)) / (b.b - a.a) / 10, seg, p: Math.round(g.reduce((x, k) => x + k.p * k.seg, 0) / Math.max(1, seg)), dif: F && ta != null && tb != null ? seg - (tb - ta) : null }); }
+    const hay = L.some(x => x.dif != null), rap = Math.min(...L.map(x => x.seg));
+    return `<p class="k">Kilometre by kilometre</p><div class="rf-vu rf-km"><table><thead><tr><th>Km</th><th>Gradient</th><th>Time</th><th>Power</th>${hay ? "<th>Last time</th>" : ""}</tr></thead><tbody>${L.map(x => `<tr><td>${x.n}</td><td><i style="background:${MT.colorPend(x.g)}"></i>${pct(x.g)} %</td><td><b>${ft(x.seg)}</b></td><td>${x.p} W</td>${hay ? `<td>${x.dif == null ? "–" : `<span class="${x.dif <= 0 ? "bien" : "mal"}">${x.dif <= 0 ? "−" : "+"}${mmss(x.dif)}</span>`}</td>` : ""}</tr>`).join("")}</tbody></table></div>`;
+  }
+  /* El resultado de la etapa, con el dorsal para compartir */
+  function tarjetaEtapa(R) {
+    const E = R.etapa, n = E.n, w = hastaMeta(R), pasa = E.e > 0, luce = pasa && !R.demo, M = MU.metas(E.C); let t, d;
+    if (pasa) { t = "Stage cleared"; d = `It took you <b>${ft(S.tRuta)}</b> and you beat the broom wagon by <b>${mmss(E.m)}</b>. ${E.e < 3 ? `${mmss(M[E.e] - E.m)} more would earn you ${E.e === 1 ? "two stars" : "all three stars"}.` : "It doesn’t get better: all three stars."}`; }
+    else if (E.cogido) { t = "The wagon caught you"; d = `It happened at km ${kmTxt(E.cogido)}. ${w < E.C.w ? `You were averaging ${w} W and the wagon ${E.C.w} W.` : "You were riding at its pace: start a bit harder and save something for the hills."} Try again another day, on fresh legs.`; }
+    else { t = "Stage not finished"; d = `You stopped ${kmTxt(Math.max(0, E.C.P.km * 1000 - R.st.d))} km from the finish${E.m > 0 ? `, ${mmss(E.m)} ahead` : ""}.`; }
+    return `<div class="es-fin${pasa ? " gana" : ""}"><div><p class="k">Stage ${n} of 12</p><h2>${t}</h2>${pasa ? MU.signos(E.e) : ""}<p>${d}</p>${R.demo ? `<p class="ro-nota">This was a demo: the stage doesn’t count.</p>` : pasa && !PRO ? `<p class="ro-nota">The other 11 stages and the 23 real climbs come with <a href="pro#precios">LAB PRO</a>.</p>` : ""}
+      <div class="row">${luce ? `<button type="button" class="b1" data-dorsal>Share your bib</button>` : ""}${pasa && n < 12 && !R.demo ? `<button type="button" class="b2" data-esc-ir="${n + 1}">Next stage</button>` : `<button type="button" class="b2" data-esc-ir="${n}">Ride the stage again</button>`}</div></div>${luce ? `<div class="es-dor" id="rf-dorsal"></div>` : ""}</div>`;
+  }
+  /* Un puerto de verdad subido entero: tu tiempo, tus vatios y la imagen para compartir */
+  const hastaMeta = R => { const L = R.llego ? R.M.slice(0, Math.max(1, S.tRuta)) : R.M; return Math.round(L.reduce((a, m) => a + m.p, 0) / Math.max(1, L.length)); };
+  function tarjetaPuerto(R) {
+    const w = hastaMeta(R), t = (S.tramosHechos || [])[0], kg = (w / PESO).toFixed(1).replace(".", ".");
+    return `<div class="es-fin gana"><div><p class="k">${esc(R.P.n)}</p><h2>You made it to the top</h2><p>It took you <b>${ft(S.tRuta)}</b> at an average of <b>${w} W</b>, ${kg} W/kg. ${t && t.record ? "It’s your best time." : t && t.mejor && !t.primero ? `Your best time is ${ft(t.mejor)}.` : ""}</p>
+      <div class="row"><button type="button" class="b1" data-dorsal>Share</button><button type="button" class="b2" data-otro-puerto>Choose another climb</button></div></div><div class="es-dor" id="rf-dorsal"></div></div>`;
+  }
+  const datosDorsal = R => R.etapa ? { n: R.etapa.n, m: R.etapa.m, t: S.tRuta, e: R.etapa.e } : { P: R.P, t: S.tRuta, w: hastaMeta(R) };
+  async function ponerDorsal(R) { const c = $("rf-dorsal"); if (!c) return; try { await Promise.all(["800 60px Archivo", "900 60px Archivo", "700 30px Inter"].map(f => document.fonts.load(f))); } catch (e) {} const l = MU.dorsal(datosDorsal(R)); l.setAttribute("role", "img"); l.setAttribute("aria-label", R.etapa ? `Stage ${R.etapa.n} race bib` : R.P.n); c.innerHTML = ""; c.appendChild(l); }
+  function compartirDorsal() {
+    if (!FIN || !(FIN.etapa || FIN.P)) return; const D = datosDorsal(FIN), P = FIN.etapa ? FIN.etapa.C.P : FIN.P, txt = FIN.etapa ? `Stage ${D.n}, ${P.n}: I beat the broom wagon by ${mmss(D.m)}.` : `${P.n}: ${ft(D.t)} on the trainer.`;
+    MU.dorsal(D).toBlob(async b => { if (!b) return; const f = new File([b], `${FIN.etapa ? "etapa-" + D.n : P.slug || "ruta"}-endurace-lab.jpg`, { type: "image/jpeg" });
+      try { if (navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], text: txt }); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+      const a = document.createElement("a"); a.href = URL.createObjectURL(b); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }, "image/jpeg", .92);
+  }
+  /* Volver a la pantalla de preparar. Si el entreno no está guardado, se recuerda arriba */
+  function volverAPreparar(clave) {
+    $("ro-fin").hidden = true; $("ro-prep").hidden = false; FIN = null; if (clave) store.set("endurace-rodillo-sel", clave);
+    avisoSinGuardar(); window.scrollTo({ top: 0 }); pintarNivel(); pintarPlanR(); return cargarLista();
+  }
+  function avisoSinGuardar() { const r = store.get(LS_REC, null), si = !!(r && r.M && r.M.length >= 60 && Date.now() - r.t < 2 * 864e5); $("ro-rec").hidden = !si; if (si) $("ro-rec-txt").textContent = `${r.nombre} · ${hm(r.M.length)}`; }
   /* Cumplimiento: cuánto tiempo hiciste del plan y cuánto estuviste en tu rango (±10 %), paso a paso */
   function cumplimiento(R) {
     const L = R.pasos || []; if (!L.length || !R.M || R.M.length < 60) return null;
@@ -1590,18 +1780,20 @@ ${pts}
   }
 
   /* ---------- Arranque y eventos ---------- */
+  /* Con otro FTP u otro peso cambian los vatios de los entrenos, tus tiempos en los puertos y el coche escoba */
+  function alCambiarYo() { if (!LISTA.length) return; pintarPuertos(); pintarEtapas(); const i = LISTA.indexOf(S.sel); if (i >= 0) elegir(i, true); }
   function iniciar() {
     if (!$("ro-prep")) return;
     $("ro-bt").hidden = BT;
     $("ro-ftp").value = FTP; $("ro-peso").value = PESO;
-    $("ro-ftp").addEventListener("change", e => { const v = Math.round(+e.target.value); if (v >= 60 && v <= 600) { FTP = v; store.set(LS_FTP, v); const i = LISTA.indexOf(S.sel); if (i >= 0) elegir(i, true); } else e.target.value = FTP; });
-    $("ro-peso").addEventListener("change", e => { const v = +String(e.target.value).replace(",", "."); if (v >= 30 && v <= 160) { PESO = v; store.set(LS_PESO, v); } else e.target.value = PESO; });
+    $("ro-ftp").addEventListener("change", e => { const v = Math.round(+e.target.value); if (v >= 60 && v <= 600) { FTP = v; store.set(LS_FTP, v); alCambiarYo(); } else e.target.value = FTP; });
+    $("ro-peso").addEventListener("change", e => { const v = +String(e.target.value).replace(",", "."); if (v >= 30 && v <= 160) { PESO = v; store.set(LS_PESO, v); alCambiarYo(); } else e.target.value = PESO; });
     document.addEventListener("click", e => {
       const t = e.target.closest("button"); if (!t) return;
       if (t.dataset.sesM) return cambiarSesion("min", +t.dataset.sesM);
       if (t.dataset.planVer) return configPlan(t.dataset.planVer);
       if (t.dataset.planMult) { document.querySelectorAll("[data-plan-mult]").forEach(b => b.setAttribute("aria-pressed", String(b === t))); return; }
-      if (t.dataset.planEmpezar) { const m = +((document.querySelector("[data-plan-mult][aria-pressed=true]") || {}).dataset || {}).planMult || 1; guardarPlan({ id: t.dataset.planEmpezar, ini: t.dataset.ini, mult: m, hechos: {} }); pintarPlanR(); cargarLista(); return; }
+      if (t.dataset.planEmpezar) { const m = +((document.querySelector("[data-plan-mult][aria-pressed=true]") || {}).dataset || {}).planMult || 1; guardarPlan({ id: t.dataset.planEmpezar, ini: t.dataset.ini, mult: m, hechos: {}, ...($("ro-meta") ? { meta: $("ro-meta").value } : {}) }); pintarPlanR(); cargarLista(); return; }
       if (t.dataset.planDejar != null) { if (!confirm("Leave this plan? Your progress on it will be deleted.")) return; store.set(LS_PLANR, null); guardarPlan(null); pintarPlanR(); cargarLista(); return; }
       if (t.dataset.planDia) { const i = LISTA.findIndex(x => x.key === "pr:" + t.dataset.planDia); if (i >= 0) elegir(i); return; }
       if (t.dataset.edNuevo != null) return editorRuta(null);
@@ -1617,6 +1809,18 @@ ${pts}
       if (t.dataset.calCerrar != null) { if (CAL.activo && DEV.ctl === "ftms") escribir([0x13, 0x02]); CAL.activo = false; $("ro-cal").hidden = true; return; }
       if (t.dataset.yoM || t.dataset.yoC) { const y = store.get(LS_YO, {}) || {}; if (t.dataset.yoM) y.maillot = t.dataset.yoM; else y.casco = t.dataset.yoC; store.set(LS_YO, y); return pintarNivel(); }
       if (t.dataset.sel != null) return elegir(+t.dataset.sel);
+      if (t.dataset.tab) return abrirTab(t.dataset.tab, true);
+      if (t.dataset.grupoR) { VER.g = t.dataset.grupoR; guardarVer(); return pintarPuertos(); }
+      if (t.dataset.tiempoR != null) { VER.t = t.dataset.tiempoR; guardarVer(); return pintarPuertos(); }
+      if (t.dataset.garVer != null) return verGarmin();
+      if (t.dataset.gar) return usarGarmin(+t.dataset.gar);
+      if (t.dataset.olvidaRuta) { MU.olvidar(t.dataset.olvidaRuta); delete HECHAS[t.dataset.olvidaRuta]; delete VER.sel.puertos; store.set("endurace-rodillo-sel", null); return cargarLista().then(() => abrirTab("puertos", true)); }
+      if (t.dataset.dorsal != null) return compartirDorsal();
+      if (t.dataset.escIr) return volverAPreparar("esc:" + t.dataset.escIr);
+      if (t.dataset.otroPuerto != null) return volverAPreparar();
+      if (t.dataset.hacer === "empezar") return empezar();
+      if (t.dataset.hacer === "demo") { DEV.sim = true; DEV.rodillo = null; DEV.cp = null; pintarDisp(""); return empezar(); }
+      if (t.dataset.hacer === "conectar") { const c = $("ro-disp"); c.scrollIntoView({ behavior: "smooth", block: "center" }); c.classList.add("mira"); setTimeout(() => c.classList.remove("mira"), 1600); return; }
       if (t.dataset.q) return desconectar(t.dataset.q);
       if (t.dataset.conectar) return elegirAparato(t.dataset.conectar);
       if (t.dataset.cambiar) { BUSCANDO[t.dataset.cambiar] = false; return elegirAparato(t.dataset.cambiar); }
@@ -1626,7 +1830,6 @@ ${pts}
         case "ro-c-rod": return elegirAparato("rodillo");
         case "ro-c-hr": return elegirAparato("pulso");
         case "ro-c-sim": DEV.sim = true; DEV.rodillo = null; DEV.cp = null; return pintarDisp("");
-        case "ro-empezar": return empezar();
         case "rv-pausa": return pausar();
         case "rv-fin": return terminar();
         case "rv-salir": return salir();
@@ -1645,9 +1848,9 @@ ${pts}
         case "rf-iv": return aIntervals();
         case "rf-guardar": return guardarCuenta();
         case "rf-ftp": { const v = Math.round(FIN.st.mejor20 * .95); FTP = v; store.set(LS_FTP, v); $("ro-ftp").value = v;
-          (async () => { try { if (window.Cuenta && Cuenta.activo && await Cuenta.usuario()) { const d = await Cuenta.datos(); await Cuenta.guardarDatos({ ...d, ftp: v }); } } catch (e) {} })();
+          enCuenta({ ftp: v });
           t.textContent = `Your FTP is now ${v} W ✓`; t.disabled = true; return; }
-        case "rf-otro": $("ro-fin").hidden = true; $("ro-prep").hidden = false; FIN = null; cargarLista(); pintarNivel(); pintarPlanR(); return;
+        case "rf-otro": return volverAPreparar(FIN && FIN.etapa && FIN.etapa.e && !FIN.demo ? "esc:" + siguienteEtapa() : null);
         case "ro-rec-ver": { const r = store.get(LS_REC, null); $("ro-rec").hidden = true; if (r) resumen(r); return; }
         case "ro-rec-no": store.set(LS_REC, null); $("ro-rec").hidden = true; return;
       }
@@ -1659,7 +1862,8 @@ ${pts}
       if (el.id === "ro-alias") { const so = social(); so.alias = el.value.trim().slice(0, 20); guardarSocial(so); return; }
       if (el.id === "ro-pmerg") { PM_ERG = el.checked; store.set(LS_PMERG, PM_ERG); return; }
       if (el.id === "ro-clas-t" || el.id === "ro-clas-r") { if (el.id === "ro-clas-t") CLAS.tipo = el.value; else CLAS.rueda = +el.value || 2105; store.set(LS_CLAS, CLAS); return pintarDisp(); }
-      if (el.id === "ro-clasif" || el.id === "ro-real") { const so = social(); so[el.id === "ro-clasif" ? "clasif" : "real"] = el.checked; guardarSocial(so); return; } if (e.target.id === "ro-archivo" && e.target.files[0]) abrirArchivo(e.target.files[0]); });
+      if (el.id === "ro-clasif" || el.id === "ro-real") { const so = social(); so[el.id === "ro-clasif" ? "clasif" : "real"] = el.checked; guardarSocial(so); return; } if (e.target.id === "ro-archivo" && e.target.files[0]) abrirArchivo(e.target.files[0]); if (el.id === "ro-gpx" && el.files[0]) { abrirGpx(el.files[0]); el.value = ""; } });
+    document.addEventListener("keydown", e => { const b = e.target.closest && e.target.closest("[role=tab]"); if (!b || !/^Arrow(Left|Right)$/.test(e.key)) return; const L = [...document.querySelectorAll("[data-tab]")], n = L[(L.indexOf(b) + (e.key === "ArrowRight" ? 1 : -1) + L.length) % L.length]; n.focus(); abrirTab(n.dataset.tab, true); });
     document.addEventListener("keydown", e => {
       if ($("ro-ride").hidden || /input|select|textarea/i.test(e.target.tagName)) return;
       if (e.code === "Space") { e.preventDefault(); pausar(); }
@@ -1675,14 +1879,16 @@ ${pts}
     window.addEventListener("beforeunload", e => { if (S.corriendo) { guardarLocal(); e.preventDefault(); e.returnValue = ""; } });
     document.addEventListener("visibilitychange", async () => { if (document.visibilityState === "visible" && S.corriendo && !lock) { try { lock = await navigator.wakeLock.request("screen"); } catch (e) {} } });
     window.addEventListener("resize", () => { if (!$("ro-ride").hidden) dibujarPerfil(); if (!$("ro-fin").hidden && FIN) { dibujarFin(FIN.M); dibujarCad(FIN.M); } });
-    const rec = store.get(LS_REC, null);
-    if (rec && rec.M && rec.M.length >= 60 && Date.now() - rec.t < 2 * 864e5) { $("ro-rec").hidden = false; $("ro-rec-txt").textContent = `${rec.nombre} · ${hm(rec.M.length)}`; }
+    avisoSinGuardar();
+    /* la barra de abajo solo sale si el botón grande no se ve */
+    if (window.IntersectionObserver) { const ve = new Map(), io = new IntersectionObserver(L => { L.forEach(e => ve.set(e.target, e.isIntersecting)); $("ro-barra").classList.toggle("tapada", [...ve.values()].some(Boolean)); }); [$("ro-empezar"), document.querySelector(".footer-bottom")].forEach(b => b && io.observe(b)); } else $("ro-barra").classList.remove("tapada");
+    { const m = new URLSearchParams(location.search).get("meta"); if (m && MU && SES && !planActivo()) setTimeout(() => { abrirTab("entrenos"); const d = SES.PLANES.find(p => p.semanas.some(s => s.some(x => x.ruta === "meta"))); if (d) { configPlan(d.id, "pto-" + m); const c = $("ro-plan"); if (c) c.scrollIntoView({ block: "center" }); } }, 900); }
     $("rv-p-box").addEventListener("click", () => { const i = SUAVES.indexOf(suaveN()); store.set(LS_SUAVE, SUAVES[(i + 1) % SUAVES.length]); pintarSuave(); });
     pintarDisp(); cargarLista(); comprobarPro(); pintarNivel(); pintarPlanR(); traerProgreso(); cargar3d(); volverDeStrava();
     /* el FTP y el peso de tu perfil, si los tienes y no has puesto otros aquí */
     (async () => { try { if (window.Cuenta && Cuenta.activo && await Cuenta.usuario()) { const d = (await Cuenta.datos()) || {};
-      if (!store.get(LS_FTP, 0) && +d.ftp) { FTP = +d.ftp; $("ro-ftp").value = FTP; const i = LISTA.indexOf(S.sel); if (i >= 0) elegir(i, true); }
-      if (!store.get(LS_PESO, 0) && +d.peso) { PESO = +d.peso; $("ro-peso").value = PESO; } } } catch (e) {} })();
+      if (!store.get(LS_FTP, 0) && +d.ftp) { FTP = +d.ftp; $("ro-ftp").value = FTP; alCambiarYo(); }
+      if (!store.get(LS_PESO, 0) && +d.peso) { PESO = +d.peso; $("ro-peso").value = PESO; alCambiarYo(); } } } catch (e) {} })();
     setInterval(tic, 1000);
     requestAnimationFrame(escena);
   }

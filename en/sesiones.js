@@ -95,12 +95,13 @@
       [d(1, "z2", 60), d(3, "tempo", 45), d(5, "z2", 90)],
       [d(1, "z2", 60), d(3, "tempo", 60), d(5, "mixto", 105), d(6, "recup", 30)],
       [d(1, "z2", 45), d(3, "cadencia", 45), d(5, "z2", 60)]] },
-    { id: "puerto", nombre: "Get ready for a climb", d: "5 weeks · 3 or 4 days · with the climbing routes", semanas: [
-      [d(1, "ss", 60), d(3, "z2", 60), ruta(5, "colinas")],
-      [d(1, "umbral", 60), d(3, "cadencia", 45), ruta(5, "cuervo")],
-      [d(1, "sobre", 60), d(3, "z2", 60), ruta(5, "desierto"), d(6, "z2", 90)],
-      [d(1, "umbral", 75), d(3, "vo2", 45), ruta(5, "cuervo"), d(6, "mixto", 90)],
-      [d(1, "ss", 45), d(3, "recup", 30), ruta(5, "muro")]] },
+    /* ruta "meta": el puerto que eliges al empezar el plan; los demás van de menos a más */
+    { id: "puerto", nombre: "Get ready for a climb", d: "5 weeks · 3 or 4 days · you choose the climb and end up riding it", semanas: [
+      [d(1, "ss", 60), d(3, "z2", 60), ruta(5, "pto-coll-de-rates")],
+      [d(1, "umbral", 60), d(3, "cadencia", 45), ruta(5, "pto-montserrat")],
+      [d(1, "sobre", 60), d(3, "z2", 60), ruta(5, "pto-morcuera"), d(6, "z2", 90)],
+      [d(1, "umbral", 75), d(3, "vo2", 45), ruta(5, "pto-sa-calobra"), d(6, "mixto", 90)],
+      [d(1, "ss", 45), d(3, "recup", 30), ruta(5, "meta")]] },
     { id: "corto", nombre: "Short on time", d: "4 weeks · 3 days of 30 to 45 min · well-dosed intensity", semanas: [
       [d(1, "3030", 30), d(3, "ss", 45), d(5, "vo2", 45)],
       [d(1, "sobre", 45), d(3, "z2", 30), d(5, "umbral", 45)],

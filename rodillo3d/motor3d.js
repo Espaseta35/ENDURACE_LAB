@@ -10,7 +10,7 @@ import { UnrealBloomPass } from "/rodillo3d/jsm/postprocessing/UnrealBloomPass.j
 import { OutputPass } from "/rodillo3d/jsm/postprocessing/OutputPass.js";
 import { Sky } from "/rodillo3d/jsm/objects/Sky.js";
 
-const SEG = 5, EXA = 2.2, ANCHO = 3.6, GIRO = .006;
+const SEG = 5, EXA = 2.2, ANCHO = 3.6, GIRO = .006, COLA = 300;   /* COLA: la carretera sigue 1,5 km después de la meta */
 const lim = (x, a, b) => Math.max(a, Math.min(b, x)), suave = (a, b, x) => { const t = lim((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const hash = (x, y) => { const h = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return h - Math.floor(h); };
 const ruido = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1); return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v; };
@@ -34,6 +34,7 @@ function viento(mat, f) {
   return mat;
 }
 const UP = new THREE.Vector3(0, 1, 0);
+const EN = document.documentElement.lang === "en", T_META = EN ? "FINISH" : "META", T_ESCOBA = EN ? "BROOM WAGON" : "COCHE ESCOBA";
 
 export function crear(lienzo) {
   let renderer;
@@ -95,10 +96,10 @@ export function crear(lienzo) {
   function construir(R, T) {
     if (escena) liberar();
     escena = new THREE.Scene();
-    const N = R.N, px = new Float32Array(N + 1), py = new Float32Array(N + 1), pz = new Float32Array(N + 1), an = new Float32Array(N + 1);
+    const N = R.N + (R.vuelta ? 0 : COLA), px = new Float32Array(N + 1), py = new Float32Array(N + 1), pz = new Float32Array(N + 1), an = new Float32Array(N + 1);
     let a = 0, x0 = 0, z0 = 0;
     if (R.lazo) for (let k = 0; k <= N; k++) { px[k] = R.lazo.xs[k]; pz[k] = R.lazo.zs[k]; py[k] = 0; an[k] = R.lazo.as[k]; }   /* circuito cerrado */
-    else for (let k = 0; k <= N; k++) { px[k] = x0; pz[k] = z0; py[k] = R.vuelta ? 0 : R.y[Math.min(k, N)] * EXA; an[k] = a; const c = R.c[Math.min(k, N - 1)]; a += c * GIRO; x0 += Math.sin(a) * SEG; z0 -= Math.cos(a) * SEG; }
+    else for (let k = 0; k <= N; k++) { px[k] = x0; pz[k] = z0; py[k] = R.vuelta ? 0 : R.y[Math.min(k, R.N)] * EXA; an[k] = a; const c = R.vuelta || k < R.N ? R.c[Math.min(k, R.N - 1)] : 0; a += c * GIRO; x0 += Math.sin(a) * SEG; z0 -= Math.cos(a) * SEG; }
     const relieve = RELIEVE[R.tema] || 30, mar = R.tema === "costa";
     /* altura del terreno a una distancia lateral (lado <0 izquierda) del punto k */
     const terreno = (k, dl) => {
@@ -218,7 +219,8 @@ export function crear(lienzo) {
       lote(new THREE.ConeGeometry(.75, 1, 4).translate(0, .5, 0), new THREE.MeshLambertMaterial({ flatShading: true }), tejados, () => TEJADOS[Math.floor(rnd() * TEJADOS.length)]); }
     /* público animando en la parte final de cada subida */
     const gente = [];
-    for (const t of R.tramos || []) if (t.tipo === "subida") { const k0 = Math.round((t.ini + (t.fin - t.ini) * .45) / SEG), k1 = Math.round(t.fin / SEG);
+    /* en un puerto de verdad, solo en el último kilómetro y medio (si no, serían miles) */
+    for (const t of R.tramos || []) if (t.tipo === "subida") { const k1 = Math.round(t.fin / SEG), k0 = Math.max(Math.round((t.ini + (t.fin - t.ini) * .45) / SEG), k1 - (t.todo ? 1500 : 4000) / SEG);
       for (let k = k0; k < k1; k += 1 + Math.floor(rnd() * 2)) for (const lado of [-1, 1]) if (rnd() < .7) { const o = enLado(k + rnd(), lado * (ANCHO + 1.1 + rnd() * 2.2)); o.f = rnd() * 6; o.salta = rnd() < .45; o.nx = Math.cos(an[o.kk]); o.nz = Math.sin(an[o.kk]); gente.push(o); } }
     if (gente.length) { const COLS = ["#ff5b1f", "#2f6fd6", "#f2c14e", "#3fb27f", "#e0566b", "#f3f1ec", "#9b6bd6", "#1c1d22"], PIELES = ["#f1c9a5", "#e0ac84", "#c68a62", "#9a6440"], PANT = ["#22324d", "#2b2c31", "#3d3a36", "#4a5a3a"];
       gente.forEach(o => { o.cam = COLS[Math.floor(rnd() * COLS.length)]; o.piel = PIELES[Math.floor(rnd() * PIELES.length)]; o.pant = PANT[Math.floor(rnd() * PANT.length)]; });
@@ -234,7 +236,7 @@ export function crear(lienzo) {
     for (const o of R.obj) if (o.tipo === "arco" || o.tipo === "meta") {
       const k = lim(o.i, 0, N), nx = Math.cos(an[k]), nz = Math.sin(an[k]), color = o.tipo === "meta" ? "#ff5b1f" : o.color, g = new THREE.Group();
       [-1, 1].forEach(l => { const p = new THREE.Mesh(new THREE.BoxGeometry(.25, 5.2, .25), MAT("#e9e5dc")); p.position.set(l * (ANCHO + .7), 2.6, 0); g.add(p); });
-      const ban = new THREE.Mesh(new THREE.BoxGeometry(2 * (ANCHO + .7), 1.1, .2), [MAT(color), MAT(color), MAT(color), MAT(color), new THREE.MeshBasicMaterial({ map: texturaTexto(o.tipo === "meta" ? "META" : o.texto, color) }), new THREE.MeshBasicMaterial({ map: texturaTexto(o.tipo === "meta" ? "META" : o.texto, color) })]);
+      const ban = new THREE.Mesh(new THREE.BoxGeometry(2 * (ANCHO + .7), 1.1, .2), [MAT(color), MAT(color), MAT(color), MAT(color), new THREE.MeshBasicMaterial({ map: texturaTexto(o.tipo === "meta" ? T_META : o.texto, color) }), new THREE.MeshBasicMaterial({ map: texturaTexto(o.tipo === "meta" ? T_META : o.texto, color) })]);
       ban.position.y = 5.3; g.add(ban); g.position.set(px[k], py[k], pz[k]); g.rotation.y = -an[k]; escena.add(g);
     }
     /* cielo, sol, luces y niebla */
@@ -266,7 +268,7 @@ export function crear(lienzo) {
 
   function liberar() {
     escena.traverse(o => { if (o.geometry) o.geometry.dispose(); const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; ms.forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); });
-    ciclistas = new Map(); escena = null; mundo = null; publico = null;
+    ciclistas = new Map(); escena = null; mundo = null; publico = null; furgo = null;
   }
 
   /* Punto del recorrido a d metros: posición, rumbo y pendiente */
@@ -353,11 +355,33 @@ export function crear(lienzo) {
     });
   }
 
+  /* ---------- El coche escoba: una furgoneta con dos escobas en el techo (adelante = +z) ---------- */
+  let furgo = null;
+  function nuevaFurgo() {
+    const G = new THREE.Group(), m = (c, r = .5, k = 0) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: k }), caja = (w, h, l, mat, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), mat); o.position.set(x, y, z); o.castShadow = !movil; G.add(o); return o; };
+    const blanco = m("#f3f1ec", .35, .1), oscuro = m("#141a22", .12, .5), naranja = m("#ff5b1f", .45), negro = m("#101114", .85), rojo = new THREE.MeshBasicMaterial({ color: "#d8271c" }), palo = m("#b98a4a", .8), paja = m("#d8b070", .95);
+    caja(2, 1.75, 3.7, blanco, 0, 1.32, -.35); caja(1.94, .85, 1.15, blanco, 0, .87, 2.02); caja(1.72, .74, .1, oscuro, 0, 1.68, 1.5).rotation.x = -.28;
+    caja(2.03, .34, 3.72, naranja, 0, 1.1, -.35); caja(.78, .56, .06, oscuro, -.45, 1.78, -2.2); caja(.78, .56, .06, oscuro, .45, 1.78, -2.2);
+    caja(.17, .4, .06, rojo, -.89, .86, -2.21); caja(.17, .4, .06, rojo, .89, .86, -2.21); caja(2.04, .5, 1.1, oscuro, 0, 1.75, .85);
+    const rot = new THREE.Mesh(new THREE.PlaneGeometry(1.7, .3), new THREE.MeshBasicMaterial({ map: texturaTexto(T_ESCOBA, "#ff5b1f") })); rot.position.set(0, 1.1, -2.215); rot.rotation.y = Math.PI; G.add(rot);
+    [[-.92, 1.75], [.92, 1.75], [-.92, -1.45], [.92, -1.45]].forEach(([x, z]) => { const r = new THREE.Mesh(new THREE.CylinderGeometry(.36, .36, .24, 18), negro); r.rotation.z = Math.PI / 2; r.position.set(x, .36, z); r.castShadow = !movil; G.add(r); });
+    [-1, 1].forEach(l => { const e = new THREE.Group(), a = new THREE.Mesh(new THREE.CylinderGeometry(.03, .03, 1.1, 6), palo), b = new THREE.Mesh(new THREE.ConeGeometry(.24, .55, 8), paja); a.position.y = .5; b.position.y = 1.2; b.rotation.x = Math.PI; e.add(a, b); e.position.set(l * .75, 2.18, -1.9); e.rotation.z = -l * .28; G.add(e); });
+    const luces = [-1, 1].map(l => { const x = new THREE.Mesh(new THREE.BoxGeometry(.42, .16, .2), new THREE.MeshBasicMaterial({ color: "#ffb400" })); x.position.set(l * .26, 2.29, .4); G.add(x); return x; });
+    escena.add(G); return { G, luces };
+  }
+  function moverFurgo(pos, o) {
+    if (!o || Math.abs(o.d) > 900) { if (furgo) furgo.G.visible = false; return; }
+    if (!furgo) furgo = nuevaFurgo(); const p = enRuta(pos + o.d), nx = Math.cos(p.a), nz = Math.sin(p.a);
+    furgo.G.visible = true; furgo.G.position.set(p.x + nx * o.lado, p.y, p.z + nz * o.lado); furgo.G.rotation.set(0, 0, 0); furgo.G.rotateY(Math.PI - p.a); furgo.G.rotateX(-Math.atan(p.g * EXA * .6));
+    const on = Math.floor(performance.now() / 260) % 2; furgo.luces.forEach((l, k) => l.material.color.set(k === on ? "#ffc21a" : "#5a4210"));
+  }
+
   /* ---------- Dibujar ---------- */
   function dibujar(e) {
     if (!mundo) return null;
     const W = lienzo.clientWidth, H = lienzo.clientHeight; if (!W || !H) return null;
     if (lienzo.width !== Math.round(W * renderer.getPixelRatio()) || lienzo.height !== Math.round(H * renderer.getPixelRatio())) { renderer.setSize(W, H, false); composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(W, H); camara.aspect = W / H; camara.updateProjectionMatrix(); }
+    if (!mundo.R.vuelta) e = { ...e, pos: Math.min(e.pos, (mundo.N - 64) * SEG) };
     const dt = e.dt || .016, vistos = new Set();
     /* tú */
     const yo = "__yo", estYo = { ...(e.yo || {}), diseno: "lateral", acento: "#0b0b0d", bici: "#1c1d22", maillot: (e.yo && e.yo.maillot) || "#ff5b1f" };
@@ -374,6 +398,7 @@ export function crear(lienzo) {
       if (o.nombre && o.d > -3 && o.d < 220) etiquetas.push({ c, n: o.nombre, fan: o.fantasma, real: o.real, d: o.d });
     }
     ciclistas.forEach((c, k) => { c.G.visible = vistos.has(k); });
+    moverFurgo(e.pos, e.escoba);
     /* quien queda muy cerca de la cámara se difumina para no taparla */
     ciclistas.forEach((c, k) => { if (k === yo || !c.G.visible) return; const dcam = c.G.position.distanceTo(camara.position), a = c.base * lim((dcam - 1.4) / 1.8, 0, 1);
       if (Math.abs(a - c.alfa) > .02) { c.alfa = a; c.mats.forEach(m => { m.transparent = a < 1; m.opacity = a; m.depthWrite = a > .6; m.needsUpdate = true; }); } c.G.visible = a > .02; });
