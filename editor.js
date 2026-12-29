@@ -508,7 +508,7 @@
   const IV = "https://intervals.icu/api/v1", LSK = "endurace-intervals";
   const clave = () => { try { return localStorage.getItem(LSK) || ""; } catch (e) { return ""; } };
   const auth = k => ({ Authorization: "Basic " + btoa("API_KEY:" + k) });
-  const pintarConexion = () => { const k = clave(); $("#ed-conectado").hidden = !k; $("#ed-conectar").hidden = !!k; puntoReloj(); };
+  const pintarConexion = () => { const k = clave(); $("#ed-conectado").hidden = !k; $("#ed-conectar").hidden = !!k; if (k) $("#ed-iv").open = true; puntoReloj(); };
   $("#ed-guardar-clave").addEventListener("click", async () => {
     const k = $("#ed-clave").value.trim(), msg = $("#ed-clave-msg");
     if (k.length < 10) { msg.textContent = "Esa clave es demasiado corta. Cópiala entera desde Intervals.icu."; return; }

@@ -40,7 +40,7 @@
 
   function historial(L) {
     const box = $("prg-his");
-    if (!L.length) { box.innerHTML = `<p class="k">YOUR REPORTS</p><p class="mute">When you save a report it will show up here, so you can see how you progress.</p>`; return; }
+    box.hidden = !L.length; if (!L.length) return;
     box.innerHTML = `<p class="k">YOUR REPORTS · ${L.length}</p>
       <div class="prg-tb" role="table">
         <div class="h" role="row"><span>Period</span><span>Workouts</span><span>h/wk</span><span>Fitness</span></div>

@@ -579,15 +579,16 @@
   function pintarNivel() {
     const caja = $("ro-nivel"); if (!caja) return;
     const P = progreso(), L = nivelDe(P.xp), a = xpNivel(L), b = xpNivel(L + 1), yo = ciclistaYo(), hechos = LOGROS.filter(l => P.logros[l[0]]).length;
+    const abiertos = [...caja.querySelectorAll("details[open]")].map(d => d.dataset.d), op = d => ` data-d="${d}"${abiertos.includes(d) ? " open" : ""}`;   /* al repintar, lo abierto sigue abierto */
     const sw = (lista, tipo, actual) => lista.map(([c, n]) => `<button type="button" class="ro-sw" data-yo-${tipo}="${c}" style="--c:${c}" aria-pressed="${c === actual}" ${n > L ? `disabled title="Nivel ${n}"` : `title="${tipo === "m" ? "Maillot" : "Casco"}"`}>${n > L ? n : ""}</button>`).join("");
     caja.innerHTML = `<p class="k">Tu nivel en el rodillo</p>
       <div class="ro-lv"><b>${L}</b><div><div class="ro-lvb"><i style="width:${Math.round((P.xp - a) / (b - a) * 100)}%"></i></div><small>${P.xp - a} de ${b - a} puntos para el nivel ${L + 1}</small></div></div>
       <p class="ro-tot"><span><b>${Math.round(P.km).toLocaleString("es-ES")}</b> km</span><span><b>${Math.round(P.sube).toLocaleString("es-ES")}</b> m de desnivel</span><span><b>${P.n}</b> entrenos</span></p>
-      <p class="k">Tu ciclista</p><div class="ro-yo"><span>Maillot</span><div class="ro-sws">${sw(COLORES_YO, "m", yo.maillot)}</div><span>Casco</span><div class="ro-sws">${sw(CASCOS_YO, "c", yo.casco)}</div><span>Piel</span><div class="ro-sws">${PIELES.map((c, i) => `<button type="button" class="ro-sw" style="--c:${c}" aria-pressed="${yo.piel === c}" data-yo-p="${c}" aria-label="Tono de piel ${i + 1}"></button>`).join("")}</div><span>Cuerpo</span><div class="ro-sws">${[["h", "Hombre"], ["m", "Mujer"]].map(([k, t]) => `<button type="button" class="b2 sm" data-yo-k="${k}" aria-pressed="${yo.cuerpo === k}">${t}</button>`).join("")}</div></div>
-      <p class="k">Con más gente</p><div class="ro-soc"><label>Tu nombre<input id="ro-alias" maxlength="20" value="${esc(social().alias)}" placeholder="${esc(aliasYo())}"></label>
+      <details class="ro-logros"${op("yo")}><summary>Tu ciclista</summary><div class="ro-yo"><span>Maillot</span><div class="ro-sws">${sw(COLORES_YO, "m", yo.maillot)}</div><span>Casco</span><div class="ro-sws">${sw(CASCOS_YO, "c", yo.casco)}</div><span>Piel</span><div class="ro-sws">${PIELES.map((c, i) => `<button type="button" class="ro-sw" style="--c:${c}" aria-pressed="${yo.piel === c}" data-yo-p="${c}" aria-label="Tono de piel ${i + 1}"></button>`).join("")}</div><span>Cuerpo</span><div class="ro-sws">${[["h", "Hombre"], ["m", "Mujer"]].map(([k, t]) => `<button type="button" class="b2 sm" data-yo-k="${k}" aria-pressed="${yo.cuerpo === k}">${t}</button>`).join("")}</div></div></details>
+      <details class="ro-logros"${op("soc")}><summary>Con más gente</summary><div class="ro-soc"><label>Tu nombre<input id="ro-alias" maxlength="20" value="${esc(social().alias)}" placeholder="${esc(aliasYo())}"></label>
         <label class="ro-chk"><input type="checkbox" id="ro-clasif"${social().clasif ? " checked" : ""}> Salir en las clasificaciones de los tramos</label>
-        <label class="ro-chk"><input type="checkbox" id="ro-real"${social().real ? " checked" : ""}> Rodar con gente real (ven tu nombre y dónde vas, nada más)</label></div>
-      <details class="ro-logros"><summary>Logros · ${hechos} de ${LOGROS.length}</summary><div>${LOGROS.map(([k, n, d]) => `<span class="ro-lg${P.logros[k] ? " ok" : ""}" title="${d}"><b>${P.logros[k] ? "✓" : "·"}</b>${n}<small>${d}</small></span>`).join("")}</div></details>
+        <label class="ro-chk"><input type="checkbox" id="ro-real"${social().real ? " checked" : ""}> Rodar con gente real (ven tu nombre y dónde vas, nada más)</label></div></details>
+      <details class="ro-logros"${op("log")}><summary>Logros · ${hechos} de ${LOGROS.length}</summary><div>${LOGROS.map(([k, n, d]) => `<span class="ro-lg${P.logros[k] ? " ok" : ""}" title="${d}"><b>${P.logros[k] ? "✓" : "·"}</b>${n}<small>${d}</small></span>`).join("")}</div></details>
       ${SESION ? `<p class="ro-nota">Se guarda en tu cuenta: entrenos, nivel, marcas, etapas, plan, recorridos y ciclista. Lo tendrás en cualquier aparato.</p>` : `<p class="ro-nota">Esto solo está en este navegador. <a href="mi-cuenta?volver=rodillo">Entra en tu cuenta</a> y lo tendrás en cualquier aparato.</p>`}
       ${(r => r && r.guardado && r.M && Date.now() - r.t < 7 * 864e5 ? `<button type="button" class="ro-olvidar" id="ro-ultimo">Ver tu último entreno: ${esc(r.nombre)}</button>` : "")(store.get(LS_REC, null))}`;
   }
@@ -657,9 +658,9 @@
     const caja = $("ro-plan"); if (!caja || !SES) return;
     const P = planActivo(), hoy = iso(new Date()); caja.classList.toggle("con", !!P);
     if (!P) {
-      caja.innerHTML = `<p class="k">Planes del rodillo</p><p class="ro-nota" style="margin:0 0 10px">Semanas enteras de entrenos que se van poniendo solos. Tú solo pedaleas.</p>
+      caja.innerHTML = `<details class="ro-logros"><summary>Planes de varias semanas</summary><p class="ro-nota" style="margin:10px 0">Semanas enteras de entrenos que se van poniendo solos. Tú solo pedaleas.</p>
         <div class="ro-planes">${SES.PLANES.map(p => `<button type="button" class="ro-pl" data-plan-ver="${p.id}"><b>${p.nombre}</b><small>${p.d}</small></button>`).join("")}</div>
-        <div class="ro-pl-cfg" id="ro-pl-cfg" hidden></div>`;
+        <div class="ro-pl-cfg" id="ro-pl-cfg" hidden></div></details>`;
       return;
     }
     const def = SES.PLANES.find(p => p.id === P.id), D = diasPlan(P), fin = masD(P.ini, def.semanas.length * 7 - 1), sem = Math.min(def.semanas.length, Math.max(1, Math.floor((new Date(hoy + "T12:00:00") - new Date(P.ini + "T12:00:00")) / 6048e5) + 1));
@@ -673,6 +674,7 @@
   }
   function configPlan(id, meta) {
     const caja = $("ro-pl-cfg"), def = SES.PLANES.find(p => p.id === id); if (!caja || !def) return;
+    caja.closest("details").open = true;
     document.querySelectorAll(".ro-pl").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.planVer === id)));
     const hoy = iso(new Date()), dow = (new Date().getDay() + 6) % 7, ini = dow <= 1 ? lunesDe(hoy) : masD(lunesDe(hoy), 7);
     caja.hidden = false;
@@ -1096,11 +1098,13 @@
     const c = elegido();
     return SES.TIPOS.map(t => { const s = SES.crear(t.id, c.min); return { key: `s:${t.id}:${c.min}`, tipo: t.id, nombre: s.nombre, sub: t.nombre + " · " + t.d, pasos: planos(s.ed), origen: "sesion", para: s.para }; });
   }
+  let SES_TODAS = false;   /* cinco a la vista (más el elegido); el resto, con un toque */
   function panelSesiones() {
-    const c = elegido(), n = SES.TIPOS.length;
+    const c = elegido(), n = SES.TIPOS.length, k0 = SES.TIPOS.findIndex(t => t.id === c.id);
     return `<div class="ro-ses"><div class="ro-chips ro-dur" role="group" aria-label="Duración">${SES.DURACIONES.map(m => `<button type="button" class="ro-chip" data-ses-m="${m}" aria-pressed="${m === c.min}">${durH(m)}</button>`).join("")}</div>
-      <div class="ro-g">${I_SES >= 0 ? LISTA.slice(I_SES, I_SES + n).map((x, k) => fila(x, I_SES + k)).join("") : ""}</div></div>`;
+      <div class="ro-g">${I_SES >= 0 ? LISTA.slice(I_SES, I_SES + n).map((x, k) => SES_TODAS || k < 5 || k === k0 ? fila(x, I_SES + k) : "").join("") : ""}</div>${SES_TODAS || n <= 5 ? "" : `<button type="button" class="b2 sm ro-todas" data-ses-todas>Ver los ${n} entrenos</button>`}</div>`;
   }
+  document.addEventListener("click", e => { if (!(e.target.closest && e.target.closest("[data-ses-todas]"))) return; SES_TODAS = true; document.querySelector(".ro-ses").outerHTML = panelSesiones(); });
   function cambiarSesion(campo, v) {
     const c = elegido(); c[campo] = v; store.set(LS_SES, c);
     if (I_SES < 0) return;

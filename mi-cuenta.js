@@ -174,13 +174,14 @@
   const leerLocal = () => { try { return JSON.parse(localStorage.getItem("endurace-carrera")); } catch (e) { return null; } };
 
   function tab(k) {
-    const T = ["resumen", "graficos", "calendario", "datos", "historial", "ajustes"]; if (!T.includes(k)) k = "resumen";
+    if (k === "graficos") { location.replace("progreso"); return; }   /* los gráficos viven en Progreso */
+    const T = ["resumen", "calendario", "datos", "historial", "ajustes"]; if (!T.includes(k)) k = "resumen";
     T.forEach(t => { $("#dt-" + t).setAttribute("aria-selected", String(t === k)); $("#dp-" + t).hidden = t !== k; });
     if (location.hash.slice(1) !== k) history.replaceState(null, "", location.pathname + location.search + "#" + k);
   }
   document.querySelectorAll("[data-dtab]").forEach(b => b.addEventListener("click", () => tab(b.dataset.dtab)));
   /* Enlaces del menú (mi-cuenta#graficos…) estando ya en Mi cuenta: cambiar de pestaña sin recargar */
-  addEventListener("hashchange", () => { const b = document.getElementById("dt-" + location.hash.slice(1)); if (b && b.getAttribute("aria-selected") !== "true" && !$("#acc-dash").hidden) b.click(); });
+  addEventListener("hashchange", () => { if (location.hash === "#graficos") { tab("graficos"); return; } const b = document.getElementById("dt-" + location.hash.slice(1)); if (b && b.getAttribute("aria-selected") !== "true" && !$("#acc-dash").hidden) b.click(); });
   document.addEventListener("click", e => { const a = e.target.closest("[data-goto]"); if (a) { e.preventDefault(); tab(a.dataset.goto); scrollTo({ top: 0, behavior: "smooth" }); } });
 
   let estado = { u: null, d: {}, perfil: null, lista: [] };
@@ -346,10 +347,9 @@
       C1.push(`<article class="dcard"><p class="eyebrow">TU ÚLTIMO INFORME</p><h3>${fecha(ult.desde)} – ${fecha(ult.hasta)}</h3>
         <div class="dstats"><div><b>${fmt(x.ctl, 0)}</b>forma</div><div><b>${x.tsb == null ? "–" : (x.tsb > 0 ? "+" : "") + fmt(x.tsb, 0)}</b>frescura</div><div><b>${ef ? (ef.cambio >= 0 ? "+" : "") + fmt(ef.cambio, 0) + "%" : "–"}</b>motor</div></div>
         <a class="text-link" href="#historial" data-goto="historial">Ver mi evolución <span>↗</span></a></article>`);
-    } else C1.push(`<article class="dcard dcard-cta"><p class="eyebrow">TU PRIMER INFORME</p><h3>Sube tu CSV</h3><p>Exporta tus entrenos de TrainingPeaks y guarda el informe: aquí verás cómo evoluciona tu forma.</p><a class="button button-orange" href="laboratorio#informe">Ir al laboratorio</a></article>`);
+    } else C1.push(`<article class="dcard dcard-cta"><p class="eyebrow">TU PRIMER INFORME</p><h3>Aún no tienes informe</h3><p>Hazlo con tus entrenos de Garmin o con un archivo, y verás cómo cambia tu forma.</p><a class="text-link" href="laboratorio#informe">Ver mi informe <span>↗</span></a></article>`);
     /* Estado de hoy y semana ideal (Pro) */
-    C1.push(cardEstado(ult));
-    C1.push(cardSemana(ult));
+    if (estado.pro) C1.push(cardEstado(ult), cardSemana(ult));
     /* Zonas personales */
     const z = [];
     if (d.fcmax && d.fcrep) { const a = +d.fcrep, b = +d.fcmax; z.push(["Pulso Z2", `${Math.round(a + .6 * (b - a))}–${Math.round(a + .7 * (b - a))}`, "ppm"]); }
@@ -359,7 +359,7 @@
     if (t10) { const t = t10 / 60, v = 10000 / t, vd = (-4.6 + .182258 * v + .000104 * v * v) / (.8 + .1894393 * Math.exp(-.012778 * t) + .2989558 * Math.exp(-.1932605 * t)); z.push(["VO2máx estimado", vd.toFixed(1).replace(".", ","), "ml/kg/min"]); }
     const tn = seg(d.nado); if (t10 && tn && +d.vbici) z.push(["Half estimado", mmss(tn * 19 + 90 / (d.vbici * .95) * 3600 + t10 * Math.pow(2.10975, 1.06) * 1.10 + 360), ""]);
     C1.push(z.length ? `<article class="dcard"><p class="eyebrow">TUS NÚMEROS</p><h3>Tu rodaje y tus marcas</h3><ul class="dzones">${z.map(r => `<li><span>${r[0]}</span><b>${r[1]}<small> ${r[2]}</small></b></li>`).join("")}</ul><a class="text-link" href="laboratorio#zonas">Ver todas tus zonas <span>↗</span></a></article>`
-      : `<article class="dcard dcard-cta"><p class="eyebrow">TUS ZONAS</p><h3>Tus zonas, siempre a mano</h3><p>Pon tu pulso máximo y en reposo, tu ritmo umbral o tu FTP y te las calculo aquí.</p><a class="button button-orange" href="#datos" data-goto="datos">Poner mis valores</a></article>`);
+      : "");   /* sin datos lo pide ya la tarjeta de tu perfil */
     /* Perfil completado */
     const NOMBRES = { nombre: "tu nombre", deporte: "tu deporte", objetivo: "tu objetivo", peso: "tu peso", fcmax: "tu pulso máximo", fcrep: "tu pulso en reposo", umbral: "tu ritmo umbral", ftp: "tu FTP", m10k: "tu mejor 10K" };
     const campos = Object.keys(NOMBRES), faltan = campos.filter(k => !d[k]).map(k => NOMBRES[k]), sinCarrera = !carreras().length;
@@ -665,7 +665,7 @@
     }
     const partes = [g ? `${g} de Garmin, llegan solos` : "", subidos ? `${subidos} subidos por ti${e.desde ? ` (del ${fecha(e.desde)} al ${fecha(e.hasta)})` : ""}` : ""].filter(Boolean).join(" · ");
     el.innerHTML = `<div class="ent-card"><div><b>Tus entrenos: ${g + subidos}</b><span>${partes}.</span></div>
-      <div class="save-actions"><button class="button dash-ghost" type="button" data-goto="graficos">Ver gráficos</button><a class="button dash-ghost" href="laboratorio#informe">Ver informe</a>${subidos ? `<button class="text-link ent-del" type="button" id="ent-del">Borrar los subidos</button>` : ""}</div></div><p class="acc-msg" id="ent-msg" aria-live="polite"></p>`;
+      <div class="save-actions"><a class="button dash-ghost" href="progreso">Ver gráficos</a><a class="button dash-ghost" href="laboratorio#informe">Ver informe</a>${subidos ? `<button class="text-link ent-del" type="button" id="ent-del">Borrar los subidos</button>` : ""}</div></div><p class="acc-msg" id="ent-msg" aria-live="polite"></p>`;
     if (!subidos) return;
     $("#ent-del").addEventListener("click", async () => {
       if (!confirm(`¿Borrar los ${e.n} entrenos que subiste? Los de Garmin y tu historial de informes no se tocan.`)) return;

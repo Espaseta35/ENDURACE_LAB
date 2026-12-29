@@ -47,3 +47,5 @@
 .gr-lista small{color:var(--muted);font-size:.82rem}.gr-lista small i{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
 .gr-lista .gr-vacio{display:block;padding:20px 0}
 @media(max-width:900px){.gr-grid{grid-template-columns:1fr}.gr-kpis{grid-template-columns:1fr 1fr}}
+.gr-mas{display:flex;flex-direction:column;align-items:flex-start}.gr-mas ul{margin:6px 0 14px;padding-left:18px;color:#c9c6c0;line-height:1.7}.gr-mas .button{margin-top:auto}
+.gr-grid>.gr-mas{grid-column:1/-1}

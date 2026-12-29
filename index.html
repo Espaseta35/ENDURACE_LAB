@@ -192,6 +192,15 @@
       .h-tools{grid-template-columns:1fr}.h-tool.x{grid-column:auto}.h-tool.x .v{font-size:52px}
       .h-kpis b{font-size:36px}.h-chart{min-height:280px}
     }
+    /* En el móvil, lo justo: sin dibujos repetidos y con las listas en filas */
+    @media(max-width:640px){
+      .h-sec{padding:60px 0}.h-hd{margin-bottom:24px;gap:18px}#como .h-hd p:not(.h-e){display:none}
+      .h-steps{gap:10px}.h-steps .h-ui,#graf{display:none}.h-steps .h-card{min-height:0;padding:20px}.h-steps .h-card h3{margin-top:8px}
+      #laboratorio .h-tools{gap:8px}#laboratorio .h-tool{display:grid;grid-template-columns:128px 1fr;align-items:center;min-height:0;padding:15px 18px}
+      #laboratorio .h-tool .v{font-size:26px;white-space:nowrap}#laboratorio .h-tool h3{margin:0}#laboratorio .h-tool p{display:none}
+      #carreras .h-tool:nth-child(n+4){display:none}
+      main>.final-cta{display:none}
+    }
     @media(max-width:400px){.h-hd h2{font-size:min(2.5rem,10.4vw)}}   /* móviles estrechos: el título más largo tiene que caber */
     /* Elegir objetivo en la portada: un toque y estás en tu plan */
     .h-pick{margin-top:30px}.h-pick-t{font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted,#9a968f);margin:0 0 12px;font-weight:700}

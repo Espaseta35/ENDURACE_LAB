@@ -6130,3 +6130,5 @@ T.update({
 T.update({"Compartir": "Share", "Preparando el paisaje…": "Getting the scenery ready…"})
 
 T.update({"Tu calendario": "Your calendar", "¿Usas Garmin? Conéctalo y tus entrenos salen aquí solos.": "Do you use Garmin? Connect it and your workouts show up here on their own.", "Conectarlo →": "Connect it →"})
+
+T.update({"Coros, Suunto, Wahoo y Apple Watch se conectan con Intervals.icu, que es gratis.": "Coros, Suunto, Wahoo and Apple Watch connect through Intervals.icu, which is free.", "OTROS RELOJES": "OTHER WATCHES", "Tu Garmin está conectado: tus entrenos van al reloj y lo que haces vuelve solo aquí.": "Your Garmin is connected: your workouts go to your watch and what you do comes back here on its own."})

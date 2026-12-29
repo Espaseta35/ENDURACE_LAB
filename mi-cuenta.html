@@ -24,7 +24,6 @@
   <style>.de-lista{list-style:none;padding:0;margin:0 0 16px;display:grid;gap:8px}.de-lista li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line);border-left:4px solid #3fb950}.de-lista li.pen{border-left-color:var(--orange)}.de-lista small{display:block;color:var(--muted);font-size:.82rem;margin-top:2px}.de-link{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:12px}.de-link small{grid-column:1/-1;color:var(--muted)}.de-link input{min-width:0}</style>
   <link rel="stylesheet" href="diseno.css?v=16">
   <link rel="stylesheet" href="revision.css?v=1">
-  <link rel="stylesheet" href="graficos.css?v=1">
   <style>
     .rc{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.72);backdrop-filter:blur(6px);display:grid;place-items:center;padding:16px}
     .rc-box{width:min(420px,100%);background:var(--panel);border-radius:22px;box-shadow:0 0 0 1px var(--line2),0 40px 80px -20px rgba(0,0,0,.9);padding:24px;text-align:center}
@@ -128,13 +127,11 @@
         </div>
         <div class="dash-head-actions">
           <a class="button button-orange" href="laboratorio#informe">Añadir entrenos <span>↗</span></a>
-          <button class="button dash-ghost" type="button" data-logout><svg aria-hidden="true" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3M16 17l5-5-5-5M21 12H9"/></svg> Cerrar sesión</button>
         </div>
       </div>
 
       <div class="dash-tabs" role="tablist" aria-label="Mi cuenta">
         <button type="button" role="tab" data-dtab="resumen" id="dt-resumen" aria-controls="dp-resumen">Resumen</button>
-        <button type="button" role="tab" data-dtab="graficos" id="dt-graficos" aria-controls="dp-graficos">Gráficos</button>
         <button type="button" role="tab" data-dtab="calendario" id="dt-calendario" aria-controls="dp-calendario">Objetivos</button>
         <button type="button" role="tab" data-dtab="datos" id="dt-datos" aria-controls="dp-datos">Mis datos</button>
         <button type="button" role="tab" data-dtab="historial" id="dt-historial" aria-controls="dp-historial">Historial</button>
@@ -146,18 +143,9 @@
         <section class="rv" id="d-rev" hidden></section>
         <div class="dash-grid" id="d-cards"></div>
         <div id="d-upsell"></div>
-        <p class="eyebrow dash-k">HERRAMIENTAS</p>
-        <div class="dash-tools">
-          <a href="laboratorio#informe"><b>Informe</b><span>Forma, intensidad y eficiencia</span></a>
-          <a href="laboratorio#predictor"><b>Predictor</b><span>Tus tiempos en 5K–maratón</span></a>
-          <a href="laboratorio#zonas"><b>Zonas</b><span>Pulso, ritmo y potencia</span></a>
-          <a href="laboratorio#nutricion"><b>Nutrición</b><span>Qué tomar en carrera</span></a>
-          <a href="laboratorio#cuenta"><b>Cuenta atrás</b><span>Fase en la que estás</span></a>
-        </div>
       </div>
 
       <!-- CALENDARIO -->
-      <div class="dash-panel" id="dp-graficos" role="tabpanel" aria-labelledby="dt-graficos" hidden></div>
       <div class="dash-panel" id="dp-calendario" role="tabpanel" aria-labelledby="dt-calendario" hidden>
         <p class="cx-nota">Tus carreras también salen en tu <a href="entrenos#cal">calendario de Entrenos</a>, junto a tus entrenos y con tus fases de entrenamiento día a día. Puedes añadirlas y cambiarlas desde ahí.</p>
         <div class="cal-wrap">
@@ -307,8 +295,7 @@ tg.addEventListener("click", () => { const o = tg.getAttribute("aria-expanded") 
   <script src="nado.js?v=1"></script>
   <script src="analisis.js?v=10"></script>
   <script src="revision.js?v=2"></script>
-  <script src="graficos.js?v=7"></script>
-  <script src="mi-cuenta.js?v=41"></script>
+  <script src="mi-cuenta.js?v=42"></script>
   <script src="correo.js?v=1"></script>
   <script src="opiniones.js?v=1"></script>
   <script src="fx.js" defer></script>

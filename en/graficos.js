@@ -6,9 +6,8 @@
   const LIBRES = ["sem", "6s"];
   let D = null, per = "6s", pro = false, cargando = null, semOff = 0;
 
-  const candado = (titulo, txt) => `<div class="gr-lock"><span class="gr-lock-b">LAB PRO</span><b>${titulo}</b><p>${txt}</p><a class="button button-orange" href="pro#precios">Unlock with LAB PRO <span>→</span></a></div>`;
-  function tarjeta(id, eyebrow, titulo, desc, bloqueada, lockTxt) {
-    return `<article class="gr-card${bloqueada ? " gr-pro" : ""}"><p class="eyebrow"><span class="dot"></span>${eyebrow}</p><h3>${titulo}</h3><p class="gr-desc">${desc}</p><div class="gr-wrap"><div id="${id}" class="gr-plot"></div>${bloqueada ? candado(titulo, lockTxt) : ""}</div></article>`;
+  function tarjeta(id, eyebrow, titulo, desc) {
+    return `<article class="gr-card"><p class="eyebrow"><span class="dot"></span>${eyebrow}</p><h3>${titulo}</h3><p class="gr-desc">${desc}</p><div class="gr-wrap"><div id="${id}" class="gr-plot"></div></div></article>`;
   }
 
   async function montar() {
@@ -57,9 +56,9 @@
         <div><b class="o">${a.n0(tss)}</b><small>of load${plan.length ? ` · ${hechos} of ${plan.length} from the plan` : ""}</small></div>
       </div>
       <div class="gr-grid">
-        ${tarjeta("gr-dias", "VOLUME", "Hours per day", "What you trained each day of the week, by sport.", false)}
-        ${tarjeta("gr-cargad", "LOAD", "Load per day", "The load (TSS) of each day.", false)}
-        ${tarjeta("gr-pmcs", "FITNESS AND FATIGUE", "Fitness and fatigue this week", "How your fitness and fatigue change day by day.", false)}
+        ${tarjeta("gr-dias", "VOLUME", "Hours per day", "What you trained each day of the week, by sport.")}
+        ${tarjeta("gr-cargad", "LOAD", "Load per day", "The load (TSS) of each day.")}
+        ${tarjeta("gr-pmcs", "FITNESS AND FATIGUE", "Fitness and fatigue this week", "How your fitness and fatigue change day by day.")}
         <article class="gr-card"><p class="eyebrow">WORKOUTS</p><h3>What you did</h3><ul class="gr-lista">${S.length ? S.map(s => `<li><span>${df(s.f).toLocaleDateString("en-GB", { weekday: "short", day: "numeric" })}</span><b>${a.esc(a.tipoNombre(s))}</b><small><i style="background:${a.COL[s.t]}"></i>${a.hm(s.h)}${s.km ? " · " + (s.t === "swim" ? a.n0(s.km * 1000) + " m" : a.n1(s.km) + " km") : ""}${s.hr ? " · " + a.n0(s.hr) + " bpm" : ""}</small></li>`).join("") : `<li class="gr-vacio">No saved workouts this week.</li>`}</ul></article>
       </div>`}`;
     if (bloq) return;
@@ -92,13 +91,12 @@
       </div>
       <div class="gr-rep">${porDep.map(([k, h]) => `<span><i style="background:${a.COL[k]}"></i>${a.DEP[k]} <b>${Math.round(h / horas * 100)} %</b> · ${a.hm(h)}</span>`).join("")}</div>
       <div class="gr-grid">
-        ${tarjeta("gr-horas", "VOLUME", "Hours per week", "Training time each week, by sport.", false)}
-        ${tarjeta("gr-pmc", "FITNESS AND FATIGUE", "Fitness, fatigue and form", "Fitness (42 days) rises slowly; fatigue (7 days) comes and goes. Form is the difference.", false)}
-        ${tarjeta("gr-carga", "LOAD", "Weekly load", "The sum of the load (TSS) of each week. Jumps of more than 30% usually take their toll.", !pro, "See whether your load is rising at a healthy rate, week by week.")}
-        ${tarjeta("gr-ef", "AEROBIC ENGINE", "Running efficiency", "Metres per minute for every heartbeat: if it rises, you run faster for the same effort.", !pro, "Check whether your aerobic engine improves over time.")}
-        ${tarjeta("gr-cumple", "COMPLIANCE", "Planned workouts done", "Of the workouts you put in your calendar, how many you did each week.", !pro, "See week by week how much of your plan you complete.")}
+        ${tarjeta("gr-horas", "VOLUME", "Hours per week", "Training time each week, by sport.")}
+        ${tarjeta("gr-pmc", "FITNESS AND FATIGUE", "Fitness, fatigue and form", "Fitness (42 days) rises slowly; fatigue (7 days) comes and goes. Form is the difference.")}
+        ${pro ? `${tarjeta("gr-carga", "LOAD", "Weekly load", "The sum of the load (TSS) of each week. Jumps of more than 30% usually take their toll.")}
+        ${tarjeta("gr-ef", "AEROBIC ENGINE", "Running efficiency", "Metres per minute for every heartbeat: if it rises, you run faster for the same effort.")}
+        ${tarjeta("gr-cumple", "COMPLIANCE", "Planned workouts done", "Of the workouts you put in your calendar, how many you did each week.")}` : `<article class="gr-card gr-mas"><p class="eyebrow">LAB PRO</p><h3>Three more charts</h3><ul><li><b>Weekly load:</b> whether you build at a healthy rate</li><li><b>Efficiency:</b> whether your engine improves</li><li><b>Plan:</b> how many workouts you complete</li></ul><p class="gr-desc">Plus your full history. With the free account you see your last 6 weeks.</p><a class="button button-orange" href="pro#precios">See LAB PRO <span>→</span></a></article>`}
       </div>
-      ${pro ? "" : `<p class="gr-free">With the free account you see your <b>last 6 weeks</b>. <a href="pro">LAB PRO</a> gives you your whole history and the load, efficiency and compliance charts.</p>`}
       <p class="gr-nota">${S.some(s => s.est) ? "Some workouts had no load (TSS): I estimated it from your heart rate, pace or power. " : ""}Sources: ${[...new Set(S.map(s => s.src === "garmin" ? "Garmin" : "your files and Intervals.icu"))].join(" and ")}.</p>`;
 
     a.barras($("gr-horas"), W, a.ORDEN, { titulo: "Hours per week by sport", val: (w, k) => w.h[k], fmt: v => a.hm(v), fmtEje: v => v === 0 ? "0" : v < 1 ? Math.round(v * 60) + " min" : (Number.isInteger(v) ? v : String(v).replace(".", ".")) + " h" });
@@ -107,6 +105,7 @@
       { nombre: "Fatigue", color: "#9a968f", datos: P.map(d => ({ f: d.f, y: d.atl })) },
     ], { titulo: "Fitness and fatigue", fmt: v => a.n0(v) });
     $("gr-pmc").insertAdjacentHTML("beforeend", `<p class="gr-ley"><span><i style="background:#ff5b1f"></i>Fitness <b>${a.n0(ult.ctl)}</b></span><span><i style="background:#9a968f"></i>Fatigue <b>${a.n0(ult.atl)}</b></span><span>Form <b>${ult.tsb > 0 ? "+" : ""}${a.n0(ult.tsb)}</b></span></p>`);
+    if (!pro) return;
     a.barras($("gr-carga"), W, ["tss"], { titulo: "Weekly load", color: () => "#ff5b1f", fmt: v => a.n0(v) });
     const efs = W.map(w => { const r = D.S.filter(s => s.f >= a.masDias(w.l, -21) && s.f < a.masDias(w.l, 7)).map(a.ef).filter(Boolean); return { f: w.l, y: r.length ? r.reduce((x, y) => x + y, 0) / r.length * 100 : null }; });
     if (efs.filter(e => e.y != null).length >= 2) a.lineas($("gr-ef"), [{ nombre: "Efficiency", color: "#ff5b1f", datos: efs }], { titulo: "Running efficiency", cero: false, fmt: v => a.n1(v, 1) });

@@ -125,12 +125,12 @@
   }
   function formaCard(P) {
     const box = $("hoy-for"), L = P.slice(-42);
-    if (L.length < 7) { box.innerHTML = `<p class="k">TU FORMA</p><p class="ent-d">Con una semana de entrenos verás aquí tu forma y tu fatiga.</p><a class="b2" href="mi-cuenta#graficos">Ver mi progreso →</a>`; return; }
+    if (L.length < 7) { box.innerHTML = `<p class="k">TU FORMA</p><p class="ent-d">Con una semana de entrenos verás aquí tu forma y tu fatiga.</p><a class="b2" href="progreso">Ver mi progreso →</a>`; return; }
     const W = 600, H = 120, vs = L.flatMap(x => [x.ctl, x.atl]), mx = Math.max(...vs) * 1.05 || 1, mn = Math.max(0, Math.min(...vs) * .85), X = i => i / (L.length - 1) * W, Y = v => H - (v - mn) / ((mx - mn) || 1) * (H - 8) - 4;
     const linea = k => L.map((x, i) => `${i ? "L" : "M"}${X(i).toFixed(1)} ${Y(x[k]).toFixed(1)}`).join(" "), u = L[L.length - 1];
     box.innerHTML = `<p class="k">TU FORMA · ÚLTIMAS 6 SEMANAS</p><div class="leg"><span><i style="background:#ff5b1f"></i>Forma ${Math.round(u.ctl)}</span><span><i style="background:#9a968f"></i>Fatiga ${Math.round(u.atl)}</span><span>Frescura <b>${u.tsb > 0 ? "+" : ""}${Math.round(u.tsb)}</b></span></div>
       <svg class="spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Forma y fatiga de las últimas 6 semanas"><path d="${linea("atl")}" fill="none" stroke="#9a968f" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="${linea("ctl")}" fill="none" stroke="#ff5b1f" stroke-width="3" vector-effect="non-scaling-stroke"/></svg>
-      <div class="row" style="margin-top:10px"><a class="b2" href="mi-cuenta#graficos">Ver mi progreso →</a></div>`;
+      <div class="row" style="margin-top:10px"><a class="b2" href="progreso">Ver mi progreso →</a></div>`;
   }
 
   /* «Hoy no puedo»: pasa el entreno al siguiente día libre (en la web y en el reloj) */

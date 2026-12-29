@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="style.css?v=8">
   <link rel="stylesheet" href="lab.css?v=25">
   <link rel="stylesheet" href="app.css?v=7">
-  <script>window.__h0=location.hash.slice(1);if(matchMedia("(max-width:820px)").matches)document.documentElement.classList.add("app");try{if(location.hash==="#cal"&&Object.keys(localStorage).some(k=>/^sb-.+-auth-token$/.test(k)))document.documentElement.classList.add("ver-cal")}catch(e){}</script>
+  <script>window.__h0=location.hash.slice(1);if(matchMedia("(max-width:820px)").matches)document.documentElement.classList.add("app");try{if(Object.keys(localStorage).some(k=>/^sb-.+-auth-token$/.test(k))){document.documentElement.classList.add("con-cuenta");if(location.hash==="#cal")document.documentElement.classList.add("ver-cal")}}catch(e){}</script>
   <link rel="stylesheet" href="diseno.css?v=16">
   <link rel="stylesheet" href="detalle.css?v=2">
   <link rel="stylesheet" href="plan.css?v=2">
@@ -219,7 +219,8 @@
       .ed-cal-t{display:none;font:800 clamp(2.2rem,5vw,3.6rem)/.95 var(--font-head);font-stretch:118%;text-transform:uppercase;margin:0 0 24px}
       .ver-cal .ed-cal-t{display:block}
       .ver-cal .lab-top .section-heading,.ver-cal .ed-tabs,.ver-cal #pane-planes{display:none}
-      .app.ver-cal .lab-top{padding-top:16px}
+      .app.con-cuenta .lab-top{padding-top:16px}.app.con-cuenta .ed-tabs{position:static}.app.con-cuenta .lab-top .section-heading{display:none}
+      .ed-iv>summary{display:flex;align-items:center;gap:12px;cursor:pointer;list-style:none}.ed-iv>summary::-webkit-details-marker{display:none}.ed-iv>summary h2{flex:1;margin:0}.ed-iv>summary::after{content:"+";color:var(--orange);font-size:1.6rem;line-height:1}.ed-iv[open]>summary{margin-bottom:14px}.ed-iv[open]>summary::after{content:"−"}
       .app.ver-cal .ed-cal-t{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
     
       .an{margin-top:10px;border-top:1px solid rgba(255,255,255,.08);padding-top:8px}
@@ -407,7 +408,7 @@
         <div class="ed-reloj">
           <div class="ed-card" id="ed-garmin" hidden>
             <h2>GARMIN CONNECT</h2>
-            <div id="ed-g-on" hidden><p style="margin:0">Your Garmin account is connected. Workouts go straight to your Garmin Connect calendar and from there to your watch. When you do them, the activity comes back here and to your report on its own.</p><p class="ed-help" id="ed-g-sinact" hidden>To get your activities back, disconnect and reconnect Garmin and leave this ticked: <b>share activities</b>.</p><div class="ed-g-extra">
+            <div id="ed-g-on" hidden><p style="margin:0">Your Garmin is connected: your workouts go to your watch and what you do comes back here on its own.</p><p class="ed-help" id="ed-g-sinact" hidden>To get your activities back, disconnect and reconnect Garmin and leave this ticked: <b>share activities</b>.</p><div class="ed-g-extra">
               <label class="ed-g-gps"><input type="checkbox" id="ed-g-gps"><span><b>Save my GPS routes</b><small>To see the map of each workout. The first and last 200 m are hidden on the map and on the share image.</small></span></label>
               <div class="ed-g-rec"><button type="button" class="ed-mini" id="ed-g-recuperar">Recover my activities</button><small>Missing a workout? Garmin sends again the ones from the last 2 weeks.</small></div>
               <p class="ed-help" id="ed-g-sinhist" hidden>To recover older activities, Garmin needs the <b>historical data</b> permission. Disconnect Garmin, connect it again and leave every box ticked.</p>
@@ -417,17 +418,17 @@
             <p class="ed-msg" id="ed-g-msg" aria-live="polite"></p>
           </div>
           <div class="ed-card" id="ed-agenda" hidden></div>
-          <div class="ed-card">
+          <details class="ed-card ed-iv" id="ed-iv"><summary><h2>OTHER WATCHES</h2></summary>
+            <p class="ed-para" style="margin-top:0">Coros, Suunto, Wahoo and Apple Watch connect through Intervals.icu, which is free.</p>
             <div id="ed-conectado" hidden><p style="margin:0">Connected to Intervals.icu as <b id="ed-quien">your account</b>.</p><button type="button" class="text-link" id="ed-desconectar" style="background:none;border:0;padding:0;margin-top:8px;cursor:pointer">Disconnect</button></div>
             <div id="ed-conectar">
-              <h2>CONNECT INTERVALS.ICU</h2>
               <label class="ed-k">Your API key<input id="ed-clave" type="password" autocomplete="off" placeholder="Paste your key here"></label>
               <button type="button" class="button button-outline" id="ed-guardar-clave" style="margin-top:10px">Connect</button>
               <p class="ed-msg" id="ed-clave-msg" aria-live="polite"></p>
               <div class="ed-help">The key is saved only in this browser. You'll find it in Intervals.icu → <b>Settings</b> → <b>Developer Settings</b> → <b>API Key</b>.</div>
             </div>
             <div class="ed-help"><b>To get it to the watch:</b><ol><li>Connect your Garmin (or Coros, Suunto, Wahoo) in Intervals.icu → Settings.</li><li>Turn on the option to upload planned workouts to the watch.</li><li>Sync your watch: the workout appears in that day's calendar.</li></ol></div>
-          </div>
+          </details>
         </div>
       </div>
     </div></section>
@@ -457,7 +458,7 @@
   <script src="en/analisis.js?v=10"></script>
   <script src="en/compartir.js?v=4"></script>
   <script src="en/correo.js?v=1"></script>
-  <script src="en/editor.js?v=31"></script>
+  <script src="en/editor.js?v=32"></script>
   <script src="en/grupo.js?v=1"></script>
   <script src="en/intervals.js?v=1"></script>
   <script src="en/plan-motor.js?v=1"></script>
