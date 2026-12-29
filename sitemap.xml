@@ -140,6 +140,16 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://www.endurace-lab.com/en/fuerza"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.endurace-lab.com/fuerza"/>
   </url>
+  <url><loc>https://www.endurace-lab.com/grupo</loc><lastmod>2026-12-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.endurace-lab.com/grupo"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.endurace-lab.com/en/grupo"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.endurace-lab.com/grupo"/>
+  </url>
+  <url><loc>https://www.endurace-lab.com/en/grupo</loc><lastmod>2026-12-29</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.endurace-lab.com/grupo"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.endurace-lab.com/en/grupo"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.endurace-lab.com/grupo"/>
+  </url>
   <url><loc>https://www.endurace-lab.com/laboratorio</loc><lastmod>2026-12-29</lastmod>
     <xhtml:link rel="alternate" hreflang="es" href="https://www.endurace-lab.com/laboratorio"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.endurace-lab.com/en/laboratorio"/>
@@ -340,6 +350,7 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://www.endurace-lab.com/en/blog/zonas-pulso-garmin"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.endurace-lab.com/blog/zonas-pulso-garmin"/>
   </url>
+  <url><loc>https://www.endurace-lab.com/carreras/10k-valencia</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://www.endurace-lab.com/carreras/behobia-san-sebastian</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://www.endurace-lab.com/carreras/</loc><lastmod>2026-12-29</lastmod></url>
   <url><loc>https://www.endurace-lab.com/carreras/maraton-barcelona</loc><lastmod>2026-12-29</lastmod></url>

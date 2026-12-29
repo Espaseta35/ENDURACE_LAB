@@ -14,6 +14,8 @@
 .cr-page .big-value{margin-bottom:10px}
 .cr-page .big-value input{max-width:7.2ch}
 .cr-hora{max-width:200px}
+.cr-caj{font-size:1.15rem;padding:6px 26px 10px 0;text-overflow:ellipsis;cursor:pointer}.cr-caj option{background:var(--panel2);color:var(--white)}
+.cr-caj + .ctl-label{margin-top:22px}
 .cr-page .ctl-nota{min-height:1.2em;margin:10px 0 0;font-size:.84rem;color:#ffb48f}
 .cr-page .result-cards.three .rcard b{font-size:clamp(1.7rem,2.6vw,2.3rem)}
 .cr-vistas{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;margin:26px 0 12px}
@@ -75,6 +77,8 @@
 .cr-page .seo-text td:last-child{font:600 1rem var(--font-body)}
 .cr-page .seo-text .tarde td{color:#6d6b67}
 .cr-page .seo-text .reco td:first-child{color:var(--orange);font-weight:700}
+.cr-page .seo-text .cr-cajones{min-width:0}.cr-page .seo-text .cr-cajones th,.cr-page .seo-text .cr-cajones td{padding-top:8px;padding-bottom:8px}
+.cr-page .seo-text .cr-cajones .reco td{color:var(--orange);font-weight:700}
 .cr-av{columns:2;column-gap:34px;list-style:none;padding:0!important}
 .cr-av li{break-inside:avoid;margin:0!important;padding:7px 0;border-bottom:1px solid var(--line);font-size:.92rem;line-height:1.45!important}
 .cr-av b{display:inline-block;min-width:4.6em;color:var(--white)}
@@ -83,6 +87,8 @@
 .cr-chips a{display:block;padding:9px 15px;border-radius:999px;box-shadow:inset 0 0 0 1px var(--line2);color:var(--white)!important;text-decoration:none;font-size:.9rem;line-height:1.3}
 .cr-chips a:hover{box-shadow:inset 0 0 0 1px var(--orange)}
 .cr-page .more-tool b{text-transform:none;font-size:1.15rem;padding-right:4px}
+
+.cr-page [data-antes]{margin-top:46px}
 
 /* Índice */
 .cr-lista{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:10px}

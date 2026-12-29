@@ -14,4 +14,4 @@
 .di-nota{margin:22px 0 0;color:var(--muted);font-size:.86rem;max-width:66ch}.di-nada{color:var(--muted)}.di-nada button{background:none;border:0;cursor:pointer}
 .di-vacio{padding:clamp(24px,4vw,40px);border:1px dashed var(--line2);border-radius:20px;max-width:720px}.di-vacio h2{margin:0 0 10px;font-size:1.5rem;letter-spacing:-.01em}.di-vacio p{margin:0 0 20px;color:#c9c6c0;line-height:1.6}
 .di-coach{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px;padding:clamp(24px,4vw,36px);border:1px solid var(--line);border-radius:20px;background:linear-gradient(120deg,rgba(255,91,31,.12),transparent 60%),var(--panel)}
-.di-coach h2{margin:0 0 8px;font-size:1.5rem;letter-spacing:-.01em}.di-coach p{margin:0;color:#c9c6c0;max-width:56ch;line-height:1.6}
+.di-coach+.di-coach{margin-top:14px;background:none}.di-coach h2{margin:0 0 8px;font-size:1.5rem;letter-spacing:-.01em}.di-coach p{margin:0;color:#c9c6c0;max-width:56ch;line-height:1.6}

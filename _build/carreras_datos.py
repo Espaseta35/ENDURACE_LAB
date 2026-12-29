@@ -12,12 +12,46 @@ Campos:  d fecha · h hora de salida (la primera oleada) · hq aviso junto a la 
   limite, perfil, dorsales: (texto grande, texto pequeño) de las tarjetas
   av: avituallamientos [(km, qué hay)] · av_de: año del dato (None = el de esta edición)
   tramos: [(km inicial, km final, título, consejo)] · clima: (mes, mínima, máxima, días de lluvia, estación) de AEMET, 1981-2010
+Opcionales:  cajones: [(número, marca desde, marca hasta, hora de salida)] → la calculadora pone sola la hora según tu tiempo
+  h_ev hora que va a Google si no es h · h_txt y sal: cómo se dice la hora · cuando, desc, tit, cta: textos propios de esa carrera
+  ultimas: (título, html) para cuando ya no da tiempo a preparar la carrera (sustituye a «Cuándo empezar»; bórralo al poner la fecha
+  nueva) · faqs: preguntas de más · av_meta: qué dan en la meta · visto: día en que se comprobó, si no es el general
 Las alturas (carreras_perfiles.json) salen del modelo del terreno del IGN, cada 250 m, sobre el recorrido oficial."""
 
 VISTO = "28 de diciembre de 2026"
 AEMET = "https://www.aemet.es/es/serviciosclimaticos/datosclimatologicos/valoresclimatologicos"
 
 CARRERAS = [
+ dict(slug="10k-valencia", n="10K de Valencia", art="el", corto="10K de Valencia", of="10K Valencia Ibercaja by Kiprun", ciudad="Valencia", region="Comunidad Valenciana",
+  km=10, dist="10k", d="2027-01-10", h="09:38", h_ev="09:25", h_txt="9:38 a 10:20", tz="+01:00", hok=True, visto="29 de diciembre de 2026",
+  sal="entre las 9:38 y las 10:20, según tu cajón", hq="La élite sale antes: a las 9:25 las mujeres y a las 9:37 los hombres.",
+  cuando="Las salidas van de las 9:38 a las 10:20, según tu cajón, desde el paseo de la Alameda, a la altura del puente de las Flores. La meta está en el mismo sitio. La élite sale antes: a las 9:25 las mujeres y a las 9:37 los hombres.",
+  tit="10K de Valencia 2027: cajones, hora de salida y ritmos",
+  desc="El 10K de Valencia 2027 es el 10 de enero. Mira a qué hora sale tu cajón, tu ritmo en cada km, el recorrido y qué hacer los días que quedan.",
+  salida="el paseo de la Alameda, a la altura del puente de las Flores", meta="el mismo sitio", web="https://10kvalencia.com/", web_n="10kvalencia.com", organiza="C. Atletismo 10K Valencia",
+  limite=("1 h 20", "desde tu salida"), perfil=("Llano", "10 m del punto más bajo al más alto"), dorsales=("Agotados", "16.000 plazas"),
+  intro="Llano, por avenidas anchas y con 14 salidas distintas según tu marca. Pon tu tiempo y verás a qué hora sale tu cajón, tu ritmo en cada kilómetro y a qué hora llegas a meta.",
+  clave=("El primer kilómetro decide más que el último", "En tu cajón sale mucha gente de tu misma marca, el suelo es llano y del km 1 al 3 baja un poco. Así es muy fácil ir 10 o 15 segundos más rápido de la cuenta sin notarlo, y en un 10K eso se paga a partir del 6, justo donde el terreno sube unos metros. El primer kilómetro, como mucho 5 segundos más rápido que tu ritmo."),
+  tramos=[(0, 3, "La Alameda y la avenida de Francia", "Sales por el paseo de la Alameda y sigues por la avenida de Francia hasta el giro. Es recto, ancho y acaba un poco cuesta abajo: mira el reloj en el primer kilómetro y no te dejes llevar."),
+          (3, 5, "El puente de l’Assut de l’Or", "Cruzas el puente, que es un repecho corto, y vuelves por la Ciudad de las Artes y las Ciencias. Si pierdes un par de segundos al subir, no los persigas."),
+          (5, 7, "Junto al río hasta la Trinidad", "El agua está nada más pasar el km 5. Después viene una recta larga que sube unos 6 metros en total: casi no se ve, pero coincide con la parte más dura de un 10K. Mantén el esfuerzo."),
+          (7, 9, "Blasco Ibáñez y Mestalla", "Cruzado el puente de la Trinidad, vuelves por la avenida de Blasco Ibáñez y giras en Mestalla. Quedan menos de tres kilómetros y el terreno ya no sube: es el sitio para adelantar."),
+          (9, 10, "Avenida de Aragón y la Alameda", "Bajas por Aragón y entras en la Alameda, con la meta al final de la recta. Todo lo que te quede, aquí.")],
+  av=[(5, "agua")], av_de=None, av_meta="agua y Aquarius",
+  av_nota="En un 10K no suele hacer falta comer nada: basta con llegar bien desayunado, con lo de siempre y unas 3 horas antes.",
+  liebres=None, recorrido_de=None, clima=("enero", 7.1, 16.4, 4.4, "Valencia"),
+  cajones=[(1, "30:30", "31:59", "09:38"), (2, "32:00", "33:59", "09:39"), (3, "34:00", "35:59", "09:40"), (4, "36:00", "37:59", "09:42"), (5, "38:00", "39:59", "09:44"), (6, "40:00", "42:59", "09:47"), (7, "43:00", "44:59", "09:51"),
+           (8, "45:00", "47:30", "09:55"), (9, "47:31", "50:00", "09:59"), (10, "50:01", "52:30", "10:03"), (11, "52:31", "55:00", "10:07"), (12, "55:01", "57:30", "10:11"), (13, "57:31", "59:59", "10:15"), (14, "60:00", None, "10:20")],
+  cta=("LLEGA CON<br><span>PIERNAS FRESCAS</span>", "Los entrenos que te quedan hasta el 10 de enero, con tus ritmos y en tu Garmin, Coros, Suunto o Wahoo. Gratis."),
+  ultimas=("Los días que quedan", """<p>En dos semanas ya casi no se gana forma, pero sí se puede llegar cansado. Lo que mejor funciona es correr menos sin perder el ritmo:</p>
+        <ul><li><strong>Hasta el 3 de enero:</strong> tu semana normal, sin subir. Un día con algo de ritmo, un rodaje suave y una tirada larga de hora y cuarto como mucho.</li><li><strong>Del 4 al 8:</strong> corre más o menos la mitad de lo habitual. Un solo día con ritmo, el martes o el miércoles: 2 o 3 × 1 km a tu ritmo de 10K, trotando entre medias.</li><li><strong>El sábado 9:</strong> descansa, o corre 20 minutos muy suaves con 4 aceleraciones cortas.</li><li><strong>El domingo:</strong> calienta de 10 a 15 minutos y entra en tu cajón con tiempo. Se abren a las 9:15.</li></ul>
+        <p>Pon tus días y tu marca y estos entrenos salen con tus ritmos. Son dos semanas, así que te los llevas gratis, también al reloj.</p>"""),
+  faqs=[("¿A qué hora sale mi cajón?", "Depende de la marca que pusiste al inscribirte: del cajón 1 (de 30:30 a 31:59), a las 9:38, al 14 (más de 60 minutos), a las 10:20. El número de tu cajón está en el dorsal, y en esta página tienes la hora de todos."),
+        ("¿Puedo salir en otro cajón?", "En uno posterior, sí. En uno anterior, no: el chip va ligado a tu salida y la organización puede anular tu marca. En la Feria de la Carrera tampoco se cambian.")],
+  dorsal_txt="Los 16.000 dorsales están agotados. Si alguien te cede el suyo, el cambio de titular se hace en la Feria de la Carrera y cuesta 5 euros.",
+  dia=["El dorsal se recoge en Feria Valencia (pabellón 6 bis, entrada por el Foro Norte) el viernes 8 y el sábado 9 de enero, de 9:00 a 21:00, con tu DNI. El domingo solo se lo dan a quien viene de fuera de Valencia y lo justifica, hasta una hora antes de la primera salida.",
+       "El guardarropa abre a las 7:30, junto a la salida. Lleva el adhesivo que te dan con el dorsal.", "Para llegar, lo más cómodo es el metro: líneas 3 y 5, parada Alameda."]),
+
  dict(slug="media-maraton-barcelona", n="Media maratón de Barcelona", art="la", corto="Media de Barcelona", of="Hyundai Mitja Marató Barcelona", ciudad="Barcelona", region="Cataluña",
   km=21.0975, dist="media", d="2027-02-14", h="08:30", tz="+01:00", hok=True,
   salida="el passeig de Picasso", meta="el passeig de Pujades", web="https://www.mitjamarato.barcelona/es/", web_n="mitjamarato.barcelona", organiza="Institut Barcelona Esports (Ajuntament de Barcelona)",

@@ -175,6 +175,10 @@
       .ed-help{font-size:.84rem;color:var(--muted);margin:10px 0 0}.ed-help a{color:var(--orange)}
       .ed-help ol{padding-left:18px;margin:8px 0 0}
       .ed-side{position:sticky;top:96px}
+      .ed-grupo-c{margin-top:14px;padding:16px;border-radius:14px;background:var(--panel2);display:grid;gap:10px}
+      .ed-grupo-c[hidden]{display:none}.ed-grupo-c p{margin:0;font-size:.88rem;line-height:1.55;color:#bdb9b2}.ed-grupo-c p:empty{display:none}
+      .ed-grupo-c .ed-top{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:10px;margin:0}.ed-grupo-c .ed-top input{min-width:0;width:100%;color-scheme:dark}
+      .ed-grupo-c .button{width:100%}.ed-grupo-c .text-link{justify-self:start}
       @media(max-width:900px){.ed-wrap{grid-template-columns:minmax(0,1fr)}.ed-side{position:static}.ed-top{grid-template-columns:1fr}}
       .app .ed-card,.app .ed-step,.app .ed-rep{border-radius:14px}
       .ed-page button.button-orange{background:var(--orange);color:#111}
@@ -370,6 +374,16 @@
             <button type="button" class="button button-orange" id="ed-enviar" style="width:100%;margin-top:10px">Enviar a mi reloj ↗</button>
             <p class="ed-msg" id="ed-msg" aria-live="polite"></p>
             <a class="button button-outline ed-rodillo" id="ed-rodillo" href="rodillo?e=editor" style="width:100%;margin-top:10px" hidden>Hacerlo ahora en el rodillo</a>
+            <button type="button" class="button button-outline" id="ed-grupo" aria-expanded="false" aria-controls="ed-grupo-c" style="width:100%;margin-top:10px">Mandarlo a mi grupo</button>
+            <div class="ed-grupo-c" id="ed-grupo-c" hidden>
+              <p>Cada persona abre el enlace, pone su 10K y ve a cuánto le toca cada serie. No hace falta cuenta.</p>
+              <div class="ed-top"><label>Hora<input id="ed-gr-hora" type="time"></label><label>Sitio<input id="ed-gr-sitio" maxlength="80" autocomplete="off" placeholder="Pista de atletismo"></label></div>
+              <p id="ed-gr-aviso"></p>
+              <button type="button" class="button button-orange" id="ed-gr-enviar">Mandar por WhatsApp ↗</button>
+              <button type="button" class="button button-outline" id="ed-gr-copiar">Copiar el enlace</button>
+              <p class="ed-msg" id="ed-gr-msg" role="status"></p>
+              <a class="text-link" id="ed-gr-ver" href="grupo" target="_blank" rel="noopener">Ver cómo les sale <span>↗</span></a>
+            </div>
           </div>
           </div>
         </div>
@@ -427,10 +441,11 @@
   <script src="cuenta.js?v=21"></script>
   <script src="garmin.js?v=10"></script>
   <script src="agenda.js?v=2"></script>
-  <script src="analisis.js?v=7"></script>
+  <script src="analisis.js?v=8"></script>
   <script src="compartir.js?v=3"></script>
   <script src="correo.js?v=1"></script>
-  <script src="editor.js?v=28"></script>
+  <script src="editor.js?v=29"></script>
+  <script src="grupo.js?v=1"></script>
   <script src="intervals.js?v=1"></script>
   <script src="plan-motor.js?v=1"></script>
   <script src="plan.js?v=3"></script>

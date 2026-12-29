@@ -201,7 +201,13 @@
     $("#acc-empty").hidden = estado.lista.length > 0;
     pintarAvatar(); rellenarFormulario(); calendario();
     pintarTendencia(estado.lista); pintarLista(estado.lista); tarjetas(); pro();
-    trasPagar();
+    trasPagar(); revisar();
+  }
+  /* «¿Te mienten tus datos?»: tus ajustes contra tus entrenos. Se mira aparte, sin frenar el panel */
+  async function revisar() {
+    const box = $("#d-rev"); if (!box || !window.Revision || !window.Analisis) return;
+    try { const D = await Analisis.cargar(180); if (D) await Revision.pinta(box, D, { bien: true, alCambiar: d => { estado.d = d; cabecera(); rellenarFormulario(); tarjetas(); } }); }
+    catch (e) { console.warn("revision", e); box.hidden = true; }
   }
 
   function cabecera() {
@@ -508,11 +514,16 @@
     btn.disabled = true; msg.textContent = "Guardando…";
     try {
       await C.guardarDatos(d);
+      /* Lo que cambias aquí manda también en el editor, el plan y el rodillo de este aparato */
+      [["m10k", "endurace-editor-ref-Run", 1], ["nado", "endurace-editor-ref-Swim", 1], ["ftp", "endurace-rodillo-ftp"], ["ftp", "endurace-grupo-ftp"]].forEach(([k, l, siempre]) => {
+        try { if (d[k] && d[k] !== estado.d[k] && (siempre || localStorage.getItem(l))) localStorage.setItem(l, JSON.stringify(d[k])); } catch (e) {} });
       estado.d = d;
       /* Lo importante ya está guardado: lo demás no debe convertir el guardado en «error» */
       try { await asegurarConsentimiento(); } catch (err) { console.warn("consentimiento", err); }
       try { cabecera(); tarjetas(); calendario(); } catch (err) { console.warn("repintar", err); }
-      msg.textContent = "Guardado ✓ Ya puedes usar las calculadoras con tus valores.";
+      const raro = window.Revision && Revision.cuadra(d);
+      msg.textContent = raro ? `Guardado ✓ Pero tu 10K y tu ritmo umbral no cuadran: con un 10K en ${raro.diez}, tu umbral estaría en ${raro.um} /km.` : "Guardado ✓ Ya puedes usar las calculadoras con tus valores.";
+      revisar();
       if (!$("#d-welcome").hidden) { $("#d-welcome").hidden = true; setTimeout(() => { tab("resumen"); scrollTo({ top: 0, behavior: "smooth" }); }, 900); }
     } catch (err) { fallo(err, msg); }
     btn.disabled = false;

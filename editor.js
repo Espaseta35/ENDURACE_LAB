@@ -277,7 +277,7 @@
     const dist = W.dep === "Swim" ? `${Math.round(r.m).toLocaleString("es-ES")} m` : `${(r.m / 1000).toFixed(1).replace(".", ",")} km`;
     enPlan();
     $("#ed-sum").innerHTML = W.pasos.length ? `<span><b>${ft(r.s)}</b>${r.exacto ? "" : " aprox."}</span>${r.m ? `<span><b>${dist}</b>${r.exacto ? "" : " aprox."}</span>` : ""}` : "";
-    store.set("endurace-editor-borrador", W);
+    store.set("endurace-editor-borrador", W); document.dispatchEvent(new Event("endurace-editor"));   /* grupo.js rehace su enlace */
   }
   const en = ruta => { const [i, j] = String(ruta).split(".").map(Number); return j === undefined || isNaN(j) ? W.pasos[i] : W.pasos[i].pasos[j]; };
 
@@ -1025,8 +1025,8 @@
   const puntoReloj = () => { const d = $("#ed-tab-dot"); if (d) d.hidden = !(clave() || G.ok); };
 
   /* Lo que necesita plan.js (el plan hasta la carrera) para usar este mismo motor de sesiones y de envío */
-  function abrirEnEditor(x) { W = { dep: x.dep, tipo: x.tipo, min: x.min, nivel: x.nivel, nombre: x.nombre, fecha: x.fecha, pasos: JSON.parse(JSON.stringify(x.pasos)), propio: false }; refInicial(); calcRitmos(); ab = null; pintar(); verPestana("crear", true); history.replaceState(null, "", "#crear"); }
-  window.EditorLab = { DEP, MR, G, GA, PARA, DEPN, DIAS, SESION, store, ps, esc, mmss, iso, masDias, marca, ritmosDe, chipsRit, sesion, desglose, enviarUna, clave, auth, IV, verPestana, abrirEnEditor, paraRodillo, leerCarreras, guardarCarreras,
+  function abrirEnEditor(x) { W = { dep: x.dep, tipo: x.tipo, min: x.min, nivel: x.nivel, nombre: x.nombre, fecha: x.fecha, pasos: JSON.parse(JSON.stringify(x.pasos)), propio: !!x.propio }; refInicial(); calcRitmos(); ab = null; pintar(); verPestana("crear", true); history.replaceState(null, "", "#crear"); }
+  window.EditorLab = { actual: () => W, DEP, MR, G, GA, PARA, DEPN, DIAS, SESION, store, ps, esc, mmss, iso, masDias, marca, ritmosDe, chipsRit, sesion, desglose, enviarUna, clave, auth, IV, verPestana, abrirEnEditor, paraRodillo, leerCarreras, guardarCarreras,
     alCambiarRitmo: d => { if (W.dep === d) { refInicial(); calcRitmos(); } pintarMisRitmos(); pintarPlanLista(); }, calendarioCambiado: () => { CAL.datos = null; } };
 
   /* ---------- Arranque ---------- */

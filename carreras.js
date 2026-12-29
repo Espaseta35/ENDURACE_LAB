@@ -6,6 +6,7 @@
   const $ = (s, b = document) => b.querySelector(s), $$ = (s, b = document) => [...b.querySelectorAll(s)];
   const p2 = n => String(n).padStart(2, "0"), coma = (x, d = 1) => x.toFixed(d).replace(".", ",");
   const ft = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (h ? `${h}:${p2(m)}` : m) + ":" + p2(s % 60); };
+  const fc = s => s >= 3600 ? ft(s).replace(/:00$/, "") : ft(s);   /* 3:45:00 → 3:45, y 45:00 se queda igual */
   const Mide = (e, p) => { if (window.Medir) Medir(e, p); };
 
   /* ---------- Cuenta atrás (también en el índice) ---------- */
@@ -19,7 +20,7 @@
 
   const caja = $("#cr-datos"); if (!caja) return;
   const C = JSON.parse(caja.textContent), KM = C.km, F = C.f, PASO = .25;
-  if (dias(C.d) < 0) { const a = $("#cr-pasada"); if (a) a.hidden = false; $$("[data-plan]").forEach(a => { a.href = a.href.replace(/&dia=[^&#]*/, "").replace(/&nombre=[^&#]*/, ""); if (a.dataset.plan) a.firstChild.textContent = "Haz tu plan "; }); }
+  if (dias(C.d) < 0) { const a = $("#cr-pasada"); if (a) a.hidden = false; $$("[data-antes]").forEach(x => x.remove()); $$("[data-plan]").forEach(a => { a.href = a.href.replace(/&dia=[^&#]*/, "").replace(/&nombre=[^&#]*/, ""); if (a.dataset.plan) a.firstChild.textContent = "Haz tu plan "; }); }
 
   /* ---------- Las cuentas ---------- */
   const N = F ? F.map((_, i) => i * PASO).concat(KM) : [0, KM], A = F ? F.concat(C.fin) : [0, 0], G = [0];
@@ -37,10 +38,14 @@
   const lee = v => { const p = String(v || "").trim().replace(/[-.h ’']+/g, ":").replace(/:+$/, "").split(":").map(Number); if (!p.length || p.some(n => !Number.isFinite(n))) return 0;
     return p.length === 3 ? p[0] * 3600 + p[1] * 60 + p[2] : p.length === 2 ? (p[0] < 10 ? p[0] * 3600 + p[1] * 60 : p[0] * 60 + p[1]) : p[0] < 10 ? p[0] * 3600 : p[0] * 60; };
   const vale = t => t >= C.min && t <= C.max, QS = new URLSearchParams(location.search), yo = guardado[C.s] || {};
-  const S = { t: C.t, h: C.h, m: F ? "cuestas" : "fijo", v: "5" };
+  /* Carreras con cajones (C.caj: [número, marca máxima en segundos, hora]): la hora sale sola según tu tiempo.
+     S.c = 0 automático · número = cajón elegido a mano · −1 = hora escrita a mano */
+  const CAJ = C.caj, cajon = () => S.c > 0 ? CAJ.find(x => x[0] === S.c) : CAJ.find(x => S.t <= x[1]);
+  const S = { t: C.t, h: C.h, m: F ? "cuestas" : "fijo", v: KM <= 10 ? "km" : "5", c: 0 };
   if (vale(yo.t)) S.t = yo.t; if (/^\d\d:\d\d$/.test(yo.h)) S.h = yo.h; if (["cuestas", "fijo", "neg"].includes(yo.m) && (F ? yo.m !== "neg" : yo.m !== "cuestas")) S.m = yo.m;
   if (vale(lee(QS.get("t")))) S.t = lee(QS.get("t")); if (/^\d{4}$/.test(QS.get("h"))) S.h = QS.get("h").slice(0, 2) + ":" + QS.get("h").slice(2);
-  const guarda = () => { guardado[C.s] = { t: S.t, h: S.h, m: S.m }; try { localStorage.setItem(LS, JSON.stringify(guardado)); } catch (e) {} };
+  if (CAJ) { const x = QS.get("h") ? CAJ.find(y => y[2] === S.h) : null; S.c = QS.get("h") ? (x ? x[0] : -1) : vale(lee(QS.get("t"))) ? 0 : +yo.c || 0; }
+  const guarda = () => { guardado[C.s] = { t: S.t, h: S.h, m: S.m, c: S.c }; try { localStorage.setItem(LS, JSON.stringify(guardado)); } catch (e) {} };
   const salida = () => { const [h, m] = S.h.split(":").map(Number); return (h * 60 + m) * 60; };
   const reloj = s => { const m = Math.round((salida() + s) / 60) % 1440; return `${Math.floor(m / 60)}:${p2(m % 60)}`; };
 
@@ -55,24 +60,26 @@
     }
     $("#cr-tabla").innerHTML = `<table><thead><tr>${cab}</tr></thead><tbody>${filas}</tbody></table>`;
   }
-  const inT = $("#cr-t"), inR = $("#cr-tr"), inH = $("#cr-h"), nota = $("#cr-nota");
+  const inT = $("#cr-t"), inR = $("#cr-tr"), inH = $("#cr-h"), inC = $("#cr-caj"), nota = $("#cr-nota");
   function pinta() {
+    if (CAJ) { const x = S.c < 0 ? null : cajon(); if (x) S.h = x[2]; if (inC) inC.value = x ? x[0] : -1; $$("[data-c]").forEach(f => f.classList.toggle("reco", !!x && +f.dataset.c === x[0])); }
     if (document.activeElement !== inT) inT.value = ft(S.t);
-    inR.value = Math.round(S.t / 60); inR.style.setProperty("--p", (inR.value - inR.min) / (inR.max - inR.min) * 100 + "%"); inR.setAttribute("aria-valuetext", ft(S.t));
+    inR.value = S.t / 60; inR.style.setProperty("--p", (inR.value - inR.min) / (inR.max - inR.min) * 100 + "%"); inR.setAttribute("aria-valuetext", ft(S.t));
     if (document.activeElement !== inH) inH.value = S.h;
     $$("#cr-m button").forEach(b => b.setAttribute("aria-checked", String(b.dataset.m === S.m))); $$("#cr-v button").forEach(b => b.setAttribute("aria-checked", String(b.dataset.v === S.v)));
     $("#cr-r1").textContent = ft(S.t / KM); $("#cr-r2").textContent = ft(paso(C.mitad)); $("#cr-r3").textContent = reloj(S.t);
     $$("[data-a]").forEach(li => { const a = +li.dataset.a, b = +li.dataset.b; $(".cr-r", li).innerHTML = `<b>${ft(ritmo(a, b))}<small> /km</small></b><span>${b === KM ? "meta" : "acabas el tramo"} en ${ft(paso(b))} · ${reloj(paso(b))}</span>`; });
-    $$("[data-obj]").forEach(e => { e.textContent = ft(S.t).replace(/:00$/, ""); });
+    $$("[data-obj]").forEach(e => { e.textContent = fc(S.t); });
     tabla();
   }
   let medido = false;
   const cambia = () => { guarda(); pinta(); if (!medido) { medido = true; Mide("carrera_ritmo", { carrera: C.s }); } };
   inT.addEventListener("input", () => { const t = lee(inT.value); if (vale(t)) { S.t = t; nota.textContent = ""; cambia(); } });
-  inT.addEventListener("change", () => { const t = lee(inT.value); nota.textContent = vale(t) ? "" : `Escribe un tiempo entre ${ft(C.min).slice(0, -3)} y ${ft(C.max).slice(0, -3)}, por ejemplo ${ft(C.t)}.`; });
+  inT.addEventListener("change", () => { const t = lee(inT.value); nota.textContent = vale(t) ? "" : `Escribe un tiempo entre ${fc(C.min)} y ${fc(C.max)}${C.max < 6000 ? " h" : ""}, por ejemplo ${ft(C.t)}.`; });
   inT.addEventListener("blur", pinta); inT.addEventListener("keydown", e => { if (e.key === "Enter") inT.blur(); });
-  inR.addEventListener("input", () => { S.t = inR.value * 60; nota.textContent = ""; cambia(); });
-  inH.addEventListener("input", () => { if (/^\d\d:\d\d$/.test(inH.value)) { S.h = inH.value; cambia(); } });
+  inR.addEventListener("input", () => { S.t = Math.round(inR.value * 60); nota.textContent = ""; cambia(); });
+  inH.addEventListener("input", () => { if (/^\d\d:\d\d$/.test(inH.value)) { S.h = inH.value; S.c = -1; cambia(); } });
+  if (inC) inC.addEventListener("change", () => { S.c = +inC.value; cambia(); });
   const grupo = (id, k) => { const g = $(id); if (!g) return;
     g.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; S[k] = b.dataset[k]; cambia(); });
     g.addEventListener("keydown", e => { const s = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (!s) return; e.preventDefault(); const B = $$("button", g), i = (B.indexOf(document.activeElement) + s + B.length) % B.length; B[i].focus(); S[k] = B[i].dataset[k]; cambia(); }); };
@@ -95,8 +102,8 @@
   /* ---------- Llevárselo: compartir y pulsera ---------- */
   const cita = [10, 21.0975, 30].filter(k => k < KM - 2), avisa = t => { const m = $("#cr-msg"); m.textContent = t; setTimeout(() => { if (m.textContent === t) m.textContent = ""; }, 6000); };
   $("#cr-comparte").addEventListener("click", async () => {
-    const u = `${location.origin}${location.pathname}?t=${ft(S.t).replace(/:/g, "-")}${S.h !== C.h ? "&h=" + S.h.replace(":", "") : ""}`;
-    const txt = [`${C.n} · ${C.fecha}`, `Objetivo: ${ft(S.t)}`, ...(KM < 42 ? [5, 10, 15] : cita).map(k => `${nombre(k)} a las ${reloj(paso(k))}`), `Meta a las ${reloj(S.t)}`].join("\n");
+    const u = `${location.origin}${location.pathname}?t=${ft(S.t).replace(/:/g, "-")}${(CAJ ? S.c : S.h !== C.h) ? "&h=" + S.h.replace(":", "") : ""}`;
+    const txt = [`${C.n} · ${C.fecha}`, `Objetivo: ${ft(S.t)}`, ...(CAJ ? [`Salida a las ${reloj(0)}${S.c < 0 ? "" : ` (cajón ${cajon()[0]})`}`] : []), ...(KM <= 10 ? [5] : KM < 42 ? [5, 10, 15] : cita).map(k => `${nombre(k)} a las ${reloj(paso(k))}`), `Meta a las ${reloj(S.t)}`].join("\n");
     Mide("carrera_comparte", { carrera: C.s });
     if (navigator.share && matchMedia("(pointer:coarse)").matches) { try { await navigator.share({ title: C.n, text: txt, url: u }); } catch (e) {} return; }
     try { await navigator.clipboard.writeText(txt + "\n" + u); avisa("Copiado. Pégalo en un mensaje para quien te va a animar."); } catch (e) { avisa(u); }
@@ -104,7 +111,7 @@
   $("#cr-imprime").addEventListener("click", () => {
     let c = $("#cr-pulsera"); if (!c) { c = document.createElement("div"); c.id = "cr-pulsera"; document.body.appendChild(c); }
     const ks = puntos(1), agua = k => C.av.some(([a]) => Math.abs(a - k) <= .5 && k !== KM);
-    const tira = (t, dato, sub) => `<div class="tira"><b>${C.corto} · ${ft(S.t).replace(/:00$/, "")}</b><small>${sub}</small><table>${ks.map(k => `<tr class="${k === KM || !(k % 5) || nombre(k) === "Media" ? "f" : ""}"><td>${nombre(k).replace("Km ", "")}${agua(k) ? " •" : ""}</td><td>${dato(k)}</td></tr>`).join("")}</table><small>www.endurace-lab.com</small></div>`;
+    const tira = (t, dato, sub) => `<div class="tira"><b>${C.corto} · ${fc(S.t)}</b><small>${sub}</small><table>${ks.map(k => `<tr class="${k === KM || !(k % 5) || nombre(k) === "Media" ? "f" : ""}"><td>${nombre(k).replace("Km ", "")}${agua(k) ? " •" : ""}</td><td>${dato(k)}</td></tr>`).join("")}</table><small>www.endurace-lab.com</small></div>`;
     c.innerHTML = `<p>Recorta la primera y pégatela en la muñeca con cinta transparente. La segunda es para quien te va a animar. El punto (•) marca que hay un avituallamiento cerca.</p>` + tira("t", k => ft(paso(k)), "tiempo de carrera") + tira("h", k => reloj(paso(k)), `hora, si sales a las ${S.h.replace(/^0/, "")}`);
     document.body.classList.add("cr-imprime"); Mide("carrera_pulsera", { carrera: C.s });
     const quita = () => document.body.classList.remove("cr-imprime"); addEventListener("afterprint", quita, { once: true });

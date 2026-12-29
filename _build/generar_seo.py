@@ -114,9 +114,11 @@ def ritmo_pagina(dist, t):
     rel_art = "".join(f'<li><a href="{P}blog/{u}.html">{n}</a></li>' for u, n in d["arts"])
     plan = next(p for p in PLANES_SEO if p["slug"] == d["plan"])
     suyas = [f'<a href="{P}carreras/{c["slug"]}?t={t // 3600}-{t // 60 % 60:02d}-{t % 60:02d}">{c["corto"].replace("Media de ", "")}</a>' for c in sorted(CARRERAS, key=lambda c: c["d"]) if c["dist"] == dist]
+    if len(suyas) == 1: suyas = ["", suyas[0]]
+    donde = f"{', '.join(suyas[:-1])} o {suyas[-1]}" if len(suyas) > 1 and suyas[0] else f"el {suyas[-1]}" if suyas else ""
     en_carrera = f"""
         <h2>Este ritmo, en tu carrera</h2>
-        <p>En llano se trata de ir siempre igual. Con cuestas hay que repartir. Mira a qué hora pasarías por cada kilómetro, ya con tu tiempo puesto, en {", ".join(suyas[:-1])} o {suyas[-1]}.</p>""" if suyas else ""
+        <p>En llano se trata de ir siempre igual. Con cuestas hay que repartir. Mira a qué hora pasarías por cada kilómetro, ya con tu tiempo puesto, en {donde}.</p>""" if suyas else ""
     otras_txt = " y ".join(f"<strong>{ft(tiempo(k * 1000, V))}</strong> en {n}" for k, n in otras[-2:] if True)
     faqs = [(f"¿A qué ritmo hay que ir para hacer {d['un']} en {nombre}?",
              f"A {ft(pace)} por kilómetro de media, que son {coma(kmh)} km/h. " + (f"Pasarías la media maratón en {ft(pace * 21.0975)}." if dist == "maraton" else f"Pasarías por la mitad en {ft(t / 2)}.")),
@@ -326,6 +328,8 @@ _CODIGO = ('<iframe src="https://www.endurace-lab.com/w/ritmo" title="Calculador
 EMBED = f"""
     <section class="section section-dark section-line" id="tu-web"><div class="container seo-grid">
       <article class="seo-text" style="min-width:0">
+        <h2>¿Entrenáis en grupo?</h2>
+        <p>Monta las series y manda un enlace por WhatsApp: cada persona pone su 10K, ve a cuánto le toca cada una y se la lleva a su reloj. <a href="{P}grupo">Mira el entreno del grupo</a>.</p>
         <h2>Pon esta calculadora en tu web</h2>
         <p>¿Tienes un club, organizas una carrera o entrenas a gente? Copia este código y pégalo en tu web: tus corredores verán su ritmo por kilómetro y sus marcas equivalentes sin salir de tu página. Es gratis, no usa cookies y no mide a nadie.</p>
         <textarea id="embed-code" readonly rows="5" style="width:100%;font:13px/1.5 ui-monospace,Menlo,monospace;background:#101419;color:#f4f2ee;border:1px solid #3a4148;padding:12px;resize:vertical">{html.escape(_CODIGO)}</textarea>

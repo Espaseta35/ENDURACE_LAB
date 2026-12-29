@@ -66,10 +66,10 @@
     const p = (u.user_metadata && u.user_metadata.perfil) || {};
     let S = e.data && e.data.csv ? leerCSV(e.data.csv).filter(s => s.f >= desde) : [];
     for (const g of a.data || []) {
-      const s = { f: g.fecha, t: deporte(g.deporte), tipo: g.deporte || "", n: g.titulo || g.nombre || "", h: (g.segundos || 0) / 3600, km: (g.metros || 0) / 1000, hr: g.fc_media || 0, hrMax: g.fc_max || 0, pw: g.potencia || 0, sube: g.desnivel || 0, tss: 0, z: null, id: g.summary_id, src: "garmin" };
+      const s = { f: g.fecha, t: deporte(g.deporte), tipo: g.deporte || "", n: g.titulo || g.nombre || "", h: (g.segundos || 0) / 3600, km: (g.metros || 0) / 1000, hr: g.fc_media || 0, hrMax: g.fc_max || 0, pw: g.potencia || 0, sube: g.desnivel || 0, tss: 0, z: null, id: g.summary_id, aid: g.activity_id || null, cad: g.cad_media || 0, cinta: /TREADMILL|INDOOR|VIRTUAL/i.test(g.deporte || ""), src: "garmin" };
       if (!(s.h > 0)) continue;
       const igual = S.find(x => x.f === s.f && x.t === s.t && Math.abs(x.h - s.h) * 60 <= 3);
-      if (igual) { igual.id = s.id; igual.hrMax = igual.hrMax || s.hrMax; igual.sube = s.sube; } else S.push(s);
+      if (igual) { igual.id = s.id; igual.aid = s.aid; igual.cad = s.cad; igual.cinta = s.cinta; igual.hrMax = igual.hrMax || s.hrMax; igual.sube = s.sube; } else S.push(s);
     }
     S.forEach(s => estimar(s, p));
     S.sort((x, y) => x.f.localeCompare(y.f));

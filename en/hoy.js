@@ -142,6 +142,7 @@
     try { await GA().mover(id, f); m.textContent = `Moved to ${larga(f)} ✓ Sync your watch.`; setTimeout(arrancar, 900); } catch (e) { m.textContent = String(e); }
   }
 
+  let revisado = false;
   async function arrancar() {
     if (!window.Cuenta || !Cuenta.activo) { $("hoy-cargando").textContent = "The account service isn't available right now."; return; }
     const u = await Cuenta.usuario().catch(() => null);
@@ -162,6 +163,8 @@
     carreraCard(L, pl);
     const no = $("hoy-no"); if (no) no.addEventListener("click", () => noPuedo(no.dataset.id, cal));
     if (window.Agenda) Agenda.traer().catch(e => console.warn("agenda", e));   /* si llegan cambios de tu entrenador, avisa y se repinta */
+    /* Un ajuste que no cuadra con lo que entrenas: solo el más importante, y no se toca mientras lo estás leyendo */
+    if (window.Revision && an && !revisado) { revisado = true; Revision.pinta($("hoy-rev"), an, { max: 1, min: 2, alCambiar: () => arrancar() }).catch(e => console.warn("revision", e)); }
   }
   addEventListener("agenda", () => arrancar());
   document.readyState === "loading" ? document.addEventListener("DOMContentLoaded", arrancar) : arrancar();

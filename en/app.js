@@ -7,7 +7,7 @@
   /* Idioma: las páginas en inglés viven en /en/ */
   const EN = document.documentElement.lang === "en", L = (es, en) => EN ? en : es, P = EN ? "/en" : "";
   const rutaI = location.pathname.replace(/\.html$/, "").replace(/\/index$/, "/") || "/";
-  const otroIdioma = EN ? (rutaI.replace(/^\/en(\/|$)/, "/") || "/") : /^\/(ig|vacio|herramientas|404)$/.test(rutaI) ? "/en/" : "/en" + rutaI;
+  const otroIdioma = EN ? (rutaI.replace(/^\/en(\/|$)/, "/") || "/") : /^\/(vacio|herramientas|404|(ritmo|planes|carreras)(\/.*)?)$/.test(rutaI) ? "/en/" : "/en" + rutaI;
   const ruta = location.pathname.replace(/\.html$/, "").replace(/\/index$/, "/");
   const pagina = ruta.split("/").pop();
   const svg = (p, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"${extra}>${p}</svg>`;
@@ -26,9 +26,13 @@
   else if (CALC[pagina]) { tab = "lab"; titulo = CALC[pagina]; vuelve = "/laboratorio"; }
   else if (pagina === "blog") tab = "blog";
   else if (/\/blog\//.test(ruta)) { tab = "blog"; titulo = "Blog"; vuelve = "/blog"; }
+  else if (/^\/(carreras|ritmo|planes)(\/|$)/.test(ruta)) {   /* solo en español: título corto, y la flecha vuelve a su lista */
+    const s = ruta.split("/")[1]; tab = s === "planes" ? "entrenos" : "lab"; titulo = { carreras: "Carreras", ritmo: "Ritmos", planes: "Planes" }[s]; vuelve = pagina ? `/${s}/` : "/laboratorio";
+  }
   else if (pagina === "mi-cuenta") { tab = "cuenta"; titulo = "My account"; }
   else if (pagina === "entrenos") { tab = "entrenos"; titulo = "Workouts"; }
   else if (pagina === "fuerza") { tab = "entrenos"; titulo = L("Strength", "Strength"); vuelve = "/entrenos#planes"; }
+  else if (pagina === "grupo") { tab = "entrenos"; titulo = L("Group workout", "Group workout"); vuelve = "/entrenos"; }
   else if (pagina === "garmin") { tab = "entrenos"; titulo = "Garmin"; vuelve = "/entrenos"; }
   else {
     const NOM = { sobre: L("About me", "About me"), "como-funciona": L("How it works", "How it works"), pro: "LAB PRO", privacidad: "Privacy", "aviso-legal": "Legal notice", condiciones: "Terms", entrenadores: L("Coaches", "Coaches"), entrenador: L("Coaches", "Coaches"), baja: L("Monday email", "Monday email") };

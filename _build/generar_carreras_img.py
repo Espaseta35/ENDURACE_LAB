@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """ENDURACE LAB · Imagen que sale al compartir cada carrera (carreras/img/<slug>.jpg, 1200×630) y la del índice.
 Necesita Google Chrome y Pillow, y conexión para las letras. Se repite cada año, cuando cambian las fechas:
-  python3 _build/generar_carreras_img.py  y después  python3 _build/generar_carreras.py"""
+  python3 _build/generar_carreras_img.py [slug …]  y después  python3 _build/generar_carreras.py   (sin slug, todas; «index» es la del índice)"""
 import json, os, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
@@ -61,6 +61,6 @@ if __name__ == "__main__":
         t = f"{a[0]}<b>de {a[1]} {f.year}</b>" if len(a) == 2 else c["n"].replace("-", "-<b>", 1) + f" {f.year}</b>"
         T.append((c["slug"], pagina(t, f"{f.day} de {MES[f.month - 1]}", "Tu ritmo en cada tramo y a qué hora pasas por cada punto", grafico(c, km))))
     L = sorted(CARRERAS, key=lambda c: c["d"]); mad = next(c for c in CARRERAS if c["slug"] == "maraton-madrid")
-    T.append(("index", pagina(f"Tu carrera<b>de {L[0]['d'][:4]}</b>", "Maratones y medias en España", "Fechas, perfiles, tu ritmo según las cuestas y tu plan", grafico(mad, KM["maraton"], False))))
+    T.append(("index", pagina(f"Tu carrera<b>de {L[0]['d'][:4]}</b>", "Maratones, medias y 10K en España", "Fechas, perfiles, tu ritmo según las cuestas y tu plan", grafico(mad, KM["maraton"], False))))
     with ThreadPoolExecutor(4) as ex:
-        for n in ex.map(lambda x: foto(*x), T): print("ok", n, os.path.getsize(f"carreras/img/{n}.jpg") // 1024, "KB")
+        for n in ex.map(lambda x: foto(*x), [x for x in T if not sys.argv[1:] or x[0] in sys.argv[1:]]): print("ok", n, os.path.getsize(f"carreras/img/{n}.jpg") // 1024, "KB")

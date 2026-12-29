@@ -176,6 +176,10 @@
       .ed-help{font-size:.84rem;color:var(--muted);margin:10px 0 0}.ed-help a{color:var(--orange)}
       .ed-help ol{padding-left:18px;margin:8px 0 0}
       .ed-side{position:sticky;top:96px}
+      .ed-grupo-c{margin-top:14px;padding:16px;border-radius:14px;background:var(--panel2);display:grid;gap:10px}
+      .ed-grupo-c[hidden]{display:none}.ed-grupo-c p{margin:0;font-size:.88rem;line-height:1.55;color:#bdb9b2}.ed-grupo-c p:empty{display:none}
+      .ed-grupo-c .ed-top{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:10px;margin:0}.ed-grupo-c .ed-top input{min-width:0;width:100%;color-scheme:dark}
+      .ed-grupo-c .button{width:100%}.ed-grupo-c .text-link{justify-self:start}
       @media(max-width:900px){.ed-wrap{grid-template-columns:minmax(0,1fr)}.ed-side{position:static}.ed-top{grid-template-columns:1fr}}
       .app .ed-card,.app .ed-step,.app .ed-rep{border-radius:14px}
       .ed-page button.button-orange{background:var(--orange);color:#111}
@@ -370,6 +374,16 @@
             <button type="button" class="button button-orange" id="ed-enviar" style="width:100%;margin-top:10px">Send to my watch ↗</button>
             <p class="ed-msg" id="ed-msg" aria-live="polite"></p>
             <a class="button button-outline ed-rodillo" id="ed-rodillo" href="en/rodillo?e=editor" style="width:100%;margin-top:10px" hidden>Do it now on the trainer</a>
+            <button type="button" class="button button-outline" id="ed-grupo" aria-expanded="false" aria-controls="ed-grupo-c" style="width:100%;margin-top:10px">Send it to my group</button>
+            <div class="ed-grupo-c" id="ed-grupo-c" hidden>
+              <p>Each person opens the link, enters their 10K and sees their time for each rep. No account needed.</p>
+              <div class="ed-top"><label>Time<input id="ed-gr-hora" type="time"></label><label>Place<input id="ed-gr-sitio" maxlength="80" autocomplete="off" placeholder="Athletics track"></label></div>
+              <p id="ed-gr-aviso"></p>
+              <button type="button" class="button button-orange" id="ed-gr-enviar">Send on WhatsApp ↗</button>
+              <button type="button" class="button button-outline" id="ed-gr-copiar">Copy the link</button>
+              <p class="ed-msg" id="ed-gr-msg" role="status"></p>
+              <a class="text-link" id="ed-gr-ver" href="en/grupo" target="_blank" rel="noopener">See what they’ll see <span>↗</span></a>
+            </div>
           </div>
           </div>
         </div>
@@ -427,10 +441,11 @@
   <script src="en/cuenta.js?v=21"></script>
   <script src="en/garmin.js?v=10"></script>
   <script src="en/agenda.js?v=2"></script>
-  <script src="en/analisis.js?v=7"></script>
+  <script src="en/analisis.js?v=8"></script>
   <script src="en/compartir.js?v=3"></script>
   <script src="en/correo.js?v=1"></script>
-  <script src="en/editor.js?v=28"></script>
+  <script src="en/editor.js?v=29"></script>
+  <script src="en/grupo.js?v=1"></script>
   <script src="en/intervals.js?v=1"></script>
   <script src="en/plan-motor.js?v=1"></script>
   <script src="en/plan.js?v=3"></script>
