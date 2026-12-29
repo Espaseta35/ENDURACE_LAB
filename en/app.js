@@ -18,6 +18,7 @@
   /* Con sesión iniciada, la barra de abajo es la de tu app: Hoy · Calendario · Entrenar · Progreso · Tú */
   const SES = (() => { try { return Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k)); } catch (e) { return false; } })();
   const tabSes = () => { const h = location.hash.slice(1); return pagina === "hoy" ? "hoy" : pagina === "progreso" ? "pro" : pagina === "entreno" ? "cal" : pagina === "rodillo" ? "ent" : pagina === "entrenos" ? (h === "cal" ? "cal" : "ent") : pagina === "mi-cuenta" && h === "graficos" ? "pro" : ""; };
+  const tituloEnt = () => location.hash === "#cal" ? L("Calendario", "Calendar") : L("Entrenar", "Train");
   if (pagina === "hoy") { tab = "hoy"; titulo = L("Today", "Today"); }
   else if (pagina === "progreso") { tab = "cuenta"; titulo = L("Progreso", "Progress"); }
   else if (pagina === "entreno") { tab = "entrenos"; titulo = L("Workout", "Workout"); vuelve = "/entrenos#cal"; }
@@ -30,7 +31,7 @@
     const s = ruta.split("/")[1]; tab = s === "planes" ? "entrenos" : "lab"; titulo = { carreras: "Carreras", ritmo: "Ritmos", planes: "Planes", puertos: "Climbs" }[s]; vuelve = pagina ? `/${s}/` : "/laboratorio";
   }
   else if (pagina === "mi-cuenta") { tab = "cuenta"; titulo = "My account"; }
-  else if (pagina === "entrenos") { tab = "entrenos"; titulo = "Workouts"; }
+  else if (pagina === "entrenos") { tab = "entrenos"; titulo = SES ? tituloEnt() : "Workouts"; }
   else if (pagina === "fuerza") { tab = "entrenos"; titulo = L("Strength", "Strength"); vuelve = "/entrenos#planes"; }
   else if (pagina === "grupo") { tab = "entrenos"; titulo = L("Group workout", "Group workout"); vuelve = "/entrenos"; }
   else if (pagina === "garmin") { tab = "entrenos"; titulo = "Garmin"; vuelve = "/entrenos"; }
@@ -63,7 +64,7 @@
     <button type="button" class="sheet-salir" data-app-salir>${L("Cerrar sesión", "Log out")}</button>
     <p class="sheet-legal"><a href="${P}/privacidad">${L("Privacy", "Privacy")}</a> · <a href="${P}/aviso-legal">${L("Legal notice", "Legal notice")}</a> · <a href="${P}/condiciones">${L("Terms", "Terms")}</a></p>
   </div>`);
-    addEventListener("hashchange", () => { const t = tabSes(); qa(".tabbar [data-tab]").forEach(a => a.dataset.tab === t ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")); });
+    addEventListener("hashchange", () => { const t = tabSes(); if (pagina === "entrenos") q(".app-title").textContent = tituloEnt(); qa(".tabbar [data-tab]").forEach(a => a.dataset.tab === t ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current")); });
     document.addEventListener("click", async e => { if (!(e.target.closest && e.target.closest("[data-app-salir]"))) return;
       try { if (window.Cuenta && Cuenta.salir) await Cuenta.salir(); else Object.keys(localStorage).filter(k => /^sb-.+-auth-token$/.test(k)).forEach(k => localStorage.removeItem(k)); localStorage.removeItem("endurace-foto"); } catch (_) {}
       location.href = P + "/"; });

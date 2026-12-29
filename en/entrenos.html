@@ -30,7 +30,7 @@
   <link rel="stylesheet" href="style.css?v=8">
   <link rel="stylesheet" href="lab.css?v=25">
   <link rel="stylesheet" href="app.css?v=7">
-  <script>window.__h0=location.hash.slice(1);if(matchMedia("(max-width:820px)").matches)document.documentElement.classList.add("app")</script>
+  <script>window.__h0=location.hash.slice(1);if(matchMedia("(max-width:820px)").matches)document.documentElement.classList.add("app");try{if(location.hash==="#cal"&&Object.keys(localStorage).some(k=>/^sb-.+-auth-token$/.test(k)))document.documentElement.classList.add("ver-cal")}catch(e){}</script>
   <link rel="stylesheet" href="diseno.css?v=16">
   <link rel="stylesheet" href="detalle.css?v=2">
   <link rel="stylesheet" href="plan.css?v=2">
@@ -211,6 +211,16 @@
       .ed-reloj .ed-card{margin:0}
       .app .ed-tabs{width:100%;border-radius:14px;position:sticky;top:62px;z-index:5}
       .app .ed-tabs button{flex:1;padding:10px 6px;border-radius:10px;font-size:.84rem}
+      /* En el móvil la barra cabe entera, sin deslizar */
+      .app .ed-tabs{gap:2px;padding:4px}.app .ed-tab-rod .pro-badge{display:none}
+      @media(max-width:470px){.app .ed-tabs button,.app .ed-tab-rod{padding:10px 3px;font-size:.78rem}}
+      @media(max-width:398px){.app .ed-tabs button,.app .ed-tab-rod{padding:10px 1px;font-size:.72rem;letter-spacing:-.01em}}
+      /* Con tu cuenta, el calendario es una pantalla aparte: sin el titular ni las pestañas de Entrenar */
+      .ed-cal-t{display:none;font:800 clamp(2.2rem,5vw,3.6rem)/.95 var(--font-head);font-stretch:118%;text-transform:uppercase;margin:0 0 24px}
+      .ver-cal .ed-cal-t{display:block}
+      .ver-cal .lab-top .section-heading,.ver-cal .ed-tabs,.ver-cal #pane-planes{display:none}
+      .app.ver-cal .lab-top{padding-top:16px}
+      .app.ver-cal .ed-cal-t{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
     
       .an{margin-top:10px;border-top:1px solid rgba(255,255,255,.08);padding-top:8px}
       .an summary{cursor:pointer;font-size:.84rem;font-weight:600;color:var(--orange);list-style:none}
@@ -268,6 +278,7 @@
 
       <!-- PLANES DE SEMANA -->
       <div class="ed-pane" id="pane-cal" role="tabpanel" hidden>
+        <p class="ed-cal-t" role="heading" aria-level="1">Your calendar</p>
         <div id="ed-cal-sin" class="ed-card" hidden><h2>YOUR CALENDAR</h2><p class="ed-para" style="margin:0 0 12px">Connect your Garmin to put workouts on your watch and have your activities arrive here on their own. What you upload in the lab also shows in the calendar.</p><button type="button" class="button button-orange" data-ir="reloj">Connect my watch</button></div>
         <div id="ed-cal-con" hidden>
           <div id="ed-cal-edit" hidden></div>
@@ -275,6 +286,7 @@
             <div class="ed-cal-top"><button type="button" id="ed-cal-ant" aria-label="Previous month">‹</button><h2 id="ed-cal-mes">Month</h2><button type="button" class="hoy" id="ed-cal-hoy">Today</button><button type="button" id="ed-cal-sig" aria-label="Next month">›</button></div>
             <div class="ed-cal" id="ed-cal" role="grid"></div>
             <p class="ed-msg" id="ed-cal-msg" aria-live="polite"></p>
+            <p class="ed-help" id="ed-cal-g" hidden>Do you use Garmin? Connect it and your workouts show up here on their own. <button type="button" class="ag-ir" data-ir="reloj">Connect it →</button></p>
             <p class="ed-help" id="ed-cal-ag" hidden></p>
           </div>
           <div class="ed-card ed-dia" id="ed-dia"></div>
@@ -445,13 +457,13 @@
   <script src="en/analisis.js?v=10"></script>
   <script src="en/compartir.js?v=4"></script>
   <script src="en/correo.js?v=1"></script>
-  <script src="en/editor.js?v=30"></script>
+  <script src="en/editor.js?v=31"></script>
   <script src="en/grupo.js?v=1"></script>
   <script src="en/intervals.js?v=1"></script>
   <script src="en/plan-motor.js?v=1"></script>
   <script src="en/plan.js?v=4"></script>
   <script src="en/detalle.js?v=3"></script>
   <script src="en/fx.js" defer></script>
-  <script src="en/app.js?v=15"></script>
+  <script src="en/app.js?v=20"></script>
 </body>
 </html>

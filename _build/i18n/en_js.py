@@ -4340,3 +4340,8 @@ RAW_JS += [('aria-label="Tono de piel ${i + 1}"', 'aria-label="Skin tone ${i + 1
 # 29-dic-2026: ritmo de natación sin descansos y fotos de los recorridos
 TJ.update({', <b>{0} /100 m</b> sin contar los descansos': ', <b>{0} /100 m</b> not counting rests', 'RITMO NADANDO': 'SWIM PACE', 'SWIM PACE': 'SWIM PACE', 'Descansos': 'Rest', 'Nadando': 'Swimming', 'nadando ': 'swimming ', ' con-foto': ' con-foto',
     '{0}<p class="k">Vas a hacer</p><h2>{1}</h2>\n      {2}\n      {3}\n      {4}{5}{6}\n      {7}': '{0}<p class="k">Up next</p><h2>{1}</h2>\n      {2}\n      {3}\n      {4}{5}{6}\n      {7}'})
+
+TJ.update({
+ 'Actualizando tu calendario…': 'Updating your calendar…',
+ '<div class="ed-enplan"><span>Estás cambiando el entreno del <b>{0}</b>.</span><span class="ed-enplan-b"><button type="button" class="ed-mini" id="ed-cal-guardar">✓ Guardar entreno</button><button type="button" class="ed-mini" id="ed-cal-cancelar">Cancelar</button></span></div><p class="ed-msg" id="ed-cal-emsg" aria-live="polite"></p>': '<div class="ed-enplan"><span>You\'re editing the workout for <b>{0}</b>.</span><span class="ed-enplan-b"><button type="button" class="ed-mini" id="ed-cal-guardar">✓ Save workout</button><button type="button" class="ed-mini" id="ed-cal-cancelar">Cancel</button></span></div><p class="ed-msg" id="ed-cal-emsg" aria-live="polite"></p>',
+})

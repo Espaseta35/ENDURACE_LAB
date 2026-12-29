@@ -6128,3 +6128,5 @@ T.update({
 })
 
 T.update({"Compartir": "Share", "Preparando el paisaje…": "Getting the scenery ready…"})
+
+T.update({"Tu calendario": "Your calendar", "¿Usas Garmin? Conéctalo y tus entrenos salen aquí solos.": "Do you use Garmin? Connect it and your workouts show up here on their own.", "Conectarlo →": "Connect it →"})

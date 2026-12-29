@@ -457,7 +457,7 @@
     const caja = $("#ed-garmin"); if (!caja) return;
     if (!GA || !GA.beta) { caja.hidden = true; $("#ed-enviar-garmin").hidden = true; return; }
     caja.hidden = false;
-    const e = await GA.estado(); G.ok = !!e.conectado;
+    const e = await GA.estado(); G.ok = !!e.conectado; G.visto = !e.error;
     $("#ed-g-on").hidden = !G.ok; $("#ed-g-off").hidden = G.ok;
     $("#ed-g-sin").hidden = !e.sinCuenta;
     $("#ed-enviar-garmin").hidden = !G.ok; puntoReloj();
@@ -818,18 +818,18 @@
   }
   async function pintarCal(sincro) {
     const tab = $("#ed-tab-cal"); if (!tab) return;
-    tab.hidden = !(GA && GA.beta);
+    tab.hidden = !(GA && GA.beta) || conCuenta();   /* con cuenta, el calendario tiene su botón en el menú */
     if ($("#pane-cal").hidden) return;
     if (CAL.subidos == null && window.Cuenta && Cuenta.activo) { CAL.subidos = []; CAL.carreras = []; try { if (await Cuenta.usuario()) { [CAL.subidos, CAL.carreras] = await Promise.all([leerSubidos(), leerCarreras()]); CAL.sesion = true; } } catch (e) {} }
     const hay = G.ok || (CAL.subidos && CAL.subidos.length) || CAL.sesion || (window.Intervals && Intervals.clave());
-    $("#ed-cal-sin").hidden = G.ok; $("#ed-cal-con").hidden = !hay;
+    $("#ed-cal-sin").hidden = !!hay; $("#ed-cal-con").hidden = !hay; $("#ed-cal-g").hidden = G.ok || !G.visto;
     if (!hay) return;
     const dias = rejilla(), rango = dias[0] + "|" + dias[41], msg = $("#ed-cal-msg");
     $("#ed-cal-mes").textContent = CAL.mes.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
     if (!CAL.datos || CAL.rango !== rango || sincro || CAL.conG !== G.ok) {
       CAL.rango = rango; CAL.conG = G.ok; dibujarCal(dias);
       if (G.ok || CAL.sesion) {   /* sin Garmin también hay entrenos: los que te pone tu entrenador */
-        if (G.ok) { msg.textContent = "Checking your Garmin calendar…"; if (sincro || !CAL.datos) await GA.sincronizar(dias[0], dias[41]); }
+        if (G.ok) { msg.textContent = "Updating your calendar…"; if (sincro || !CAL.datos) await GA.sincronizar(dias[0], dias[41]); }
         try { CAL.datos = await GA.calendario(dias[0], dias[41]); msg.textContent = ""; }
         catch (e) { msg.textContent = String(e); CAL.datos = { entrenos: [], actividades: [] }; }
       } else CAL.datos = { entrenos: [], actividades: [] };
@@ -960,7 +960,7 @@
     W = { ...JSON.parse(JSON.stringify(x.editor)), fecha: x.fecha };
     refInicial(); calcRitmos(); ab = null; pintar();
     const hueco = $("#ed-cal-edit"), f = new Date(x.fecha + "T12:00:00");
-    hueco.innerHTML = `<div class="ed-enplan"><span>You're editing the workout for <b>${f.toLocaleDateString("en-GB", { weekday: "long", day: "numeric" })}</b>. When you're done, save it and it will change on your watch too.</span><span class="ed-enplan-b"><button type="button" class="ed-mini" id="ed-cal-guardar">✓ Save to my watch</button><button type="button" class="ed-mini" id="ed-cal-cancelar">Cancel</button></span></div><p class="ed-msg" id="ed-cal-emsg" aria-live="polite"></p>`;
+    hueco.innerHTML = `<div class="ed-enplan"><span>You're editing the workout for <b>${f.toLocaleDateString("en-GB", { weekday: "long", day: "numeric" })}</b>.</span><span class="ed-enplan-b"><button type="button" class="ed-mini" id="ed-cal-guardar">✓ Save workout</button><button type="button" class="ed-mini" id="ed-cal-cancelar">Cancel</button></span></div><p class="ed-msg" id="ed-cal-emsg" aria-live="polite"></p>`;
     hueco.appendChild($("#ed-pasos-card")); hueco.hidden = false;
     hueco.scrollIntoView({ behavior: "smooth", block: "start" });
   }
@@ -975,10 +975,10 @@
     const t = e.target;
     if (t.closest("#ed-cal-ant, #ed-cal-sig")) { CAL.mes.setMonth(CAL.mes.getMonth() + (t.closest("#ed-cal-ant") ? -1 : 1)); pintarCal(); return; }
     if (t.closest("#ed-cal-hoy")) { CAL.mes = new Date(); CAL.mes.setDate(1); CAL.dia = iso(new Date()); pintarCal(); return; }
-    if (t.closest("[data-ir]")) { verPestana(t.closest("[data-ir]").dataset.ir, true); return; }
+    if (t.closest("[data-ir]")) { irA(t.closest("[data-ir]").dataset.ir); return; }
     const dia = t.closest("[data-dia]");
     if (dia) { CAL.editRace = null; CAL.dia = dia.dataset.dia; const d = new Date(CAL.dia + "T12:00:00"); if (d.getMonth() !== CAL.mes.getMonth()) { CAL.mes = new Date(d.getFullYear(), d.getMonth(), 1); pintarCal(); } else { dibujarCal(rejilla()); $("#ed-dia").scrollIntoView({ behavior: "smooth", block: "nearest" }); } return; }
-    if (t.closest("[data-cal-nuevo]")) { W.fecha = CAL.dia; store.set("endurace-editor-borrador", W); pintar(); verPestana("crear", true); history.replaceState(null, "", location.pathname + location.search + "#crear"); return; }
+    if (t.closest("[data-cal-nuevo]")) { W.fecha = CAL.dia; store.set("endurace-editor-borrador", W); pintar(); irA("crear"); return; }
     const msgDia = () => $("#ed-dia-msg");
     const ed = t.closest("[data-cal-ed]"); if (ed) { const x = filaCal(ed.dataset.calEd); if (x) editarEnCal(x); return; }
     const mv = t.closest("[data-cal-mv]");
@@ -1010,15 +1010,22 @@
 
   /* ---------- Pestañas: calendario · planes · crear entreno · mi reloj ---------- */
   const PEST = ["cal", "planes", "crear", "reloj"];
+  /* Con cuenta, Calendario y Entrenar son dos pantallas: cada una con su botón en el menú */
+  function conCuenta() { try { return Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k)); } catch (e) { return false; } }
+  /* Por la dirección, para que el menú marque dónde estás y «atrás» vuelva a la otra pantalla */
+  function irA(k) { if (location.hash === "#" + k || !conCuenta()) verPestana(k, true); else location.hash = k; }
   function verPestana(k, sube) {
     if (!PEST.includes(k)) k = "planes";
+    const solo = k === "cal" && conCuenta(), cambia = conCuenta() && (k === "cal") === $("#pane-cal").hidden;
+    document.documentElement.classList.toggle("ver-cal", solo);
     if (k !== "planes" && !$("#ed-sem-edit").hidden) editarEnPlan(false);
     if (k !== "cal" && CAL.edit) cerrarEdicionCal();
     document.querySelectorAll(".ed-tabs [data-pest]").forEach(b => b.setAttribute("aria-selected", String(b.dataset.pest === k)));
     PEST.forEach(x => { $("#pane-" + x).hidden = x !== k; });
     if (k === "cal") pintarCal(true);
     store.set("endurace-entrenos-pest", k);
-    if (sube) $(".ed-tabs").scrollIntoView({ behavior: "smooth", block: "start" });
+    if (cambia) scrollTo({ top: 0, behavior: "instant" });
+    else if (sube) $(".ed-tabs").scrollIntoView({ behavior: "smooth", block: "start" });
   }
   addEventListener("hashchange", () => { const k = location.hash.slice(1); if (PEST.includes(k)) verPestana(k); });
   $(".ed-tabs").addEventListener("click", e => { const b = e.target.closest("[data-pest]"); if (!b) return; verPestana(b.dataset.pest); history.replaceState(null, "", location.pathname + location.search + "#" + b.dataset.pest); });
@@ -1034,6 +1041,7 @@
   calcRitmos();
   if (!W.pasos.length) construir();
   pintarConexion();
+  if (!location.hash && conCuenta() && store.get("endurace-entrenos-pest", "planes") === "cal") history.replaceState(null, "", location.pathname + location.search + "#cal");
   verPestana(location.hash.slice(1) || store.get("endurace-entrenos-pest", "planes"));
   pintar();
   pintarPlan();
