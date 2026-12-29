@@ -15,6 +15,10 @@
     })();
   </script>
   <script>
+    /* endurace-lab.com/ig ya no existe: si alguien llega por un enlace antiguo de Instagram, va a la portada */
+    if (/^\/ig(\.html)?\/?$/i.test(location.pathname)) { document.documentElement.style.background = "#09090a"; document.documentElement.style.visibility = "hidden"; location.replace("/"); }
+  </script>
+  <script>
     /* Una página en inglés que aún no existe (por ejemplo, un artículo nuevo del blog): se abre en español */
     (function () { var p = location.pathname; if (/^\/en(\/|$)/.test(p)) location.replace((p.replace(/^\/en(\/|$)/, "/") || "/") + (location.search ? location.search + "&" : "?") + "lang=es" + location.hash); })();
   </script>
@@ -30,7 +34,7 @@
     .marca img{width:32px;height:32px}.marca b{color:var(--or);font-weight:800}
     main{flex:1;width:100%;max-width:880px;margin:0 auto;padding:clamp(40px,9vh,96px) 24px 48px}
     .k{font:700 .7rem Inter,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--or);margin:0 0 10px}
-    h1{font:800 clamp(2.2rem,7vw,4rem)/.95 Archivo,system-ui,sans-serif;font-stretch:118%;text-transform:uppercase;letter-spacing:-.01em;margin:0 0 16px}h1 span{color:var(--or)}
+    h1{font:800 min(9.4vw,clamp(2.2rem,7vw,4rem))/.95 Archivo,system-ui,sans-serif;font-stretch:118%;text-transform:uppercase;letter-spacing:-.01em;margin:0 0 16px}h1 span{color:var(--or)}
     p{color:var(--mu);margin:0 0 28px;max-width:560px}
     .ir{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px;margin:0 0 28px}
     .ir a{display:block;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px 18px;color:var(--fg);text-decoration:none;transition:border-color .2s,transform .2s}

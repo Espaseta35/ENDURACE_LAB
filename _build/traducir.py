@@ -15,7 +15,7 @@ SIGUE = re.compile(r'(<div class="more-posts"><p class="eyebrow">SIGUE LEYENDO</
 SOLO_ES = re.compile(r"[ \t]*<!--solo-es\b.*?<!--/solo-es-->\n?", re.S)
 MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]
 fecha_es = lambda d: f"{int(d[8:])} de {MESES[int(d[5:7]) - 1]} de {d[:4]}"
-SIN_VERSION = {"ig.html", "vacio.html", "herramientas.html", "404.html", "c.html"}
+SIN_VERSION = {"vacio.html", "herramientas.html", "404.html", "c.html"}
 LETRAS = re.compile(r"[A-Za-zÁÉÍÓÚáéíóúñ]{2}")
 sys.path.insert(0, "_build"); sys.path.insert(0, "_build/i18n")
 from jslit import recorrer

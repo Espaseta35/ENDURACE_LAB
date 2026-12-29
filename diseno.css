@@ -89,7 +89,7 @@ input,select,textarea{border-radius:var(--r-sm)}
 .seo-text h2{font-stretch:108%;font-size:clamp(1.6rem,2.7vw,2.2rem)}
 .post-list .post h2,.more-posts .post h3{font-stretch:105%}
 .pro-page .section-heading h2,#precios .section-heading h2{font-size:clamp(2.3rem,4.4vw,4rem)}
-@media(max-width:650px){.blog-post h1{font-size:clamp(1.9rem,8.4vw,2.6rem)}.pro-page .section-heading h2,#precios .section-heading h2{font-size:clamp(2rem,9vw,2.8rem)}}
+@media(max-width:650px){.blog-post h1{font-size:clamp(1.65rem,8.4vw,2.6rem);text-wrap:balance}.blog-index h1{font-size:clamp(2.9rem,14.7vw,3.6rem)}.pro-page .section-heading h2,#precios .section-heading h2{font-size:clamp(2rem,9vw,2.8rem)}}
 
 /* ---------- Más esquinas suaves (laboratorio, precios, etiquetas) ---------- */
 .sport,.step,.dz,.result-card,.sport-picker button,.chips,.chips button,.cal-day,.cal-nav,.iv-row select,.cmp-sel select,.dash-form fieldset,.dash-form select,.acc-row input,.acc-pass input,.lab-page .field input,.zrow,.splits{border-radius:14px}
@@ -103,7 +103,8 @@ input,select,textarea{border-radius:var(--r-sm)}
 .seo-text h2{line-height:1.02}
 @media(max-width:650px){
   .tile-t{font-stretch:96%;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:anywhere}
-  .pro-page .section-heading h1,.account .section-heading h1,.lab-page .section-heading h1{font-size:clamp(2rem,9.4vw,3.2rem)}
+  .pro-page .section-heading h1,.account .section-heading h1,.lab-page .section-heading h1{font-size:clamp(1.8rem,9.4vw,3.2rem)}
+  .lab-page .section-heading .h-larga{font-size:clamp(1.65rem,8.4vw,3.2rem)}  /* con «entrenamiento», que no cabe a tamaño normal */
   h1,h2{line-height:.98}
 }
 
@@ -137,7 +138,7 @@ input,select,textarea{border-radius:var(--r-sm)}
 /* ---------- Móvil: titulares con palabras largas y tablas anchas ---------- */
 .legal table,.seo-text table,main table{max-width:100%}
 @media(max-width:650px){
-  main h1{overflow-wrap:break-word;hyphens:auto;-webkit-hyphens:auto}
+  main h1{overflow-wrap:break-word;hyphens:manual;-webkit-hyphens:manual}  /* sin partir palabras: «MINU-TOS» queda feo en grande */
   .legal h1,.form-intro h1,.legal-page h1{font-size:clamp(1.9rem,9vw,2.6rem)}
   main table{display:block;overflow-x:auto;-webkit-overflow-scrolling:touch}
   .run-hero h1,.hero h1{font-size:clamp(2.2rem,11vw,3.4rem)}
