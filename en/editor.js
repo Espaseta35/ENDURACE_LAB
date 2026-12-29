@@ -978,7 +978,7 @@
     if (t.closest("[data-ir]")) { verPestana(t.closest("[data-ir]").dataset.ir, true); return; }
     const dia = t.closest("[data-dia]");
     if (dia) { CAL.editRace = null; CAL.dia = dia.dataset.dia; const d = new Date(CAL.dia + "T12:00:00"); if (d.getMonth() !== CAL.mes.getMonth()) { CAL.mes = new Date(d.getFullYear(), d.getMonth(), 1); pintarCal(); } else { dibujarCal(rejilla()); $("#ed-dia").scrollIntoView({ behavior: "smooth", block: "nearest" }); } return; }
-    if (t.closest("[data-cal-nuevo]")) { W.fecha = CAL.dia; store.set("endurace-editor-borrador", W); pintar(); verPestana("crear", true); history.replaceState(null, "", "#crear"); return; }
+    if (t.closest("[data-cal-nuevo]")) { W.fecha = CAL.dia; store.set("endurace-editor-borrador", W); pintar(); verPestana("crear", true); history.replaceState(null, "", location.pathname + location.search + "#crear"); return; }
     const msgDia = () => $("#ed-dia-msg");
     const ed = t.closest("[data-cal-ed]"); if (ed) { const x = filaCal(ed.dataset.calEd); if (x) editarEnCal(x); return; }
     const mv = t.closest("[data-cal-mv]");
@@ -1021,11 +1021,11 @@
     if (sube) $(".ed-tabs").scrollIntoView({ behavior: "smooth", block: "start" });
   }
   addEventListener("hashchange", () => { const k = location.hash.slice(1); if (PEST.includes(k)) verPestana(k); });
-  $(".ed-tabs").addEventListener("click", e => { const b = e.target.closest("[data-pest]"); if (!b) return; verPestana(b.dataset.pest); history.replaceState(null, "", "#" + b.dataset.pest); });
+  $(".ed-tabs").addEventListener("click", e => { const b = e.target.closest("[data-pest]"); if (!b) return; verPestana(b.dataset.pest); history.replaceState(null, "", location.pathname + location.search + "#" + b.dataset.pest); });
   const puntoReloj = () => { const d = $("#ed-tab-dot"); if (d) d.hidden = !(clave() || G.ok); };
 
   /* Lo que necesita plan.js (el plan hasta la carrera) para usar este mismo motor de sesiones y de envío */
-  function abrirEnEditor(x) { W = { dep: x.dep, tipo: x.tipo, min: x.min, nivel: x.nivel, nombre: x.nombre, fecha: x.fecha, pasos: JSON.parse(JSON.stringify(x.pasos)), propio: false }; refInicial(); calcRitmos(); ab = null; pintar(); verPestana("crear", true); history.replaceState(null, "", "#crear"); }
+  function abrirEnEditor(x) { W = { dep: x.dep, tipo: x.tipo, min: x.min, nivel: x.nivel, nombre: x.nombre, fecha: x.fecha, pasos: JSON.parse(JSON.stringify(x.pasos)), propio: false }; refInicial(); calcRitmos(); ab = null; pintar(); verPestana("crear", true); history.replaceState(null, "", location.pathname + location.search + "#crear"); }
   window.EditorLab = { DEP, MR, G, GA, PARA, DEPN, DIAS, SESION, store, ps, esc, mmss, iso, masDias, marca, ritmosDe, chipsRit, sesion, desglose, enviarUna, clave, auth, IV, verPestana, abrirEnEditor, paraRodillo, leerCarreras, guardarCarreras,
     alCambiarRitmo: d => { if (W.dep === d) { refInicial(); calcRitmos(); } pintarMisRitmos(); pintarPlanLista(); }, calendarioCambiado: () => { CAL.datos = null; } };
 

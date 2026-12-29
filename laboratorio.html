@@ -2,6 +2,16 @@
 <html lang="es">
 <head>
   <meta charset="utf-8">
+  <script>
+    /* Al abrir la app desde el icono del móvil: con cuenta, a tu día; sin cuenta, a las herramientas (los iconos antiguos traen #informe) */
+    try {
+      if ((navigator.standalone === true || matchMedia("(display-mode: standalone)").matches) && !document.referrer && !sessionStorage.getItem("app-abierta") && /^(#informe)?$/.test(location.hash)) {
+        sessionStorage.setItem("app-abierta", "1");
+        if (Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k))) { const d = document.documentElement.style; d.visibility = "hidden"; d.background = "#09090a"; location.replace("hoy"); }
+        else history.replaceState(null, "", location.pathname + location.search);
+      }
+    } catch (e) {}
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Laboratorio | ENDURACE LAB · Herramientas gratis para deportistas de resistencia</title>
   <meta name="description" content="Informe gratis de tus entrenos: forma y fatiga, intensidad, eficiencia aeróbica y nutrición, para triatlón, running y ciclismo. Se procesa en tu navegador.">

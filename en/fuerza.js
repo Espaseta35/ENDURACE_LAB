@@ -75,7 +75,7 @@
   }
   $("#fz").addEventListener("click", e => {
     const b = e.target.closest("button"); if (!b) return;
-    if (b.dataset.rut) { rut = b.dataset.rut; history.replaceState(null, "", "#" + rut); pinta(); }
+    if (b.dataset.rut) { rut = b.dataset.rut; history.replaceState(null, "", location.pathname + location.search + "#" + rut); pinta(); }
     else if (b.dataset.eta !== undefined) { eta = +b.dataset.eta; store.set("endurace-fuerza-etapa", eta); pinta(); }
     else if (b.id === "fz-ir") empezar();
   });

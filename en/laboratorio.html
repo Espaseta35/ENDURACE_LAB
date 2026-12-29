@@ -2,6 +2,16 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <script>
+    /* Al abrir la app desde el icono del móvil: con cuenta, a tu día; sin cuenta, a las herramientas (los iconos antiguos traen #informe) */
+    try {
+      if ((navigator.standalone === true || matchMedia("(display-mode: standalone)").matches) && !document.referrer && !sessionStorage.getItem("app-abierta") && /^(#informe)?$/.test(location.hash)) {
+        sessionStorage.setItem("app-abierta", "1");
+        if (Object.keys(localStorage).some(k => /^sb-.+-auth-token$/.test(k))) { const d = document.documentElement.style; d.visibility = "hidden"; d.background = "#09090a"; location.replace("hoy"); }
+        else history.replaceState(null, "", location.pathname + location.search);
+      }
+    } catch (e) {}
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Lab | ENDURACE LAB · Free tools for endurance athletes</title>
   <meta name="description" content="Free report of your workouts: fitness and fatigue, intensity, aerobic efficiency and nutrition, for triathlon, running and cycling. Processed in your browser.">
@@ -651,7 +661,7 @@ const TABS=["informe","predictor","zonas","nutricion","cuenta","ritmo","vo2","tr
 function showPanel(k,focus){if(!TABS.includes(k))k="informe";
 TABS.forEach(t=>{const on=t==k;$("#t-"+t).setAttribute("aria-selected",String(on));$("#p-"+t).hidden=!on});
 $("#out").hidden=k!="informe"||!lastText;
-if(location.hash.slice(1)!==k)history.replaceState(null,"","#"+k);
+if(location.hash.slice(1)!==k)history.replaceState(null,"",location.pathname + location.search + "#"+k);
 if(focus){const p=$("#p-"+k);p.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"})}}
 document.querySelectorAll(".tile[data-panel]").forEach(b=>b.addEventListener("click",()=>showPanel(b.dataset.panel,true)));
 window.addEventListener("hashchange",()=>showPanel(location.hash.slice(1)));

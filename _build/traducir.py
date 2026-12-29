@@ -66,7 +66,10 @@ def traducir_js(code, TJ, NO, falta):
     out = recorrer(code, fn)
     from en_js import RAW_JS
     for a, b in RAW_JS: out = out.replace(a, b)
-    return out
+    return ANCLA_SUELTA.sub(r'\1location.pathname + location.search + "#', out)
+
+# Con <base href="/">, un "#x" suelto en replaceState o pushState cambia la dirección a la de la portada (y al recargar te lleva allí)
+ANCLA_SUELTA = re.compile(r'((?:replace|push)State\((?:null|\{[^{}]*\}),\s*"",\s*)"#')
 
 CODIGO = re.compile(r"(\.from\(|\.select\(|\.eq\(|\.neq\(|\.order\(|\.rpc\(|\.invoke\(|\.upsert\(|onConflict:\s*|getItem\(|setItem\(|removeItem\(|querySelector(All)?\(|getElementById\(|closest\(|\.matches\(|getAttribute\(|setAttribute\(|addEventListener\(|dispatchEvent\(new CustomEvent\()\s*$")
 

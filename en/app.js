@@ -155,7 +155,7 @@
     }
     scrollTo(0, 0);
   }
-  function abre(k) { history.pushState({ app: 1 }, "", "#" + k); pinta(k); }
+  function abre(k) { history.pushState({ app: 1 }, "", location.pathname + location.search + "#" + k); pinta(k); }
   function inicio() {
     if (history.state && history.state.app) history.back();
     else { history.replaceState(null, "", location.pathname + location.search); pinta(""); }

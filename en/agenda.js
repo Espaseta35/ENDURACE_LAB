@@ -211,7 +211,7 @@
       ${COMO}
       <p class="ed-help">We store the link, your workouts and your coach’s notes in your account. Nobody sees the link and you can remove it at any time. <a href="privacidad#agenda">Privacy</a></p>` : "");
   }
-  function ir() { if (window.EditorLab) EditorLab.verPestana("reloj"); history.replaceState(null, "", "#reloj"); const c = document.getElementById("ed-agenda"); if (c) c.scrollIntoView({ behavior: "smooth", block: "center" }); }
+  function ir() { if (window.EditorLab) EditorLab.verPestana("reloj"); history.replaceState(null, "", location.pathname + location.search + "#reloj"); const c = document.getElementById("ed-agenda"); if (c) c.scrollIntoView({ behavior: "smooth", block: "center" }); }
   const di = t => { const m = document.getElementById("ag-msg"); if (m) m.textContent = t; };
   document.addEventListener("click", async ev => {
     const b = ev.target.closest && ev.target.closest("[data-ag]"); if (!b) return;
