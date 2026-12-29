@@ -438,3 +438,5 @@ html.ro-rodando .site-header,html.ro-rodando .footer,html.ro-rodando .app-bar,ht
 /* en el móvil, los avisos dejan libre el mapa */
 @media (max-width:640px){.rv-aviso{left:10px;bottom:12px;max-width:calc(100% - 134px);white-space:normal;border-radius:14px;padding:8px 13px;font-size:.84rem;line-height:1.25;transform:translate(0,10px)}.rv-aviso.on{transform:none}}
 .ro-yo .b2[aria-pressed="true"]{border-color:var(--orange);color:var(--orange)}
+/* iPhone: la barra de arriba difumina lo que tiene pegado */
+@supports (-webkit-touch-callout:none){@media (max-width:640px){.rv{padding-top:22px}}}

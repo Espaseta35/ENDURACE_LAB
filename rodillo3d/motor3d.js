@@ -8,7 +8,7 @@ import { RenderPass } from "/rodillo3d/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "/rodillo3d/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "/rodillo3d/jsm/postprocessing/OutputPass.js";
 import { cargarModelo, fabrica } from "/rodillo3d/ciclista.js?v=1";
-import { crearPaisaje } from "/rodillo3d/paisaje.js?v=1";
+import { crearPaisaje } from "/rodillo3d/paisaje.js?v=2";
 
 const MODELO = await cargarModelo("/rodillo3d/ciclistas.bin?v=1");
 const SEG = 5, EXA = 1.5, ANCHO = 3.6, GIRO = .006, COLA = 300;   /* COLA: la carretera sigue 1,5 km después de la meta */
@@ -21,13 +21,15 @@ export function crear(lienzo) {
   try { renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: false, powerPreference: "high-performance" }); } catch (e) { return null; }
   if (!renderer.getContext()) return null;
   const movil = matchMedia("(max-width:900px)").matches || (navigator.hardwareConcurrency || 8) <= 4;
-  let ratio = Math.min(window.devicePixelRatio || 1, movil ? 1.25 : 1.75); renderer.setPixelRatio(ratio);
-  renderer.shadowMap.enabled = !movil; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  /* un móvil con pantalla muy fina suele tener buena gráfica: sombras y más vegetación */
+  const fuerte = !movil || (window.devicePixelRatio || 1) >= 2.9;
+  let ratio = Math.min(window.devicePixelRatio || 1, movil ? (fuerte ? 2 : 1.5) : 1.75); renderer.setPixelRatio(ratio);
+  renderer.shadowMap.enabled = fuerte; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .6; renderer.info.autoReset = false; renderer.debug.checkShaderErrors = /^(localhost|127\.)/.test(location.hostname) && /[?&]depura/.test(location.search);
-  const rtC = new THREE.WebGLRenderTarget(16, 16, { type: THREE.HalfFloatType, samples: movil ? 2 : 4 });
+  const rtC = new THREE.WebGLRenderTarget(16, 16, { type: THREE.HalfFloatType, samples: fuerte ? 4 : 2 });
   const composer = new EffectComposer(renderer, rtC), pasoEscena = new RenderPass(new THREE.Scene(), null), brillo = new UnrealBloomPass(new THREE.Vector2(256, 256), .12, .5, 1);
   composer.addPass(pasoEscena); if (!movil) composer.addPass(brillo); composer.addPass(new OutputPass());
-  const camara = new THREE.PerspectiveCamera(56, 2, .1, 9000), FAB = fabrica(MODELO, { movil, sombras: !movil }), PAIS = crearPaisaje({ renderer, movil, FAB, VIENTO, SEG, EXA, ANCHO, GIRO, COLA, EN });
+  const camara = new THREE.PerspectiveCamera(56, 2, .1, 9000), FAB = fabrica(MODELO, { movil, sombras: fuerte }), PAIS = crearPaisaje({ renderer, movil, fuerte, FAB, VIENTO, SEG, EXA, ANCHO, GIRO, COLA, EN });
   let escena = null, mundo = null, listo = null, ciclistas = new Map(), camPos = null, camMira = null, camModo = null, furgo = null;
 
   function construir(R, T) { if (mundo) liberar(); mundo = PAIS.construir(R, T); escena = mundo.escena; listo = null; brillo.strength = R.tema === "noche" ? .4 : .1; }
@@ -74,15 +76,32 @@ export function crear(lienzo) {
   }
 
   /* ---------- Dibujar ---------- */
-  let lento = 0, cuadros = 0, plano = 0, tPlano = 0;
+  let lento = .016, plano = 0, tPlano = 0;
   function tamano() { const W = lienzo.clientWidth, H = lienzo.clientHeight; if (!W || !H) return null; const r = renderer.getPixelRatio(); if (lienzo.width !== Math.floor(W * r) || lienzo.height !== Math.floor(H * r)) { renderer.setSize(W, H, false); composer.setPixelRatio(r); composer.setSize(W, H); camara.aspect = W / H; camara.updateProjectionMatrix(); } return [W, H]; }
-  /* si el aparato no llega, baja la nitidez poco a poco para que siga fluido */
-  function afina(dt) { if (dt > .2) return; cuadros++; lento += (dt - lento) * .05; if (cuadros < 90) return; if (lento > .026 && ratio > .62) { ratio = Math.max(.62, ratio * .84); renderer.setPixelRatio(ratio); cuadros = 0; } else if (lento > .034 && renderer.shadowMap.enabled && ratio <= .63) { mundo.sol.castShadow = false; cuadros = 0; } }
+  /* Si va lento, prueba con menos nitidez. Solo se queda así si de verdad va más fluido: con el ahorro de batería, el móvil
+     limita la web a 30 imágenes por segundo y bajar la nitidez no arregla nada, solo la emborrona. */
+  const MIN = .8; let dts = [], prueba = null, quieto = 0, desde = 0, tCartel = 0;
+  const pon = r => { ratio = r; renderer.setPixelRatio(r); dts = []; desde = performance.now() + 500; };
+  function afina(dt) {
+    const t = performance.now(); if (!listo || !listo.ok) { desde = t + 2500; dts = []; return; }
+    if (dt > .2 || t < desde) return; dts.push(dt); lento += (dt - lento) * .05; if (dts.length < 45) return;
+    const m = dts.sort((a, b) => a - b)[22]; dts = [];
+    if (prueba && prueba.sube) { if (m > prueba.m * 1.15) pon(prueba.r); prueba = null; quieto = Math.max(m, .024); return; }
+    if (prueba) {
+      if (m < prueba.m * .85) { const p = prueba; prueba = { r: ratio, m, sube: true }; if (m < .024) return pon(p.r * .8); prueba = null; quieto = 0; return; }
+      pon(prueba.r); prueba = null; quieto = m;
+      if (m > .042 && mundo.sol.castShadow) { mundo.sol.castShadow = false; quieto = 0; } return;
+    }
+    if (m > Math.max(.024, quieto * 1.25) && ratio > MIN) { prueba = { r: ratio, m }; pon(Math.max(MIN, ratio * .6)); }
+  }
+  /* con ?fps en la dirección se ve la fluidez y la nitidez */
+  const cartel = /[?&]fps/.test(location.search) && lienzo.parentElement ? lienzo.parentElement.appendChild(document.createElement("p")) : null;
+  if (cartel) { cartel.id = "rv-fps"; cartel.style.cssText = "position:absolute;left:10px;bottom:10px;margin:0;padding:4px 9px;border-radius:8px;background:rgba(0,0,0,.7);color:#fff;font:600 12px Inter,sans-serif;z-index:3"; }
   const CAMS = { detras: [-3.5, 1.75, .62, 7, .85, .1], cerca: [-2.0, 1.35, .42, 5, .9, .05], lateral: [.15, 1.1, 3.0, .35, .92, 0], alta: [-8.5, 6.2, .4, 9, .6, 0], frente: [4.3, 1.35, .95, -1.4, 1.0, 0], ojos: [.46, 1.60, 0, 2.7, .55, 0], baja: [-2.4, .42, .85, 4, 1.0, 0], dron: [16, 9, 13, 0, .8, 0], rueda: [1.9, .55, 1.15, -.4, .75, 0], cuneta: [10, 1.2, 5.6, 0, 1.0, 0] }, CINE = ["detras", "cuneta", "lateral", "dron", "frente", "baja", "rueda", "alta"];
   function dibujar(e) {
     if (!mundo) return null; const Z = tamano(); if (!Z) return null; const [W, H] = Z;
     if (!mundo.R.vuelta) e = { ...e, pos: Math.min(e.pos, (mundo.N - 64) * SEG) };
-    const dt = Math.min(e.dt || .016, .1), vistos = new Set(); afina(e.dt || .016);
+    const dt = Math.min(e.dt || .016, .1), vistos = new Set(); afina(e.dt || .016); if (cartel && performance.now() - tCartel > 500) { tCartel = performance.now(); cartel.textContent = `${Math.round(1 / lento)} fps · x${ratio.toFixed(2)}`; }
     const yo = "__yo", Y = e.yo || {}, sig = Y.maillot + Y.casco + Y.cuerpo + Y.piel;
     if (!ciclistas.has(yo) || ciclistas.get(yo).sig !== sig) { if (ciclistas.has(yo)) { escena.remove(ciclistas.get(yo).G); FAB.libera(ciclistas.get(yo)); } const mai = Y.maillot || "#ff5b1f", c = FAB.nuevo({ tu: true, logo: true, diseno: "lateral", acento: "#111216", bici: "#1c1d22", maillot: mai, casco: Y.casco, cuerpo: Y.cuerpo, piel: Y.piel }); c.sig = sig; escena.add(c.G); ciclistas.set(yo, c); }
     const ladoYo = e.ladoYo == null ? -.95 : e.ladoYo, mio = ciclistas.get(yo); moverCiclista(mio, e.pos, ladoYo, e.fase || 0, dt, e.v, Y.esfuerzo || 1); vistos.add(yo); mio.mat.userData.U.ojos.value = e.camara === "ojos" ? 1 : 0;
