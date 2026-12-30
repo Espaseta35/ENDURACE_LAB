@@ -93,8 +93,8 @@
     if (+a.kcal) pon("Calories", num(a.kcal) + " kcal");
     if (det && det.temp_media != null) pon("Avg temperature", num(det.temp_media, 1) + " °C");
     if (a.inicio) pon("Start time", new Date(a.inicio).toLocaleTimeString(LOC, { hour: "2-digit", minute: "2-digit" }));
-    if (a.dispositivo) pon("Device", a.dispositivo);
-    if (a.manual) pon("Source", "Added manually in Garmin");
+    if (a.dispositivo && !/^unknown$/i.test(a.dispositivo)) pon("Device", a.dispositivo);
+    if (a.manual && !(det && det.series)) pon("Source", "Added manually in Garmin");
     return `<dl class="dt-dl">${L.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>`;
   }
 

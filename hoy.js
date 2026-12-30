@@ -28,7 +28,9 @@
   }
   /* Una actividad del análisis (Garmin o subida) en el formato que entiende Compartir */
   const aCompartir = s => ({ summary_id: s.id || "s:" + s.f + ":" + s.n, fecha: s.f, deporte: s.id ? s.tipo : ({ run: "RUNNING", bike: "CYCLING", swim: "LAP_SWIMMING" }[s.t] || s.tipo || "OTHER"),
-    nombre: s.n, segundos: Math.round(s.h * 3600), metros: Math.round((s.km || 0) * 1000), fc_media: s.hr || null, fc_max: s.hrMax || null, potencia: s.pw || null, desnivel: s.sube || null });
+    nombre: s.n, segundos: Math.round(s.h * 3600), metros: Math.round((s.km || 0) * 1000), fc_media: s.hr || null, fc_max: s.hrMax || null, potencia: s.pw || null, desnivel: s.sube || null, activity_id: s.aid || null, nado: s.nado || null });
+  const llano = t => String(t || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+  const dato = v => esc(v).replace(/ (\/100 m|\/km|km\/h|ppm|bpm|kcal)$/, "<small> $1</small>");
 
   /* ---------- Tarjetas ---------- */
   function estado(P, pro) {
@@ -87,9 +89,13 @@
   function ultimoCard(S) {
     const box = $("hoy-ult"), s = S.filter(x => x.f <= HOY).slice(-1)[0];
     if (!s) { box.innerHTML = `<p class="k">LO ÚLTIMO QUE HICISTE</p><h2>Aún no hay entrenos</h2><p class="ent-d">Conecta tu Garmin y llegarán solos, o sube un archivo con tu historial.</p><div class="row"><a class="b1" href="entrenos#reloj">Conectar mi Garmin</a><a class="b2" href="laboratorio#informe">Subir un archivo</a></div>`; return; }
-    const a = aCompartir(s), d = window.Compartir ? Compartir.datos(a) : null, cuando = s.f === HOY ? "HOY" : s.f === masDias(HOY, -1) ? "AYER" : larga(s.f).toUpperCase();
-    box.innerHTML = `<p class="k">LO ÚLTIMO QUE HICISTE · ${esc(cuando)}</p><h2>${esc(d ? d.nombre : "")}${s.n ? " · " + esc(s.n) : ""}</h2>
-      ${d ? `<div class="big">${esc(d.hero.v)}<small>${esc(d.hero.u)}</small></div><dl class="st">${d.st.slice(0, 3).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : ""}
+    const a = aCompartir(s); pintaUltimo(box, a, s, S);
+    if (window.Nado) Nado.completar(a).then(si => { if (si) pintaUltimo(box, a, s, S); });   /* natación: el tiempo sin descansos sale del detalle de la sesión */
+  }
+  function pintaUltimo(box, a, s, S) {
+    const d = window.Compartir ? Compartir.datos(a) : null, cuando = s.f === HOY ? "HOY" : s.f === masDias(HOY, -1) ? "AYER" : larga(s.f).toUpperCase();
+    box.innerHTML = `<p class="k">LO ÚLTIMO QUE HICISTE · ${esc(cuando)}</p><h2>${esc(d ? d.nombre : "")}${s.n && !(d && llano(s.n) === llano(d.nombre)) ? " · " + esc(s.n) : ""}</h2>
+      ${d ? `<div class="big">${esc(d.hero.v)}<small>${esc(d.hero.u)}</small></div><dl class="st">${d.st.slice(0, 3).map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${dato(v)}</dd></div>`).join("")}</dl>` : ""}
       <div class="row"><button type="button" class="b1" id="hoy-share">Compartir ↗</button><a class="b2" href="entrenos?dia=${s.f}#cal">Ver el día</a></div>`;
     const b = $("hoy-share"); if (b && window.Compartir) b.addEventListener("click", () => Compartir.abrir({ ...a, plan: null, semana: semanaRes(S, s.f) }));
   }

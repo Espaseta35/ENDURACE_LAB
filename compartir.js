@@ -44,7 +44,9 @@
     const usaDist = t.m === "dist" && m >= (t.c === "swim" ? 50 : 300);
     const hero = usaDist ? dist() : duracion(s);
     const st = [], pon = (k, v) => { if (v != null && v !== "" && st.length < 4 && !st.some(x => x[0] === k)) st.push([k, v]); };
-    const T = [L("TIEMPO", "TIME"), hms(s)];
+    /* natación: el tiempo que cuenta es el que estuviste nadando, sin los descansos */
+    const nn = t.c === "swim" && usaDist && window.Nado ? Nado.sabido(a) : null, seg = nn && nn < s - 15 ? nn : s;
+    const T = seg < s ? [L("NADANDO", "SWIM TIME"), hms(seg)] : [L("TIEMPO", "TIME"), hms(s)];
     const ritmo = por => mmss(s / (m / por));
     const FC = [L("PULSO MEDIO", "AVG HR"), a.fc_media ? a.fc_media + " " + ppm : null], FCX = [L("PULSO MÁX.", "MAX HR"), a.fc_max ? a.fc_max + " " + ppm : null];
     const POT = [L("POTENCIA", "POWER"), a.potencia ? a.potencia + " W" : null], KC = [L("CALORÍAS", "CALORIES"), a.kcal ? Math.round(a.kcal) + " kcal" : null];
@@ -59,7 +61,7 @@
       case "walk": pon(...DES); if (usaDist) pon(L("RITMO MEDIO", "AVG PACE"), ritmo(1000) + " /km"); pon(...FC); break;
       case "bike": pon(...VEL); pon(...POT); pon(...DES); pon(...FC); break;
       case "indoor": pon(...POT); pon(...FC); if (m >= 1000) pon(...DIST); pon(...KC); break;
-      case "swim": { const n = window.Nado && Nado.segundos(a); if (usaDist && n) pon(L("RITMO NADANDO", "SWIM PACE"), mmss(n / (m / 100)) + " /100m"); } pon(...FC); pon(...KC); break;
+      case "swim": if (nn) pon(L("RITMO MEDIO", "AVG PACE"), mmss(nn / (m / 100)) + " /100 m"); pon(...FC); pon(...KC); break;
       case "row": case "paddle": if (usaDist) pon(t.c === "row" ? L("RITMO / 500 M", "PACE / 500 M") : L("VELOCIDAD", "SPEED"), t.c === "row" ? ritmo(500) : VEL[1]); pon(...FC); pon(...POT); break;
       case "xc": pon(...VEL); pon(...DES); pon(...FC); break;
       case "ski": pon(...DES); pon(...DIST); pon(...FCX); break;
@@ -69,7 +71,7 @@
     }
     [FC, FCX, KC, POT, INT].forEach(x => pon(...x));
     if (!usaDist && st.length < 4) { /* sin datos de pulso ni calorías: al menos la hora del día */ if (a.inicio) pon(L("HORA", "START"), new Date(a.inicio).toLocaleTimeString(LOC, { hour: "2-digit", minute: "2-digit" })); }
-    return { f, nombre: t.n, hero, st };
+    return { f, nombre: t.n, hero, st, seg };
   }
   /* ---------- Dibujo ---------- */
   const carga = src => new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; });
@@ -193,7 +195,7 @@
     y += post ? 92 : 118;
     g.font = `800 ${post ? 84 : 104}px ${HEAD}`; g.fillStyle = WH; g.fillText(L("MI DÍA", "MY DAY"), P, y);
     /* totales */
-    const seg = acts.reduce((t, a) => t + (+a.segundos || 0), 0), km = acts.reduce((t, a) => t + (/SWIM/i.test(a.deporte) ? 0 : (+a.metros || 0)), 0) / 1000;
+    const seg = acts.reduce((t, a) => t + datos(a).seg, 0), km = acts.reduce((t, a) => t + (/SWIM/i.test(a.deporte) ? 0 : (+a.metros || 0)), 0) / 1000;
     const kc = acts.reduce((t, a) => t + (+a.kcal || 0), 0), du = duracion(seg);
     y += post ? 40 : 60;
     const hs = encaja(g, du.v, post ? 170 : 230, W - 2 * P - 200); y += hs * .82; g.fillStyle = WH; g.fillText(du.v, P - 6, y);
@@ -210,7 +212,7 @@
       g.fillStyle = col; rr(g, P, y, 10, rh, 5); g.fill();
       g.font = `700 24px ${BODY}`; g.fillStyle = col === COLOR.otro ? MU : col; g.fillText(d.nombre, P + 40, y + 46);
       g.font = `700 34px ${BODY}`; g.fillStyle = WH; g.fillText(lineas(g, a.nombre || d.nombre, W - 2 * P - 420, 1)[0] || "", P + 40, y + 92);
-      const sec = d.st.find(x => !/TIEMPO|TIME/.test(x[0])), sub = (sec ? sec[1] : "") + (d.hero.u !== "MIN" && d.hero.u !== "H" ? "  ·  " + hms(+a.segundos || 0) : "");
+      const sec = d.st.find(x => !/TIEMPO|NADANDO|TIME/.test(x[0])), sub = (sec ? sec[1] : "") + (d.hero.u !== "MIN" && d.hero.u !== "H" ? "  ·  " + hms(d.seg) : "");
       g.font = `500 24px ${BODY}`; g.fillStyle = MU; g.fillText(sub, P + 40, y + (post ? 120 : 126));
       g.textAlign = "right"; const hv = d.hero.v + " " + d.hero.u.toLowerCase(); encaja(g, hv, 64, 330); g.fillStyle = WH; g.fillText(hv, W - P - 34, y + rh / 2 + 22); g.textAlign = "left";
       y += rh + gap;

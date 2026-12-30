@@ -32,5 +32,15 @@
     const A = serie(s); let c = 0; return V.map(x => { const de = c, a = c + (+x.s || 0); c = a; if (!(x.m > 0)) return null; if (x.n > 0) return x.n; if (!A) return x.s;
       const en = q => { let i = s.t.findIndex(y => y >= q); if (i < 0) i = s.t.length - 1; return A[i]; }, r = en(a) - en(de); return r > x.s * .2 && x.m / r < 2.3 ? Math.min(x.s, r) : x.s; });
   }
-  window.Nado = { segundos, activo: serie, vueltas };
+  /* Lo que ya se sabe sin mirar las series: el resumen del reloj o lo calculado otra vez en este aparato */
+  const LS = "endurace-nadando", pedidos = new Set(), mem = () => { try { return JSON.parse(localStorage.getItem(LS)) || {}; } catch (e) { return {}; } };
+  const sabido = a => +a.nado || segundos(a) || (a.activity_id && +mem()[a.activity_id]) || null;
+  /* Si el resumen no separa los descansos, se mira una vez el detalle de la sesión. true: hay dato nuevo y toca repintar */
+  async function completar(a) {
+    if (!/SWIM/i.test(a.deporte || "") || sabido(a) || !a.activity_id || pedidos.has(a.activity_id) || !(window.Garmin && Garmin.detalle)) return false;
+    pedidos.add(a.activity_id); const d = await Garmin.detalle(a.activity_id, a.user_id), n = d && d.series ? segundos(a, d.series) : null; if (!n) return false;
+    a.nado = Math.round(n); try { const L = Object.entries({ ...mem(), [a.activity_id]: a.nado }).slice(-80); localStorage.setItem(LS, JSON.stringify(Object.fromEntries(L))); } catch (e) {}
+    return true;
+  }
+  window.Nado = { segundos, activo: serie, vueltas, sabido, completar };
 })();

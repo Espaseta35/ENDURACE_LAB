@@ -857,7 +857,8 @@
   function fichaAct(a, x) {
     if (!window.Compartir) return `<div class="d">${esc(datosAct(a))}</div>`;
     const d = Compartir.datos(a), pct = x && x.minutos && a.segundos ? Math.round(a.segundos / 60 / x.minutos * 100) : null;
-    return `<div class="ed-act"><div class="ed-act-h"><b>${esc(d.hero.v)}</b><small>${esc(d.hero.u.toLowerCase())}</small>${pct ? `<span class="ed-act-ok${pct < 80 || pct > 120 ? " med" : ""}">${pct >= 80 && pct <= 120 ? "✓ Plan done" : "Plan"} · ${pct} %</span>` : ""}</div>` +
+    if (window.Nado) Nado.completar(a).then(si => { const c = si && document.querySelector(`[data-ficha="${CSS.escape(String(a.summary_id))}"]`); if (c) c.outerHTML = fichaAct(a, x); });   /* natación: el tiempo sin descansos sale del detalle */
+    return `<div class="ed-act" data-ficha="${esc(a.summary_id)}"><div class="ed-act-h"><b>${esc(d.hero.v)}</b><small>${esc(d.hero.u.toLowerCase())}</small>${pct ? `<span class="ed-act-ok${pct < 80 || pct > 120 ? " med" : ""}">${pct >= 80 && pct <= 120 ? "✓ Plan done" : "Plan"} · ${pct} %</span>` : ""}</div>` +
       `<dl>${d.st.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></div>`;
   }
   /* Barras de intensidad de un entreno guardado (para la imagen) */

@@ -105,7 +105,7 @@
   function cabecera(a) {
     const f = new Date(a.fecha + "T12:00:00").toLocaleDateString(LOC, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
     const nombre = a.titulo || a.nombre || "Entreno";
-    return `<p class="eyebrow">${esc(f.toUpperCase())}${a.inicio ? " · " + new Date(a.inicio).toLocaleTimeString(LOC, { hour: "2-digit", minute: "2-digit" }) : ""}${a.dispositivo ? " · " + esc(a.dispositivo) : ""}</p>
+    return `<p class="eyebrow">${esc(f.toUpperCase())}${a.inicio ? " · " + new Date(a.inicio).toLocaleTimeString(LOC, { hour: "2-digit", minute: "2-digit" }) : ""}${a.dispositivo && !/^unknown$/i.test(a.dispositivo) ? " · " + esc(a.dispositivo) : ""}</p>
       <div class="ent-tit"><h1 id="ent-nombre">${esc(nombre)}</h1>${EDIT ? `<button type="button" class="ent-ed" id="ent-renombrar" aria-label="Cambiar el nombre" title="Cambiar el nombre">✎</button>` : ""}</div>
       <form class="ent-ren" id="ent-ren" hidden><input id="ent-ren-in" maxlength="120" value="${esc(nombre)}" aria-label="Nombre del entreno"><button class="button button-orange" type="submit">Guardar</button><button type="button" class="text-link" id="ent-ren-no">Cancelar</button>${a.titulo ? `<button type="button" class="text-link" id="ent-ren-orig">Volver a «${esc(a.nombre || "Garmin")}»</button>` : ""}</form>
       <p class="ed-msg" id="ent-ren-msg" aria-live="polite"></p>`;
@@ -115,7 +115,7 @@
     const t = X().tipo(a.deporte), T = [];
     if (+a.metros > 0) T.push(tile("Distancia", t === "swim" ? num(a.metros) + " m" : num(a.metros / 1000, 2) + " km"));
     const nado = t === "swim" && window.Nado ? (c && c.nado || Nado.segundos(a)) : null;
-    if (a.segundos) T.push(tile("Tiempo", X().hms(a.segundos), nado ? (nado < a.segundos - 15 ? "nadando " + X().hms(nado) : "") : a.movimiento && a.movimiento < a.segundos - 30 ? "en movimiento " + X().hms(a.movimiento) : ""));
+    if (a.segundos) T.push(nado && nado < a.segundos - 15 ? tile("Nadando", X().hms(nado), "con descansos " + X().hms(a.segundos)) : tile("Tiempo", X().hms(a.segundos), !nado && a.movimiento && a.movimiento < a.segundos - 30 ? "en movimiento " + X().hms(a.movimiento) : ""));
     const v = t === "swim" ? (nado ? a.metros / nado : 0) : +a.vel_media || (+a.metros && +a.segundos ? a.metros / a.segundos : 0);
     if (v) T.push(t === "bike" ? tile("Velocidad", num(v * 3.6, 1) + " km/h") : t === "swim" ? tile("Ritmo", X().ritmo(v, 100) + " /100 m") : t === "run" ? tile("Ritmo", X().ritmo(v) + " /km") : tile("Velocidad", num(v * 3.6, 1) + " km/h"));
     if (a.fc_media) T.push(tile("Pulso medio", a.fc_media + " ppm", a.fc_max ? "máx. " + a.fc_max : ""));
