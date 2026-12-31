@@ -79,25 +79,28 @@
     const horas = S.reduce((t, s) => t + s.h, 0), km = S.reduce((t, s) => t + s.km, 0);
     /* Las medias cuentan desde tu primer entreno guardado, no desde el principio del periodo */
     const primero = D.S.length ? a.lunes(D.S[0].f) : W[0].l, sem = Math.max(1, W.filter(w => w.l >= primero).length), corto = sem < W.length;
+    /* La media es de semanas acabadas: la de ahora va a medias y la bajaría. Lo de esta semana se dice aparte */
+    const lun = a.lunes(hoy), comp = W.filter(w => w.l >= primero && w.l < lun).length, S0 = S.filter(s => s.f < lun), S1 = S.filter(s => s.f >= lun), suma = L => L.reduce((t, s) => t + s.h, 0);
+    const kpis = comp ? `<div><b>${a.hm(suma(S0) / comp)}</b><small>por semana, de media</small><small class="gr-ya">Esta semana llevas ${a.hm(suma(S1))}</small></div><div><b>${a.n1(S0.length / comp)}</b><small>sesiones por semana, de media</small><small class="gr-ya">Esta semana llevas ${S1.length}</small></div>`
+      : `<div><b>${a.hm(suma(S1))}</b><small>esta semana</small></div><div><b>${S1.length}</b><small>${S1.length === 1 ? "sesión esta semana" : "sesiones esta semana"}</small></div>`;
     const porDep = a.ORDEN.map(k => [k, S.filter(s => s.t === k).reduce((t, s) => t + s.h, 0)]).filter(x => x[1] > 0);
     const plan = D.plan.filter(x => x.fecha >= desde && x.fecha <= hoy);
     box.innerHTML = `
       ${cabeceraGr()}
       <div class="gr-kpis">
-        <div><b>${a.hm(horas / sem)}</b><small>horas por semana</small></div>
-        <div><b>${a.n1(S.length / sem)}</b><small>sesiones por semana</small></div>
+        ${kpis}
         <div><b>${a.n0(km)}</b><small>km ${sem === 1 ? "esta semana" : `en ${sem} semanas`}</small></div>
         <div><b class="o">${a.n0(ult.ctl)}</b><small>forma (CTL) hoy</small></div>
       </div>
       <div class="gr-rep">${porDep.map(([k, h]) => `<span><i style="background:${a.COL[k]}"></i>${a.DEP[k]} <b>${Math.round(h / horas * 100)} %</b> · ${a.hm(h)}</span>`).join("")}</div>
       <div class="gr-grid">
         ${tarjeta("gr-horas", "VOLUMEN", "Horas por semana", "Tiempo de entrenamiento de cada semana, por deporte.")}
-        ${tarjeta("gr-pmc", "FORMA Y FATIGA", "Forma, fatiga y frescura", "La forma (42 días) sube despacio; la fatiga (7 días) va y viene. La frescura es la diferencia.")}
+        ${tarjeta("gr-pmc", "FORMA Y FATIGA", "Forma, fatiga y frescura", "La forma (42 días) sube despacio; la fatiga (7 días) va y viene. La frescura es la forma menos la fatiga.")}
         ${pro ? `${tarjeta("gr-carga", "CARGA", "Carga semanal", "La suma de la carga (TSS) de cada semana. Subidas de más del 30 % suelen pasar factura.")}
         ${tarjeta("gr-ef", "MOTOR AERÓBICO", "Eficiencia en carrera", "Metros por minuto por cada pulsación: si sube, corres más rápido con el mismo esfuerzo.")}
         ${tarjeta("gr-cumple", "CUMPLIMIENTO", "Entrenos hechos del plan", "De los entrenos que te pusiste en el calendario, cuántos hiciste cada semana.")}` : `<article class="gr-card gr-mas"><p class="eyebrow">LAB PRO</p><h3>Tres gráficos más</h3><ul><li><b>Carga semanal:</b> si subes a un ritmo sano</li><li><b>Eficiencia:</b> si tu motor mejora</li><li><b>Plan:</b> cuántos entrenos cumples</li></ul><p class="gr-desc">Y todo tu historial. Con la cuenta gratis ves tus últimas 6 semanas.</p><a class="button button-orange" href="pro#precios">Ver LAB PRO <span>→</span></a></article>`}
       </div>
-      <p class="gr-nota">${S.some(s => s.est) ? "Algunos entrenos no traían carga (TSS): la he estimado con tu pulso, tu ritmo o tu potencia. " : ""}Fuentes: ${[...new Set(S.map(s => s.src === "garmin" ? "Garmin" : "tus archivos e Intervals.icu"))].join(" y ")}.</p>`;
+      <p class="gr-nota">${comp ? "La media cuenta solo semanas completas. " : ""}${S.some(s => s.est) ? "Algunos entrenos no traían carga (TSS): la he estimado con tu pulso, tu ritmo o tu potencia. " : ""}Fuentes: ${[...new Set(S.map(s => s.src === "garmin" ? "Garmin" : "tus archivos e Intervals.icu"))].join(" y ")}.</p>`;
 
     a.barras($("gr-horas"), W, a.ORDEN, { titulo: "Horas por semana por deporte", val: (w, k) => w.h[k], fmt: v => a.hm(v), fmtEje: v => v === 0 ? "0" : v < 1 ? Math.round(v * 60) + " min" : (Number.isInteger(v) ? v : String(v).replace(".", ",")) + " h" });
     a.lineas($("gr-pmc"), [

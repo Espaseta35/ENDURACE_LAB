@@ -16,7 +16,7 @@
 .gr-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border-radius:20px;overflow:hidden;margin-bottom:14px}
 .gr-kpis div{background:var(--panel);padding:20px 22px}
 .gr-kpis b{display:block;font:800 2.2rem/1 var(--font-head);font-stretch:110%;letter-spacing:-.02em}
-.gr-kpis b.o{color:var(--orange)}.gr-kpis small{color:var(--muted);font-size:.8rem}
+.gr-kpis b.o{color:var(--orange)}.gr-kpis small{display:block}.gr-kpis .gr-ya{color:var(--white);margin-top:6px}.gr-kpis small{color:var(--muted);font-size:.8rem}
 .gr-rep{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 26px;font-size:.86rem;color:#c9c6c0}
 .gr-rep i,.gr-ley i,.gr-tip i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:7px;vertical-align:-1px}
 .gr-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}

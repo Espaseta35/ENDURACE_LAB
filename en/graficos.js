@@ -79,25 +79,28 @@
     const horas = S.reduce((t, s) => t + s.h, 0), km = S.reduce((t, s) => t + s.km, 0);
     /* Las medias cuentan desde tu primer entreno guardado, no desde el principio del periodo */
     const primero = D.S.length ? a.lunes(D.S[0].f) : W[0].l, sem = Math.max(1, W.filter(w => w.l >= primero).length), corto = sem < W.length;
+    /* La media es de semanas acabadas: la de ahora va a medias y la bajaría. Lo de esta semana se dice aparte */
+    const lun = a.lunes(hoy), comp = W.filter(w => w.l >= primero && w.l < lun).length, S0 = S.filter(s => s.f < lun), S1 = S.filter(s => s.f >= lun), suma = L => L.reduce((t, s) => t + s.h, 0);
+    const kpis = comp ? `<div><b>${a.hm(suma(S0) / comp)}</b><small>per week, on average</small><small class="gr-ya">${a.hm(suma(S1))} so far this week</small></div><div><b>${a.n1(S0.length / comp)}</b><small>sessions per week, on average</small><small class="gr-ya">${S1.length} so far this week</small></div>`
+      : `<div><b>${a.hm(suma(S1))}</b><small>this week</small></div><div><b>${S1.length}</b><small>${S1.length === 1 ? "session this week" : "sessions this week"}</small></div>`;
     const porDep = a.ORDEN.map(k => [k, S.filter(s => s.t === k).reduce((t, s) => t + s.h, 0)]).filter(x => x[1] > 0);
     const plan = D.plan.filter(x => x.fecha >= desde && x.fecha <= hoy);
     box.innerHTML = `
       ${cabeceraGr()}
       <div class="gr-kpis">
-        <div><b>${a.hm(horas / sem)}</b><small>hours per week</small></div>
-        <div><b>${a.n1(S.length / sem)}</b><small>sessions per week</small></div>
+        ${kpis}
         <div><b>${a.n0(km)}</b><small>km ${sem === 1 ? "this week" : `in ${sem} weeks`}</small></div>
         <div><b class="o">${a.n0(ult.ctl)}</b><small>fitness (CTL) today</small></div>
       </div>
       <div class="gr-rep">${porDep.map(([k, h]) => `<span><i style="background:${a.COL[k]}"></i>${a.DEP[k]} <b>${Math.round(h / horas * 100)} %</b> · ${a.hm(h)}</span>`).join("")}</div>
       <div class="gr-grid">
         ${tarjeta("gr-horas", "VOLUME", "Hours per week", "Training time each week, by sport.")}
-        ${tarjeta("gr-pmc", "FITNESS AND FATIGUE", "Fitness, fatigue and form", "Fitness (42 days) rises slowly; fatigue (7 days) comes and goes. Form is the difference.")}
+        ${tarjeta("gr-pmc", "FITNESS AND FATIGUE", "Fitness, fatigue and form", "Fitness (42 days) climbs slowly; fatigue (7 days) comes and goes. Freshness is fitness minus fatigue.")}
         ${pro ? `${tarjeta("gr-carga", "LOAD", "Weekly load", "The sum of the load (TSS) of each week. Jumps of more than 30% usually take their toll.")}
         ${tarjeta("gr-ef", "AEROBIC ENGINE", "Running efficiency", "Metres per minute for every heartbeat: if it rises, you run faster for the same effort.")}
         ${tarjeta("gr-cumple", "COMPLIANCE", "Planned workouts done", "Of the workouts you put in your calendar, how many you did each week.")}` : `<article class="gr-card gr-mas"><p class="eyebrow">LAB PRO</p><h3>Three more charts</h3><ul><li><b>Weekly load:</b> whether you build at a healthy rate</li><li><b>Efficiency:</b> whether your engine improves</li><li><b>Plan:</b> how many workouts you complete</li></ul><p class="gr-desc">Plus your full history. With the free account you see your last 6 weeks.</p><a class="button button-orange" href="pro#precios">See LAB PRO <span>→</span></a></article>`}
       </div>
-      <p class="gr-nota">${S.some(s => s.est) ? "Some workouts had no load (TSS): I estimated it from your heart rate, pace or power. " : ""}Sources: ${[...new Set(S.map(s => s.src === "garmin" ? "Garmin" : "your files and Intervals.icu"))].join(" and ")}.</p>`;
+      <p class="gr-nota">${comp ? "The average only counts complete weeks. " : ""}${S.some(s => s.est) ? "Some workouts had no load (TSS): I estimated it from your heart rate, pace or power. " : ""}Sources: ${[...new Set(S.map(s => s.src === "garmin" ? "Garmin" : "your files and Intervals.icu"))].join(" and ")}.</p>`;
 
     a.barras($("gr-horas"), W, a.ORDEN, { titulo: "Hours per week by sport", val: (w, k) => w.h[k], fmt: v => a.hm(v), fmtEje: v => v === 0 ? "0" : v < 1 ? Math.round(v * 60) + " min" : (Number.isInteger(v) ? v : String(v).replace(".", ".")) + " h" });
     a.lineas($("gr-pmc"), [

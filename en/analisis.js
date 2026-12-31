@@ -86,9 +86,9 @@
     const primeros = S.filter(s => s.f < masDias(ini, 28)).reduce((t, s) => t + s.tss, 0) / 28;
     ctl = atl = primeros;
     for (let f = ini; f <= fin; f = masDias(f, 1)) {
-      const tsb = ctl - atl, x = carga[f] || 0;
+      const x = carga[f] || 0;
       ctl += (x - ctl) / 42; atl += (x - atl) / 7;
-      out.push({ f, ctl, atl, tsb, x });
+      out.push({ f, ctl, atl, tsb: Math.round(ctl) - Math.round(atl), x });   /* la resta de los dos números que se ven, los de ese mismo día */
       if (++k > 2000) break;
     }
     return out;
