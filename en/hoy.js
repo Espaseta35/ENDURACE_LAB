@@ -156,16 +156,21 @@
     let d = (u.user_metadata && u.user_metadata.perfil) || {};
     $("hoy-fecha").textContent = larga(HOY).toUpperCase();
     $("hoy-nombre").textContent = (d.nombre || (u.user_metadata && (u.user_metadata.full_name || u.user_metadata.name)) || "").split(" ")[0] || "again";
-    const [an, cal, perfil] = await Promise.all([
+    const [an, cal, perfil, noches] = await Promise.all([
       AN() ? AN().cargar(120).catch(() => null) : null,
       GA() ? GA().calendario(lunes(HOY), masDias(HOY, 14)).catch(() => ({ entrenos: [], actividades: [] })) : { entrenos: [], actividades: [] },
       Cuenta.perfil().catch(() => null),
+      GA() && GA().noches ? GA().noches(masDias(HOY, -29)) : [],
       Cuenta.datosAhora().then(x => { d = x; }).catch(() => {}),   /* por si lo has cambiado en otro aparato */
     ]);
     const S = (an && an.S) || [], P = S.length && AN() ? AN().pmc(S) : [];
     $("hoy-cargando").hidden = true; $("hoy-grid").hidden = false;
     estado(P, Cuenta.esPro && Cuenta.esPro(u));
-    const pl = miPlan(d); hoyCard(cal, pl); ultimoCard(S); semanaCard(S, cal, pl); formaCard(P);
+    const pl = miPlan(d); hoyCard(cal, pl);
+    if (window.Descanso) {
+      const mios = cal.entrenos.filter(e => e.fecha === HOY), e = mios.find(x => !x.actividad) || null, delPlan = !mios.length && pl && pl.L.some(y => y.f === HOY && y.r !== "carrera");
+      Descanso.pinta($("hoy-des"), { hoy: HOY, e, hay: !!e || !!delPlan, hecho: mios.length ? !e : S.some(s => s.f === HOY), filas: noches });
+    } ultimoCard(S); semanaCard(S, cal, pl); formaCard(P);
     const L = Array.isArray(d.carreras) ? d.carreras : perfil && perfil.carrera && perfil.carrera.d ? [{ ...perfil.carrera, p: "A" }] : [];
     carreraCard(L, pl);
     const no = $("hoy-no"); if (no) no.addEventListener("click", () => noPuedo(no.dataset.id, cal));

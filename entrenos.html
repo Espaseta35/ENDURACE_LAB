@@ -200,6 +200,26 @@
       .ed-sem em{font-style:normal;color:var(--orange)}
       .ed-enplan{display:flex;flex-direction:column;gap:10px;border:1px solid var(--orange);background:rgba(255,91,31,.1);padding:12px 14px;margin-bottom:16px;font-size:.9rem}
       .ed-enplan-b{display:flex;flex-wrap:wrap;gap:8px}
+      /* Pega tu entreno */
+      .pg summary{display:flex;align-items:center;justify-content:space-between;gap:14px;list-style:none;cursor:pointer}
+      .pg summary::-webkit-details-marker{display:none}
+      .pg summary::after{content:"+";flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--orange);color:#111;font:700 1.4rem/1 var(--font-head)}
+      .pg[open] summary::after{content:"–"}
+      .pg summary b{display:block;font:700 1.25rem var(--font-head);text-transform:uppercase;letter-spacing:.03em}
+      .pg summary small{display:block;color:var(--muted);font-size:.88rem;line-height:1.45;margin-top:4px}
+      .pg textarea{display:block;width:100%;margin-top:16px;padding:12px 14px;border:1px solid rgba(255,255,255,.14);border-radius:14px;background:#0e0e10;color:var(--white);font:400 1rem/1.5 var(--font-body);resize:vertical}
+      .pg-b{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:12px}
+      .pg-b .text-link{border:0;background:none;padding:8px 0;cursor:pointer}
+      .pg .ed-help{margin:12px 0 0}.pg-t + .ed-help{margin-top:4px}
+      .pg-t{font:700 1.15rem var(--font-head);text-transform:uppercase;margin:14px 0 0}
+      .pg .ed-sem li{position:relative}.pg .ed-sem b{padding-right:34px}.pg .ed-sem .ed-x2{position:absolute;top:2px;right:2px;margin:0}
+      .pg-f{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+      .pg-f input{padding:6px 8px;font-size:1rem;width:148px}
+      .pg-nota ul{margin:0;padding-left:18px;display:grid;gap:6px;line-height:1.45}
+      .pg-nota q{display:inline-block;color:#c3c7cb;font-style:italic}
+      .pg-ftp input{width:74px;padding:6px 8px;text-align:center}
+      .pg-dep{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+      .pg-dep [aria-pressed="true"]{border-color:var(--orange);background:rgba(255,91,31,.16)}
       .app .ed-enplan{border-radius:12px}
       .ed-tabs{display:flex;gap:6px;margin:0 0 24px;padding:5px;background:#0e0e10;border:1px solid rgba(255,255,255,.09);width:max-content;max-width:100%;overflow-x:auto}
       .ed-tabs button{position:relative;flex:0 0 auto;padding:11px 18px;border:0;background:none;color:#c3c7cb;font:600 .92rem var(--font-body);cursor:pointer;white-space:nowrap}
@@ -348,6 +368,14 @@
       <div class="ed-pane" id="pane-crear" role="tabpanel" hidden>
         <div class="ed-wrap">
           <div>
+            <details class="ed-card pg" id="ed-pega">
+              <summary><span><b>¿Ya lo tienes escrito? Pégalo</b><small>Un mensaje de tu entrenador, una nota o lo que te haya puesto ChatGPT. Lo convierto en pasos para tu reloj.</small></span></summary>
+              <textarea id="pg-texto" rows="6" maxlength="12000" spellcheck="false" placeholder="15 min suave&#10;6x1000 a 4:15, rec 2 min&#10;10 min suave" aria-label="Texto de tu entreno"></textarea>
+              <div class="pg-b"><button type="button" class="button button-orange" id="pg-leer">Convertir en entreno</button><button type="button" class="text-link" id="pg-ejemplo">Ver un ejemplo</button></div>
+              <div id="pg-lista" hidden></div>
+              <p class="ed-msg" id="pg-msg" aria-live="polite"></p>
+              <p class="ed-help">Vale también una semana entera. El texto se lee en tu propio dispositivo: no se envía a ningún sitio.</p>
+            </details>
             <div class="ed-card">
             <p class="ed-q"><span>1</span> ¿Qué deporte?</p>
             <div class="ed-sports" id="ed-dep" role="radiogroup" aria-label="Deporte">
@@ -366,6 +394,7 @@
             </div>
           <div class="ed-card" id="ed-pasos-card">
             <div class="ed-enplan" id="ed-enplan" hidden></div>
+            <div class="ed-enplan pg-nota" id="pg-nota" hidden></div>
             <div class="ed-top" style="margin-top:0">
               <label>Nombre<input id="ed-nombre" maxlength="60" placeholder="Ej.: Series 5 × 1 km"></label>
               <label>Día<input id="ed-fecha" type="date"></label>
@@ -410,6 +439,8 @@
             <h2>GARMIN CONNECT</h2>
             <div id="ed-g-on" hidden><p style="margin:0">Tu Garmin está conectado: tus entrenos van al reloj y lo que haces vuelve solo aquí.</p><p class="ed-help" id="ed-g-sinact" hidden>Para que vuelvan tus actividades, desconecta y vuelve a conectar Garmin y deja marcado <b>compartir actividades</b>.</p><div class="ed-g-extra">
               <label class="ed-g-gps"><input type="checkbox" id="ed-g-gps"><span><b>Guardar mis recorridos GPS</b><small>Para ver el mapa de cada entreno. En el mapa y en la imagen para compartir se ocultan los primeros y los últimos 200 m.</small></span></label>
+              <label class="ed-g-gps" id="ed-g-des-l" hidden><input type="checkbox" id="ed-g-des"><span><b>Usar mi sueño, mi pulso en reposo y mi HRV</b><small>Para decirte en «Hoy» si toca apretar o ir suave. Son datos de salud: al marcarlo aceptas que los guardemos solo para eso. Los ves solo tú, ni siquiera tu entrenador, y si lo quitas se borran. <a href="privacidad#descanso">Privacidad</a></small></span></label>
+              <div class="ed-g-rec" id="ed-g-des-p" hidden><button type="button" class="ed-mini" id="ed-g-des-ir">Dar permiso en Garmin</button><small>Falta que Garmin nos deje verlo. Deja marcada la casilla de datos de salud.</small></div>
               <div class="ed-g-rec"><button type="button" class="ed-mini" id="ed-g-recuperar">Recuperar mis actividades</button><small>¿Falta algún entreno? Garmin vuelve a mandar los de las últimas 2 semanas.</small></div>
               <p class="ed-help" id="ed-g-sinhist" hidden>Para recuperar actividades anteriores, Garmin necesita el permiso de <b>datos históricos</b>. Desconecta Garmin, vuelve a conectarlo y deja marcadas todas las casillas.</p>
               <p class="ed-msg" id="ed-g-msg2" aria-live="polite"></p>
@@ -452,13 +483,14 @@
   <script src="pagos.js?v=6"></script>
   <script src="cuenta-config.js?v=3"></script>
   <script src="cuenta.js?v=22"></script>
-  <script src="garmin.js?v=10"></script>
+  <script src="garmin.js?v=11"></script>
   <script src="agenda.js?v=2"></script>
   <script src="nado.js?v=2"></script>
   <script src="analisis.js?v=11"></script>
   <script src="compartir.js?v=5"></script>
   <script src="correo.js?v=1"></script>
-  <script src="editor.js?v=33"></script>
+  <script src="editor.js?v=34"></script>
+  <script src="pegar.js?v=1"></script>
   <script src="grupo.js?v=1"></script>
   <script src="intervals.js?v=1"></script>
   <script src="plan-motor.js?v=1"></script>

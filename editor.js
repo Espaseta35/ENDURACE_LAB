@@ -463,6 +463,7 @@
     $("#ed-enviar-garmin").hidden = !G.ok; puntoReloj();
     const sa = $("#ed-g-sinact"); if (sa) sa.hidden = !(G.ok && (e.permisos || []).length && !(e.permisos || []).includes("ACTIVITY_EXPORT"));
     const gp = $("#ed-g-gps"); if (gp) gp.checked = !!e.gps;
+    const des = $("#ed-g-des"); if (des) { $("#ed-g-des-l").hidden = e.descanso == null; des.checked = !!e.descanso; $("#ed-g-des-p").hidden = !(e.descanso && !e.salud); }
     const per = e.permisos || [], sh = $("#ed-g-sinhist"); if (sh) sh.hidden = !(G.ok && per.length && !per.includes("HISTORICAL_DATA_EXPORT"));
     pintarCal();
     $("#ed-enviar").className = G.ok ? "button button-outline" : "button button-orange";
@@ -477,6 +478,18 @@
     try { await GA.gps(si); m.textContent = si ? "Hecho ✓ Los entrenos que lleguen desde ahora traerán su recorrido. Para los anteriores, pulsa «Recuperar mis actividades»." : "Hecho ✓ Ya no se guardan tus recorridos y se han borrado los que había."; }
     catch (err) { e.target.checked = !si; m.textContent = String(err); }
   });
+  /* Descanso: sueño, pulso en reposo y HRV (desactivado por defecto; la tarjeta está en Hoy, descanso.js) */
+  $("#ed-g-des") && $("#ed-g-des").addEventListener("change", async e => {
+    const si = e.target.checked, m = $("#ed-g-msg2");
+    if (!si && !confirm("¿Dejar de usar tu descanso? Se borrarán las noches que ya tenías guardadas.")) { e.target.checked = true; return; }
+    m.textContent = "Guardando…"; e.target.disabled = true;
+    try {
+      const r = await GA.descanso(si) || {}; $("#ed-g-des-p").hidden = !(si && !r.salud); if (window.Medir) Medir("descanso_garmin", { si });
+      m.textContent = !si ? "Hecho ✓ Ya no usamos tu descanso y se ha borrado lo que había." : r.salud ? "Hecho ✓ Duerme con el reloj puesto y mañana lo verás en «Hoy»." : "Casi está: falta tu permiso en Garmin.";
+    } catch (err) { e.target.checked = !si; m.textContent = String(err); }
+    e.target.disabled = false;
+  });
+  $("#ed-g-des-ir") && $("#ed-g-des-ir").addEventListener("click", async () => { const m = $("#ed-g-msg2"); m.textContent = "Abriendo Garmin…"; try { await GA.conectar("/entrenos#reloj"); } catch (err) { m.textContent = String(err); } });
   $("#ed-g-recuperar") && $("#ed-g-recuperar").addEventListener("click", async e => {
     const m = $("#ed-g-msg2"), b = e.target; b.disabled = true; m.textContent = "Pidiéndoselo a Garmin…";
     try {
@@ -837,7 +850,7 @@
       if (window.Intervals && Intervals.clave()) { try { CAL.datos = conIntervals(CAL.datos, await Intervals.actividades(dias[0], dias[41])); } catch (e) { console.warn("intervals", e); } }
       if (CAL.rango !== rango) return;   /* has cambiado de mes mientras cargaba */
     }
-    dibujarCal(dias);
+    dibujarCal(dias); abrirSuave();
     if (window.Agenda) { Agenda.pies(); Agenda.traer().catch(e => console.warn("agenda", e)); }
   }
   /* Han llegado entrenos nuevos de tu entrenador (agenda.js) */
@@ -965,6 +978,21 @@
     hueco.appendChild($("#ed-pasos-card")); hueco.hidden = false;
     hueco.scrollIntoView({ behavior: "smooth", block: "start" });
   }
+  /* Desde Hoy («Suavizar el entreno»): menos series, un punto más suaves y lo seguido más corto. No se guarda hasta que lo confirmas */
+  function suavizar(ed) {
+    const r = (v, q) => Math.max(q, Math.round(v / q) * q), swim = ed.dep === "Swim", BAJA = { R: "I", I: "T", T: "M", M: "E", V: "F", F: "C", C: "A" }, seguro = p => /^(cal|calma|rec|andar|correr|tec)$/.test(p.tipo);
+    const lento = t => { const s = ps(t); return s ? mmss(r(s * 1.05, swim ? 1 : 5)) : t; };
+    const baja = p => seguro(p) ? p : p.tt === "rit" ? { ...p, ta: BAJA[p.ta] || p.ta } : p.tt === "ritx" ? { ...p, ta: lento(p.ta), tb: p.tb ? lento(p.tb) : "" }
+      : /^z/.test(p.tt) ? { ...p, ta: String(+p.ta > 2 ? +p.ta - 1 : p.ta) } : p.tt === "ftp" && +p.ta > 75 ? { ...p, ta: String(Math.round(p.ta * .92)), tb: p.tb ? String(Math.round(p.tb * .92)) : "" } : p;
+    const corto = p => p.dt === "time" ? (p.dv >= 1500 ? r(p.dv * .75, 300) : p.dv >= 300 ? r(p.dv * .75, 60) : p.dv) : swim ? (p.dv >= 200 ? r(p.dv * .75, 50) : p.dv) : p.dv >= 2000 ? r(p.dv * .75, 500) : p.dv;
+    return { ...ed, propio: true, nombre: `${(ed.nombre || "Entreno").slice(0, 50)} · suave`, pasos: ed.pasos.map(b => b.k === "rep" ? { ...b, n: Math.max(1, Math.round(b.n * .6)), pasos: b.pasos.map(baja) } : seguro(b) ? b : { ...baja(b), dv: corto(b) }) };
+  }
+  let suave = new URLSearchParams(location.search).get("suave");
+  function abrirSuave() {
+    if (!suave || !CAL.datos) return; const x = filaCal(suave); suave = null; history.replaceState(null, "", location.pathname + "?dia=" + CAL.dia + "#cal");
+    if (!x || x.actividad || !x.editor || x.editor.v || x.origen) return;
+    editarEnCal({ ...x, editor: suavizar(x.editor) }); $("#ed-cal-emsg").textContent = "Lo he dejado más corto y más suave. Míralo y, si te parece bien, guárdalo.";
+  }
   function cerrarEdicionCal() {
     const crear = $("#pane-crear .ed-wrap > div"), card = $("#ed-pasos-card");
     if (card.parentNode !== crear) crear.appendChild(card);
@@ -1034,7 +1062,7 @@
 
   /* Lo que necesita plan.js (el plan hasta la carrera) para usar este mismo motor de sesiones y de envío */
   function abrirEnEditor(x) { W = { dep: x.dep, tipo: x.tipo, min: x.min, nivel: x.nivel, nombre: x.nombre, fecha: x.fecha, pasos: JSON.parse(JSON.stringify(x.pasos)), propio: !!x.propio }; refInicial(); calcRitmos(); ab = null; pintar(); verPestana("crear", true); history.replaceState(null, "", "#crear"); }
-  window.EditorLab = { actual: () => W, DEP, MR, G, GA, PARA, DEPN, DIAS, SESION, store, ps, esc, mmss, iso, masDias, marca, ritmosDe, chipsRit, sesion, desglose, enviarUna, clave, auth, IV, verPestana, abrirEnEditor, paraRodillo, leerCarreras, guardarCarreras,
+  window.EditorLab = { actual: () => W, MIS, DEP, MR, G, GA, PARA, DEPN, DIAS, SESION, store, ps, esc, mmss, iso, masDias, marca, ritmosDe, chipsRit, sesion, desglose, suavizar, enviarUna, clave, auth, IV, verPestana, abrirEnEditor, paraRodillo, leerCarreras, guardarCarreras,
     alCambiarRitmo: d => { if (W.dep === d) { refInicial(); calcRitmos(); } pintarMisRitmos(); pintarPlanLista(); }, calendarioCambiado: () => { CAL.datos = null; } };
 
   /* ---------- Arranque ---------- */

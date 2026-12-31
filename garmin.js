@@ -69,6 +69,11 @@
 
   /* Recorridos GPS (desactivado por defecto) y pedir a Garmin que vuelva a mandar las actividades */
   const gps = si => llamar({ accion: "gps", si: !!si });
+  /* Descanso (desactivado por defecto): sueño, pulso en reposo y HRV. noches(): lo guardado, que solo puede leer cada uno */
+  const descanso = si => llamar({ accion: "descanso", si: !!si });
+  async function noches(desde) {
+    try { const u = await Cuenta.usuario(); if (!u) return []; const { data, error } = await (await Cuenta.sb()).from("garmin_descanso").select("fecha,sueno,nota,hrv,reposo").eq("user_id", u.id).gte("fecha", desde).order("fecha"); return error ? [] : data || []; } catch (e) { return []; }
+  }
   const recuperar = dias => llamar({ accion: "recuperar", dias });
   /* Una actividad completa y su detalle (series, vueltas y recorrido). null si aún no hay */
   async function actividad(summaryId) {
@@ -90,7 +95,7 @@
     } catch (e) { return null; }
   }
 
-  window.Garmin = { beta, conectar, canjear, estado, desconectar, enviar, calendario, sincronizar, mover, borrar, cambiar, gps, recuperar, actividad, detalle, editarActividad };
+  window.Garmin = { beta, conectar, canjear, estado, desconectar, enviar, calendario, sincronizar, mover, borrar, cambiar, gps, descanso, noches, recuperar, actividad, detalle, editarActividad };
 
   /* Bloque de Mi cuenta → Ajustes → Conexiones */
   async function montarCuenta() {

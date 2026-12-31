@@ -191,6 +191,40 @@ async function guardarDetalle(userId: string, d: any, gps: boolean) {
   if (error) console.error("detalle", error);
 }
 
+/* ---------- Descanso: sueño, pulso en reposo y variabilidad (HRV) ----------
+   Son datos de salud: solo se guardan si la persona lo activa en Entrenos → Mi reloj (garmin_conexiones.descanso), solo estos
+   cuatro números por noche y solo los últimos 4 meses. Nadie más los ve: ni su entrenador. */
+const DESCANSO = ["sleeps", "hrv", "dailies"], DIAS_DESCANSO = 120;
+const conSalud = (p: any) => (Array.isArray(p) ? p : []).some((x: any) => /HEALTH/i.test(String(x)));
+function noche(tipo: string, x: any): Record<string, unknown> | null {
+  const fecha = String(x?.calendarDate || "").slice(0, 10); if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) return null;
+  if (tipo === "sleeps") {   /* dormido de verdad: sin el rato despierto */
+    const fases = (entero(x.deepSleepDurationInSeconds) || 0) + (entero(x.lightSleepDurationInSeconds) || 0) + (entero(x.remSleepInSeconds) || 0);
+    const seg = fases || (entero(x.durationInSeconds) || 0) - (entero(x.awakeDurationInSeconds) || 0), n = entero(x.overallSleepScore?.value);
+    if (seg < 1800 || seg > 57600) return null;
+    return { fecha, sueno: Math.round(seg / 60), ...(n && n > 0 && n <= 100 ? { nota: n } : {}) };
+  }
+  if (tipo === "hrv") { const h = entero(x.lastNightAvg); return h && h > 0 && h < 300 ? { fecha, hrv: h } : null; }
+  const r = entero(x.restingHeartRateInBeatsPerMinute); return r && r >= 25 && r <= 130 ? { fecha, reposo: r } : null;
+}
+async function guardarNoche(userId: string, tipo: string, x: any) {
+  const n = noche(tipo, x); if (!n) return;
+  if (tipo === "sleeps" && (n.sueno as number) < 180) {   /* una siesta no borra la noche */
+    const { data: ya } = await admin.from("garmin_descanso").select("sueno").eq("user_id", userId).eq("fecha", n.fecha).maybeSingle();
+    if (ya?.sueno && ya.sueno > (n.sueno as number)) return;
+  }
+  const { error } = await admin.from("garmin_descanso").upsert({ user_id: userId, ...n, actualizado: new Date().toISOString() }, { onConflict: "user_id,fecha" });
+  if (error) { console.error("descanso", error); return; }
+  if (tipo === "sleeps") await admin.from("garmin_descanso").delete().eq("user_id", userId).lt("fecha", masDias(new Date().toISOString().slice(0, 10), -DIAS_DESCANSO));
+}
+/* Pide a Garmin las noches del último mes. Si no las da (el nivel Starter no lo promete), se empieza a contar desde hoy */
+async function pedirNoches(tk: string) {
+  const fin = Math.floor(Date.now() / 1000), q = `summaryStartTimeInSeconds=${fin - 30 * 86400}&summaryEndTimeInSeconds=${fin}`;
+  const L = await Promise.all(DESCANSO.map(t => garmin(tk, "GET", `/wellness-api/rest/backfill/${t}?${q}`).catch(() => null)));
+  L.forEach((r, i) => { if (r && !r.ok && r.status !== 409) console.error("noches", DESCANSO[i], r.status, JSON.stringify(r.datos).slice(0, 200)); });
+  return L.some(r => r && (r.ok || r.status === 409));
+}
+
 /* Trae a la web los entrenos creados con ENDURACE LAB que siguen en el calendario de Garmin (por ejemplo, tras
    desconectar y volver a conectar). Solo los nuestros (workoutProvider) y sin duplicar (schedule_id). */
 async function traerPlan(userId: string, tk: string) {
@@ -265,12 +299,27 @@ async function aviso(cuerpo: any) {
       } catch (e) { console.error("ping detalle", e); }
     } else await guardarDetalle(c.user_id, d, conG);
   }
+  /* Descanso: solo de quien lo ha activado; lo de los demás se descarta sin guardarlo */
+  const quien = new Map<string, string | null>();
+  for (const tipo of DESCANSO) for (const x of Array.isArray(cuerpo[tipo]) ? cuerpo[tipo] : []) {
+    if (!x?.userId) continue;
+    if (!quien.has(x.userId)) { const { data: c } = await admin.from("garmin_conexiones").select("user_id, descanso").eq("garmin_user_id", x.userId).maybeSingle(); quien.set(x.userId, c?.descanso ? c.user_id : null); }
+    const uid = quien.get(x.userId); if (!uid) continue;
+    if (x.callbackURL) {
+      if (!String(x.callbackURL).startsWith(API + "/")) { console.error("callback raro", x.callbackURL); continue; }
+      try {
+        const r = await fetch(x.callbackURL, { headers: { Authorization: "Bearer " + await tokenDe(uid) } }), lista = r.ok ? await r.json() : [];
+        for (const y of Array.isArray(lista) ? lista : []) await guardarNoche(uid, tipo, y);
+      } catch (e) { console.error("ping descanso", e); }
+    } else await guardarNoche(uid, tipo, x);
+  }
 }
 /* Al desconectar (desde aquí o desde Garmin) se borra todo lo de Garmin de ese usuario */
 async function borrarDatos(userId: string) {
   /* las sesiones del rodillo de la web (rodillo-…) no son de Garmin: se quedan */
   await admin.from("garmin_actividades").delete().eq("user_id", userId).not("summary_id", "like", "rodillo-%");
   await admin.from("garmin_detalles").delete().eq("user_id", userId).not("activity_id", "like", "rodillo-%");
+  await admin.from("garmin_descanso").delete().eq("user_id", userId);
   await admin.from("calendario").delete().eq("user_id", userId);
   await admin.from("garmin_conexiones").delete().eq("user_id", userId);
 }
@@ -323,7 +372,8 @@ Deno.serve(async (req) => {
   let b: any = {};
   try { b = await req.json(); } catch { return json(req, { error: "JSON no válido" }, 400); }
   try {
-    if (b.deregistrations || b.userPermissionsChange || b.activities || b.manuallyUpdatedActivities || b.activityDetails || b.activityFiles) { await aviso(b); return json(req, { ok: true }); }
+    /* Avisos de Garmin: listas y sin «accion». Los que no usamos se contestan bien y se descartan */
+    if (!b?.accion && b && typeof b === "object" && Object.values(b).some(Array.isArray)) { await aviso(b); return json(req, { ok: true }); }
     if (!CID || !SECRETO) throw new Aviso("Falta configurar GARMIN_CLIENT_ID y GARMIN_CLIENT_SECRET en Supabase.", 500);
     const jwt = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
     const { data: u } = jwt ? await admin.auth.getUser(jwt) : { data: { user: null } };
@@ -352,13 +402,27 @@ Deno.serve(async (req) => {
           const bd = await garmin(t.access_token, "GET", `/wellness-api/rest/backfill/activityDetails?summaryStartTimeInSeconds=${ini}&summaryEndTimeInSeconds=${fin}`).catch(() => null);
           if (bd && !bd.ok && bd.status !== 409) console.error("backfill detalle", bd.status, JSON.stringify(bd.datos).slice(0, 200));
         }
+        if (conSalud(per.datos?.permissions)) { const { data: c } = await admin.from("garmin_conexiones").select("descanso").eq("user_id", user.id).maybeSingle(); if (c?.descanso) await pedirNoches(t.access_token).catch(e => console.error("noches", e)); }
         await traerPlan(user.id, t.access_token).catch(e => console.error("traer plan", e));
         return json(req, { ok: true, permisos: per.datos?.permissions || [] });
       }
       case "estado": {
-        let { data: c, error } = await admin.from("garmin_conexiones").select("permisos, actualizado, gps").eq("user_id", user.id).maybeSingle();
+        let { data: c, error } = await admin.from("garmin_conexiones").select("permisos, actualizado, gps, descanso").eq("user_id", user.id).maybeSingle();
+        if (error) ({ data: c, error } = await admin.from("garmin_conexiones").select("permisos, actualizado, gps").eq("user_id", user.id).maybeSingle() as any);   /* sin la columna descanso todavía */
         if (error) ({ data: c } = await admin.from("garmin_conexiones").select("permisos, actualizado").eq("user_id", user.id).maybeSingle());   /* sin la columna gps todavía */
-        return json(req, { conectado: !!c, permisos: c?.permisos || [], gps: !!(c as any)?.gps });
+        return json(req, { conectado: !!c, permisos: c?.permisos || [], gps: !!(c as any)?.gps, descanso: c && "descanso" in c ? !!(c as any).descanso : null, salud: conSalud(c?.permisos) });
+      }
+      case "descanso": {   /* Usar o no el sueño, el pulso en reposo y la HRV. Al desactivarlo se borra todo lo guardado */
+        const si = b.si === true;
+        const { data: c, error } = await admin.from("garmin_conexiones").update({ descanso: si, descanso_desde: si ? new Date().toISOString() : null }).eq("user_id", user.id).select("permisos").maybeSingle();
+        if (error || !c) throw new Aviso(error ? "Esta función aún no está activada. Inténtalo más tarde." : "Tu cuenta de Garmin no está conectada.", error ? 500 : 409);
+        if (!si) {
+          const { error: e2 } = await admin.from("garmin_descanso").delete().eq("user_id", user.id);
+          if (e2) { console.error("borrar descanso", e2); throw new Aviso("Se ha desactivado, pero no he podido borrar lo guardado. Vuelve a intentarlo.", 500); }
+          return json(req, { ok: true, descanso: false });
+        }
+        const salud = conSalud(c.permisos), pedidas = salud ? await pedirNoches(await tokenDe(user.id)).catch(e => { console.error("noches", e); return false; }) : false;
+        return json(req, { ok: true, descanso: true, salud, pedidas });
       }
       case "gps": {   /* Guardar o no los recorridos GPS. Al desactivarlo se borran los que había */
         const si = b.si === true;

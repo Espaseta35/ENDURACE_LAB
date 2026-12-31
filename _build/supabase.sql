@@ -875,3 +875,33 @@ drop trigger if exists guardado_tope on public.guardado;
 create trigger guardado_tope before insert on public.guardado for each row execute function public.guardado_tope();
 
 select 'Listo: rutas del rodillo' as resultado;
+
+-- ============================================================
+-- Descanso de Garmin (31-dic-2026): sueño, pulso en reposo y variabilidad del pulso (HRV) de cada noche.
+-- Son datos de salud: solo se guardan si la persona lo activa en Entrenos → Mi reloj, solo los ve ella
+-- (ni su entrenador) y se borran al desactivarlo, al desconectar Garmin o al borrar la cuenta.
+-- Los escribe solo la función «garmin», que además borra lo de hace más de 4 meses.
+-- ============================================================
+alter table public.garmin_conexiones add column if not exists descanso boolean not null default false;
+alter table public.garmin_conexiones add column if not exists descanso_desde timestamptz;   -- cuándo dio su consentimiento
+
+create table if not exists public.garmin_descanso (
+  user_id     uuid not null references auth.users (id) on delete cascade,
+  fecha       date not null,                                    -- el día en que te despiertas
+  sueno       smallint check (sueno between 0 and 1000),        -- minutos dormidos
+  nota        smallint check (nota between 0 and 100),          -- puntuación del sueño de Garmin
+  hrv         smallint check (hrv between 1 and 300),           -- media de la noche (ms)
+  reposo      smallint check (reposo between 20 and 150),       -- pulso en reposo (ppm)
+  actualizado timestamptz not null default now(),
+  primary key (user_id, fecha)
+);
+alter table public.garmin_descanso enable row level security;
+drop policy if exists "descanso propio" on public.garmin_descanso;
+create policy "descanso propio" on public.garmin_descanso for select to authenticated using (user_id = (select auth.uid()));
+drop policy if exists "descanso borrar" on public.garmin_descanso;
+create policy "descanso borrar" on public.garmin_descanso for delete to authenticated using (user_id = (select auth.uid()));
+revoke all on public.garmin_descanso from anon, authenticated;
+grant select, delete on public.garmin_descanso to authenticated;
+grant all on public.garmin_descanso to service_role;
+
+select 'Listo: descanso de Garmin' as resultado;
