@@ -1,7 +1,7 @@
 /* ENDURACE LAB · service worker.
    Estrategia "red primero": siempre sirve la versión más reciente y, si no hay conexión,
    usa la copia guardada. Así las calculadoras funcionan sin cobertura el día de la carrera. */
-const CACHE = "endurace-v81";
+const CACHE = "endurace-v82";
 const CORE = ["./", "laboratorio", "pro", "blog",
   "calculadora-ritmo-maraton", "calculadora-zonas-entrenamiento", "calculadora-nutricion-carrera", "cuenta-atras-carrera", "calculadora-ritmo-tiempo", "calculadora-vo2max", "calculadora-tiempo-triatlon", "entrenos", "fuerza", "hoy",
   "style.css?v=8", "lab.css?v=25", "app.css?v=7", "app.js?v=15", "app.js?v=17", "app.js?v=19", "fx.js", "importar.js?v=2", "calc.js?v=6", "temporada.js?v=3", "diseno.css?v=16", "pagos.js?v=6",
@@ -21,7 +21,7 @@ self.addEventListener("activate", e => {
 
 self.addEventListener("fetch", e => {
   const r = e.request;
-  if (r.method !== "GET" || new URL(r.url).origin !== location.origin) return;
+  if (r.method !== "GET" || new URL(r.url).origin !== location.origin || r.url.includes("/voz/")) return;   /* la voz del rodillo se baja a trozos */
   e.respondWith(
     fetch(r).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(r, copy)); }

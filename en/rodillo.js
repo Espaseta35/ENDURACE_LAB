@@ -511,15 +511,15 @@
         { const L = S.muestras.slice(-seg); subirMarca(k, seg, L.reduce((a, m) => a + m.p, 0) / Math.max(1, L.length)); }
         if (record && !S.demo) { M[k] = seg; store.set(LS_TRAMOS, M); enCuenta({ rodilloTramos: M }); }
         S.tramosHechos.push({ n: t.n, tipo: t.tipo, seg, mejor, record: record && !!mejor, primero: !mejor });
-        if (!t.todo) aviso(record && mejor ? `${t.n}: ${ft(seg)} · personal best!` : mejor ? `${t.n}: ${ft(seg)} · your best ${ft(mejor)}` : `${t.n}: ${ft(seg)}`); if (!t.todo) decir(record && mejor ? `${t.n}. Personal best.` : `${t.n} done.`); pitar(); S.tramo = null;
+        if (!t.todo) aviso(record && mejor ? `${t.n}: ${ft(seg)} · personal best!` : mejor ? `${t.n}: ${ft(seg)} · your best ${ft(mejor)}` : `${t.n}: ${ft(seg)}`); if (!t.todo) decir(record && mejor ? `${t.n}. Personal best.` : `${t.n} done.`, false, RV && RV.tramo1(t, record && mejor)); pitar(); S.tramo = null;
       }
       return;
     }
     R.tramos.forEach((t, i) => { if (!S.tramo && antes < t.ini && S.dist >= t.ini && S.dist < t.fin) {
       S.tramo = { i, t0: S.t }; const mejor = (store.get(LS_TRAMOS, {}) || {})[R.id + ":" + i];
       if (t.todo) { if (mejor && !S.esc) aviso(`Your best time here: ${ft(mejor)}`); return; }
-      if (t.sinNombre) { aviso(`${t.n} · ${kmTxt(t.fin - t.ini)} km${mejor ? " · your best " + ft(mejor) : ""}`); decir(`${t.n}.`); pitar(.5); return; }
-      aviso(`${t.tipo === "sprint" ? "Sprint" : "Climb"}: ${t.n}${mejor ? " · your best " + ft(mejor) : ""}`); decir(`${t.tipo === "sprint" ? "Sprint starts" : "Climb starts"}: ${t.n}.`); pitar(.5); } });
+      if (t.sinNombre) { aviso(`${t.n} · ${kmTxt(t.fin - t.ini)} km${mejor ? " · your best " + ft(mejor) : ""}`); decir(`${t.n}.`, false, RV && RV.tramo0(t)); pitar(.5); return; }
+      aviso(`${t.tipo === "sprint" ? "Sprint" : "Climb"}: ${t.n}${mejor ? " · your best " + ft(mejor) : ""}`); decir(`${t.tipo === "sprint" ? "Sprint starts" : "Climb starts"}: ${t.n}.`, false, RV && RV.tramo0(t)); pitar(.5); } });
   }
 
   /* ---------- Carreteras de verdad: el tiempo de cada kilómetro ---------- */
@@ -531,26 +531,26 @@
     const seg = S.t - S.kmT, L = S.muestras.slice(-Math.max(1, seg)); if (!S.kmParcial) S.kmsH.push({ i: S.kmI, seg, p: L.length ? Math.round(L.reduce((a, m) => a + m.p, 0) / L.length) : 0 });
     S.kmParcial = false; S.kmT = S.t; S.kmI++; const sig = K[S.kmI]; if (!sig) return;
     const n = S.kmI, ultimo = S.kmI === K.length - 1, resto = Math.round((R.total - S.dist) / 100) * 100, corto = resto < 950;
-    if (S.esc) { if (!S.esc.cogido) { aviso(`Km ${n} in ${ft(seg)} · ${mmss(S.esc.m)} ahead`); decir(`Kilometre ${n}. You’re ${minVoz(S.esc.m)} ahead.${ultimo ? corto ? ` ${resto} metres to go.` : " One kilometre to go." : ""}`); } return; }
+    if (S.esc) { if (!S.esc.cogido) { aviso(`Km ${n} in ${ft(seg)} · ${mmss(S.esc.m)} ahead`); decir(`Kilometre ${n}. You’re ${minVoz(S.esc.m)} ahead.${ultimo ? corto ? ` ${resto} metres to go.` : " One kilometre to go." : ""}`, false, RV && RV.kmEscoba(n, S.esc.m, ultimo, corto, resto)); } return; }
     if (!R.puerto && K.length > 12 && n % 5) return;   /* en rutas largas y llanas, cada 5 km */
     aviso(ultimo ? corto ? `Last ${resto} m · ${alPct(sig.g)}` : `Last kilometre · ${alPct(sig.g)}` : `Km ${n} in ${ft(seg)} · now ${alPct(sig.g)}`);
-    decir(ultimo ? corto ? `Last ${resto} metres, ${alVoz(sig.g)}.` : `Last kilometre, ${alVoz(sig.g)}.` : `Kilometre ${n}, in ${minVoz(seg)}. The next one, ${alVoz(sig.g)}.`);
+    decir(ultimo ? corto ? `Last ${resto} metres, ${alVoz(sig.g)}.` : `Last kilometre, ${alVoz(sig.g)}.` : `Kilometre ${n}, in ${minVoz(seg)}. The next one, ${alVoz(sig.g)}.`, false, RV && (ultimo ? RV.ultimo(corto, resto, sig.g) : RV.km(n, seg, sig.g)));
   }
 
   /* ---------- El coche escoba, en marcha (el ritmo lo calcula rodillo-mundo.js) ---------- */
   function vigilarEscoba() {
     const E = S.esc; if (E.fin) return; const reloj = S.t + E.t0;
     E.m = MU.margen(E.C, S.dist, reloj); E.d = MU.dondeVa(E.C, reloj);
-    if (reloj === MU.VENTAJA) { aviso("The broom wagon has set off"); decir("The broom wagon has set off."); }
-    if (!E.cogido && E.m <= 0) { E.cogido = S.dist; aviso(`It caught you at km ${kmTxt(S.dist)} · you can still ride to the finish`); decir("The broom wagon caught you. You can keep going to the finish.", true); pitar(); }
+    if (reloj === MU.VENTAJA) { aviso("The broom wagon has set off"); decir("The broom wagon has set off.", false, ["f:escya"]); }
+    if (!E.cogido && E.m <= 0) { E.cogido = S.dist; aviso(`It caught you at km ${kmTxt(S.dist)} · you can still ride to the finish`); decir("The broom wagon caught you. You can keep going to the finish.", true, ["f:esccog"]); pitar(); }
     else if (!E.cogido) {
       const nivel = E.m < 10 ? 2 : E.m < 20 ? 1 : 0;
-      if (nivel > E.nivel && S.t > 5) { aviso(nivel === 2 ? "It’s right behind you!" : "The broom wagon is 20 seconds behind"); decir(nivel === 2 ? "It’s right behind you. Push!" : "The broom wagon is 20 seconds behind.", true); pitar(); }
+      if (nivel > E.nivel && S.t > 5) { aviso(nivel === 2 ? "It’s right behind you!" : "The broom wagon is 20 seconds behind"); decir(nivel === 2 ? "It’s right behind you. Push!" : "The broom wagon is 20 seconds behind.", true, [nivel === 2 ? "f:encima" : "f:esc20"]); pitar(); }
       E.nivel = E.m > 26 ? 0 : Math.max(nivel, E.m > 14 ? Math.min(E.nivel, 1) : E.nivel);
     }
     if (S.rutaHecha) {
       E.fin = true; E.m = MU.margen(E.C, E.C.P.km * 1000, S.tRuta + E.t0); E.e = E.cogido ? 0 : MU.estrellas(E.C, E.m);
-      if (E.e) { aviso(`Stage cleared! You finished ${mmss(E.m)} ahead`); decir(`Stage cleared. You finished ${minVoz(E.m)} ahead.`, true); } else aviso(`You finished in ${ft(S.tRuta)}`);
+      if (E.e) { aviso(`Stage cleared! You finished ${mmss(E.m)} ahead`); decir(`Stage cleared. You finished ${minVoz(E.m)} ahead.`, true, RV && ["f:superada", "f:sacado", ...RV.margen(E.m)]); } else aviso(`You finished in ${ft(S.tRuta)}`);
       if (E.e && !S.demo && MU.apuntar(E.n, { e: E.e, m: Math.round(E.m), t: S.tRuta, f: iso(new Date()) })) enCuenta({ rodilloEscoba: MU.escoba() });
     }
   }
@@ -758,7 +758,7 @@
   function vuelta() {
     if (!S.corriendo || S.esperaSalida > 0 || S.cuenta > 0) return;
     const v = cerrarVuelta(); if (!v) { aviso("Lap too short"); return; }
-    aviso(`Lap ${v.n} · ${ft(v.s)} · ${v.p} W`); decir(`Lap ${v.n}. ${v.p} watts average.`, true); pitar(); pintarX();
+    aviso(`Lap ${v.n} · ${ft(v.s)} · ${v.p} W`); decir(`Lap ${v.n}. ${v.p} watts average.`, true, RV && RV.vuelta(v.n, v.p)); pitar(); pintarX();
   }
   function cerrarVuelta() {
     const M = S.muestras.slice(S.vIni.k); if (M.length < 5) return null;
@@ -782,7 +782,7 @@
     S.i++; S.tPaso = 0; S.dPaso = 0;
     if (S.i >= S.sel.pasos.length) { S.i = S.sel.pasos.length; S.enLibre = true; aviso("Workout complete · keep riding or press Finish"); pintarRide(); }
     else { S.objetivo = objetivoDe(paso(), 0); aviso(paso().libre ? "No ERG · " + paso().n.toLowerCase() + " all out" : paso().n + " · " + objTxt(paso())); pintarRide(); }
-    if (S.i >= S.sel.pasos.length) decir("Workout complete. Well done.", true); else decirPaso(paso());
+    if (S.i >= S.sel.pasos.length) decir("Workout complete. Well done.", true, ["f:fin"]); else decirPaso(paso());
     pitar(); enviarAlRodillo(true);
   }
   function tic() {
@@ -796,7 +796,7 @@
       enviarPos(); pintarVivo(); return;
     }
     if (S.corriendo && S.cuenta > 0) {   /* 3, 2, 1… */
-      S.cuenta--; const c = $("rv-cuenta"); if (c) { c.hidden = false; c.innerHTML = S.cuenta > 3 ? "<small>Get ready</small>" : S.cuenta ? String(S.cuenta) : "GO!"; } if (S.cuenta > 3) {} else if (S.cuenta) { decir(String(S.cuenta), true); pitar(.5); } else { decir("Ya", true); pitar(); setTimeout(() => { if (c) c.hidden = true; }, 900); }
+      S.cuenta--; const c = $("rv-cuenta"); if (c) { c.hidden = false; c.innerHTML = S.cuenta > 3 ? "<small>Get ready</small>" : S.cuenta ? String(S.cuenta) : "GO!"; } if (S.cuenta > 3) {} else if (S.cuenta) { decir(String(S.cuenta), true, ["f:n" + S.cuenta]); pitar(.5); } else { decir("Ya", true, ["f:ya"]); pitar(); setTimeout(() => { if (c) c.hidden = true; }, 900); }
       enviarPos(); pintarVivo(); return;
     }
     if (S.corriendo && !S.pausa) {
@@ -829,18 +829,18 @@
           if (!fuera) { S.cadOkS++; S.tCadFuera = 0; }
           else if (++S.tCadFuera === 8 || (S.tCadFuera > 8 && (S.tCadFuera - 8) % 30 === 0)) {
             const r = `${qc[0]}${qc[1] !== qc[0] ? "–" + qc[1] : ""} rpm`;
-            aviso(fuera < 0 ? `Cadence too low · go up to ${r}` : `Cadence too high · drop to ${r}`); decir(fuera < 0 ? `Bring your cadence up to ${Math.round((qc[0] + qc[1]) / 2)}` : `Bring your cadence down to ${Math.round((qc[0] + qc[1]) / 2)}`, true);
+            aviso(fuera < 0 ? `Cadence too low · go up to ${r}` : `Cadence too high · drop to ${r}`); decir(fuera < 0 ? `Bring your cadence up to ${Math.round((qc[0] + qc[1]) / 2)}` : `Bring your cadence down to ${Math.round((qc[0] + qc[1]) / 2)}`, true, RV && RV.cad(fuera < 0, (qc[0] + qc[1]) / 2));
           }
         } else S.tCadFuera = 0;
         /* potenciómetro + rodillo: aprendo cuánto se desvía el rodillo (con datos estables) para que el ERG apunte bien */
         if (pmGuia() && fresca("p", "rod") && S.objetivo > 0 && S.tPaso > 5) { const pm = FU.p.pm.v, rd = FU.p.rod.v; if (pm > 40 && rd > 40 && Math.abs(pm - S.objetivo) < S.objetivo * .3) S.pmRatio = lim((S.pmRatio || 1) * .95 + rd / pm * .05, .8, 1.25); }
-        if (R && !R.vuelta && !S.rutaHecha && S.dist >= R.total) { S.rutaHecha = true; S.tRuta = S.t; const marca = R.puerto && S.tramosHechos.length && S.tramosHechos[0].record; aviso(R.puerto ? `${R.nombre} en ${ft(S.t)}${marca ? " · your best time!" : ""}` : "Route completed in " + ft(S.t)); decir(marca ? "You made it to the top. It’s your best time." : R.puerto ? "You made it to the top. Well done." : "Route complete.", true); pitar(); enviarAlRodillo(true); }
+        if (R && !R.vuelta && !S.rutaHecha && S.dist >= R.total) { S.rutaHecha = true; S.tRuta = S.t; const marca = R.puerto && S.tramosHechos.length && S.tramosHechos[0].record; aviso(R.puerto ? `${R.nombre} en ${ft(S.t)}${marca ? " · your best time!" : ""}` : "Route completed in " + ft(S.t)); decir(marca ? "You made it to the top. It’s your best time." : R.puerto ? "You made it to the top. Well done." : "Route complete.", true, [marca ? "f:arribamarca" : R.puerto ? "f:arriba" : "f:completo"]); pitar(); enviarAlRodillo(true); }
         if (S.esc) vigilarEscoba();
         if (q && !S.enLibre) {
           const queda = q.s ? q.s - S.tPaso : q.m ? (q.m - S.dPaso) / Math.max(S.v, 1) : Infinity;
           if (queda <= 3.5 && queda > 2.5) pitar(.5);
-          if (q.s >= 40 && queda <= 10.5 && queda > 9.5) decir("Ten seconds");
-          if (q.s >= 240 && queda <= 60.5 && queda > 59.5) decir("Last minute");
+          if (q.s >= 40 && queda <= 10.5 && queda > 9.5) decir("Ten seconds", false, ["f:diez"]);
+          if (q.s >= 240 && queda <= 60.5 && queda > 59.5) decir("Last minute", false, ["f:ultmin"]);
           if ((q.s && S.tPaso >= q.s) || (q.m && S.dPaso >= q.m)) siguientePaso();
         }
         if (S.t % 15 === 0) guardarLocal();
@@ -853,7 +853,7 @@
     const qp = paso(), umbralCad = qp && !S.enLibre && qp.cad ? Math.min(58, qp.cad[0] - 10) : 58;
     const ergYa = S.corriendo && !S.pausa && S.modo === "erg" && S.objetivo > 0 && !S.enLibre, baja = ergYa && S.vivo.cad > 0 && S.vivo.cad < umbralCad;
     S.tCadBaja = baja ? (S.tCadBaja || 0) + 1 : 0;
-    if (S.tCadBaja === 3) { aviso("Raise your cadence · the trainer eases off so you don't bog down"); decir("Raise your cadence", true); }
+    if (S.tCadBaja === 3) { aviso("Raise your cadence · the trainer eases off so you don't bog down"); decir("Raise your cadence", true, ["f:subecad"]); }
     S.factorCad = S.tCadBaja >= 3 ? lim(S.vivo.cad / 80, .45, 1) : Math.min(1, (S.factorCad || 1) + .08);
     /* si el rodillo deja de mandar datos a mitad, lo reconecto */
     if (DEV.rodillo && !DEV.sim && S.corriendo && !DEV.reconectando && DEV.ctl && Date.now() - DEV.vistoRod > 7000) reconectar(DEV.rodillo);
@@ -864,11 +864,17 @@
   }
 
   /* ---------- Sonido corto al cambiar de paso ---------- */
-  /* ---------- Avisos por voz (la voz del propio navegador) ---------- */
+  /* ---------- Avisos por voz: la grabada (rodillo-voz.js) y, si no está, la del navegador ---------- */
   const LS_VOZ = "endurace-rodillo-voz", EN = document.documentElement.lang === "en";
   let vozOn = store.get(LS_VOZ, true) !== false;
-  function decir(t, urgente) {
-    if (!vozOn || !window.speechSynthesis || !t) return;
+  const RV = !EN && window.RodilloVoz; let rvFalla = false;   /* si la grabada falla, el resto de la sesión habla el navegador: nunca dos voces */
+  function decir(t, urgente, piezas) {
+    if (!vozOn || !t) return;
+    if (RV && piezas && AC && !rvFalla) RV.di(piezas, urgente).then(ok => { if (!ok) { rvFalla = true; if (vozOn) decirNav(t, urgente); } });
+    else decirNav(t, urgente);
+  }
+  function decirNav(t, urgente) {
+    if (!window.speechSynthesis) return;
     try { const u = new SpeechSynthesisUtterance(t); u.lang = EN ? "en-GB" : "en-GB"; u.rate = 1.05; const v = speechSynthesis.getVoices().find(x => x.lang && x.lang.toLowerCase().startsWith(EN ? "en" : "es")); if (v) u.voice = v; if (urgente) speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
   }
   const durVoz = q => q.open ? "" : q.s ? (q.s >= 60 ? `${Math.round(q.s / 60)} ${Math.round(q.s / 60) === 1 ? "minute" : "minutes"}` : `${q.s} seconds`) : `${(q.m / 1000).toLocaleString("en-GB", { maximumFractionDigits: 1 })} kilometres`;
@@ -879,9 +885,18 @@
     return q.rampa ? `${a} to ${b} watts` : `${Math.round((a + b) / 2)} watts`;
   }
   const cadVoz = q => !q.cad ? "" : q.cad[1] !== q.cad[0] ? ` Cadence ${q.cad[0]} to ${q.cad[1]}.` : ` Cadence ${q.cad[0]}.`;
-  const decirPaso = q => q && decir(`${q.n}. ${durVoz(q)}. ${objVoz(q)}.${cadVoz(q)}`, true);
+  const pzPaso = q => { const w = x => FTP * x / 100 * S.ajuste / 100; return RV.paso(q, w(q.lo), w(q.hi)); };
+  const decirPaso = q => q && decir(`${q.n}. ${durVoz(q)}. ${objVoz(q)}.${cadVoz(q)}`, true, RV && pzPaso(q));
+  /* Al empezar, baja lo que se va a decir en esta sesión para que suene al momento */
+  function prepararVoz() {
+    if (!RV || !vozOn) return; rvFalla = false; const x = S.sel, R = x.ruta, L = [];
+    if (S.esc) L.push("e:" + x.etapa, "f:esc40", "f:escya", "f:esccog", "f:encima", "f:esc20", "f:superada", "f:sacado", "f:lesacas", "f:quedault"); else if (R) L.push("f:arodar");
+    if (R) { L.push("r:" + R.nombre, "sig", "f:ultkm", "f:subida", "f:mejor", "f:tramofin", R.puerto ? "f:arriba" : "f:completo", "f:arribamarca"); (R.tramos || []).forEach(t => { if (!t.todo) L.push(...RV.tramo1(t)); }); if (R.real) R.P.kms.forEach((k, i) => { if (!S.esc && i) L.push(RV.pend(k.g)); }); }
+    x.pasos.forEach(q => L.push(...pzPaso(q)));
+    RV.prepara(AC, L);
+  }
   function pintarVoz() { const b = $("rv-voz"); if (b) { b.textContent = vozOn ? "Voice" : "Voice off"; b.setAttribute("aria-pressed", String(vozOn)); } }
-  function cambiarVoz() { vozOn = !vozOn; store.set(LS_VOZ, vozOn); pintarVoz(); if (!vozOn && window.speechSynthesis) speechSynthesis.cancel(); else decir("Voice cues on", true); }
+  function cambiarVoz() { vozOn = !vozOn; store.set(LS_VOZ, vozOn); pintarVoz(); if (!vozOn) { if (window.speechSynthesis) speechSynthesis.cancel(); if (RV) RV.calla(); } else { if (S.corriendo) prepararVoz(); decir("Voice cues on", true, ["f:voz"]); } }
   let AC = null;
   function pitar(vol = 1) {
     try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const o = AC.createOscillator(), g = AC.createGain();
@@ -1279,6 +1294,7 @@
       const C = S.sel.etapa ? MU.coche(S.sel.etapa, FTP, PESO) : null; S.esc = C ? { n: S.sel.etapa, C, t0: S.dist ? MU.pasaPor(C, S.dist) : 0, m: MU.VENTAJA, d: S.dist, cogido: null, fin: false, e: 0, nivel: 0 } : null; }   /* solo para pruebas: empezar en el metro que digas */
     VIS.pos = null; activar3d(); S.zonas = [0, 0, 0, 0, 0, 0]; S.traza = [0];
     if (S.esc) cerrarCanal(); else abrirCanal(S.salida ? "rodillo-salida-" + S.salida.id : "rodillo-" + (S.sel.ruta ? S.sel.ruta.id : "circuito-" + (ESC ? ESC.tema : ""))); S.tramo = null; S.tramosHechos = []; S.tRueda = 0; S.fant = S.sel.ruta ? store.get(LS_FANT(S.sel.ruta.id), null) : null; S.fantAntes = S.fant; if (S.esc) S.fant = null; crearGrupo();
+    prepararVoz();
     S.objetivo = conPasos ? objetivoDe(paso(), 0) : 0;
     $("ro-prep").hidden = true; $("ro-ride").hidden = false; $("ro-fin").hidden = true;
     $("rv-pausa").textContent = "Pause"; $("ro-ride").classList.remove("pausado");
@@ -1287,7 +1303,7 @@
     try { lock = await navigator.wakeLock.request("screen"); } catch (e) {}
     pintarRide(); pintarDisp(); enviarAlRodillo(true);
     if (conPasos && S.modo === "libre") aviso(DEV.rodillo ? "Your trainer doesn't allow resistance control: follow the watts yourself" : "No smart trainer: follow the watts yourself");
-    else { const q = paso(); aviso(S.sel.ruta ? S.sel.nombre + " · " + kmTxt(S.sel.ruta.total) + " km" : q ? q.n + " · " + objTxt(q) : "Let's ride"); if (q && !S.sel.ruta) decirPaso(q); else decir(S.esc ? `${S.sel.nombre}. The broom wagon sets off 40 seconds behind you.` : S.sel.nombre + ". A rodar.", true); }
+    else { const q = paso(); aviso(S.sel.ruta ? S.sel.nombre + " · " + kmTxt(S.sel.ruta.total) + " km" : q ? q.n + " · " + objTxt(q) : "Let's ride"); if (q && !S.sel.ruta) decirPaso(q); else decir(S.esc ? `${S.sel.nombre}. The broom wagon sets off 40 seconds behind you.` : S.sel.nombre + ". A rodar.", true, S.esc ? ["e:" + S.sel.etapa, "r:" + S.sel.ruta.nombre, "f:esc40"] : ["r:" + S.sel.nombre, "f:arodar"]); }
     pintarVoz(); pintarSuave();
   }
   function pausar() {
@@ -2012,6 +2028,7 @@ ${pts}
     { const m = new URLSearchParams(location.search).get("meta"); if (m && MU && SES && !planActivo()) setTimeout(() => { abrirTab("entrenos"); const d = SES.PLANES.find(p => p.semanas.some(s => s.some(x => x.ruta === "meta"))); if (d) { configPlan(d.id, "pto-" + m); const c = $("ro-plan"); if (c) c.scrollIntoView({ block: "center" }); } }, 900); }
     $("rv-p-box").addEventListener("click", () => { const i = SUAVES.indexOf(suaveN()); store.set(LS_SUAVE, SUAVES[(i + 1) % SUAVES.length]); pintarSuave(); });
     pintarDisp(); cargarLista(); comprobarPro(); pintarNivel(); pintarPlanR(); traerProgreso(); cargar3d(); volverDeStrava();
+    if (RV && vozOn) setTimeout(RV.antes, 1500);
     setInterval(tic, 1000);
     requestAnimationFrame(escena);
   }
