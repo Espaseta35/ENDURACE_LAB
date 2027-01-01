@@ -36,7 +36,7 @@
   else if (pagina === "grupo") { tab = "entrenos"; titulo = L("Group workout", "Group workout"); vuelve = "/entrenos"; }
   else if (pagina === "garmin") { tab = "entrenos"; titulo = "Garmin"; vuelve = "/entrenos"; }
   else {
-    const NOM = { sobre: L("About me", "About me"), "como-funciona": L("How it works", "How it works"), pro: "LAB PRO", privacidad: "Privacy", "aviso-legal": "Legal notice", condiciones: "Terms", entrenadores: L("Coaches", "Coaches"), entrenador: L("Coaches", "Coaches"), baja: L("Monday email", "Monday email") };
+    const NOM = { sobre: L("About me", "About me"), "como-funciona": L("How it works", "How it works"), pro: "LAB PRO", privacidad: "Privacy", "aviso-legal": "Legal notice", condiciones: "Terms", entrenadores: L("Coaches", "Coaches"), entrenador: L("Coaches", "Coaches"), baja: L("Weekly email", "Weekly email") };
     titulo = NOM[pagina] || (document.title.split("|")[0] || "").trim().slice(0, 22); vuelve = "/laboratorio";
   }
 

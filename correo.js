@@ -1,4 +1,4 @@
-/* ENDURACE LAB · Correo del lunes: tus entrenos de la semana, por correo. Se activa en tu plan o en Mi cuenta → Ajustes.
+/* ENDURACE LAB · Correo semanal, el domingo por la tarde: tus entrenos de la semana que viene. Se activa en tu plan o en Mi cuenta → Ajustes.
    En la tabla «correo_semanal» solo se guarda si lo quieres y lo que queda de tu plan; al quitarlo se borra.
    Lo manda la función «correo-lunes» de Supabase. Mientras no esté encendida (correo_disponible), aquí no se ve nada. */
 (() => {
@@ -48,7 +48,7 @@
     if (!caja || !(await preparar())) return;
     const pinta = msg => {
       const si = !!(F && F.activo);
-      caja.innerHTML = `<h3>Tu semana, cada lunes</h3><p>${si ? `Te llega a <b>${esc(U.email)}</b> con los entrenos de la semana y cómo fue la anterior.` : `Un correo con los entrenos de la semana y cómo fue la anterior. Con LAB PRO, también tu estado.`}</p>
+      caja.innerHTML = `<h3>Tu semana, cada domingo</h3><p>${si ? `Te llega a <b>${esc(U.email)}</b> el domingo por la tarde, con los entrenos de la semana que viene y cómo ha ido esta.` : `Un correo el domingo por la tarde con los entrenos de la semana que viene y cómo ha ido esta. Con LAB PRO, también tu estado.`}</p>
         <div class="save-actions"><button type="button" class="button ${si ? "button-outline" : "button-orange"}" data-correo="${si ? "no" : "si"}">${si ? "Dejar de recibirlo" : "Recibirlo"}</button><span class="acc-msg" aria-live="polite">${msg || ""}</span></div>`;
       caja.hidden = false;
     };
@@ -56,7 +56,7 @@
     if (caja.dataset.ok) return; caja.dataset.ok = "1";
     caja.addEventListener("click", async e => {
       const b = e.target.closest("[data-correo]"); if (!b) return; b.disabled = true;
-      try { await cambiar(b.dataset.correo === "si"); pinta(F.activo ? "Hecho ✓ El próximo lunes te llega el primero." : "Hecho. Ya no te llegará."); }
+      try { await cambiar(b.dataset.correo === "si"); pinta(F.activo ? "Hecho ✓ El próximo domingo por la tarde te llega el primero." : "Hecho. Ya no te llegará."); }
       catch (err) { console.error(err); pinta("No se ha podido guardar. Inténtalo de nuevo."); }
     });
   }

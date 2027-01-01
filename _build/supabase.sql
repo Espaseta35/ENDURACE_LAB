@@ -722,7 +722,7 @@ $$;
 revoke all on function public.directorio_entrenadores() from public;
 grant execute on function public.directorio_entrenadores() to anon, authenticated;
 
--- 3. CORREO DEL LUNES. Cada persona lo activa y lo quita cuando quiere; al quitarlo se borra su plan de aquí.
+-- 3. CORREO SEMANAL (domingo por la tarde). Cada persona lo activa y lo quita cuando quiere; al quitarlo se borra su plan de aquí.
 create table if not exists public.ajustes (
   clave text primary key, valor text not null, cambiado timestamptz not null default now()
 );
@@ -778,7 +778,7 @@ grant execute on function public.correo_disponible() to authenticated;
 
 -- ADMIN (solo desde el SQL Editor):
 --   select public.mandar_correo_lunes('tu@correo.com');   → te manda a ti el correo de prueba
---   select public.encender_correo();                      → lo enciende: sale solo cada lunes por la mañana
+--   select public.encender_correo();                      → lo enciende: sale solo cada domingo a las 18:00 UTC (19:00 en invierno, 20:00 en verano)
 --   select public.encender_correo(false);                 → lo apaga
 create or replace function public.mandar_correo_lunes(prueba text default null) returns text
 language plpgsql security definer set search_path = '' as $$
@@ -799,14 +799,14 @@ create or replace function public.encender_correo(si boolean default true) retur
 language plpgsql security definer set search_path = '' as $$
 begin
   update public.ajustes set valor = case when si then 'si' else 'no' end, cambiado = now() where clave = 'correo_lunes';
-  if si then perform cron.schedule('correo-lunes', '30 5 * * 1', 'select public.mandar_correo_lunes()');
+  if si then perform cron.schedule('correo-lunes', '0 18 * * 0', 'select public.mandar_correo_lunes()');
   elsif exists (select 1 from cron.job where jobname = 'correo-lunes') then perform cron.unschedule('correo-lunes'); end if;
-  return case when si then 'Encendido: sale cada lunes por la mañana' else 'Apagado' end;
+  return case when si then 'Encendido: sale cada domingo por la tarde' else 'Apagado' end;
 end $$;
 revoke all on function public.mandar_correo_lunes(text) from public, anon, authenticated;
 revoke all on function public.encender_correo(boolean) from public, anon, authenticated;
 
-select 'Listo: opiniones, directorio y correo del lunes' as resultado;
+select 'Listo: opiniones, directorio y correo semanal' as resultado;
 
 -- ============================================================
 -- ENDURACE LAB · Entrenos de tu entrenador (TrainingPeaks o Garmin Connect)

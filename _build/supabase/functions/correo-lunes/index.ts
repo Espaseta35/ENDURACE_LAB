@@ -1,5 +1,6 @@
 // @ts-nocheck
-// ENDURACE LAB · Correo del lunes: los entrenos de la semana, cómo fue la anterior y, con LAB PRO, tu estado.
+// ENDURACE LAB · Correo semanal (domingo por la tarde): los entrenos de la semana que viene, cómo ha ido esta y, con LAB PRO, tu estado.
+// La función se sigue llamando «correo-lunes» porque así está puesta en Supabase y en el enlace de baja de cada correo.
 // Se despliega en Supabase → Edge Functions → «correo-lunes» con «Verify JWT» DESACTIVADO.
 // Acciones: enviar (solo la base de datos, con la clave que ella misma guarda) · baja y alta (con el código que va en cada correo).
 // Secretos (Edge Functions → Secrets):
@@ -11,7 +12,7 @@ import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 const env = (k) => (Deno.env.get(k) || "").trim();
 const FUNCION = `${env("SUPABASE_URL")}/functions/v1/correo-lunes`;
-const MAX = 90;            // Resend gratis tiene un tope al día: si algún lunes hay más, se avisa en los registros
+const MAX = 90;            // Resend gratis tiene un tope al día: si algún domingo hay más, se avisa en los registros
 const PAUSA = 600;         // milisegundos entre correos
 
 /* <nucleo> · cálculos y texto del correo, sin red (se prueba aparte) */
@@ -20,6 +21,8 @@ const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "
 const iso = d => d.toISOString().slice(0, 10), dia = f => new Date(f + "T12:00:00Z");
 const masDias = (f, n) => { const d = dia(f); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
 const lunesDe = f => masDias(f, -((dia(f).getUTCDay() + 6) % 7));
+/* La semana que enseña el correo (su lunes): de viernes a domingo, la que viene; el resto de días, la actual. Si aún queda carrera esta semana, la actual */
+const semanaDe = (hoy, f) => { const esta = lunesDe(hoy), sig = lunesDe(masDias(hoy, 3)); return f && f > hoy && f < sig ? esta : sig; };
 const difDias = (a, b) => Math.round((dia(b) - dia(a)) / 864e5);
 const hm = m => { m = Math.round(m); return m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? " " + String(m % 60).padStart(2, "0") : ""}` : `${m} min`; };
 const deporte = t => { t = String(t || "").toLowerCase(); return /swim|nata|pisc/.test(t) ? "swim" : /bik|cycl|cicl|ride|bici|rodillo/.test(t) ? "bike" : /run|carr|corr|trail|rodaje/.test(t) ? "run" : "otro"; };
@@ -69,29 +72,29 @@ function frescura(acts, p, hoy) {
 }
 const T = {
   es: {
-    dias: ["LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB", "DOM"], semana: (i, N) => `SEMANA ${i} DE ${N}`, tit: "Tu semana", libre: "Esta semana no tienes entrenos en el plan. Descansa o muévete suave.",
-    faltan: d => d === 0 ? "es hoy" : d === 1 ? "es mañana" : d < 14 ? `faltan ${d} días` : `faltan ${Math.floor(d / 7)} semanas`, estaSemana: d => `Tu carrera es esta semana. El trabajo ya está hecho.`,
-    sinPlan: "Aún no tienes un plan guardado. Con la fecha de tu carrera, salen todas las semanas hasta la meta.", hacer: "Hacer mi plan", ver: "Ver mi plan", cal: "Esto es lo que tienes en tu calendario.", calVacio: "Esta semana aún no hay entrenos en tu calendario.", verCal: "Ver mi calendario",
-    pasada: "LA SEMANA PASADA", hechos: (a, b) => `Entrenos previstos: ${a} de ${b} hechos.`, sumaste: (n, m) => `${n === 1 ? "1 actividad" : `${n} actividades`} y ${m} en total.`, nada: "No me ha llegado ninguna actividad. Si has descansado, bien; si no, revisa que tu reloj siga conectado.",
+    dias: ["LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB", "DOM"], semana: (i, N) => `SEMANA ${i} DE ${N}`, tit: "Tu semana", titV: "La semana que viene", libre: "Esta semana no tienes entrenos en el plan. Descansa o muévete suave.", libreV: "La semana que viene no tienes entrenos en el plan. Descansa o muévete suave.",
+    faltan: d => d === 0 ? "es hoy" : d === 1 ? "es mañana" : d < 14 ? `faltan ${d} días` : `faltan ${Math.floor(d / 7)} semanas`, estaSemana: "Tu carrera es esta semana. El trabajo ya está hecho.", estaSemanaV: "Tu carrera es la semana que viene. El trabajo ya está hecho.", tras: n => `${n}: ¡ya está! Ahora toca recuperar unos días. Cuando quieras, pon la fecha de la siguiente.`,
+    sinPlan: "Aún no tienes un plan guardado. Con la fecha de tu carrera, salen todas las semanas hasta la meta.", hacer: "Hacer mi plan", ver: "Ver mi plan", cal: "Esto es lo que tienes en tu calendario.", calVacio: "Esta semana aún no hay entrenos en tu calendario.", calVacioV: "Aún no hay entrenos en tu calendario para la semana que viene.", verCal: "Ver mi calendario",
+    pasada: "LA SEMANA PASADA", pasadaV: "ESTA SEMANA", hechos: (a, b) => `Entrenos previstos: ${a} de ${b} hechos.`, sumaste: (n, m) => `${n === 1 ? "1 actividad" : `${n} actividades`} y ${m} en total.`, nada: "No me ha llegado ninguna actividad. Si has descansado, bien; si no, revisa que tu reloj siga conectado.",
     estado: "TU ESTADO", num: (a, b, c) => `Forma ${a} · Fatiga ${b} · Frescura ${c}`, est: t => t < -30 ? ["Fatiga muy alta", "Haz 1 o 2 días suaves o de descanso antes de la próxima sesión dura.", "#ff5a4e"] : t < -10 ? ["Cargando", "Estás construyendo forma: mantén el plan y cuida sueño y comida.", "#ffb347"] : t <= 5 ? ["Equilibrado", "Buen momento para tu sesión clave de la semana.", "#5fd38d"] : t <= 25 ? ["Fresco", "Ideal para competir o hacer un test.", "#5aa9ff"] : ["Muy descansado", "Si no tienes carrera cerca, toca volver a cargar poco a poco.", "#9a968f"],
-    asunto: (n, z, d) => `Tu semana: ${n === 1 ? "1 entreno" : `${n} entrenos`}${z ? ` y ${z} de fuerza` : ""}${d == null ? "" : d < 7 ? ", y tu carrera" : d < 14 ? ` · faltan ${d} días` : ` · faltan ${Math.floor(d / 7)} semanas`}`, asunto0: "Tu semana en ENDURACE LAB",
+    asunto: (n, z, d, c) => `Tu semana: ${n === 1 ? "1 entreno" : `${n} entrenos`}${z ? ` y ${z} de fuerza` : ""}${d == null ? "" : c ? ", y tu carrera" : d < 14 ? ` · faltan ${d} días` : ` · faltan ${Math.floor(d / 7)} semanas`}`, asunto0: "Tu semana en ENDURACE LAB",
     pie: "Te llega porque lo activaste en tu cuenta de ENDURACE LAB. Es una guía, no la supervisión de un entrenador: si algo te duele, para.", baja: "Dejar de recibirlo", priv: "Privacidad",
   },
   en: {
-    dias: ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"], semana: (i, N) => `WEEK ${i} OF ${N}`, tit: "Your week", libre: "No sessions in your plan this week. Rest or move easy.",
-    faltan: d => d === 0 ? "it's today" : d === 1 ? "it's tomorrow" : d < 14 ? `${d} days to go` : `${Math.floor(d / 7)} weeks to go`, estaSemana: d => `Your race is this week. The work is done.`,
-    sinPlan: "You don't have a saved plan yet. Add your race date and you get every week up to the finish line.", hacer: "Make my plan", ver: "See my plan", cal: "This is what you have in your calendar.", calVacio: "There are no workouts in your calendar this week yet.", verCal: "See my calendar",
-    pasada: "LAST WEEK", hechos: (a, b) => `Planned sessions: ${a} of ${b} done.`, sumaste: (n, m) => `${n === 1 ? "1 activity" : `${n} activities`}, ${m} in total.`, nada: "I haven't received any activity. If you rested, great; if not, check your watch is still connected.",
+    dias: ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"], semana: (i, N) => `WEEK ${i} OF ${N}`, tit: "Your week", titV: "Next week", libre: "No sessions in your plan this week. Rest or move easy.", libreV: "No sessions in your plan next week. Rest or move easy.",
+    faltan: d => d === 0 ? "it's today" : d === 1 ? "it's tomorrow" : d < 14 ? `${d} days to go` : `${Math.floor(d / 7)} weeks to go`, estaSemana: "Your race is this week. The work is done.", estaSemanaV: "Your race is next week. The work is done.", tras: n => `${n}: done! Now take a few days to recover. Whenever you like, add the date of the next one.`,
+    sinPlan: "You don't have a saved plan yet. Add your race date and you get every week up to the finish line.", hacer: "Make my plan", ver: "See my plan", cal: "This is what you have in your calendar.", calVacio: "There are no workouts in your calendar this week yet.", calVacioV: "There are no workouts in your calendar for next week yet.", verCal: "See my calendar",
+    pasada: "LAST WEEK", pasadaV: "THIS WEEK", hechos: (a, b) => `Planned sessions: ${a} of ${b} done.`, sumaste: (n, m) => `${n === 1 ? "1 activity" : `${n} activities`}, ${m} in total.`, nada: "I haven't received any activity. If you rested, great; if not, check your watch is still connected.",
     estado: "YOUR STATUS", num: (a, b, c) => `Fitness ${a} · Fatigue ${b} · Freshness ${c}`, est: t => t < -30 ? ["Very high fatigue", "Take 1 or 2 easy or rest days before your next hard session.", "#ff5a4e"] : t < -10 ? ["Loading", "You're building fitness: stick to the plan and look after your sleep and food.", "#ffb347"] : t <= 5 ? ["Balanced", "A good moment for your key session of the week.", "#5fd38d"] : t <= 25 ? ["Fresh", "Ideal for racing or a test.", "#5aa9ff"] : ["Very rested", "If you have no race coming up, it's time to build load again, little by little.", "#9a968f"],
-    asunto: (n, z, d) => `Your week: ${n === 1 ? "1 session" : `${n} sessions`}${z ? ` and ${z} strength` : ""}${d == null ? "" : d < 7 ? ", and your race" : d < 14 ? ` · ${d} days to go` : ` · ${Math.floor(d / 7)} weeks to go`}`, asunto0: "Your week at ENDURACE LAB",
+    asunto: (n, z, d, c) => `Your week: ${n === 1 ? "1 session" : `${n} sessions`}${z ? ` and ${z} strength` : ""}${d == null ? "" : c ? ", and your race" : d < 14 ? ` · ${d} days to go` : ` · ${Math.floor(d / 7)} weeks to go`}`, asunto0: "Your week at ENDURACE LAB",
     pie: "You get this because you turned it on in your ENDURACE LAB account. It's a guide, not a coach's supervision: if something hurts, stop.", baja: "Stop receiving it", priv: "Privacy",
   },
 };
-/* plan = { n, f, N, L: [[fecha, deporte, nombre, minutos, detalle, semana, rol], …] } · acts = entrenos ya juntos · cal = filas de calendario (semana pasada y esta) · pro = tiene LAB PRO */
+/* plan = { n, f, N, L: [[fecha, deporte, nombre, minutos, detalle, semana, rol], …] } · acts = entrenos ya juntos · cal = filas de calendario (de la semana pasada a la que viene) · pro = tiene LAB PRO */
 function componer({ hoy, plan, acts, cal, perfil, pro, idioma, token }) {
-  const t = T[idioma] || T.es, lun = lunesDe(hoy), dom = masDias(lun, 6), ant = masDias(lun, -7), base = idioma === "en" ? WEB + "/en" : WEB;
-  const L = plan && Array.isArray(plan.L) ? plan.L.filter(x => Array.isArray(x) && /^\d{4}-\d{2}-\d{2}$/.test(x[0])) : [], conPlan = !!(plan && plan.f && plan.f >= hoy && L.length);
-  const sem = conPlan ? L.filter(x => x[0] >= lun && x[0] <= dom) : [], d = conPlan ? difDias(hoy, plan.f) : null, wk = sem.length ? sem[0][5] : 0;
+  const t = T[idioma] || T.es, lun = semanaDe(hoy, plan && plan.f), v = lun > hoy, dom = masDias(lun, 6), ant = masDias(lun, -7), base = idioma === "en" ? WEB + "/en" : WEB;
+  const L = plan && Array.isArray(plan.L) ? plan.L.filter(x => Array.isArray(x) && /^\d{4}-\d{2}-\d{2}$/.test(x[0])) : [], conPlan = !!(plan && plan.f && plan.f >= (v ? lun : hoy) && L.length), tras = !!(plan && plan.f && !conPlan && plan.f >= ant && plan.f <= hoy);
+  const sem = conPlan ? L.filter(x => x[0] >= lun && x[0] <= dom) : [], d = conPlan ? difDias(hoy, plan.f) : null, wk = sem.length ? sem[0][5] : 0, enSem = conPlan && plan.f <= dom, tit = v ? t.titV : t.tit;
   /* Sin plan hasta la carrera: lo que haya en el calendario (lo que se ha puesto la persona o su entrenador) */
   const C = conPlan ? [] : (cal || []).filter(x => x.deporte !== "REST"), semC = C.filter(x => x.fecha >= lun && x.fecha <= dom).map(x => [x.fecha, x.deporte, x.nombre || "", x.minutos || 0, String(x.desglose || "").slice(0, 160), 0, ""]), conCal = C.length > 0;
   const enlaceBaja = `${base}/baja?t=${encodeURIComponent(token || "")}`;
@@ -104,13 +107,13 @@ function componer({ hoy, plan, acts, cal, perfil, pro, idioma, token }) {
   };
   if (conPlan) {
     if (wk) { H.push(eti(t.semana(wk, plan.N)).replace("26px", "0")); P.push(t.semana(wk, plan.N)); }
-    H.push(`<h1 style="font-size:26px;line-height:1.15;margin:0 0 6px;color:#161616">${t.tit}</h1><p style="margin:0 0 18px;color:#46433e">${esc(plan.n)} · ${d <= 6 ? t.estaSemana(d) : t.faltan(d)}</p>`);
-    P.push(`${plan.n} · ${d <= 6 ? t.estaSemana(d) : t.faltan(d)}`, "");
+    H.push(`<h1 style="font-size:26px;line-height:1.15;margin:0 0 6px;color:#161616">${tit}</h1><p style="margin:0 0 18px;color:#46433e">${esc(plan.n)} · ${enSem ? (v ? t.estaSemanaV : t.estaSemana) : t.faltan(d)}</p>`);
+    P.push(`${plan.n} · ${enSem ? (v ? t.estaSemanaV : t.estaSemana) : t.faltan(d)}`, "");
     if (sem.length) tabla(sem);
-    else { H.push(`<p style="margin:0;color:#46433e">${t.libre}</p>`); P.push(t.libre); }
+    else { H.push(`<p style="margin:0;color:#46433e">${v ? t.libreV : t.libre}</p>`); P.push(v ? t.libreV : t.libre); }
   } else if (conCal) {
-    const x = semC.length ? t.cal : t.calVacio; H.push(`<h1 style="font-size:26px;line-height:1.15;margin:0 0 6px;color:#161616">${t.tit}</h1><p style="margin:0 0 18px;color:#46433e">${x}</p>`); P.push(x, ""); if (semC.length) tabla(semC);
-  } else { H.push(`<h1 style="font-size:26px;line-height:1.15;margin:0 0 10px;color:#161616">${t.tit}</h1><p style="margin:0;color:#46433e;line-height:1.6">${t.sinPlan}</p>`); P.push(t.sinPlan); }
+    const x = (tras ? t.tras(plan.n) + " " : "") + (semC.length ? t.cal : v ? t.calVacioV : t.calVacio); H.push(`<h1 style="font-size:26px;line-height:1.15;margin:0 0 6px;color:#161616">${tit}</h1><p style="margin:0 0 18px;color:#46433e;line-height:1.6">${esc(x)}</p>`); P.push(x, ""); if (semC.length) tabla(semC);
+  } else { H.push(`<h1 style="font-size:26px;line-height:1.15;margin:0 0 10px;color:#161616">${tit}</h1><p style="margin:0;color:#46433e;line-height:1.6">${tras ? esc(t.tras(plan.n)) : t.sinPlan}</p>`); P.push(tras ? t.tras(plan.n) : t.sinPlan); }
   const [bot, ir] = conPlan ? [t.ver, "planes"] : conCal ? [t.verCal, "cal"] : [t.hacer, "planes"];
   H.push(`<p style="margin:22px 0 0"><a href="${base}/entrenos#${ir}" style="background:#ff5b1f;color:#0b0b0b;text-decoration:none;font-weight:700;padding:13px 20px;border-radius:999px;display:inline-block">${bot}</a></p>`); P.push("", `${bot}: ${base}/entrenos#${ir}`);
 
@@ -120,14 +123,14 @@ function componer({ hoy, plan, acts, cal, perfil, pro, idioma, token }) {
     const plC = pl.length ? [] : C.filter(x => x.fecha >= ant && x.fecha < lun && deporte(x.deporte) !== "otro");
     let ok = 0; plC.forEach(x => { const k = libres.indexOf(x.fecha + deporte(x.deporte)); if (x.actividad || k >= 0) ok++; if (k >= 0) libres.splice(k, 1); }); pl.forEach(x => { const k = libres.indexOf(x[0] + deporte(x[1])); if (k >= 0) { ok++; libres.splice(k, 1); } });
     const txt = S.length ? `${pl.length + plC.length ? t.hechos(ok, pl.length + plC.length) + " " : ""}${t.sumaste(S.length, hm(S.reduce((s, a) => s + a.segundos, 0) / 60))}` : t.nada;
-    H.push(eti(t.pasada), `<p style="margin:0;color:#46433e;line-height:1.6">${txt}</p>`); P.push("", t.pasada, txt);
+    H.push(eti(v ? t.pasadaV : t.pasada), `<p style="margin:0;color:#46433e;line-height:1.6">${txt}</p>`); P.push("", v ? t.pasadaV : t.pasada, txt);
     const e = pro ? frescura(A, perfil || {}, hoy) : null;
     if (e) { const [a, b, c] = t.est(e.tsb), nums = t.num(Math.round(e.ctl), Math.round(e.atl), (e.tsb > 0 ? "+" : e.tsb < 0 ? "−" : "") + Math.abs(e.tsb)); H.push(eti(t.estado), `<p style="margin:0;color:#161616;font-size:18px;font-weight:700"><span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${c};margin-right:8px"></span>${a}</p><p style="margin:6px 0 0;color:#46433e;line-height:1.6">${b}</p><p style="margin:6px 0 0;color:#6f6b64;font-size:13px">${nums}</p>`); P.push("", t.estado, `${a}. ${b}`, nums); }
   }
   const pie = `<p style="margin:28px 0 0;padding-top:16px;border-top:1px solid #e4e0d8;color:#6f6b64;font-size:12px;line-height:1.6">${t.pie}<br><a href="${enlaceBaja}" style="color:#46433e">${t.baja}</a> · <a href="${base}/privacidad#correo" style="color:#46433e">${t.priv}</a> · info@endurace-lab.com</p>`;
   P.push("", "—", t.pie, `${t.baja}: ${enlaceBaja}`);
   return {
-    asunto: conPlan ? t.asunto(sem.filter(x => x[6] !== "carrera" && deporte(x[1]) !== "otro").length, sem.filter(x => deporte(x[1]) === "otro").length, d) : semC.length ? t.asunto(semC.filter(x => !/STRENGTH/.test(x[1])).length, semC.filter(x => /STRENGTH/.test(x[1])).length, null) : t.asunto0,
+    asunto: conPlan ? t.asunto(sem.filter(x => x[6] !== "carrera" && deporte(x[1]) !== "otro").length, sem.filter(x => deporte(x[1]) === "otro").length, d, enSem) : semC.length ? t.asunto(semC.filter(x => !/STRENGTH/.test(x[1])).length, semC.filter(x => /STRENGTH/.test(x[1])).length, null) : t.asunto0,
     html: `<!doctype html><html lang="${idioma}"><meta charset="utf-8"><meta name="color-scheme" content="light"><body style="margin:0;background:#f3f1ec"><div style="background:#f3f1ec;padding:28px 14px;font-family:Inter,Arial,sans-serif;font-size:15px"><div style="max-width:540px;margin:auto;background:#ffffff;border:1px solid #e4e0d8;border-radius:18px;padding:28px;color:#161616"><p style="margin:0 0 24px;font-weight:800;letter-spacing:.04em">ENDURACE<span style="color:#ff5b1f">_LAB</span></p>${H.join("")}${pie}</div></div></body></html>`,
     texto: P.join("\n"),
   };
@@ -155,7 +158,7 @@ async function mandarA(fila, hoy) {
   const [g, e, k] = await Promise.all([
     admin.from("garmin_actividades").select("summary_id,fecha,deporte,segundos,metros,fc_media,potencia").eq("user_id", u.id).gte("fecha", desde).order("fecha").limit(1000),
     admin.from("entrenos").select("csv").eq("user_id", u.id).maybeSingle(),
-    admin.from("calendario").select("fecha,deporte,nombre,minutos,desglose,actividad").eq("user_id", u.id).gte("fecha", masDias(lun, -7)).lte("fecha", masDias(lun, 6)).order("fecha"),
+    admin.from("calendario").select("fecha,deporte,nombre,minutos,desglose,actividad").eq("user_id", u.id).gte("fecha", masDias(lun, -7)).lte("fecha", masDias(lun, 13)).order("fecha"),
   ]);
   const mal = g.error || e.error || k.error; if (mal) throw new Error("datos: " + mal.message);   /* mejor no mandarlo que mandarlo con números a medias */
   const c = componer({ hoy, plan: fila.plan, acts: juntar(e.data && e.data.csv, g.data, desde), cal: k.data, perfil: (u.user_metadata || {}).perfil, pro, idioma: fila.idioma || "es", token: fila.token });

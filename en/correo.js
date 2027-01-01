@@ -1,4 +1,4 @@
-/* ENDURACE LAB · Correo del lunes: tus entrenos de la semana, por correo. Se activa en tu plan o en Mi cuenta → Ajustes.
+/* ENDURACE LAB · Correo semanal, el domingo por la tarde: tus entrenos de la semana que viene. Se activa en tu plan o en Mi cuenta → Ajustes.
    En la tabla «correo_semanal» solo se guarda si lo quieres y lo que queda de tu plan; al quitarlo se borra.
    Lo manda la función «correo-lunes» de Supabase. Mientras no esté encendida (correo_disponible), aquí no se ve nada. */
 (() => {
@@ -48,7 +48,7 @@
     if (!caja || !(await preparar())) return;
     const pinta = msg => {
       const si = !!(F && F.activo);
-      caja.innerHTML = `<h3>Your week, every Monday</h3><p>${si ? `It goes to <b>${esc(U.email)}</b> with your sessions for the week and how the last one went.` : `One email with your sessions for the week and how the last one went. With LAB PRO, your status too.`}</p>
+      caja.innerHTML = `<h3>Your week, every Sunday</h3><p>${si ? `It arrives at <b>${esc(U.email)}</b> on Sunday afternoon, with next week’s sessions and how this one went.` : `An email on Sunday afternoon with next week’s sessions and how this one went. With LAB PRO, your status too.`}</p>
         <div class="save-actions"><button type="button" class="button ${si ? "button-outline" : "button-orange"}" data-correo="${si ? "no" : "si"}">${si ? "Stop receiving it" : "Send it to me"}</button><span class="acc-msg" aria-live="polite">${msg || ""}</span></div>`;
       caja.hidden = false;
     };
@@ -56,7 +56,7 @@
     if (caja.dataset.ok) return; caja.dataset.ok = "1";
     caja.addEventListener("click", async e => {
       const b = e.target.closest("[data-correo]"); if (!b) return; b.disabled = true;
-      try { await cambiar(b.dataset.correo === "si"); pinta(F.activo ? "Done ✓ You'll get the first one next Monday." : "Done. You won't get it any more."); }
+      try { await cambiar(b.dataset.correo === "si"); pinta(F.activo ? "Done ✓ You'll get the first one next Sunday afternoon." : "Done. You won't get it any more."); }
       catch (err) { console.error(err); pinta("Could not save. Please try again."); }
     });
   }
