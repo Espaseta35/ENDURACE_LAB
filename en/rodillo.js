@@ -99,14 +99,37 @@
   /* ---------- Fuentes: cada aparato apunta aquí lo que mide y cada segundo me quedo con el mejor ---------- */
   /* Potencia: potenciómetro > rodillo > estimada (rodillo clásico). Cadencia: sensor > potenciómetro > rodillo. Pulso: pulsómetro > rodillo */
   const FU = { p: {}, cad: {}, hr: {}, bal: {} };
-  const apunta = (k, f, v) => { FU[k][f] = { v, t: Date.now() }; };
+  const GIRA = {};   /* fuentes de cadencia que ya han dado alguna vuelta: solo de esas me creo un 0 */
+  const apunta = (k, f, v) => { if (k === "p" && v > 2500) return;   /* dato imposible: fallo de la señal */
+    const a = FU[k][f] || {}; FU[k][f] = { v, t: Date.now(), s: (a.s || 0) + v, n: (a.n || 0) + 1 }; if (k === "cad" && v > 20) GIRA[f] = true; };
   const ORDEN = { p: ["pm", "rod", "virt"], cad: ["cad", "vel", "pm", "rod", "rodx"], hr: ["pul", "rod"], bal: ["pm", "rod"] };
-  const fresca = (k, f) => !!(FU[k][f] && Date.now() - FU[k][f].t < 3500);
+  const CADUCA = { p: 2500, cad: 3000, hr: 4000, bal: 3500 };   /* ms sin datos nuevos hasta darlo por perdido */
+  const fresca = (k, f) => !!(FU[k][f] && Date.now() - FU[k][f].t < CADUCA[k]);
   function fuentes() {
     for (const k of ["p", "cad", "hr", "bal"]) {
-      const f = ORDEN[k].find(x => fresca(k, x)); S.fuente[k] = f || null;
-      if (f) { S.vivo[k] = FU[k][f].v; if (k !== "bal") S.vistos[k] = FU[k][f].t; } else if (k === "bal") S.vivo.bal = 0;
+      const f = (k === "cad" && ORDEN[k].find(x => fresca(k, x) && GIRA[x])) || ORDEN[k].find(x => fresca(k, x)); S.fuente[k] = f || null;
+      if (f) { const x = FU[k][f]; S.vivo[k] = k === "p" && x.v && x.n ? Math.round(x.s / x.n) : x.v; if (k !== "bal") S.vistos[k] = FU[k][f].t; } else if (k === "bal") S.vivo.bal = 0;
     }
+    for (const f in FU.p) FU.p[f].s = FU.p[f].n = 0;   /* la potencia de cada segundo es la media de lo que ha llegado en ese segundo */
+    sinPedalear();
+  }
+  /* Si no das pedales no hay vatios, aunque la rueda del rodillo siga girando y él los mande.
+     Si pasan 6 s y la potencia ni se inmuta, lo que falla es la cadencia: me fío otra vez de los vatios hasta que vuelva */
+  const BIELA = { cad: () => DEV.est.cad, vel: () => DEV.est.vel, pm: () => DEV.est.pot, rod: () => DEV, rodx: () => DEV.est.extra };
+  function sinPedalear() {
+    const f = S.fuente.cad, p = S.vivo.p, b = f && BIELA[f]().biela, baja = p < (S.pPedal || 0) * .85;
+    /* los que cuentan vueltas de biela tardan en decir 0: si llegan avisos sin vueltas y la potencia ya cae, has parado */
+    if (b && S.vivo.cad > 0 && baja && FU.cad[f].t - b.ult > Math.max(1400, 78000 / S.vivo.cad)) S.vivo.cad = 0;
+    if (S.vivo.cad > 0) { S.cadFalla = false; S.sinPed = 0; S.tPedal = b ? b.ult : Date.now(); if (p) S.pPedal = p; return; }
+    if (!f || !GIRA[f]) { S.sinPed = 0; return; }
+    if (!p || S.cadFalla) return;
+    S.sinPed = (S.sinPed || 0) + 1;
+    if (S.sinPed > 6 && !baja) { S.cadFalla = true; return; }
+    if (S.sinPed > 1 || baja) { S.vivo.p = 0; if (baja) limpiaInercia(); }   /* un solo aviso suelto con la potencia igual puede ser un corte del sensor */
+  }
+  /* Lo que se apuntó entre tu última pedalada y darme cuenta de que habías parado era la inercia de la rueda: fuera del entreno */
+  function limpiaInercia() {
+    const M = S.muestras; for (let k = M.length - 1; k >= 0 && k >= M.length - 6 && S.tPedal && M[k].ts - 1000 > S.tPedal; k--) if (M[k].p) { S.sumP -= M[k].p; S.s30 -= M[k].p; M[k].p = 0; }
   }
   /* Rodillo clásico (sin Bluetooth) con sensor de velocidad: potencia estimada con una curva típica de cada tipo (de km/h a vatios) */
   const LS_CLAS = "endurace-rodillo-clasico", LS_PMERG = "endurace-rodillo-pm-erg", LS_PMR = "endurace-rodillo-pm-ratio";
@@ -169,7 +192,7 @@
     if (f & 256) o += 5;                  /* energía */
     if (f & 512 && o < dv.byteLength) { const h = dv.getUint8(o); if (h) apunta("hr", "rod", h); }
   }
-  /* Cadencia con las vueltas de biela (sensor, potenciómetro o rodillo): cuenta vueltas entre avisos; a 0 si pasan 3 s sin ninguna */
+  /* Cadencia con las vueltas de biela (sensor, potenciómetro o rodillo): cuenta vueltas entre avisos; a 0 si siguen llegando avisos y no hay ninguna (de 2,2 a 3 s, según la cadencia que llevabas) */
   function cadBielas(est, rev, t, fuente) {
     const c = est.biela, ahora = Date.now();
     let cad = c ? c.cad : 0, ult = c ? c.ult : ahora;
@@ -177,7 +200,7 @@
       const dr = (rev - c.rev + 65536) % 65536, dt = ((t - c.t + 65536) % 65536) / 1024;
       /* dt de más de 4 s: es la primera vuelta tras estar parado y daría una cadencia falsa, así que no cuenta */
       if (dt > 0 && dt < 4 && dr > 0 && dr < 20) { const v = dr / dt * 60; if (v < 240) { cad = Math.round(v); ult = ahora; } }
-      else if (ahora - ult > 3000) cad = 0;
+      else if (ahora - ult > lim(132000 / (cad || 60), 2200, 3000)) cad = 0;
     }
     est.biela = { rev, t, cad, ult };
     if (c) apunta("cad", fuente, cad);   /* con el primer aviso aún no hay cadencia: sigue mandando el aparato que la tuviera */
@@ -788,7 +811,7 @@
   function tic() {
     simular(); if (!DEV.sim) fuentes();
     const ahora = Date.now(); S.ticTs = ahora;
-    ["p", "cad", "hr"].forEach(k => { if (ahora - S.vistos[k] > 4000) S.vivo[k] = 0; });
+    ["p", "cad", "hr"].forEach(k => { if (ahora - S.vistos[k] > CADUCA[k]) S.vivo[k] = 0; });
     S.p3.push(S.vivo.p); if (S.p3.length > 10) S.p3.shift();
     if (S.corriendo && S.esperaSalida > 0) {   /* esperando a que empiece la salida en grupo */
       S.esperaSalida = Math.max(0, Math.round((new Date(S.salida.empieza) - Date.now()) / 1000)); const c = $("rv-cuenta");
@@ -854,7 +877,9 @@
     const ergYa = S.corriendo && !S.pausa && S.modo === "erg" && S.objetivo > 0 && !S.enLibre, baja = ergYa && S.vivo.cad > 0 && S.vivo.cad < umbralCad;
     S.tCadBaja = baja ? (S.tCadBaja || 0) + 1 : 0;
     if (S.tCadBaja === 3) { aviso("Raise your cadence · the trainer eases off so you don't bog down"); decir("Raise your cadence", true, ["f:subecad"]); }
-    S.factorCad = S.tCadBaja >= 3 ? lim(S.vivo.cad / 80, .45, 1) : Math.min(1, (S.factorCad || 1) + .08);
+    /* si paras en ERG, el rodillo se queda a la mitad y al volver sube poco a poco: nada de arrancar contra toda la carga */
+    S.tErgPar = ergYa && !DEV.sim && !S.vivo.cad && !S.vivo.p && Object.keys(GIRA).length ? (S.tErgPar || 0) + 1 : 0;
+    S.factorCad = S.tErgPar >= 2 ? .5 : S.tCadBaja >= 3 ? lim(S.vivo.cad / 80, .45, 1) : Math.min(1, (S.factorCad || 1) + .08);
     /* si el rodillo deja de mandar datos a mitad, lo reconecto */
     if (DEV.rodillo && !DEV.sim && S.corriendo && !DEV.reconectando && DEV.ctl && Date.now() - DEV.vistoRod > 7000) reconectar(DEV.rodillo);
     if (CAL.activo) { const k = $("ro-cal-kmh"); if (k) k.textContent = (S.vivo.kmh || 0).toFixed(1).replace(".", "."); }
@@ -1365,7 +1390,12 @@
   }
   const LS_SUAVE = "endurace-rodillo-suave", SUAVES = [3, 10, 1];
   const suaveN = () => SUAVES.includes(store.get(LS_SUAVE, 3)) ? store.get(LS_SUAVE, 3) : 3;
-  const p3 = () => { const L = S.p3.slice(-suaveN()); return L.length ? Math.round(L.reduce((a, b) => a + b, 0) / L.length) : 0; };
+  /* Media de los últimos segundos, sin arrastrar lo que ya no vale: si paras, 0 al momento; y con 3 s, un cambio grande (más de 30 W y del 25 %) empieza la media de nuevo */
+  const p3 = () => {
+    const L = S.p3, n = suaveN(); let s = L[L.length - 1] || 0, c = 1; if (!s) return 0;
+    for (let k = L.length - 2; k >= 0 && c < n; k--, c++) { const m = s / c; if (!L[k] || (n < 10 && Math.abs(L[k] - m) > Math.max(30, m * .25))) break; s += L[k]; }
+    return Math.round(s / c);
+  };
   function pintarSuave() { const n = suaveN(), dt = $("rv-p-box") && $("rv-p-box").querySelector("dt"); if (dt) dt.textContent = "Power · " + (n === 1 ? "instant" : n + " s"); }
   /* tiempo en cada zona de potencia durante la sesión */
   const ZBORDES = [.55, .75, .9, 1.05, 1.2], COLZ = ["#4f6274", "#5e86a3", "#a08a6a", "#d9783c", "#ff5b1f", "#ff3b0a"];
