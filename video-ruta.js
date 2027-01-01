@@ -27,10 +27,12 @@
     const ac = [0]; for (let i = 1; i < n; i++) ac.push(ac[i - 1] + Math.hypot(xy[i][0] - xy[i - 1][0], xy[i][1] - xy[i - 1][1]));
     const col = []; V.trozos(M).forEach(t => { for (let i = 1; i < t.p.length; i++) col.push(t.c || "#ff5b1f"); });
     const bici = M.tipo === "bike" || M.tipo === "otro", alt = s && Array.isArray(s.alt) ? M.r.map((_, i) => s.alt[ix[M.i0 + i]]) : null, conAlt = alt && alt.filter(x => x != null).length > 10 && M.tipo !== "swim";
+    /* Velocidad de cada momento (suavizada con las muestras de al lado, que el GPS da saltos) */
+    const vel = s && Array.isArray(s.v) ? V.suave(s.v, 2) : null;
     const txt = (t, x, y, f, color, al) => { g.font = f; g.fillStyle = color; g.textAlign = al || "left"; g.fillText(t, x, y); };
     let titulo = String(a.titulo || a.nombre || ""); g.font = "800 62px Archivo, sans-serif"; if (g.measureText(titulo).width > 940) { while (titulo && g.measureText(titulo + "…").width > 940) titulo = titulo.slice(0, -1); titulo += "…"; }
     const cuando = a.fecha ? new Date(a.fecha + "T12:00").toLocaleDateString(V.LOC, { day: "numeric", month: "long", year: "numeric" }) : "";
-    function pinta(k) {   /* k: de 0 a 1 */
+    function pinta(k, late = 0) {   /* k: de 0 a 1; late: latido del punto en la pausa final (además, así cada fotograma es distinto y la pausa se graba entera) */
       g.fillStyle = "#0b0b0c"; g.fillRect(0, 0, AN, AL);
       if (F.img) { g.drawImage(F.img, CAJA.x, CAJA.y); [[CAJA.y, CAJA.y + 130], [CAJA.y + CAJA.h, CAJA.y + CAJA.h - 130]].forEach(([p, q]) => { const d = g.createLinearGradient(0, p, 0, q); d.addColorStop(0, "#0b0b0c"); d.addColorStop(1, "rgba(11,11,12,0)"); g.fillStyle = d; g.fillRect(0, Math.min(p, q), AN, 130); }); }
       txt("ENDURACE", 70, 140, "800 40px Archivo, sans-serif", "#f5f2ec"); const w = g.measureText("ENDURACE").width; txt("_LAB", 70 + w, 140, "800 40px Archivo, sans-serif", "#ff5b1f");
@@ -39,6 +41,7 @@
       g.lineJoin = g.lineCap = "round"; g.beginPath(); xy.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.strokeStyle = "rgba(255,255,255,.28)"; g.lineWidth = 8; g.stroke();
       const hasta = i => i < j ? xy[i] : [px, py]; g.beginPath(); for (let i = 0; i <= j; i++) { const p = hasta(i); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); } g.strokeStyle = "#0b0b0c"; g.lineWidth = 20; g.stroke();
       g.lineWidth = 12; for (let i = 1; i <= j;) { const cc = col[i - 1]; g.beginPath(); const p0 = xy[i - 1]; g.moveTo(p0[0], p0[1]); while (i <= j && col[i - 1] === cc) { const p = hasta(i); g.lineTo(p[0], p[1]); i++; } g.strokeStyle = cc; g.stroke(); }
+      if (late) { g.beginPath(); g.arc(px, py, 20 + 26 * late, 0, 7); g.fillStyle = `rgba(255,91,31,${(.45 * (1 - late)).toFixed(3)})`; g.fill(); }
       g.beginPath(); g.arc(px, py, 20, 0, 7); g.fillStyle = "#fff"; g.fill(); g.beginPath(); g.arc(px, py, 13, 0, 7); g.fillStyle = "#ff5b1f"; g.fill();
       if (F.img) txt("© OpenMapTiles © OpenStreetMap", AN - 30, CAJA.y + CAJA.h - 20, "500 20px Inter, sans-serif", "rgba(255,255,255,.6)", "right");
       if (conAlt) {
@@ -48,15 +51,20 @@
       }
       const fin = k >= 1, i = ix[M.i0 + j], d = fin && +a.metros ? +a.metros : s && s.d ? s.d[i] : null, t = fin && +a.segundos ? +a.segundos : s && s.t ? s.t[i] : null, L = [];
       if (d != null) L.push([V.num(d / 1000, 2), "km"]); if (t != null) L.push([D.hms(t), V.T.tiempo]);
-      if (d > 0 && t > 0) { const v = d / t; L.push(bici ? [V.num(v * 3.6, 1), "km/h"] : M.tipo === "swim" ? [D.ritmo(v, 100), "/100 m"] : [D.ritmo(v), "/km"]); }
-      const fc = fin ? a.fc_media : s && s.fc ? s.fc[i] : null; if (fc) L.push([V.num(fc), V.T.ppm]);
+      const kq = Math.floor(k * SEG * 4) / (SEG * 4) * ac[n - 1]; let z0 = 1; while (z0 < n - 1 && ac[z0] < kq) z0++;   /* cambia 4 veces por segundo, para que se pueda leer */
+      const v = fin ? (d > 0 && t > 0 ? d / t : 0) : vel ? vel[ix[M.i0 + z0]] : 0, de = fin ? " " + V.T.media : "";
+      if (v > 0.3) { L.push(bici ? [V.num(v * 3.6, 1), "km/h" + de] : M.tipo === "swim" ? [D.ritmo(v, 100), "/100 m" + de] : [D.ritmo(v), "/km" + de]); }
+      const fc = fin ? a.fc_media : s && s.fc ? s.fc[ix[M.i0 + z0]] : null; if (!(v > 0.3) && (vel || fin)) L.push(["–", bici ? "km/h" : M.tipo === "swim" ? "/100 m" : "/km"]); if (fc) L.push([V.num(fc), V.T.ppm + de]);
       L.forEach(([v, u], z) => { const x = z % 2 ? 560 : 70, y = 1610 + Math.floor(z / 2) * 140; txt(v, x, y, "800 84px Archivo, sans-serif", "#f5f2ec"); const an = g.measureText(v).width; txt(u, x + an + 14, y, "600 32px Inter, sans-serif", "#a5a29c"); });
       txt("endurace-lab.com", AN / 2, 1862, "600 32px Inter, sans-serif", "#a5a29c", "center");
     }
     pinta(0); const st = c.captureStream(30), R = new MediaRecorder(st, { mimeType: tipo, videoBitsPerSecond: 9e6 }), B = []; R.ondataavailable = e => e.data.size && B.push(e.data);
     await new Promise((ok, mal) => {
-      R.onstop = ok; R.onerror = mal; R.start(500); const t0 = performance.now();
-      (function paso() { const t = (performance.now() - t0) / 1000, k = Math.min(1, t / SEG); pinta(k); avisa(Math.min(99, Math.round(t / (SEG + FIN) * 100))); if (t < SEG + FIN) requestAnimationFrame(paso); else R.stop(); })();
+      R.onstop = ok; R.onerror = mal; let t0 = 0, n0 = 0; const ini = performance.now(); R.onstart = () => { t0 = t0 || performance.now(); }; R.start(250);
+      function paso() {
+        if (!t0) { if (performance.now() - ini > 3000) t0 = performance.now(); pinta(0, .02 + n0++ % 2 * .03); requestAnimationFrame(paso); return; }   /* hasta que el grabador arranca de verdad, el primer fotograma */
+        const t = (performance.now() - t0) / 1000, k = Math.min(1, t / SEG); pinta(k, t > SEG ? .02 + (t - SEG) % 1.25 / 1.25 * .96 : 0); avisa(Math.min(99, Math.round(t / (SEG + FIN) * 100))); if (t < SEG + FIN) requestAnimationFrame(paso); else R.stop(); }
+      paso();
     });
     st.getTracks().forEach(x => x.stop()); return new Blob(B, { type: tipo.split(";")[0] });
   }

@@ -39,7 +39,7 @@
   }
   /* Vídeo del recorrido para compartir (video-ruta.js se carga al pedirlo) */
   let videoJs = null;
-  const traerVideo = () => videoJs || (videoJs = new Promise((ok, mal) => { const s = document.createElement("script"); s.src = "/video-ruta.js?v=1"; s.onload = ok; s.onerror = () => { videoJs = null; mal(new Error("script")); }; document.head.append(s); }));
+  const traerVideo = () => videoJs || (videoJs = new Promise((ok, mal) => { const s = document.createElement("script"); s.src = "/video-ruta.js?v=2"; s.onload = ok; s.onerror = () => { videoJs = null; mal(new Error("script")); }; document.head.append(s); }));
   async function hacerVideo(fig, b) {
     const M = MAPAS.get(fig.dataset.mapa), c = fig.querySelector(".dt-vid"), av = fig.querySelector(".dt-aviso"); b.disabled = true; c.hidden = true; av.textContent = "Creando el vídeo. Tarda unos 15 segundos: no cambies de pestaña.";
     try {
@@ -380,5 +380,5 @@
     const det = e.target; if (!det.matches || !det.matches("details.dt") || !det.open || det.dataset.ok) return;
     abrir(det).catch(err => { console.error(err); det.querySelector(".dt-b").textContent = "No he podido cargar los datos."; });
   }, true);
-  window.Detalle = { recortar, mapa, V: { traerMapLibre, fondo, conCalles, indices, trozos, num, LOC, T: { tiempo: "tiempo", ppm: "ppm" } }, sinTramo, grafica, graficas, datos, vueltas, hms, ritmo, tipo, num, esc };
+  window.Detalle = { recortar, mapa, V: { traerMapLibre, fondo, conCalles, indices, trozos, num, LOC, suave, T: { tiempo: "tiempo", ppm: "ppm", media: "de media" } }, sinTramo, grafica, graficas, datos, vueltas, hms, ritmo, tipo, num, esc };
 })();
