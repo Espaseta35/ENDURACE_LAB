@@ -94,6 +94,12 @@
       .ed-cal .ev.lib{border-left-color:#3fb950;background:#0f1a14;color:#a9d8b8}
       .ed-cal .ev.rest{border-left-color:#4a525c;color:var(--muted)}
       .ed-hl .ed-nota{margin-top:8px;padding:10px 12px;border-left:2px solid var(--orange);border-radius:0 10px 10px 0;background:rgba(255,255,255,.04);font-size:.92rem;line-height:1.55;white-space:pre-line;overflow-wrap:anywhere}
+      .blq{margin-top:12px}.blq-k{margin:0 0 6px;font-size:.72rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+      .blq ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+      .ed-hl .blq li{display:grid;grid-template-columns:92px minmax(0,1fr);gap:10px;align-items:baseline;padding:9px 12px;border:0;border-left:4px solid #5b7c99;border-radius:10px;background:rgba(255,255,255,.04);font-size:.95rem}
+      .ed-hl .blq li.f{border-left-color:var(--orange)}.ed-hl .blq li.m{border-left-color:#a08a6a}
+      .ed-hl .blq li.rep{grid-template-columns:36px minmax(0,1fr);gap:8px;padding:6px 6px 6px 12px;border-left-color:var(--orange);align-items:center}.ed-hl .blq li.rep li{grid-template-columns:70px minmax(0,1fr);gap:8px;padding:8px 10px;border-left-width:3px}
+      .blq b{font-variant-numeric:tabular-nums;white-space:nowrap}.blq small{display:block;margin-top:1px;color:var(--muted);font-size:.84rem}
       .ag-ir{border:0;background:none;padding:0;color:var(--orange);font:inherit;font-weight:600;cursor:pointer}
       .ag-ir:hover{text-decoration:underline}
       .ag-b{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px}
@@ -489,7 +495,8 @@
   <script src="analisis.js?v=12"></script>
   <script src="compartir.js?v=5"></script>
   <script src="correo.js?v=1"></script>
-  <script src="editor.js?v=34"></script>
+  <script src="bloques.js?v=1"></script>
+  <script src="editor.js?v=35"></script>
   <script src="pegar.js?v=1"></script>
   <script src="grupo.js?v=1"></script>
   <script src="intervals.js?v=1"></script>

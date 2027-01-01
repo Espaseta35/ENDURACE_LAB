@@ -850,7 +850,7 @@
       if (window.Intervals && Intervals.clave()) { try { CAL.datos = conIntervals(CAL.datos, await Intervals.actividades(dias[0], dias[41])); } catch (e) { console.warn("intervals", e); } }
       if (CAL.rango !== rango) return;   /* has cambiado de mes mientras cargaba */
     }
-    dibujarCal(dias); abrirSuave();
+    dibujarCal(dias); if (suave) abrirSuave(); else irAlDia();
     if (window.Agenda) { Agenda.pies(); Agenda.traer().catch(e => console.warn("agenda", e)); }
   }
   /* Han llegado entrenos nuevos de tu entrenador (agenda.js) */
@@ -886,6 +886,13 @@
     }
     const tot = out.reduce((t, b) => t + b.s, 0) || 1;
     return out.map(b => ({ f: b.s / tot, x: b.x }));
+  }
+  /* Los bloques de un entreno del calendario, con los ritmos de la persona */
+  function bloquesDe(x) {
+    if (!window.Bloques) return "";
+    const ed = x.editor; if (!ed || ed.v === 2 || !DEP[ed.dep]) return Bloques.html(x);
+    const W0 = W, r0 = ritmos; W = ed; ritmos = ritmosDe(W.dep, ps(store.get("endurace-editor-ref-" + W.dep, "") || DEP[W.dep].def || ""));
+    try { return Bloques.html(x, objH); } finally { W = W0; ritmos = r0; }
   }
   function semanaDe(f) {
     if (!CAL.datos) return null;
@@ -937,7 +944,7 @@
         (r.a && r.a.origen === "intervals" ? `<div class="d ed-orig">From Intervals.icu</div>` + fichaAct(r.a, r.x) + `<a class="ed-abrir" href="entreno?iv=${encodeURIComponent(r.a.iv_id)}">Open the workout: charts, zones and more →</a><button type="button" class="ed-share" data-compartir="${esc(r.a.summary_id)}">Share my workout ↗</button>` : "") +
         (r.a && r.a.origen && r.a.origen !== "intervals" ? `<div class="d ed-orig">Uploaded by you</div>` + fichaAct(r.a, r.x) + `<button type="button" class="ed-share" data-compartir="${esc(r.a.summary_id)}">Share my workout ↗</button>` : "") +
         (r.a && !r.a.origen ? fichaAct(r.a, r.x) + `<a class="ed-abrir" href="entreno?id=${encodeURIComponent(r.a.summary_id)}">Open the workout: charts, zones and more →</a><details class="an" data-an="${esc(r.a.summary_id)}" data-plan="${r.x ? r.x.id : ""}"><summary>See workout analysis</summary><div class="an-b">Analysing…</div></details><button type="button" class="ed-share" data-compartir="${esc(r.a.summary_id)}">Share my workout ↗</button>` : "") +
-        (r.x && r.x.origen ? deEntrenador(r) : r.x && r.x.desglose ? `<div class="d">${r.a ? "Planned: " : ""}${esc(r.x.desglose)}</div>` : r.x ? `<div class="d">${DEPG[r.x.deporte] || ""}${r.x.minutos ? " · " + r.x.minutos + " min" : ""}</div>` : "") +
+        (r.x && r.x.origen ? deEntrenador(r) : r.x && !r.a && bloquesDe(r.x) ? `<div class="d">${DEPG[r.x.deporte] || ""}${r.x.minutos ? " · " + r.x.minutos + " min" : ""}</div>` + bloquesDe(r.x) : r.x && r.x.desglose ? `<div class="d">${r.a ? "Planned: " : ""}${esc(r.x.desglose)}</div>` : r.x ? `<div class="d">${DEPG[r.x.deporte] || ""}${r.x.minutos ? " · " + r.x.minutos + " min" : ""}</div>` : "") +
         (r.x && r.x.autor ? `<div class="d"><b>From your coach</b>${r.x.notas ? ": " + esc(r.x.notas) : ""}</div>` : "") +
         (r.x && !r.a && famG(r.x.deporte) === "CYCLING" && r.x.editor ? `<a class="ed-abrir" href="rodillo?e=c:${encodeURIComponent(r.x.id)}">Do it on the trainer →</a>` : "") +
         (r.x && !r.x.origen ? `<div class="ac">${r.x.editor && !r.x.editor.v ? `<button type="button" class="ed-mini" data-cal-ed="${r.x.id}">Edit workout</button>` : ""}<input type="date" value="${r.x.fecha}" data-cal-f="${r.x.id}" aria-label="New date"><button type="button" class="ed-mini" data-cal-mv="${r.x.id}">Move</button><button type="button" class="ed-mini ed-del" data-cal-del="${r.x.id}">Delete</button></div>` : "") +
@@ -988,6 +995,13 @@
     return { ...ed, propio: true, nombre: `${(ed.nombre || "Workout").slice(0, 50)} · easy`, pasos: ed.pasos.map(b => b.k === "rep" ? { ...b, n: Math.max(1, Math.round(b.n * .6)), pasos: b.pasos.map(baja) } : seguro(b) ? b : { ...baja(b), dv: corto(b) }) };
   }
   let suave = new URLSearchParams(location.search).get("suave");
+  /* Desde «Hoy» (?dia=…): en el móvil el día queda debajo del mes; se baja hasta él una vez, si aún no te has movido */
+  let bajar = new URLSearchParams(location.search).has("dia"), tocado = false;
+  if (bajar) ["wheel", "touchstart", "keydown", "mousedown"].forEach(t => addEventListener(t, () => { tocado = true; }, { once: true, passive: true }));
+  function irAlDia() {
+    if (!bajar) return; bajar = false; const d = $("#ed-dia");
+    if (d && !tocado && !$("#pane-cal").hidden && scrollY < 40 && d.getBoundingClientRect().top > innerHeight / 2) window.scrollTo({ top: d.getBoundingClientRect().top + scrollY - 84, behavior: "instant" });
+  }
   function abrirSuave() {
     if (!suave || !CAL.datos) return; const x = filaCal(suave); suave = null; history.replaceState(null, "", location.pathname + "?dia=" + CAL.dia + "#cal");
     if (!x || x.actividad || !x.editor || x.editor.v || x.origen) return;
