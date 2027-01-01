@@ -9,7 +9,7 @@
     return L.map(a => ({ a, r: RUTAS.get(String(a.activity_id)) || null }));
   }
   const nombreMes = m => { const t = new Date(m + "-15T12:00").toLocaleDateString(V.LOC, { month: "long", year: "numeric" }); return t[0].toUpperCase() + t.slice(1); };
-  const cargaVideo = () => window.VideoRuta ? Promise.resolve() : new Promise((ok, mal) => { const s = document.createElement("script"); s.src = (EN ? "/en/" : "/") + "video-ruta.js?v=4"; s.onload = ok; s.onerror = mal; document.head.append(s); });
+  const cargaVideo = () => window.VideoRuta ? Promise.resolve() : new Promise((ok, mal) => { const s = document.createElement("script"); s.src = (EN ? "/en/" : "/") + "video-ruta.js?v=5"; s.onload = ok; s.onerror = mal; document.head.append(s); });
 
   /* ---------- Vídeo del mes ---------- */
   function mes() {

@@ -4453,3 +4453,5 @@ TJ.update({'Parado': 'Stopped', '<div class="ct"><div class="ct-h"><span><i clas
 TJ.update({'<video src="{0}" controls playsinline muted loop></video><div class="dt-bts">{1}<a class="dt-calles" href="{2}" download="{3}">Descargar</a><button type="button" class="dt-calles" data-vid-fuera>Quitar vídeo</button></div>': '<video src="{0}" controls playsinline muted loop></video><div class="dt-bts">{1}<a class="dt-calles" href="{2}" download="{3}">Download</a><button type="button" class="dt-calles" data-vid-fuera>Remove video</button></div>', 'Creando el vídeo. Tarda entre 15 y 30 segundos: no cambies de pestaña.': 'Creating the video. It takes 15 to 30 seconds: don’t switch tabs.'})
 NO |= {" · Terrain Tiles"}
 NO |= {"relieve: faltan"}
+TJ.update({"Creando el vídeo. Puede tardar hasta un minuto: no cambies de pestaña.": "Creating the video. It can take up to a minute: don’t switch tabs."})
+NO |= {"Video", "url ", "vídeo incompleto"}

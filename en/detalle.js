@@ -39,9 +39,9 @@
   }
   /* Vídeo del recorrido para compartir (video-ruta.js se carga al pedirlo) */
   let videoJs = null;
-  const traerVideo = () => videoJs || (videoJs = new Promise((ok, mal) => { const s = document.createElement("script"); s.src = (EN ? "/en/" : "/") + "video-ruta.js?v=4"; s.onload = ok; s.onerror = () => { videoJs = null; mal(new Error("script")); }; document.head.append(s); }));
+  const traerVideo = () => videoJs || (videoJs = new Promise((ok, mal) => { const s = document.createElement("script"); s.src = (EN ? "/en/" : "/") + "video-ruta.js?v=5"; s.onload = ok; s.onerror = () => { videoJs = null; mal(new Error("script")); }; document.head.append(s); }));
   async function hacerVideo(fig, b) {
-    const M = MAPAS.get(fig.dataset.mapa), c = fig.querySelector(".dt-vid"), av = fig.querySelector(".dt-aviso"); b.disabled = true; c.hidden = true; av.textContent = "Creating the video. It takes 15 to 30 seconds: don’t switch tabs.";
+    const M = MAPAS.get(fig.dataset.mapa), c = fig.querySelector(".dt-vid"), av = fig.querySelector(".dt-aviso"); b.disabled = true; c.hidden = true; av.textContent = "Creating the video. It can take up to a minute: don’t switch tabs.";
     try {
       b.textContent = "Preparing…"; await traerVideo(); const B = await VideoRuta.crear(M, p => { b.textContent = p + " %"; }); av.textContent = VideoRuta.mostrar(c, B, "endurace-lab-" + (M.a.fecha || "recorrido"));
     } catch (e) { console.warn("vídeo", e); av.textContent = "The video couldn't be created. Try an up-to-date Chrome or Safari."; }
