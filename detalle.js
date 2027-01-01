@@ -20,7 +20,7 @@
     const tot = acc[acc.length - 1]; if (tot < RECORTE * 3) return [];
     return ruta.filter((_, i) => acc[i] >= RECORTE && acc[i] <= tot - RECORTE);
   }
-  /* Recorrido como dibujo SVG (sin mapas externos) */
+  /* Recorrido como dibujo SVG (sin mapas externos). Con «Ver las calles» se pinta encima un mapa de verdad */
   function mapa(ruta) {
     const r = recortar(ruta); if (r.length < 2) return "";
     const la0 = r.reduce((t, p) => t + p[0], 0) / r.length, k = Math.cos(rad(la0));
@@ -29,9 +29,61 @@
     const W = 600, H = 340, pad = 18, e = Math.min((W - 2 * pad) / w, (H - 2 * pad) / h), ox = (W - w * e) / 2, oy = (H - h * e) / 2;
     const pts = P.map(p => [(p[0] - x0) * e + ox, (p[1] - y0) * e + oy]), d = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join("");
     const [a, b] = [pts[0], pts[pts.length - 1]];
-    return `<figure class="dt-mapa"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Recorrido del entreno"><path d="${d}" class="dt-ruta-s"/><path d="${d}" class="dt-ruta"/><circle cx="${a[0].toFixed(1)}" cy="${a[1].toFixed(1)}" r="7" class="dt-ini"/><circle cx="${b[0].toFixed(1)}" cy="${b[1].toFixed(1)}" r="7" class="dt-fin"/></svg>
-      <figcaption>Se ocultan los primeros y los últimos ${RECORTE} m</figcaption></figure>`;
+    const id = "m" + (++nM); MAPAS.set(id, r); if (conCalles()) setTimeout(() => calles(document.querySelector(`[data-mapa="${id}"]`)), 0);
+    return `<figure class="dt-mapa" data-mapa="${id}"><div class="dt-lienzo"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Recorrido del entreno"><path d="${d}" class="dt-ruta-s"/><path d="${d}" class="dt-ruta"/><circle cx="${a[0].toFixed(1)}" cy="${a[1].toFixed(1)}" r="7" class="dt-ini"/><circle cx="${b[0].toFixed(1)}" cy="${b[1].toFixed(1)}" r="7" class="dt-fin"/></svg></div>
+      <figcaption><span>Se ocultan los primeros y los últimos ${RECORTE} m</span><button type="button" class="dt-calles" data-calles aria-pressed="false">Ver las calles</button><small class="dt-aviso" role="status">${conCalles() ? "" : "El mapa es de OpenFreeMap: recibe la zona, no tu recorrido ni tu nombre."}</small></figcaption></figure>`;
   }
+  /* Mapa con calles (MapLibre, guardado en /mapa; fondo de OpenFreeMap con datos de OpenStreetMap). Solo si la persona lo activa:
+     ese servicio ve su IP y la zona que mira. El recorrido se dibuja aquí, en el navegador, y no se le envía. */
+  const LS_CALLES = "endurace-mapa-calles", FONDO = "https://tiles.openfreemap.org/styles/dark", MAPAS = new Map(); let nM = 0, libre = null;
+  const conCalles = () => { try { return localStorage.getItem(LS_CALLES) === "1"; } catch (e) { return false; } };
+  const ponCalles = si => { try { si ? localStorage.setItem(LS_CALLES, "1") : localStorage.removeItem(LS_CALLES); } catch (e) {} };
+  function traerMapLibre() {
+    if (!libre) libre = new Promise((ok, mal) => {
+      const l = document.createElement("link"); l.rel = "stylesheet"; l.href = "/mapa/maplibre-gl.css"; l.onload = () => import("/mapa/maplibre-gl.mjs").then(ok, mal); l.onerror = mal; document.head.append(l);
+    }).catch(e => { libre = null; throw e; });
+    return libre;
+  }
+  /* El fondo oscuro de OpenFreeMap, con las calles, los parques, el agua y los nombres más claros para que se lean */
+  const TONOS = [[/^background$/, "background-color", "#131417"], [/^water$/, "fill-color", "#1b3242"], [/^waterway$/, "line-color", "#1f3a4d"], [/^(landcover_wood|landuse_park)$/, "fill-color", "#17251c"], [/^landuse_residential$/, "fill-color", "#18191d"],
+    [/^building$/, "fill-color", "#1f2126"], [/^highway_path$/, "line-color", "#3b3f46"], [/^highway_minor$/, "line-color", "#454a52"], [/^highway_major_(inner|subtle)$/, "line-color", "#626872"], [/^highway_motorway_(inner|subtle)$/, "line-color", "#7a808b"], [/^highway_(major|motorway)_casing$/, "line-color", "#24262b"],
+    [/^railway(_transit|_minor)?$/, "line-color", "#33363c"], [/^highway_name/, "text-color", "#a3a8b1"], [/^place_/, "text-color", "#d3d6db"], [/^water_name$/, "text-color", "#7fa6bd"]];
+  async function fondo() {
+    const r = await fetch(FONDO); if (!r.ok) throw new Error("fondo " + r.status); const s = await r.json();
+    s.layers.forEach(l => TONOS.forEach(([q, k, v]) => { if (!q.test(l.id)) return; l.paint = { ...l.paint, [k]: v }; if (k === "text-color") l.paint["text-halo-color"] = "#0b0b0c"; if (l.id === "highway_path") l.paint["line-opacity"] = 1; if (l.id === "building") l.paint["fill-outline-color"] = "#2a2d33"; }));
+    return s;
+  }
+  const ABIERTOS = new Map();   /* mapas vivos, para soltarlos cuando su entreno ya no está en pantalla */
+  function soltar(f) { const m = ABIERTOS.get(f); if (m) { ABIERTOS.delete(f); try { m.remove(); } catch (e) {} } const c = f.querySelector(".dt-gl"); if (c) c.remove(); f.classList.remove("con"); }
+  async function calles(f) {
+    if (!f || ABIERTOS.has(f) || f.dataset.carga) return;
+    const r = MAPAS.get(f.dataset.mapa), b = f.querySelector("[data-calles]"), av = f.querySelector(".dt-aviso"); if (!r) return;
+    f.dataset.carga = "1"; b.disabled = true; b.textContent = "Cargando…"; av.textContent = "";
+    [...ABIERTOS.keys()].forEach(x => { if (!x.isConnected) soltar(x); });
+    try {
+      const [ML, estilo] = await Promise.all([traerMapLibre(), fondo()]); if (!f.isConnected) return;
+      const c = document.createElement("div"); c.className = "dt-gl"; f.querySelector(".dt-lienzo").append(c);
+      const P = r.map(p => [p[1], p[0]]), L = P.reduce((q, p) => q.extend(p), new ML.LngLatBounds(P[0], P[0]));
+      const m = new ML.Map({ container: c, style: estilo, bounds: L, fitBoundsOptions: { padding: { top: 30, bottom: 34, left: 30, right: 58 }, maxZoom: 16 }, minZoom: 3, maxZoom: 18, dragRotate: false, pitchWithRotate: false, touchPitch: false, cooperativeGestures: true, attributionControl: { compact: false },
+        locale: { "Map.Title": "Mapa del entreno", "NavigationControl.ZoomIn": "Acercar", "NavigationControl.ZoomOut": "Alejar", "FullscreenControl.Enter": "Pantalla completa", "FullscreenControl.Exit": "Salir de pantalla completa", "CooperativeGesturesHandler.MobileHelpText": "Usa dos dedos para mover el mapa", "CooperativeGesturesHandler.WindowsHelpText": "Ctrl y rueda para acercar el mapa", "CooperativeGesturesHandler.MacHelpText": "⌘ y rueda para acercar el mapa" } });
+      ABIERTOS.set(f, m); m.touchZoomRotate.disableRotation();
+      m.addControl(new ML.NavigationControl({ showCompass: false }), "top-right"); m.addControl(new ML.FullscreenControl(), "top-right");
+      await new Promise((ok, mal) => { const t = setTimeout(() => mal(new Error("tarda demasiado")), 15000); m.once("load", () => { clearTimeout(t); ok(); }); });
+      const linea = { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: P } }, punto = (p, q) => ({ type: "Feature", properties: { q }, geometry: { type: "Point", coordinates: p } });
+      m.addSource("ruta", { type: "geojson", data: linea }); m.addSource("puntas", { type: "geojson", data: { type: "FeatureCollection", features: [punto(P[0], "ini"), punto(P[P.length - 1], "fin")] } });
+      const bajo = (m.getStyle().layers.find(l => /^highway_name/.test(l.id)) || {}).id;   /* los nombres, por encima del recorrido */
+      const J = { "line-join": "round", "line-cap": "round" };
+      m.addLayer({ id: "ruta-borde", type: "line", source: "ruta", layout: J, paint: { "line-color": "#0b0b0c", "line-width": 7, "line-opacity": .75 } }, bajo);
+      m.addLayer({ id: "ruta", type: "line", source: "ruta", layout: J, paint: { "line-color": "#ff5b1f", "line-width": 4 } }, bajo);
+      m.addLayer({ id: "puntas", type: "circle", source: "puntas", paint: { "circle-radius": 6, "circle-color": ["match", ["get", "q"], "ini", "#36c275", "#ffffff"], "circle-stroke-color": "#0b0b0c", "circle-stroke-width": 2 } });
+      f.classList.add("con"); b.textContent = "Quitar las calles"; b.setAttribute("aria-pressed", "true"); ponCalles(true);
+    } catch (e) { console.warn("mapa", e); soltar(f); b.textContent = "Ver las calles"; av.textContent = "No se ha podido cargar el mapa. Inténtalo otra vez."; }
+    finally { b.disabled = false; delete f.dataset.carga; }
+  }
+  document.addEventListener("click", e => {
+    const b = e.target.closest && e.target.closest("[data-calles]"); if (!b) return; const f = b.closest("[data-mapa]");
+    if (ABIERTOS.has(f)) { soltar(f); ponCalles(false); b.textContent = "Ver las calles"; b.setAttribute("aria-pressed", "false"); } else calles(f);
+  });
 
   /* Gráfica de línea con cursor: eje x en km (o en tiempo si no hay distancia) */
   let nG = 0;
