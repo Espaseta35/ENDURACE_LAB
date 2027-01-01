@@ -52,3 +52,20 @@ details.dt>summary:before{content:"+ "}details.dt[open]>summary:before{content:"
 .ed-g-rec{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}.ed-g-rec small{color:var(--muted);font-size:.8rem}
 .dt-ax{display:flex;justify-content:space-between;font-size:.68rem;color:var(--muted);margin-top:3px;font-variant-numeric:tabular-nums}
 .ed-abrir{display:inline-flex;align-items:center;gap:6px;margin:10px 0 0;color:var(--orange) !important;font-weight:700;font-size:.9rem;text-decoration:none}
+
+/* Colores del recorrido, tramos y kilómetros */
+.dt-modos,.dt-tr-b{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:4px 4px 10px}.dt-tr-b{padding:0 0 30px;justify-content:flex-end}
+.dt-modos button,.dt-tr-b button,.dt-tr-h button{cursor:pointer;background:none;border:1px solid var(--line);border-radius:999px;color:#c9c6c0;font:600 .78rem var(--font-body,inherit);padding:7px 12px}
+.dt-modos button[aria-pressed=true],.dt-tr-b button[aria-pressed=true]{background:var(--white);color:#111;border-color:var(--white)}
+.dt-ley{display:flex;align-items:center;gap:8px;margin-left:auto;font-size:.74rem;color:#c9c6c0}.dt-ley b{font-weight:600}.dt-ley i{width:90px;height:8px;border-radius:4px;background:linear-gradient(90deg,#3b82f6,#22b8cf,#37b24d,#a9d318,#fcc419,#ff922b,#f03e3e)}
+.dt-color path{fill:none;stroke-width:5;stroke-linejoin:round;stroke-linecap:round}.color .dt-ruta,.color .dt-ruta-s{display:none}.dt-mini .dt-color path{stroke-width:9}
+.dt-tramo{fill:none;stroke:#fff;stroke-width:13;stroke-linejoin:round;stroke-linecap:round}.dt-mini .dt-tramo{stroke-width:20}
+.dt-km circle{fill:#0b0b0c;stroke:#fff;stroke-width:1.5}.dt-km text{fill:#fff;font:600 12px Inter,sans-serif;text-anchor:middle}
+.dt-dato{position:absolute;left:8px;top:8px;max-width:calc(100% - 64px);background:rgba(11,11,12,.85);border-radius:8px;padding:5px 9px;font-size:.74rem;font-weight:600;color:var(--white);pointer-events:none;z-index:2}
+.dt-gw{user-select:none;-webkit-user-select:none}.dt-sync.marca .dt-gw{touch-action:none;border-color:var(--orange);cursor:col-resize}
+.dt-banda{position:absolute;top:0;bottom:0;background:rgba(255,255,255,.16);border:solid rgba(255,255,255,.6);border-width:0 1px;pointer-events:none}
+.dt-z{position:absolute;left:9px;transform:translateY(-50%);font-size:.62rem;font-weight:700;color:rgba(255,255,255,.55);pointer-events:none}
+.dt-tr-c{background:#1a1b1f;border:1px solid var(--line2);border-radius:14px;padding:12px 14px;margin:0 0 34px}.dt-tr-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}.dt-tr-h b{color:var(--white)}
+.dt-tr-c dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:10px;margin:0}.dt-tr-c dt{font-size:.68rem;color:var(--muted)}.dt-tr-c dd{margin:2px 0 0;font-weight:700;color:var(--white);font-variant-numeric:tabular-nums}
+.dt-vt tr[data-v]{cursor:pointer}.dt-vt tr[data-v]:hover{background:rgba(255,255,255,.04)}.dt-vt tr.sel{background:rgba(255,91,31,.16)}.dt-vb{cursor:pointer;background:none;border:1px solid var(--line);border-radius:8px;color:var(--white);font:inherit;min-width:32px;padding:3px 8px}
+.dt-bts{display:flex;flex-wrap:wrap;gap:8px}.dt-bts a{text-decoration:none}.dt-vid{padding:10px 6px 6px;display:grid;justify-items:center;gap:12px}.dt-vid[hidden]{display:none}.dt-vid video{width:min(300px,100%);aspect-ratio:9/16;border-radius:14px;background:#000}
