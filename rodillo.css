@@ -5,6 +5,7 @@
 .ro .b1,.ro .b2{cursor:pointer}
 .ro-aviso{background:#1d120c;border:1px solid rgba(255,91,31,.45);border-radius:16px;padding:14px 18px;margin:0 0 16px;color:#e6e2da;font-size:.92rem}
 .ro-pro{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}
+.ro-pro[hidden],.ro-pro [hidden]{display:none}.ro-pro>span:not(.row){flex:1 1 340px}.ro-pro .row{margin-top:0}
 .ro-lock{color:var(--muted);font-weight:600;font-size:.88rem}
 .ro-demo{flex-basis:100%;color:var(--muted);font-size:.8rem}
 .ro-rec{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;justify-content:space-between}.ro-rec[hidden]{display:none}.ro-rec .row{margin-top:0}

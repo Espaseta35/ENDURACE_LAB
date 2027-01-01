@@ -53,6 +53,7 @@
     progreso: ["See how you improve", "With an account you save every report and see, month by month, whether your fitness and engine are improving."],
     entrenos: ["Save your plan and paces", "Create your account and have it all on any phone: your paces, your race and today's workout."],
     agenda: ["Your coach’s workouts", "With your free account you’ll see in your calendar what they send you on TrainingPeaks, with their notes."],
+    rodillo: ["Ride climbs without leaving home", "With your account you can use the trainer, and every workout is saved to your charts."],
     laboratorio: ["Save your reports", "Create your account and every report is saved so you can compare it with the next one."],
   };
   function intro() {

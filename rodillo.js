@@ -15,6 +15,10 @@
   const store = { get(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (e) { return d; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
   const lim = (x, a, b) => Math.max(a, Math.min(b, x));
   const BT = !!(navigator.bluetooth && navigator.bluetooth.requestDevice);
+  /* Dónde se abre: dentro de una app (Instagram, TikTok, Facebook…) en Android, en un iPhone o iPad, o en otro navegador.
+     El navegador de esas apps no da Bluetooth a las webs: hay que abrir la página en Chrome */
+  const UA = navigator.userAgent || "", ANDROID = /Android/i.test(UA), IOS = /iPhone|iPad|iPod/i.test(UA) || (/Macintosh/.test(UA) && navigator.maxTouchPoints > 1);
+  const SITIO = ANDROID && /Instagram|FBAN|FBAV|FB_IAB|musical_ly|BytedanceWebview|TikTok|; wv\)/i.test(UA) ? "app" : BT ? "" : IOS ? "ios" : "otro";
   const LS_FTP = "endurace-rodillo-ftp", LS_PESO = "endurace-rodillo-peso", LS_REC = "endurace-rodillo-grabacion", LS_IV = "endurace-intervals";
   const claveIV = () => { try { return localStorage.getItem(LS_IV) || ""; } catch (e) { return ""; } };
 
@@ -958,7 +962,7 @@
       if (g) return `<span class="row"><button type="button" class="${que === "rodillo" ? "b1" : "b2"}" data-guardado="${que}"${dis}>Conectar ${esc(n)}</button><button type="button" class="b2 sm" data-cambiar="${que}"${dis}>Elegir otro</button><button type="button" class="ro-olvidar" data-olvidar="${que}">Olvidar</button></span>`;
       return null;
     };
-    const caja0 = $("ro-pro"); if (caja0) { caja0.hidden = PRO !== false; caja0.querySelector("[data-entrar]").hidden = SESION; }
+    const caja0 = $("ro-pro"); if (caja0) { const mes = PRO === false && !SESION && !!(window.ENDURACE_PAGOS || {}).mesGratis; $("ro-mes").hidden = !mes; caja0.hidden = PRO !== false || mes; caja0.querySelector("[data-entrar]").hidden = SESION; }
     const mas = { pot: "Conectar potenciómetro", cad: "Conectar sensor de cadencia", vel: "Conectar sensor de velocidad" };
     if (!pase() && !DEV.sim) {
       const libre = PRO !== null && !SESION && S.sel && S.sel.gratis;   /* la primera etapa: basta con tener cuenta */
@@ -1012,7 +1016,8 @@
 
   /* ---------- El mundo: puertos de verdad, tus salidas y el coche escoba (rodillo-mundo.js) ---------- */
   const MU = window.RodilloMundo || null, LS_TAB = "endurace-rodillo-tab", HECHAS = {};
-  let VER = Object.assign({ tab: "entrenos", g: "puertos", t: "", sel: {} }, store.get(LS_TAB, {}) || {}), GAR = null;
+  let VER = Object.assign({ tab: store.get("endurace-ya-entro", 0) ? "entrenos" : "puertos",   /* quien llega por primera vez ve los puertos */
+    g: "puertos", t: "", sel: {} }, store.get(LS_TAB, {}) || {}), GAR = null;
   const guardarVer = () => store.set(LS_TAB, VER);
   function rutaPorId(id) { RUTAS_C = RUTAS_C || (MT ? MT.RUTAS.map(r => MT.construir(r)) : []); const R = RUTAS_C.find(r => r.id === id); if (R) return R; const d = MU && MU.porId(id); return d ? HECHAS[id] || (HECHAS[id] = MT.construir(d)) : null; }
   /* La carretera se construye la primera vez que hace falta, no al pintar la lista */
@@ -1953,9 +1958,20 @@ ${pts}
   /* ---------- Arranque y eventos ---------- */
   /* Con otro FTP u otro peso cambian los vatios de los entrenos, tus tiempos en los puertos y el coche escoba */
   function alCambiarYo() { if (!LISTA.length) return; pintarPuertos(); pintarEtapas(); const i = LISTA.indexOf(S.sel); if (i >= 0) elegir(i, true); }
+  /* Aviso de dónde abrirlo para que el rodillo conecte */
+  function pintarSitio() {
+    const c = $("ro-bt"); c.hidden = !SITIO; if (!SITIO) return;
+    c.querySelectorAll("[data-bt]").forEach(x => { x.hidden = x.dataset.bt !== SITIO; });
+    if (SITIO === "app") { const a = $("ro-bt-chrome"); a.hidden = false; a.href = `intent://${location.host}${location.pathname}${location.search}#Intent;scheme=https;package=com.android.chrome;end`; $("ro-mes").before(c); }   /* primero abrirlo en Chrome: la cuenta de aquí no pasa allí */
+    $("ro-bt-copiar").addEventListener("click", async e => {
+      const b = e.currentTarget, url = location.origin + location.pathname; let ok = false;
+      try { await navigator.clipboard.writeText(url); ok = true; } catch (_) { const t = document.createElement("textarea"); t.value = url; t.style.cssText = "position:fixed;opacity:0"; document.body.append(t); t.select(); try { ok = document.execCommand("copy"); } catch (_) {} t.remove(); }
+      b.textContent = ok ? "Enlace copiado" : url.replace(/^https?:\/\/(www\.)?/, "");
+    });
+  }
   function iniciar() {
     if (!$("ro-prep")) return;
-    $("ro-bt").hidden = BT;
+    pintarSitio();
     $("ro-ftp").value = FTP; $("ro-peso").value = PESO;
     $("ro-ftp").addEventListener("change", e => { const v = Math.round(+e.target.value); if (v >= 60 && v <= 600) { ponerYo("ftp", v); alCambiarYo(); } else e.target.value = FTP; });
     $("ro-peso").addEventListener("change", e => { const v = +String(e.target.value).replace(",", "."); if (v >= 30 && v <= 160) { ponerYo("peso", v); alCambiarYo(); } else e.target.value = PESO; });

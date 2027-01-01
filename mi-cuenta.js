@@ -53,6 +53,7 @@
     progreso: ["Mira cómo mejoras", "Con tu cuenta guardas cada informe y ves, mes a mes, si tu forma sube y tu motor mejora."],
     entrenos: ["Guarda tu plan y tus ritmos", "Crea tu cuenta y lo tendrás todo en cualquier móvil: tus ritmos, tu carrera y lo que toca hoy."],
     agenda: ["Los entrenos de tu entrenador", "Con tu cuenta gratis verás en tu calendario lo que te manda por TrainingPeaks, con sus notas."],
+    rodillo: ["Sube puertos sin salir de casa", "Con tu cuenta usas el rodillo y cada entreno queda guardado en tus gráficos."],
     laboratorio: ["Guarda tus informes", "Crea tu cuenta y cada informe queda guardado para compararlo con el siguiente."],
   };
   function intro() {

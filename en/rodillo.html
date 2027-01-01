@@ -30,7 +30,7 @@
   <script>window.__h0=location.hash.slice(1);if(matchMedia("(max-width:820px)").matches)document.documentElement.classList.add("app")</script>
   <link rel="stylesheet" href="diseno.css?v=16">
 <link rel="stylesheet" href="hoy.css?v=3">
-  <link rel="stylesheet" href="rodillo.css?v=18">
+  <link rel="stylesheet" href="rodillo.css?v=19">
 </head>
 <body>
   <header class="site-header">
@@ -56,7 +56,13 @@
           <div><p class="eyebrow">Train at home</p><h1>Indoor trainer</h1></div>
         </div>
         <p class="ro-intro">Connect your trainer and choose: a power workout, a real climb or a stage against the broom wagon.</p>
-        <div class="ro-aviso" id="ro-bt" hidden><b>Your browser can't connect over Bluetooth.</b> Open this page in Chrome or Edge, on a computer or an Android phone. It doesn't work on iPhone or iPad yet.</div>
+        <div class="ro-aviso ro-pro ro-mes" id="ro-mes" hidden><span><b>Your first month is free.</b> 39 routes, power workouts and 12 stages against the broom wagon. No card needed: nothing is charged when the month ends.</span><span class="row"><a class="b1 sm" href="en/mi-cuenta?modo=crear&amp;volver=rodillo" data-medir="rodillo_mes_gratis">Try a free month</a><a class="b2 sm" href="en/mi-cuenta?modo=entrar&amp;volver=rodillo">I already have an account</a></span></div>
+        <div class="ro-aviso ro-pro" id="ro-bt" hidden>
+          <span data-bt="app" hidden><b>Open it in Chrome to connect your trainer.</b> This app's browser can't do it. If the button doesn't work, copy the link and paste it into Chrome.</span>
+          <span data-bt="ios" hidden><b>You can't connect a trainer on iPhone or iPad yet.</b> To ride, log in to your account on a computer or an Android phone with Chrome or Edge.</span>
+          <span data-bt="otro" hidden><b>Your browser can't connect over Bluetooth.</b> Open this page in Chrome or Edge, on a computer or an Android phone. It doesn't work on iPhone or iPad yet.</span>
+          <span class="row"><a class="b1 sm" id="ro-bt-chrome" data-medir="rodillo_abrir_chrome" hidden>Open in Chrome</a><button type="button" class="b2 sm" id="ro-bt-copiar">Copy link</button></span>
+        </div>
         <div class="ro-aviso ro-pro" id="ro-pro" hidden><span><span class="pro-badge">PRO</span> <b>The indoor trainer is part of LAB PRO.</b> The first broom wagon stage is free with your account. You can see the rest in the demo, with simulated data.</span><span class="row"><a class="b1 sm" href="en/pro#precios">Go PRO</a><a class="b2 sm" href="en/mi-cuenta?volver=rodillo" data-entrar>Log in</a></span></div>
         <div class="ro-aviso ro-rec" id="ro-rec" aria-live="polite" hidden></div>
         <div class="ro-grid">
@@ -206,7 +212,8 @@
   <script src="fit.js?v=1"></script>
   <script src="nado.js?v=2"></script>
   <script src="en/analisis.js?v=12"></script>
-  <script src="en/rodillo.js?v=25"></script>
+  <script src="en/pagos.js?v=6"></script>
+  <script src="en/rodillo.js?v=26"></script>
   <script src="en/fx.js" defer></script>
   <script src="en/app.js?v=16"></script>
 </body>
