@@ -20,12 +20,12 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://www.endurace-lab.com/en/aviso-legal"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.endurace-lab.com/aviso-legal"/>
   </url>
-  <url><loc>https://www.endurace-lab.com/blog</loc><lastmod>2026-12-31</lastmod>
+  <url><loc>https://www.endurace-lab.com/blog</loc><lastmod>2027-01-01</lastmod>
     <xhtml:link rel="alternate" hreflang="es" href="https://www.endurace-lab.com/blog"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.endurace-lab.com/en/blog"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.endurace-lab.com/blog"/>
   </url>
-  <url><loc>https://www.endurace-lab.com/en/blog</loc><lastmod>2026-12-30</lastmod>
+  <url><loc>https://www.endurace-lab.com/en/blog</loc><lastmod>2027-01-01</lastmod>
     <xhtml:link rel="alternate" hreflang="es" href="https://www.endurace-lab.com/blog"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.endurace-lab.com/en/blog"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.endurace-lab.com/blog"/>
@@ -120,12 +120,12 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://www.endurace-lab.com/en/cuenta-atras-carrera"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.endurace-lab.com/cuenta-atras-carrera"/>
   </url>
-  <url><loc>https://www.endurace-lab.com/entrenos</loc><lastmod>2026-12-30</lastmod>
+  <url><loc>https://www.endurace-lab.com/entrenos</loc><lastmod>2027-01-01</lastmod>
     <xhtml:link rel="alternate" hreflang="es" href="https://www.endurace-lab.com/entrenos"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.endurace-lab.com/en/entrenos"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.endurace-lab.com/entrenos"/>
   </url>
-  <url><loc>https://www.endurace-lab.com/en/entrenos</loc><lastmod>2026-12-30</lastmod>
+  <url><loc>https://www.endurace-lab.com/en/entrenos</loc><lastmod>2027-01-01</lastmod>
     <xhtml:link rel="alternate" hreflang="es" href="https://www.endurace-lab.com/entrenos"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.endurace-lab.com/en/entrenos"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.endurace-lab.com/entrenos"/>
@@ -160,12 +160,12 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://www.endurace-lab.com/en/laboratorio"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.endurace-lab.com/laboratorio"/>
   </url>
-  <url><loc>https://www.endurace-lab.com/privacidad</loc><lastmod>2026-12-29</lastmod>
+  <url><loc>https://www.endurace-lab.com/privacidad</loc><lastmod>2027-01-01</lastmod>
     <xhtml:link rel="alternate" hreflang="es" href="https://www.endurace-lab.com/privacidad"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.endurace-lab.com/en/privacidad"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.endurace-lab.com/privacidad"/>
   </url>
-  <url><loc>https://www.endurace-lab.com/en/privacidad</loc><lastmod>2026-12-29</lastmod>
+  <url><loc>https://www.endurace-lab.com/en/privacidad</loc><lastmod>2027-01-01</lastmod>
     <xhtml:link rel="alternate" hreflang="es" href="https://www.endurace-lab.com/privacidad"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.endurace-lab.com/en/privacidad"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.endurace-lab.com/privacidad"/>
@@ -249,6 +249,16 @@
     <xhtml:link rel="alternate" hreflang="es" href="https://www.endurace-lab.com/blog/cuantos-geles-maraton"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://www.endurace-lab.com/en/blog/cuantos-geles-maraton"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://www.endurace-lab.com/blog/cuantos-geles-maraton"/>
+  </url>
+  <url><loc>https://www.endurace-lab.com/blog/empezar-a-correr-enero</loc><lastmod>2027-01-01</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.endurace-lab.com/blog/empezar-a-correr-enero"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.endurace-lab.com/en/blog/empezar-a-correr-enero"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.endurace-lab.com/blog/empezar-a-correr-enero"/>
+  </url>
+  <url><loc>https://www.endurace-lab.com/en/blog/empezar-a-correr-enero</loc><lastmod>2027-01-01</lastmod>
+    <xhtml:link rel="alternate" hreflang="es" href="https://www.endurace-lab.com/blog/empezar-a-correr-enero"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.endurace-lab.com/en/blog/empezar-a-correr-enero"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.endurace-lab.com/blog/empezar-a-correr-enero"/>
   </url>
   <url><loc>https://www.endurace-lab.com/blog/exportar-datos-garmin-strava-intervals</loc><lastmod>2026-12-12</lastmod>
     <xhtml:link rel="alternate" hreflang="es" href="https://www.endurace-lab.com/blog/exportar-datos-garmin-strava-intervals"/>
