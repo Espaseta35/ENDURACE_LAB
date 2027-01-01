@@ -25,8 +25,31 @@ const hm = m => { m = Math.round(m); return m >= 60 ? `${Math.floor(m / 60)} h${
 const deporte = t => { t = String(t || "").toLowerCase(); return /swim|nata|pisc/.test(t) ? "swim" : /bik|cycl|cicl|ride|bici|rodillo/.test(t) ? "bike" : /run|carr|corr|trail|rodaje/.test(t) ? "run" : "otro"; };
 const seg = t => { const p = String(t || "").trim().split(":").map(Number); return p.length === 2 && p.every(x => !isNaN(x)) ? p[0] * 60 + p[1] : 0; };
 
+/* El historial guardado en la cuenta (archivos e Intervals) y lo del reloj, juntos y sin repetir: igual que leerCSV y cargar en analisis.js.
+   Si se cambia allí, hay que cambiarlo aquí: el correo y Progreso tienen que dar los mismos números. */
+function leerCSV(txt) {
+  const filas = []; let r = [], c = "", q = false; txt = String(txt || "");
+  for (let i = 0; i < txt.length; i++) { const ch = txt[i];
+    if (q) { if (ch === '"') { if (txt[i + 1] === '"') { c += '"'; i++; } else q = false; } else c += ch; }
+    else if (ch === '"') q = true; else if (ch === ",") { r.push(c); c = ""; } else if (ch === "\n") { r.push(c); filas.push(r); r = []; c = ""; } else if (ch !== "\r") c += ch; }
+  if (c || r.length) { r.push(c); filas.push(r); }
+  if (filas.length < 2) return [];
+  const h = filas[0].map(x => x.trim().toLowerCase()), k = n => h.indexOf(n), num = v => parseFloat(String(v || "").replace(",", ".")) || 0;
+  return filas.slice(1).filter(r => r.length > 2).map(r => ({ fecha: String(r[k("workoutday")] || "").slice(0, 10), deporte: deporte(r[k("workouttype")] + " " + r[k("title")]), segundos: num(r[k("timetotalinhours")]) * 3600, metros: num(r[k("distanceinmeters")]),
+    fc_media: num(r[k("heartrateaverage")]), potencia: num(r[k("poweraverage")]), tss: num(r[k("tss")]) })).filter(a => /^\d{4}-\d{2}-\d{2}$/.test(a.fecha) && a.segundos > 0);
+}
+function juntar(csv, reloj, desde) {
+  const S = leerCSV(csv).filter(a => a.fecha >= desde), rod = a => String(a.id || "").startsWith("rodillo-");
+  for (const g of reloj || []) {
+    if (!(g.segundos > 0)) continue; const t = deporte(g.deporte);
+    const igual = S.find(x => x.fecha === g.fecha && x.deporte === t && Math.abs(x.segundos - g.segundos) <= 180 && !(rod(x) && rod({ id: g.summary_id })));
+    if (igual) igual.id = g.summary_id; else S.push({ fecha: g.fecha, deporte: t, segundos: g.segundos, metros: g.metros || 0, fc_media: g.fc_media || 0, potencia: g.potencia || 0, tss: 0, id: g.summary_id });
+  }
+  return S;
+}
 /* Carga de una actividad: las mismas cuentas que analisis.js */
 function carga(a, p) {
+  if (a.tss > 0) return a.tss;
   const h = (a.segundos || 0) / 3600, t = deporte(a.deporte), km = (a.metros || 0) / 1000, max = +p.fcmax, rep = +p.fcrep, um = seg(p.umbral), ftp = +p.ftp;
   let IF = 0;
   if (t === "bike" && a.potencia > 0 && ftp) IF = a.potencia / ftp;
@@ -35,69 +58,77 @@ function carga(a, p) {
   if (IF > 0) { IF = Math.min(1.15, Math.max(.4, IF)); return h * IF * IF * 100; }
   return h * ({ run: 60, bike: 50, swim: 55, otro: 35 }[t]);
 }
-/* Frescura de hoy (forma menos fatiga) con las actividades de los últimos meses; null si hay menos de 3 semanas de datos */
+/* Frescura de hoy (forma menos fatiga), la misma que sale en Hoy y en Progreso; null si hay menos de 3 semanas de datos */
 function frescura(acts, p, hoy) {
-  const S = acts.filter(a => a.segundos > 0 && a.fecha < hoy).sort((x, y) => x.fecha.localeCompare(y.fecha));
+  const S = acts.filter(a => a.segundos > 0 && a.fecha <= hoy).sort((x, y) => x.fecha.localeCompare(y.fecha));
   if (S.length < 6 || difDias(S[0].fecha, hoy) < 21) return null;
   const ini = S[0].fecha, d = {}; S.forEach(a => { d[a.fecha] = (d[a.fecha] || 0) + carga(a, p); });
   let ctl = 0, atl = 0; for (const f in d) if (f < masDias(ini, 28)) ctl += d[f] / 28; atl = ctl;
-  for (let f = ini; f < hoy; f = masDias(f, 1)) { const x = d[f] || 0; ctl += (x - ctl) / 42; atl += (x - atl) / 7; }
-  return { ctl, atl, tsb: ctl - atl };
+  for (let f = ini; f <= hoy; f = masDias(f, 1)) { const x = d[f] || 0; ctl += (x - ctl) / 42; atl += (x - atl) / 7; }
+  return { ctl, atl, tsb: Math.round(ctl) - Math.round(atl) };
 }
 const T = {
   es: {
     dias: ["LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB", "DOM"], semana: (i, N) => `SEMANA ${i} DE ${N}`, tit: "Tu semana", libre: "Esta semana no tienes entrenos en el plan. Descansa o muévete suave.",
     faltan: d => d === 0 ? "es hoy" : d === 1 ? "es mañana" : d < 14 ? `faltan ${d} días` : `faltan ${Math.floor(d / 7)} semanas`, estaSemana: d => `Tu carrera es esta semana. El trabajo ya está hecho.`,
-    sinPlan: "Aún no tienes un plan guardado. Con la fecha de tu carrera, salen todas las semanas hasta la meta.", hacer: "Hacer mi plan", ver: "Ver mi plan",
-    pasada: "LA SEMANA PASADA", hechos: (a, b) => `Hiciste ${a} de los ${b} entrenos del plan.`, sumaste: (n, m) => `${n === 1 ? "1 actividad" : `${n} actividades`} y ${m} en total.`, nada: "No me ha llegado ninguna actividad. Si has descansado, bien; si no, revisa que tu reloj siga conectado.",
-    estado: "TU ESTADO", est: t => t < -30 ? ["Fatiga muy alta", "Haz 1 o 2 días suaves o de descanso antes de la próxima sesión dura.", "#ff5a4e"] : t < -10 ? ["Cargando", "Estás construyendo forma: mantén el plan y cuida sueño y comida.", "#ffb347"] : t <= 5 ? ["Equilibrado", "Buen momento para tu sesión clave de la semana.", "#5fd38d"] : t <= 25 ? ["Fresco", "Ideal para competir o hacer un test.", "#5aa9ff"] : ["Muy descansado", "Si no tienes carrera cerca, toca volver a cargar poco a poco.", "#9a968f"],
+    sinPlan: "Aún no tienes un plan guardado. Con la fecha de tu carrera, salen todas las semanas hasta la meta.", hacer: "Hacer mi plan", ver: "Ver mi plan", cal: "Esto es lo que tienes en tu calendario.", calVacio: "Esta semana aún no hay entrenos en tu calendario.", verCal: "Ver mi calendario",
+    pasada: "LA SEMANA PASADA", hechos: (a, b) => `Entrenos previstos: ${a} de ${b} hechos.`, sumaste: (n, m) => `${n === 1 ? "1 actividad" : `${n} actividades`} y ${m} en total.`, nada: "No me ha llegado ninguna actividad. Si has descansado, bien; si no, revisa que tu reloj siga conectado.",
+    estado: "TU ESTADO", num: (a, b, c) => `Forma ${a} · Fatiga ${b} · Frescura ${c}`, est: t => t < -30 ? ["Fatiga muy alta", "Haz 1 o 2 días suaves o de descanso antes de la próxima sesión dura.", "#ff5a4e"] : t < -10 ? ["Cargando", "Estás construyendo forma: mantén el plan y cuida sueño y comida.", "#ffb347"] : t <= 5 ? ["Equilibrado", "Buen momento para tu sesión clave de la semana.", "#5fd38d"] : t <= 25 ? ["Fresco", "Ideal para competir o hacer un test.", "#5aa9ff"] : ["Muy descansado", "Si no tienes carrera cerca, toca volver a cargar poco a poco.", "#9a968f"],
     asunto: (n, z, d) => `Tu semana: ${n === 1 ? "1 entreno" : `${n} entrenos`}${z ? ` y ${z} de fuerza` : ""}${d == null ? "" : d < 7 ? ", y tu carrera" : d < 14 ? ` · faltan ${d} días` : ` · faltan ${Math.floor(d / 7)} semanas`}`, asunto0: "Tu semana en ENDURACE LAB",
     pie: "Te llega porque lo activaste en tu cuenta de ENDURACE LAB. Es una guía, no la supervisión de un entrenador: si algo te duele, para.", baja: "Dejar de recibirlo", priv: "Privacidad",
   },
   en: {
     dias: ["MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN"], semana: (i, N) => `WEEK ${i} OF ${N}`, tit: "Your week", libre: "No sessions in your plan this week. Rest or move easy.",
     faltan: d => d === 0 ? "it's today" : d === 1 ? "it's tomorrow" : d < 14 ? `${d} days to go` : `${Math.floor(d / 7)} weeks to go`, estaSemana: d => `Your race is this week. The work is done.`,
-    sinPlan: "You don't have a saved plan yet. Add your race date and you get every week up to the finish line.", hacer: "Make my plan", ver: "See my plan",
-    pasada: "LAST WEEK", hechos: (a, b) => `You did ${a} of the ${b} sessions in your plan.`, sumaste: (n, m) => `${n === 1 ? "1 activity" : `${n} activities`}, ${m} in total.`, nada: "I haven't received any activity. If you rested, great; if not, check your watch is still connected.",
-    estado: "YOUR STATUS", est: t => t < -30 ? ["Very high fatigue", "Take 1 or 2 easy or rest days before your next hard session.", "#ff5a4e"] : t < -10 ? ["Loading", "You're building fitness: stick to the plan and look after your sleep and food.", "#ffb347"] : t <= 5 ? ["Balanced", "A good moment for your key session of the week.", "#5fd38d"] : t <= 25 ? ["Fresh", "Ideal for racing or a test.", "#5aa9ff"] : ["Very rested", "If you have no race coming up, it's time to build load again, little by little.", "#9a968f"],
+    sinPlan: "You don't have a saved plan yet. Add your race date and you get every week up to the finish line.", hacer: "Make my plan", ver: "See my plan", cal: "This is what you have in your calendar.", calVacio: "There are no workouts in your calendar this week yet.", verCal: "See my calendar",
+    pasada: "LAST WEEK", hechos: (a, b) => `Planned sessions: ${a} of ${b} done.`, sumaste: (n, m) => `${n === 1 ? "1 activity" : `${n} activities`}, ${m} in total.`, nada: "I haven't received any activity. If you rested, great; if not, check your watch is still connected.",
+    estado: "YOUR STATUS", num: (a, b, c) => `Fitness ${a} · Fatigue ${b} · Freshness ${c}`, est: t => t < -30 ? ["Very high fatigue", "Take 1 or 2 easy or rest days before your next hard session.", "#ff5a4e"] : t < -10 ? ["Loading", "You're building fitness: stick to the plan and look after your sleep and food.", "#ffb347"] : t <= 5 ? ["Balanced", "A good moment for your key session of the week.", "#5fd38d"] : t <= 25 ? ["Fresh", "Ideal for racing or a test.", "#5aa9ff"] : ["Very rested", "If you have no race coming up, it's time to build load again, little by little.", "#9a968f"],
     asunto: (n, z, d) => `Your week: ${n === 1 ? "1 session" : `${n} sessions`}${z ? ` and ${z} strength` : ""}${d == null ? "" : d < 7 ? ", and your race" : d < 14 ? ` · ${d} days to go` : ` · ${Math.floor(d / 7)} weeks to go`}`, asunto0: "Your week at ENDURACE LAB",
     pie: "You get this because you turned it on in your ENDURACE LAB account. It's a guide, not a coach's supervision: if something hurts, stop.", baja: "Stop receiving it", priv: "Privacy",
   },
 };
-/* plan = { n, f, N, L: [[fecha, deporte, nombre, minutos, detalle, semana, rol], …] } · acts = actividades del reloj · pro = tiene LAB PRO */
-function componer({ hoy, plan, acts, perfil, pro, idioma, token }) {
+/* plan = { n, f, N, L: [[fecha, deporte, nombre, minutos, detalle, semana, rol], …] } · acts = entrenos ya juntos · cal = filas de calendario (semana pasada y esta) · pro = tiene LAB PRO */
+function componer({ hoy, plan, acts, cal, perfil, pro, idioma, token }) {
   const t = T[idioma] || T.es, lun = lunesDe(hoy), dom = masDias(lun, 6), ant = masDias(lun, -7), base = idioma === "en" ? WEB + "/en" : WEB;
   const L = plan && Array.isArray(plan.L) ? plan.L.filter(x => Array.isArray(x) && /^\d{4}-\d{2}-\d{2}$/.test(x[0])) : [], conPlan = !!(plan && plan.f && plan.f >= hoy && L.length);
   const sem = conPlan ? L.filter(x => x[0] >= lun && x[0] <= dom) : [], d = conPlan ? difDias(hoy, plan.f) : null, wk = sem.length ? sem[0][5] : 0;
+  /* Sin plan hasta la carrera: lo que haya en el calendario (lo que se ha puesto la persona o su entrenador) */
+  const C = conPlan ? [] : (cal || []).filter(x => x.deporte !== "REST"), semC = C.filter(x => x.fecha >= lun && x.fecha <= dom).map(x => [x.fecha, x.deporte, x.nombre || "", x.minutos || 0, String(x.desglose || "").slice(0, 160), 0, ""]), conCal = C.length > 0;
   const enlaceBaja = `${base}/baja?t=${encodeURIComponent(token || "")}`;
   const H = [], P = [];   /* html y texto */
-  const eti = x => `<p style="margin:26px 0 8px;color:#8d8b86;font-size:11px;font-weight:700;letter-spacing:.14em">${x}</p>`;
+  const eti = x => `<p style="margin:26px 0 8px;color:#6f6b64;font-size:11px;font-weight:700;letter-spacing:.14em">${x}</p>`;
+  const tabla = X => {
+      H.push(`<table role="presentation" width="100%" style="border-collapse:collapse">${X.map(([f, , n, min, det, , rol], i) => { const w = (dia(f).getUTCDay() + 6) % 7, mismo = i && X[i - 1][0] === f;
+        P.push(`${mismo ? "   " : t.dias[w]} ${n}${min && !/\d (h|min)/.test(n) ? ` (${hm(min)})` : ""}`);
+        return `<tr><td style="width:52px;padding:12px 12px 12px 0;border-top:1px solid ${mismo ? "transparent" : "#e4e0d8"};vertical-align:top;color:#c8410b;font-weight:800;font-size:12px;letter-spacing:.04em">${mismo ? "" : t.dias[w] + `<br><span style="color:#161616;font-size:17px">${+f.slice(8)}</span>`}</td><td style="padding:12px 0;border-top:1px solid #e4e0d8;vertical-align:top;color:#161616"><b style="font-size:15px">${esc(n)}</b>${det ? `<br><span style="color:#6f6b64;font-size:13px;line-height:1.5">${esc(det)}</span>` : rol !== "carrera" && min && !/\d (h|min)/.test(n) ? `<br><span style="color:#6f6b64;font-size:13px">${hm(min)}</span>` : ""}</td></tr>`; }).join("")}</table>`);
+  };
   if (conPlan) {
     if (wk) { H.push(eti(t.semana(wk, plan.N)).replace("26px", "0")); P.push(t.semana(wk, plan.N)); }
-    H.push(`<h1 style="font-size:26px;line-height:1.15;margin:0 0 6px;color:#f3f1ec">${t.tit}</h1><p style="margin:0 0 18px;color:#c9c6c0">${esc(plan.n)} · ${d <= 6 ? t.estaSemana(d) : t.faltan(d)}</p>`);
+    H.push(`<h1 style="font-size:26px;line-height:1.15;margin:0 0 6px;color:#161616">${t.tit}</h1><p style="margin:0 0 18px;color:#46433e">${esc(plan.n)} · ${d <= 6 ? t.estaSemana(d) : t.faltan(d)}</p>`);
     P.push(`${plan.n} · ${d <= 6 ? t.estaSemana(d) : t.faltan(d)}`, "");
-    if (sem.length) {
-      H.push(`<table role="presentation" width="100%" style="border-collapse:collapse">${sem.map(([f, , n, min, det, , rol], i) => { const w = (dia(f).getUTCDay() + 6) % 7, mismo = i && sem[i - 1][0] === f;
-        P.push(`${mismo ? "   " : t.dias[w]} ${n}${min && !/\d (h|min)/.test(n) ? ` (${hm(min)})` : ""}`);
-        return `<tr><td style="width:52px;padding:12px 12px 12px 0;border-top:1px solid ${mismo ? "transparent" : "#2a2a2e"};vertical-align:top;color:#ff5b1f;font-weight:800;font-size:12px;letter-spacing:.04em">${mismo ? "" : t.dias[w] + `<br><span style="color:#f3f1ec;font-size:17px">${+f.slice(8)}</span>`}</td><td style="padding:12px 0;border-top:1px solid #2a2a2e;vertical-align:top;color:#f3f1ec"><b style="font-size:15px">${esc(n)}</b>${det ? `<br><span style="color:#8d8b86;font-size:13px;line-height:1.5">${esc(det)}</span>` : rol !== "carrera" && min && !/\d (h|min)/.test(n) ? `<br><span style="color:#8d8b86;font-size:13px">${hm(min)}</span>` : ""}</td></tr>`; }).join("")}</table>`);
-    } else { H.push(`<p style="margin:0;color:#c9c6c0">${t.libre}</p>`); P.push(t.libre); }
-  } else { H.push(`<h1 style="font-size:26px;line-height:1.15;margin:0 0 10px;color:#f3f1ec">${t.tit}</h1><p style="margin:0;color:#c9c6c0;line-height:1.6">${t.sinPlan}</p>`); P.push(t.sinPlan); }
-  H.push(`<p style="margin:22px 0 0"><a href="${base}/entrenos#planes" style="background:#ff5b1f;color:#0b0b0b;text-decoration:none;font-weight:700;padding:13px 20px;border-radius:999px;display:inline-block">${conPlan ? t.ver : t.hacer}</a></p>`); P.push("", `${conPlan ? t.ver : t.hacer}: ${base}/entrenos#planes`);
+    if (sem.length) tabla(sem);
+    else { H.push(`<p style="margin:0;color:#46433e">${t.libre}</p>`); P.push(t.libre); }
+  } else if (conCal) {
+    const x = semC.length ? t.cal : t.calVacio; H.push(`<h1 style="font-size:26px;line-height:1.15;margin:0 0 6px;color:#161616">${t.tit}</h1><p style="margin:0 0 18px;color:#46433e">${x}</p>`); P.push(x, ""); if (semC.length) tabla(semC);
+  } else { H.push(`<h1 style="font-size:26px;line-height:1.15;margin:0 0 10px;color:#161616">${t.tit}</h1><p style="margin:0;color:#46433e;line-height:1.6">${t.sinPlan}</p>`); P.push(t.sinPlan); }
+  const [bot, ir] = conPlan ? [t.ver, "planes"] : conCal ? [t.verCal, "cal"] : [t.hacer, "planes"];
+  H.push(`<p style="margin:22px 0 0"><a href="${base}/entrenos#${ir}" style="background:#ff5b1f;color:#0b0b0b;text-decoration:none;font-weight:700;padding:13px 20px;border-radius:999px;display:inline-block">${bot}</a></p>`); P.push("", `${bot}: ${base}/entrenos#${ir}`);
 
   const A = (acts || []).filter(a => a.segundos > 0), S = A.filter(a => a.fecha >= ant && a.fecha < lun);
   if (A.length) {
     const pl = L.filter(x => x[0] >= ant && x[0] < lun && deporte(x[1]) !== "otro" && x[6] !== "carrera"), libres = S.map(a => a.fecha + deporte(a.deporte));
-    let ok = 0; pl.forEach(x => { const k = libres.indexOf(x[0] + deporte(x[1])); if (k >= 0) { ok++; libres.splice(k, 1); } });
-    const txt = S.length ? `${pl.length ? t.hechos(ok, pl.length) + " " : ""}${t.sumaste(S.length, hm(S.reduce((s, a) => s + a.segundos, 0) / 60))}` : t.nada;
-    H.push(eti(t.pasada), `<p style="margin:0;color:#c9c6c0;line-height:1.6">${txt}</p>`); P.push("", t.pasada, txt);
+    const plC = pl.length ? [] : C.filter(x => x.fecha >= ant && x.fecha < lun && deporte(x.deporte) !== "otro");
+    let ok = 0; plC.forEach(x => { const k = libres.indexOf(x.fecha + deporte(x.deporte)); if (x.actividad || k >= 0) ok++; if (k >= 0) libres.splice(k, 1); }); pl.forEach(x => { const k = libres.indexOf(x[0] + deporte(x[1])); if (k >= 0) { ok++; libres.splice(k, 1); } });
+    const txt = S.length ? `${pl.length + plC.length ? t.hechos(ok, pl.length + plC.length) + " " : ""}${t.sumaste(S.length, hm(S.reduce((s, a) => s + a.segundos, 0) / 60))}` : t.nada;
+    H.push(eti(t.pasada), `<p style="margin:0;color:#46433e;line-height:1.6">${txt}</p>`); P.push("", t.pasada, txt);
     const e = pro ? frescura(A, perfil || {}, hoy) : null;
-    if (e) { const [a, b, c] = t.est(e.tsb); H.push(eti(t.estado), `<p style="margin:0;color:#f3f1ec;font-size:18px;font-weight:700"><span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${c};margin-right:8px"></span>${a}</p><p style="margin:6px 0 0;color:#c9c6c0;line-height:1.6">${b}</p>`); P.push("", t.estado, `${a}. ${b}`); }
+    if (e) { const [a, b, c] = t.est(e.tsb), nums = t.num(Math.round(e.ctl), Math.round(e.atl), (e.tsb > 0 ? "+" : e.tsb < 0 ? "−" : "") + Math.abs(e.tsb)); H.push(eti(t.estado), `<p style="margin:0;color:#161616;font-size:18px;font-weight:700"><span style="display:inline-block;width:11px;height:11px;border-radius:50%;background:${c};margin-right:8px"></span>${a}</p><p style="margin:6px 0 0;color:#46433e;line-height:1.6">${b}</p><p style="margin:6px 0 0;color:#6f6b64;font-size:13px">${nums}</p>`); P.push("", t.estado, `${a}. ${b}`, nums); }
   }
-  const pie = `<p style="margin:28px 0 0;padding-top:16px;border-top:1px solid #2a2a2e;color:#8d8b86;font-size:12px;line-height:1.6">${t.pie}<br><a href="${enlaceBaja}" style="color:#c9c6c0">${t.baja}</a> · <a href="${base}/privacidad#correo" style="color:#c9c6c0">${t.priv}</a> · info@endurace-lab.com</p>`;
+  const pie = `<p style="margin:28px 0 0;padding-top:16px;border-top:1px solid #e4e0d8;color:#6f6b64;font-size:12px;line-height:1.6">${t.pie}<br><a href="${enlaceBaja}" style="color:#46433e">${t.baja}</a> · <a href="${base}/privacidad#correo" style="color:#46433e">${t.priv}</a> · info@endurace-lab.com</p>`;
   P.push("", "—", t.pie, `${t.baja}: ${enlaceBaja}`);
   return {
-    asunto: conPlan ? t.asunto(sem.filter(x => x[6] !== "carrera" && deporte(x[1]) !== "otro").length, sem.filter(x => deporte(x[1]) === "otro").length, d) : t.asunto0,
-    html: `<!doctype html><html lang="${idioma}"><meta charset="utf-8"><meta name="color-scheme" content="dark"><body style="margin:0;background:#09090a"><div style="background:#09090a;padding:28px 14px;font-family:Inter,Arial,sans-serif;font-size:15px"><div style="max-width:540px;margin:auto;background:#141416;border:1px solid #2a2a2e;border-radius:18px;padding:28px;color:#f3f1ec"><p style="margin:0 0 24px;font-weight:800;letter-spacing:.04em">ENDURACE<span style="color:#ff5b1f">_LAB</span></p>${H.join("")}${pie}</div></div></body></html>`,
+    asunto: conPlan ? t.asunto(sem.filter(x => x[6] !== "carrera" && deporte(x[1]) !== "otro").length, sem.filter(x => deporte(x[1]) === "otro").length, d) : semC.length ? t.asunto(semC.filter(x => !/STRENGTH/.test(x[1])).length, semC.filter(x => /STRENGTH/.test(x[1])).length, null) : t.asunto0,
+    html: `<!doctype html><html lang="${idioma}"><meta charset="utf-8"><meta name="color-scheme" content="light"><body style="margin:0;background:#f3f1ec"><div style="background:#f3f1ec;padding:28px 14px;font-family:Inter,Arial,sans-serif;font-size:15px"><div style="max-width:540px;margin:auto;background:#ffffff;border:1px solid #e4e0d8;border-radius:18px;padding:28px;color:#161616"><p style="margin:0 0 24px;font-weight:800;letter-spacing:.04em">ENDURACE<span style="color:#ff5b1f">_LAB</span></p>${H.join("")}${pie}</div></div></body></html>`,
     texto: P.join("\n"),
   };
 }
@@ -120,8 +151,14 @@ async function mandarA(fila, hoy) {
   const { data } = await admin.auth.admin.getUserById(fila.user_id), u = data && data.user;
   if (!u || !u.email) return false;
   const m = u.app_metadata || {}, pro = m.plan === "pro" && (!m.pro_hasta || m.pro_hasta >= hoy);
-  const { data: acts } = await admin.from("garmin_actividades").select("fecha,deporte,segundos,metros,fc_media,potencia").eq("user_id", u.id).gte("fecha", masDias(hoy, -180)).order("fecha").limit(1000);
-  const c = componer({ hoy, plan: fila.plan, acts, perfil: (u.user_metadata || {}).perfil, pro, idioma: fila.idioma || "es", token: fila.token });
+  const desde = masDias(hoy, -400), lun = lunesDe(hoy);
+  const [g, e, k] = await Promise.all([
+    admin.from("garmin_actividades").select("summary_id,fecha,deporte,segundos,metros,fc_media,potencia").eq("user_id", u.id).gte("fecha", desde).order("fecha").limit(1000),
+    admin.from("entrenos").select("csv").eq("user_id", u.id).maybeSingle(),
+    admin.from("calendario").select("fecha,deporte,nombre,minutos,desglose,actividad").eq("user_id", u.id).gte("fecha", masDias(lun, -7)).lte("fecha", masDias(lun, 6)).order("fecha"),
+  ]);
+  const mal = g.error || e.error || k.error; if (mal) throw new Error("datos: " + mal.message);   /* mejor no mandarlo que mandarlo con números a medias */
+  const c = componer({ hoy, plan: fila.plan, acts: juntar(e.data && e.data.csv, g.data, desde), cal: k.data, perfil: (u.user_metadata || {}).perfil, pro, idioma: fila.idioma || "es", token: fila.token });
   await resend(u.email, c.asunto, c.html, c.texto, fila.token);
   return true;
 }
