@@ -31,7 +31,8 @@
   <link rel="stylesheet" href="diseno.css?v=16">
 <link rel="stylesheet" href="hoy.css?v=3">
   <link rel="stylesheet" href="graficos.css?v=3">
-  <link rel="stylesheet" href="progreso.css?v=2">
+  <link rel="stylesheet" href="progreso.css?v=3">
+  <link rel="stylesheet" href="detalle.css?v=6">
 </head>
 <body>
   <header class="site-header">
@@ -60,6 +61,8 @@
       <div id="prg-todo" hidden>
         <section class="prg-gr" id="dp-graficos" data-ok="1"></section>
         <div class="grid prg-grid">
+          <section class="cd prg-mes" id="prg-mes" hidden></section>
+          <section class="cd prg-mapa" id="prg-mapa" hidden></section>
           <section class="cd prg-inf" id="prg-inf"></section>
           <section class="cd prg-his" id="prg-his"></section>
         </div>
@@ -87,7 +90,9 @@
   <script src="nado.js?v=2"></script>
   <script src="en/analisis.js?v=12"></script>
   <script src="en/graficos.js?v=9"></script>
-  <script src="en/progreso.js?v=2"></script>
+  <script src="en/detalle.js?v=9"></script>
+  <script src="en/mis-mapas.js?v=1"></script>
+  <script src="en/progreso.js?v=3"></script>
   <script src="en/fx.js" defer></script>
   <script src="en/app.js?v=15"></script>
 </body>

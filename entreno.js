@@ -175,6 +175,7 @@
     $("ent").innerHTML = cabecera(a) + plan(a) + resumen(a, c)
       + (m ? `<section class="ent-sec"><h2>Recorrido</h2>${m}</section>` : "")
       + (s ? graficasHtml() : ivId ? "" : `<section class="ent-sec"><p class="ent-nota">Las gráficas, las zonas y las vueltas llegan unos minutos después de sincronizar el reloj. Si el entreno es de antes, pulsa «Recuperar mis actividades» en <a href="entrenos#reloj">Mi reloj</a>.</p></section>`)
+      + Extra.planeado(a, DET, PLAN, P) + Extra.subidas(a, DET)
       + (c && c.zonas.length ? `<section class="ent-sec"><h2>Tiempo en cada zona</h2><div class="ezs">${c.zonas.map(zonasHtml).join("")}</div>${!P.fcmax || !P.fcrep ? `<p class="ent-nota">Pon tu pulso máximo y en reposo en <a href="mi-cuenta#datos">Mis datos</a> para ver tus zonas de pulso.</p>` : ""}</section>`
         : c && PROPIO ? `<section class="ent-sec"><h2>Tiempo en cada zona</h2><p class="ent-nota">Pon tu pulso máximo y en reposo, tu FTP o tu ritmo en umbral en <a href="mi-cuenta#datos">Mis datos</a> para ver tus zonas.</p></section>` : "")
       + (c ? avanzado(c) + marcas(c) : "")
@@ -186,6 +187,7 @@
   }
 
   function enlazar() {
+    Extra.montar({ A, DET, PLAN, P, PROPIO, IV: !!ivId });
     const ren = $("ent-renombrar");
     if (ren) {
       const f = $("ent-ren"), msg = $("ent-ren-msg");
@@ -228,7 +230,7 @@
     const sb = await Cuenta.sb();
     const [det, pl, um] = await Promise.all([
       Garmin.detalle(A.activity_id, A.user_id),
-      sb.from("calendario").select("nombre,minutos,desglose").eq("actividad", sid).limit(1).then(r => (r.data && r.data[0]) || null, () => null),
+      sb.from("calendario").select("nombre,minutos,desglose,editor").eq("actividad", sid).limit(1).then(r => (r.data && r.data[0]) || null, () => null),
       PROPIO ? null : sb.rpc("umbrales_atleta", { a: A.user_id }).then(r => r.data || null, () => null),
     ]);
     DET = det; PLAN = pl;

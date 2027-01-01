@@ -28,3 +28,9 @@
 .prg-his .small a{color:var(--orange)}
 @media(max-width:900px){.prg-inf,.prg-his{grid-column:span 12}.prg-st{grid-template-columns:1fr 1fr}}
 .prg-his[hidden]{display:none}
+/* vídeo del mes y mapa de todos los entrenos */
+.prg-mes,.prg-mapa{grid-column:span 12;min-width:0}.prg-mes[hidden],.prg-mapa[hidden]{display:none}.prg-mes h2,.prg-mapa h2{font-size:1.5rem}
+.mm-f{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.mm-f select{background:#0b0e12;border:1px solid #3a4148;border-radius:12px;color:var(--white);font:600 .95rem var(--font-body);padding:11px 13px}
+.prg-mes .ent-nota{font-size:.85rem;color:var(--muted);margin:8px 0 0}
+.mm{margin-top:14px}.mm-l{position:relative;height:clamp(300px,52vw,520px);background:#0d0d0f;border:1px solid var(--line);border-radius:14px;overflow:hidden}.mm-l>canvas{width:100%;height:100%;display:block}.mm.con .dt-gl{opacity:1;transition:opacity .25s}.mm.con .mm-l>canvas{visibility:hidden}
+.mm-p{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-top:10px}.mm-ley{display:flex;flex-wrap:wrap;gap:12px;margin:0;font-size:.8rem;color:var(--muted)}.mm-ley i{display:inline-block;width:16px;height:4px;border-radius:2px;margin-right:6px;vertical-align:middle}

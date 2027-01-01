@@ -39,15 +39,11 @@
   }
   /* Vídeo del recorrido para compartir (video-ruta.js se carga al pedirlo) */
   let videoJs = null;
-  const traerVideo = () => videoJs || (videoJs = new Promise((ok, mal) => { const s = document.createElement("script"); s.src = "/video-ruta.js?v=2"; s.onload = ok; s.onerror = () => { videoJs = null; mal(new Error("script")); }; document.head.append(s); }));
+  const traerVideo = () => videoJs || (videoJs = new Promise((ok, mal) => { const s = document.createElement("script"); s.src = (EN ? "/en/" : "/") + "video-ruta.js?v=3"; s.onload = ok; s.onerror = () => { videoJs = null; mal(new Error("script")); }; document.head.append(s); }));
   async function hacerVideo(fig, b) {
     const M = MAPAS.get(fig.dataset.mapa), c = fig.querySelector(".dt-vid"), av = fig.querySelector(".dt-aviso"); b.disabled = true; c.hidden = true; av.textContent = "Creando el vídeo. Tarda unos 15 segundos: no cambies de pestaña.";
     try {
-      await traerVideo(); const B = await VideoRuta.crear(M, p => { b.textContent = p + " %"; }), mp4 = B.type === "video/mp4", F = new File([B], "endurace-lab-" + (M.a.fecha || "recorrido") + (mp4 ? ".mp4" : ".webm"), { type: B.type });
-      if (c.dataset.url) URL.revokeObjectURL(c.dataset.url); const u = URL.createObjectURL(B); c.dataset.url = u; const puede = !!(navigator.canShare && navigator.canShare({ files: [F] }));
-      c.innerHTML = `<video src="${u}" controls playsinline muted loop></video><div class="dt-bts">${puede ? `<button type="button" class="dt-calles" data-vid-comp>Compartir</button>` : ""}<a class="dt-calles" href="${u}" download="${F.name}">Descargar</a></div>`; c.hidden = false;
-      const q = c.querySelector("[data-vid-comp]"); if (q) q.onclick = () => navigator.share({ files: [F] }).catch(() => {});
-      av.textContent = mp4 ? "" : "Este navegador guarda el vídeo en formato .webm, que Instagram no acepta. Con Chrome o Safari sale en .mp4."; c.querySelector("video").play().catch(() => {});
+      await traerVideo(); const B = await VideoRuta.crear(M, p => { b.textContent = p + " %"; }); av.textContent = VideoRuta.mostrar(c, B, "endurace-lab-" + (M.a.fecha || "recorrido"));
     } catch (e) { console.warn("vídeo", e); av.textContent = "No se ha podido crear el vídeo. Prueba con Chrome o Safari actualizado."; }
     finally { b.disabled = false; b.textContent = "Crear vídeo"; }
   }
@@ -65,7 +61,7 @@
   /* El fondo oscuro de OpenFreeMap, con las calles, los parques, el agua y los nombres más claros para que se lean */
   const TONOS = [[/^background$/, "background-color", "#131417"], [/^water$/, "fill-color", "#1b3242"], [/^waterway$/, "line-color", "#1f3a4d"], [/^(landcover_wood|landuse_park)$/, "fill-color", "#17251c"], [/^landuse_residential$/, "fill-color", "#18191d"],
     [/^building$/, "fill-color", "#1f2126"], [/^highway_path$/, "line-color", "#3b3f46"], [/^highway_minor$/, "line-color", "#454a52"], [/^highway_major_(inner|subtle)$/, "line-color", "#626872"], [/^highway_motorway_(inner|subtle)$/, "line-color", "#7a808b"], [/^highway_(major|motorway)_casing$/, "line-color", "#24262b"],
-    [/^railway(_transit|_minor)?$/, "line-color", "#33363c"], [/^highway_name/, "text-color", "#a3a8b1"], [/^place_/, "text-color", "#d3d6db"], [/^water_name$/, "text-color", "#7fa6bd"]];
+    [/^railway(_transit|_minor)?$/, "line-color", "#33363c"], [/^highway_name/, "text-color", "#a3a8b1"], [/^aeroway-area$/, "fill-color", "#1a1c20"], [/^aeroway-(runway|runway-casing|taxiway)$/, "line-color", "#24272c"], [/^place_/, "text-color", "#d3d6db"], [/^water_name$/, "text-color", "#7fa6bd"]];
   async function fondo() {
     const r = await fetch(FONDO); if (!r.ok) throw new Error("fondo " + r.status); const s = await r.json();
     s.layers.forEach(l => TONOS.forEach(([q, k, v]) => { if (!q.test(l.id)) return; l.paint = { ...l.paint, [k]: v }; if (k === "text-color") l.paint["text-halo-color"] = "#0b0b0c"; if (l.id === "highway_path") l.paint["line-opacity"] = 1; if (l.id === "building") l.paint["fill-outline-color"] = "#2a2d33"; }));
@@ -194,6 +190,18 @@
     const D = s.d.filter(x => x != null), d0 = D[0], d1 = D[D.length - 1]; let j = 0;
     return (M.ix = M.acc.map(m => { const q = d0 + m / tot * (d1 - d0); while (j < n - 1 && (s.d[j] == null || s.d[j] < q)) j++; return j; }));
   }
+  /* Segundos en movimiento acumulados en cada muestra: el reloj sigue corriendo en las paradas (semáforos, café) y s.t las lleva dentro.
+     total: el tiempo en movimiento que da Garmin, si lo da; se ajusta para acabar justo en él */
+  function enMarcha(s, tp, total) {
+    const t = s && s.t, d = s && s.d; if (!Array.isArray(t)) return null; if (!Array.isArray(d) || t.length < 3 || tp === "swim") return t;   /* en piscina los metros llegan de largo en largo: de eso se encarga nado.js */
+    const min = tp === "run" ? .5 : tp === "bike" ? 1 : .3, P = t.slice(1).map((x, i) => x - t[i]).sort((a, b) => a - b), paso = P[P.length >> 1] || 1, T = [0]; let ref = 0, ult = d[0] || 0;
+    for (let i = 1; i < t.length; i++) {
+      const dt = t[i] - t[i - 1], dd = d[i] == null ? null : Math.max(0, d[i] - ult), vm = dd == null ? 0 : dd / (dt || 1), va = [s.v && s.v[i - 1], s.v && s.v[i]].filter(x => x > min), r = va.length ? va.reduce((a, b) => a + b, 0) / va.length : ref; if (d[i] != null) ult = d[i];
+      if (dt < 8 && dd != null) { let j = i - 1; while (j && t[i] - t[j] < 8) j--; const w = s.v && s.v[i] != null ? s.v[i] : (ult - (d[j] || 0)) / ((t[i] - t[j]) || 1); T.push(T[i - 1] + (w >= min ? dt : 0)); continue; }   /* muestras muy seguidas: los metros van redondeados, manda la velocidad */
+      const m = dd == null ? dt : !dd ? 0 : vm >= min && dt <= 2 * paso && vm >= .6 * r ? dt : Math.min(dt, dd / (r || vm || 1)); if (vm >= min && dt <= 2 * paso && vm >= .6 * r) ref = vm; T.push(T[i - 1] + m);
+    }
+    const f = T[T.length - 1]; if (!(f > 0)) return t; const k = total > 0 && f > 0 && total <= t[t.length - 1] * 1.02 ? total / f : 1; return k === 1 ? T : T.map(x => x * k);
+  }
   const suave = (A, k) => A.map((_, i) => { let t = 0, n = 0; for (let j = Math.max(0, i - k); j <= Math.min(A.length - 1, i + k); j++) if (A[j] != null) { t += A[j]; n++; } return n ? t / n : null; });
   function pendiente(s) {
     if (!Array.isArray(s.alt) || !Array.isArray(s.d)) return null; const al = suave(s.alt, 2), D = s.d, n = D.length; let a = 0, b = 0;
@@ -257,8 +265,8 @@
     const k = c.querySelector(".dt-tr-c"), q = k && TRAMOS.get(k.dataset.tr); if (!q || ib <= ia) return; const { s, tipo: t } = q; sinTramo(c);
     const f0 = figuras(c)[0]; if (f0) bandas(c, ejeDe(s, f0.dataset.xu, ia), ejeDe(s, f0.dataset.xu, ib));
     const med = A => { const v = Array.isArray(A) ? A.slice(ia, ib + 1).filter(x => x > 0) : []; return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
-    const sg = s.t[ib] - s.t[ia], m = Array.isArray(s.d) && s.d[ib] != null && s.d[ia] != null ? s.d[ib] - s.d[ia] : null, v = m > 0 && sg > 0 ? m / sg : null, L = [];
-    if (m > 0) L.push(["Distancia", t === "swim" || m < 1000 ? num(m) + " m" : num(m / 1000, 2) + " km"]); L.push(["Tiempo", hms(sg)]);
+    const TM = enMarcha(s, t) || s.t, sg = TM[ib] - TM[ia], par = s.t[ib] - s.t[ia] - sg, m = Array.isArray(s.d) && s.d[ib] != null && s.d[ia] != null ? s.d[ib] - s.d[ia] : null, v = m > 0 && sg > 0 ? m / sg : null, L = [];
+    if (m > 0) L.push(["Distancia", t === "swim" || m < 1000 ? num(m) + " m" : num(m / 1000, 2) + " km"]); L.push(["Tiempo", hms(sg)]); if (par >= 20) L.push(["Parado", hms(par)]);
     if (v) L.push([t === "bike" || t === "otro" ? "Velocidad" : "Ritmo", t === "bike" || t === "otro" ? num(v * 3.6, 1) + " km/h" : velTxt({ tipo: t }, v)]);
     const fc = med(s.fc), po = med(s.pot); if (fc) L.push(["Pulso medio", num(fc) + " ppm"]); if (po) L.push(["Potencia media", num(po) + " W"]);
     if (Array.isArray(s.alt) && t !== "swim") { const A = suave(s.alt, 2).slice(ia, ib + 1).filter(x => x != null); let su = 0; for (let i = 1; i < A.length; i++) su += Math.max(0, A[i] - A[i - 1]); L.push(["Desnivel +", num(su) + " m"]); }
@@ -287,7 +295,7 @@
     if ((b = t.closest("[data-sin-tramo]"))) return sinTramo(cont(b));
     if ((b = t.closest("tr[data-v]"))) {
       const c = cont(b), k = c && c.querySelector(".dt-tr-c"), q = k && TRAMOS.get(k.dataset.tr); if (!q) return; if (b.classList.contains("sel")) return sinTramo(c);
-      const [t0, t1] = b.dataset.v.split(",").map(Number); tramo(c, cerca(q.s.t, t0), cerca(q.s.t, t1), `Vuelta ${b.dataset.n}`); b.classList.add("sel");
+      const [t0, t1] = b.dataset.v.split(",").map(Number); tramo(c, cerca(q.s.t, t0), cerca(q.s.t, t1), b.dataset.nom || `Vuelta ${b.dataset.n}`); b.classList.add("sel");
       (c.querySelector("[data-mapa]") || k).scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth", block: "center" });
     }
   });
@@ -357,6 +365,11 @@
     let V = det && det.vueltas; if (!Array.isArray(V) || V.length < 2) return "";
     const fin = det.series && Array.isArray(det.series.t) ? det.series.t[det.series.t.length - 1] : 0, suma = V.reduce((x, v) => x + (+v.s || 0), 0), esc1 = fin && suma && Math.abs(fin / suma - 1) < .1 ? fin / suma : 1; let ac = 0; const TV = V.map(v => { const i = ac; ac += (+v.s || 0) * esc1; return fin ? `${Math.round(i)},${Math.round(ac)}` : ""; });
     const t = tipo(a.deporte); if (t === "swim" && window.Nado) { const n = Nado.vueltas(V, det.series); V = V.map((v, i) => ({ ...v, nado: n[i], v: v.v || .01, s: n[i] || v.s })); }
+    else if (fin && Array.isArray(det.series.d) && V.every(v => +v.m >= 0 && v.m != null)) {   /* sin las paradas: cada vuelta se busca por sus metros */
+      const s = det.series, TM = enMarcha(s, t), D = s.d, tot = D[D.length - 1], sm = V.reduce((x, v) => x + +v.m, 0), k = sm ? tot / sm : 0; let m = 0;
+      const en = x => { const q = D.findIndex(y => y != null && y >= x); if (q < 0) return TM[TM.length - 1]; if (!q || D[q - 1] == null || D[q] <= D[q - 1]) return TM[q]; return TM[q - 1] + (TM[q] - TM[q - 1]) * (x - D[q - 1]) / (D[q] - D[q - 1]); };
+      if (Math.abs(k - 1) < .05) V = V.map(v => { const t0 = en(m * k); m += +v.m; const sg = Math.round(en(m * k) - t0); return v.m > 50 && sg > 0 && v.s - sg >= 20 ? { ...v, s: sg, v: v.m / sg } : v; });
+    }
     const conPot = V.some(v => v.pot), conFc = V.some(v => v.fc);
     const rit = v => !v.v ? "–" : t === "bike" ? num(v.v * 3.6, 1) + " km/h" : t === "swim" ? (v.nado ? ritmo(v.m / v.nado, 100) + " /100 m" : v.m > 0 ? "–" : "Descanso") : ritmo(v.v) + " /km";
     return `<div class="dt-vt"><table><thead><tr><th>Vuelta</th><th>Tiempo</th><th>Distancia</th><th>${t === "bike" ? "Velocidad" : "Ritmo"}</th>${conFc ? "<th>Pulso</th>" : ""}${conPot ? "<th>Potencia</th>" : ""}</tr></thead><tbody>
@@ -380,5 +393,5 @@
     const det = e.target; if (!det.matches || !det.matches("details.dt") || !det.open || det.dataset.ok) return;
     abrir(det).catch(err => { console.error(err); det.querySelector(".dt-b").textContent = "No he podido cargar los datos."; });
   }, true);
-  window.Detalle = { recortar, mapa, V: { traerMapLibre, fondo, conCalles, indices, trozos, num, LOC, suave, T: { tiempo: "tiempo", ppm: "ppm", media: "de media" } }, sinTramo, grafica, graficas, datos, vueltas, hms, ritmo, tipo, num, esc };
+  window.Detalle = { recortar, mapa, V: { MAPAS, ABIERTOS, figuras, leer, dist, recortar, TONOS, traerMapLibre, fondo, conCalles, indices, trozos, num, LOC, suave, enMarcha, T: { tiempo: "tiempo", ppm: "ppm", media: "de media" } }, sinTramo, grafica, graficas, datos, vueltas, hms, ritmo, tipo, num, esc };
 })();

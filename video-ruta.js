@@ -1,7 +1,7 @@
 /* ENDURACE LAB · Vídeo vertical (1080 × 1920) del recorrido de un entreno, para compartir. Se crea aquí, en el navegador: no se sube nada.
    Usa el recorrido ya recortado (sin los primeros ni los últimos 200 m) y, si la persona tiene las calles puestas, el mismo fondo. */
 (() => {
-  const D = window.Detalle, V = D.V, AN = 1080, AL = 1920, CAJA = { x: 0, y: 330, w: 1080, h: 1010 }, SEG = 12, FIN = 2.5;
+  const D = window.Detalle, V = D && D.V, AN = 1080, AL = 1920, CAJA = { x: 0, y: 330, w: 1080, h: 1010 }, SEG = 12, FIN = 2.5;
   const TIPOS = ["video/mp4;codecs=avc1.640028", "video/mp4;codecs=avc1.42E01F", "video/mp4", "video/webm;codecs=vp9", "video/webm"];
   const formato = () => window.MediaRecorder ? TIPOS.find(t => MediaRecorder.isTypeSupported(t)) : null;
   /* Fondo de calles como imagen fija y cómo pasar de coordenadas a píxeles */
@@ -20,23 +20,22 @@
     return { img: null, xy: Q.map(p => [CAJA.x + (CAJA.w - w * e) / 2 + (p[0] - x0) * e, CAJA.y + (CAJA.h - h * e) / 2 + (p[1] - y0) * e]) };
   }
   async function crear(M, avisa) {
-    const tipo = formato(); if (!tipo) throw new Error("sin formato");
+    if (!formato()) throw new Error("sin formato");
     let F = null; if (V.conCalles()) { try { F = await conFondo(M); } catch (e) { console.warn("fondo del vídeo", e); } } if (!F) F = sinFondo(M);
     await Promise.all(["800 90px Archivo", "600 30px Inter", "700 60px Inter"].map(f => document.fonts.load(f).catch(() => {})));
     const a = M.a || {}, s = M.series, ix = V.indices(M), xy = F.xy, n = xy.length, c = document.createElement("canvas"); c.width = AN; c.height = AL; const g = c.getContext("2d");
     const ac = [0]; for (let i = 1; i < n; i++) ac.push(ac[i - 1] + Math.hypot(xy[i][0] - xy[i - 1][0], xy[i][1] - xy[i - 1][1]));
     const col = []; V.trozos(M).forEach(t => { for (let i = 1; i < t.p.length; i++) col.push(t.c || "#ff5b1f"); });
     const bici = M.tipo === "bike" || M.tipo === "otro", alt = s && Array.isArray(s.alt) ? M.r.map((_, i) => s.alt[ix[M.i0 + i]]) : null, conAlt = alt && alt.filter(x => x != null).length > 10 && M.tipo !== "swim";
-    /* Velocidad de cada momento (suavizada con las muestras de al lado, que el GPS da saltos) */
-    const vel = s && Array.isArray(s.v) ? V.suave(s.v, 2) : null;
     const txt = (t, x, y, f, color, al) => { g.font = f; g.fillStyle = color; g.textAlign = al || "left"; g.fillText(t, x, y); };
-    let titulo = String(a.titulo || a.nombre || ""); g.font = "800 62px Archivo, sans-serif"; if (g.measureText(titulo).width > 940) { while (titulo && g.measureText(titulo + "…").width > 940) titulo = titulo.slice(0, -1); titulo += "…"; }
+    const TM = s ? V.enMarcha(s, M.tipo, +a.movimiento || 0) : null, TF = +a.movimiento || (TM && TM[TM.length - 1] < a.segundos - 30 ? Math.round(TM[TM.length - 1]) : +a.segundos || 0);   /* tiempo en movimiento, sin las paradas: así cuadra con los km y la media */
+    let titulo = String(a.titulo || a.nombre || ""), pt = 62; g.font = "800 62px Archivo, sans-serif"; while (pt > 42 && g.measureText(titulo).width > 940) g.font = `800 ${pt -= 2}px Archivo, sans-serif`; if (g.measureText(titulo).width > 940) { while (titulo && g.measureText(titulo + "…").width > 940) titulo = titulo.slice(0, -1); titulo += "…"; }
     const cuando = a.fecha ? new Date(a.fecha + "T12:00").toLocaleDateString(V.LOC, { day: "numeric", month: "long", year: "numeric" }) : "";
     function pinta(k, late = 0) {   /* k: de 0 a 1; late: latido del punto en la pausa final (además, así cada fotograma es distinto y la pausa se graba entera) */
       g.fillStyle = "#0b0b0c"; g.fillRect(0, 0, AN, AL);
       if (F.img) { g.drawImage(F.img, CAJA.x, CAJA.y); [[CAJA.y, CAJA.y + 130], [CAJA.y + CAJA.h, CAJA.y + CAJA.h - 130]].forEach(([p, q]) => { const d = g.createLinearGradient(0, p, 0, q); d.addColorStop(0, "#0b0b0c"); d.addColorStop(1, "rgba(11,11,12,0)"); g.fillStyle = d; g.fillRect(0, Math.min(p, q), AN, 130); }); }
       txt("ENDURACE", 70, 140, "800 40px Archivo, sans-serif", "#f5f2ec"); const w = g.measureText("ENDURACE").width; txt("_LAB", 70 + w, 140, "800 40px Archivo, sans-serif", "#ff5b1f");
-      txt(titulo, 70, 238, "800 62px Archivo, sans-serif", "#f5f2ec"); txt(cuando, 70, 292, "500 32px Inter, sans-serif", "#a5a29c");
+      txt(titulo, 70, 238, `800 ${pt}px Archivo, sans-serif`, "#f5f2ec"); txt(cuando, 70, 292, "500 32px Inter, sans-serif", "#a5a29c");
       const m = k * ac[n - 1]; let j = 1; while (j < n - 1 && ac[j] < m) j++; const q = ac[j] > ac[j - 1] ? Math.min(1, (m - ac[j - 1]) / (ac[j] - ac[j - 1])) : 1, px = xy[j - 1][0] + (xy[j][0] - xy[j - 1][0]) * q, py = xy[j - 1][1] + (xy[j][1] - xy[j - 1][1]) * q;
       g.lineJoin = g.lineCap = "round"; g.beginPath(); xy.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.strokeStyle = "rgba(255,255,255,.28)"; g.lineWidth = 8; g.stroke();
       const hasta = i => i < j ? xy[i] : [px, py]; g.beginPath(); for (let i = 0; i <= j; i++) { const p = hasta(i); i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1]); } g.strokeStyle = "#0b0b0c"; g.lineWidth = 20; g.stroke();
@@ -49,24 +48,72 @@
         const perfil = (lim, color) => { g.save(); g.beginPath(); g.rect(70, 1350, lim, 140); g.clip(); g.beginPath(); g.moveTo(70, 1490); alt.forEach((v, i) => g.lineTo(X(i), y(v))); g.lineTo(1010, 1490); g.closePath(); g.fillStyle = color; g.fill(); g.restore(); };
         perfil(940, "rgba(255,255,255,.14)"); perfil(940 * k, "#ff5b1f");
       }
-      const fin = k >= 1, i = ix[M.i0 + j], d = fin && +a.metros ? +a.metros : s && s.d ? s.d[i] : null, t = fin && +a.segundos ? +a.segundos : s && s.t ? s.t[i] : null, L = [];
+      const fin = k >= 1, i = ix[M.i0 + j], d = fin && +a.metros ? +a.metros : s && s.d ? s.d[i] : null, t = fin && TF ? TF : TM ? TM[i] : null, L = [];
       if (d != null) L.push([V.num(d / 1000, 2), "km"]); if (t != null) L.push([D.hms(t), V.T.tiempo]);
       const kq = Math.floor(k * SEG * 4) / (SEG * 4) * ac[n - 1]; let z0 = 1; while (z0 < n - 1 && ac[z0] < kq) z0++;   /* cambia 4 veces por segundo, para que se pueda leer */
-      const v = fin ? (d > 0 && t > 0 ? d / t : 0) : vel ? vel[ix[M.i0 + z0]] : 0, de = fin ? " " + V.T.media : "";
-      if (v > 0.3) { L.push(bici ? [V.num(v * 3.6, 1), "km/h" + de] : M.tipo === "swim" ? [D.ritmo(v, 100), "/100 m" + de] : [D.ritmo(v), "/km" + de]); }
-      const fc = fin ? a.fc_media : s && s.fc ? s.fc[ix[M.i0 + z0]] : null; if (!(v > 0.3) && (vel || fin)) L.push(["–", bici ? "km/h" : M.tipo === "swim" ? "/100 m" : "/km"]); if (fc) L.push([V.num(fc), V.T.ppm + de]);
+      const dv = fin ? d : s && s.d ? s.d[ix[M.i0 + z0]] : 0, tv = fin ? t : TM ? TM[ix[M.i0 + z0]] : 0, v = dv > 0 && tv > 0 ? dv / tv : 0, med = " " + V.T.media, de = fin ? med : "";   /* la media que llevas hasta ese punto (Joan la prefiere a la del momento) */
+      if (v > 0.3) { L.push(bici ? [V.num(v * 3.6, 1), "km/h" + med] : M.tipo === "swim" ? [D.ritmo(v, 100), "/100 m" + med] : [D.ritmo(v), "/km" + med]); }
+      const fc = fin ? a.fc_media : s && s.fc ? s.fc[ix[M.i0 + z0]] : null; if (!(v > 0.3) && s && s.d) L.push(["–", bici ? "km/h" : M.tipo === "swim" ? "/100 m" : "/km"]); if (fc) L.push([V.num(fc), V.T.ppm + de]);
       L.forEach(([v, u], z) => { const x = z % 2 ? 560 : 70, y = 1610 + Math.floor(z / 2) * 140; txt(v, x, y, "800 84px Archivo, sans-serif", "#f5f2ec"); const an = g.measureText(v).width; txt(u, x + an + 14, y, "600 32px Inter, sans-serif", "#a5a29c"); });
       txt("endurace-lab.com", AN / 2, 1862, "600 32px Inter, sans-serif", "#a5a29c", "center");
     }
-    pinta(0); const st = c.captureStream(30), R = new MediaRecorder(st, { mimeType: tipo, videoBitsPerSecond: 9e6 }), B = []; R.ondataavailable = e => e.data.size && B.push(e.data);
+    return grabar(c, pinta, avisa);
+  }
+  /* Graba un lienzo que se dibuja con pinta(k, latido), k de 0 a 1 en SEG segundos y una pausa final */
+  async function grabar(c, pinta, avisa, seg = SEG) {
+    const tipo = formato(); if (!tipo) throw new Error("sin formato");
+    const st = c.captureStream(30), R = new MediaRecorder(st, { mimeType: tipo, videoBitsPerSecond: 9e6 }), B = []; R.ondataavailable = e => e.data.size && B.push(e.data);
     await new Promise((ok, mal) => {
       R.onstop = ok; R.onerror = mal; let t0 = 0, n0 = 0; const ini = performance.now(); R.onstart = () => { t0 = t0 || performance.now(); }; R.start(250);
-      function paso() {
+      (function paso() {
         if (!t0) { if (performance.now() - ini > 3000) t0 = performance.now(); pinta(0, .02 + n0++ % 2 * .03); requestAnimationFrame(paso); return; }   /* hasta que el grabador arranca de verdad, el primer fotograma */
-        const t = (performance.now() - t0) / 1000, k = Math.min(1, t / SEG); pinta(k, t > SEG ? .02 + (t - SEG) % 1.25 / 1.25 * .96 : 0); avisa(Math.min(99, Math.round(t / (SEG + FIN) * 100))); if (t < SEG + FIN) requestAnimationFrame(paso); else R.stop(); }
-      paso();
+        const t = (performance.now() - t0) / 1000, k = Math.min(1, t / seg); pinta(k, t > seg ? .02 + (t - seg) % 1.25 / 1.25 * .96 : 0); avisa(Math.min(99, Math.round(t / (seg + FIN) * 100))); if (t < seg + FIN) requestAnimationFrame(paso); else R.stop();
+      })();
     });
     st.getTracks().forEach(x => x.stop()); return new Blob(B, { type: tipo.split(";")[0] });
   }
-  window.VideoRuta = { crear, formato };
+  /* El vídeo ya hecho, con sus botones. Devuelve el aviso que haya que enseñar */
+  function mostrar(caja, B, nombre) {
+    const mp4 = B.type === "video/mp4", F = new File([B], nombre + (mp4 ? ".mp4" : ".webm"), { type: B.type }); if (caja.dataset.url) URL.revokeObjectURL(caja.dataset.url); const u = URL.createObjectURL(B); caja.dataset.url = u;
+    const puede = !!(navigator.canShare && navigator.canShare({ files: [F] }));
+    caja.innerHTML = `<video src="${u}" controls playsinline muted loop></video><div class="dt-bts">${puede ? `<button type="button" class="dt-calles" data-vid-comp>Compartir</button>` : ""}<a class="dt-calles" href="${u}" download="${F.name}">Descargar</a></div>`; caja.hidden = false;
+    const q = caja.querySelector("[data-vid-comp]"); if (q) q.onclick = () => navigator.share({ files: [F] }).catch(() => {}); caja.querySelector("video").play().catch(() => {});
+    return mp4 ? "" : "Este navegador guarda el vídeo en formato .webm, que Instagram no acepta. Con Chrome o Safari sale en .mp4.";
+  }
+  /* ---------- Piezas comunes ---------- */
+  const fuentes = () => Promise.all(["800 90px Archivo", "600 30px Inter"].map(f => document.fonts.load(f).catch(() => {})));
+  const lienzo = () => { const c = document.createElement("canvas"); c.width = AN; c.height = AL; const g = c.getContext("2d"); return { c, g, txt: (t, x, y, f, color, al) => { g.font = f; g.fillStyle = color; g.textAlign = al || "left"; g.fillText(t, x, y); } }; };
+  function marco({ g, txt }, titulo, sub) {
+    g.fillStyle = "#0b0b0c"; g.fillRect(0, 0, AN, AL); txt("ENDURACE", 70, 140, "800 40px Archivo, sans-serif", "#f5f2ec"); const w = g.measureText("ENDURACE").width; txt("_LAB", 70 + w, 140, "800 40px Archivo, sans-serif", "#ff5b1f");
+    let px = 62; do { g.font = `800 ${px}px Archivo, sans-serif`; px -= 3; } while (g.measureText(titulo).width > 940 && px > 30); txt(titulo, 70, 238, g.font, "#f5f2ec"); txt(sub, 70, 292, "500 32px Inter, sans-serif", "#a5a29c"); txt("endurace-lab.com", AN / 2, 1862, "600 32px Inter, sans-serif", "#a5a29c", "center");
+  }
+  const cifras = ({ g, txt }, L) => L.forEach(([v, u], z) => { const x = z % 2 ? 560 : 70, y = 1610 + Math.floor(z / 2) * 140; txt(v, x, y, "800 84px Archivo, sans-serif", "#f5f2ec"); const an = g.measureText(v).width; txt(u, x + an + 14, y, "600 32px Inter, sans-serif", "#a5a29c"); });
+  const encaja = (Q, B) => { const xs = Q.map(p => p[0]), ys = Q.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0 || 1e-9, h = Math.max(...ys) - y0 || 1e-9, e = Math.min(B.w / w, B.h / h); return Q.map(p => [B.x + (B.w - w * e) / 2 + (p[0] - x0) * e, B.y + (B.h - h * e) / 2 + (p[1] - y0) * e]); };
+  const nf = (n, d = 0) => (+n).toLocaleString(document.documentElement.lang === "en" ? "en-GB" : "es-ES", { minimumFractionDigits: d, maximumFractionDigits: d }), reloj = s => { s = Math.round(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), x = String(s % 60).padStart(2, "0"); return h ? `${h}:${String(m).padStart(2, "0")}:${x}` : `${m}:${x}`; };
+  /* Un puerto subido en el rodillo. o: { P, M (una muestra por segundo: d, p, hr), t, w, color(pendiente) } */
+  async function dePuerto(o, avisa) {
+    await fuentes(); const Z = lienzo(), { c, g, txt } = Z, P = o.P, M = o.M, N = P.xy.length, xy = encaja(P.xy, { x: 140, y: 400, w: 800, h: 620 }), lo = Math.min(...P.alt), hi = Math.max(...P.alt), na = P.alt.length - 1, X = i => 70 + i / na * 940, Y = v => 1440 - (v - lo) / Math.max(60, hi - lo) * 290, col = P.alt.slice(1).map((z, i) => { const a = Math.max(0, i - 2), b = Math.min(na, i + 3); return o.color((P.alt[b] - P.alt[a]) / ((b - a) * P.paso) * 100); }), conFc = M.some(m => m.hr > 0);
+    const sub = `${nf(P.km, 1)} km · ${nf(P.media, 1)} % · +${nf(P.sube)} m`, fcM = (v => v.length ? v.reduce((a, b) => a + b, 0) / v.length : 0)(M.map(m => m.hr || 0).filter(x => x > 0));
+    return grabar(c, (k, late = 0) => {
+      marco(Z, P.n, sub); const fin = k >= 1, m = M[Math.min(M.length - 1, Math.floor(k * (M.length - 1)))], q = fin ? 1 : Math.min(1, m.d / (P.km * 1000)), j = q * (N - 1), i0 = Math.min(N - 2, Math.floor(j)), px = xy[i0][0] + (xy[i0 + 1][0] - xy[i0][0]) * (j - i0), py = xy[i0][1] + (xy[i0 + 1][1] - xy[i0][1]) * (j - i0);
+      g.lineCap = g.lineJoin = "round"; g.beginPath(); xy.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.strokeStyle = "rgba(255,255,255,.2)"; g.lineWidth = 10; g.stroke(); g.lineWidth = 14;
+      for (let i = 0; i <= i0; i++) { const b = i === i0 ? [px, py] : xy[i + 1]; g.beginPath(); g.moveTo(xy[i][0], xy[i][1]); g.lineTo(b[0], b[1]); g.strokeStyle = col[Math.min(col.length - 1, Math.round(i / (N - 1) * na))]; g.stroke(); }
+      g.beginPath(); g.moveTo(X(0), 1470); P.alt.forEach((z, i) => g.lineTo(X(i), Y(z))); g.lineTo(X(na), 1470); g.closePath(); g.fillStyle = "#29292b"; g.fill();
+      for (let i = 0; i < na && (i + .5) / na <= q; i++) { g.beginPath(); g.moveTo(X(i), 1470); g.lineTo(X(i), Y(P.alt[i])); g.lineTo(X(i + 1) + 1, Y(P.alt[i + 1])); g.lineTo(X(i + 1) + 1, 1470); g.closePath(); g.fillStyle = col[i]; g.fill(); }
+      const ap = q * na, ai = Math.min(na - 1, Math.floor(ap)), ay = Y(P.alt[ai] + (P.alt[ai + 1] - P.alt[ai]) * (ap - ai)); [[px, py], [70 + q * 940, ay]].forEach(([a, b]) => { if (late) { g.beginPath(); g.arc(a, b, 18 + 26 * late, 0, 7); g.fillStyle = `rgba(255,91,31,${(.45 * (1 - late)).toFixed(3)})`; g.fill(); } g.beginPath(); g.arc(a, b, 18, 0, 7); g.fillStyle = "#fff"; g.fill(); g.beginPath(); g.arc(a, b, 11, 0, 7); g.fillStyle = "#ff5b1f"; g.fill(); });
+      const s5 = Math.min(M.length - 1, Math.floor(Math.floor(k * SEG * 4) / (SEG * 4) * (M.length - 1))), tr = M.slice(Math.max(0, s5 - 4), s5 + 1), w = tr.reduce((a, x) => a + x.p, 0) / tr.length, hr = M[s5].hr, L = fin ? [[reloj(o.t), "tiempo"], [nf(P.sube), "m de subida"], [nf(o.w), "W de media"]] : [[reloj(k * o.t), "tiempo"], [nf(q * P.km, 1), "km"], [nf(w), "W"]];
+      if (conFc) L.push(fin ? [nf(fcM), "ppm de media"] : [hr ? nf(hr) : "–", "ppm"]); cifras(Z, L);
+    }, avisa);
+  }
+  /* Todos los recorridos de un mes. o: { titulo, sub, E: [{ km, s, up, xy }] } (xy: null si no tiene recorrido) */
+  async function deMes(o, avisa) {
+    await fuentes(); const Z = lienzo(), { c, g } = Z, R = o.E.filter(e => e.xy), n = R.length, cols = Math.max(2, Math.ceil(Math.sqrt(n))), fil = Math.max(1, Math.ceil(n / cols)), cel = Math.min(940 / cols, 1060 / fil), ox = (AN - cel * cols) / 2, oy = 360 + (1060 - cel * fil) / 2, G = R.map((e, i) => encaja(e.xy, { x: ox + i % cols * cel + cel * .12, y: oy + Math.floor(i / cols) * cel + cel * .12, w: cel * .76, h: cel * .76 })), tot = o.E.reduce((a, e) => ({ km: a.km + e.km, s: a.s + e.s, up: a.up + e.up }), { km: 0, s: 0, up: 0 });
+    const gr = Math.max(4, Math.min(12, cel / 30)), seg = Math.max(8, Math.min(14, 4 + n * .5));
+    return grabar(c, (k, late = 0) => {
+      marco(Z, o.titulo, o.sub); const v = k * n; g.lineCap = g.lineJoin = "round";
+      G.forEach((L, i) => { const q = Math.max(0, Math.min(1, (v - i) * (n > 1 ? .8 : 1) + (n > 1 && v - i >= 1 ? 1 : 0))); if (!q && k < 1) return; const h = k >= 1 ? L.length - 1 : Math.max(1, Math.round(q * (L.length - 1))); g.beginPath(); L.slice(0, h + 1).forEach((p, j) => j ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.strokeStyle = k >= 1 ? "#ff5b1f" : i === Math.floor(v) ? "#ffffff" : "#ff5b1f"; g.lineWidth = gr + (late ? Math.sin(late * 6.28) * gr * .15 : 0); g.stroke(); });
+      cifras(Z, [[nf(k * tot.km), "km"], [nf(k * tot.s / 3600, 1), "horas"], [nf(Math.round(k * o.E.length)), "entrenos"], [nf(k * tot.up), "m de subida"]]);
+    }, avisa, seg);
+  }
+  window.VideoRuta = { crear, formato, mostrar, dePuerto, deMes };
 })();

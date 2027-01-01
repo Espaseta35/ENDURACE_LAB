@@ -57,6 +57,7 @@
     PRO = !!(Cuenta.esPro && Cuenta.esPro(u));
     $("prg-cargando").hidden = true; $("prg-todo").hidden = false;
     if (window.Graficos) Graficos.montar();
+    if (window.MisMapas) MisMapas.montar(u).catch(e => console.warn("mapas", e));
     const L = await Cuenta.informes().catch(() => []);
     informe(L || []); historial(L || []);
   }
