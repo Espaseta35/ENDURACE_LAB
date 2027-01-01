@@ -84,7 +84,7 @@
   /* ---------- Mapa en 3D (relieve de Terrain Tiles, datos abiertos en Amazon) ---------- */
   function en3d(fig, b) {
     const m = V.ABIERTOS.get(fig); if (!m) return; const si = m._3d = !m._3d; b.setAttribute("aria-pressed", String(si)); b.textContent = si ? "View flat" : "View in 3D";
-    if (si && !m.getSource("relieve")) { const f = { type: "raster-dem", tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"], encoding: "terrarium", tileSize: 256, maxzoom: 12, attribution: '<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a>' }; m.addSource("relieve", f); m.addLayer({ id: "sombras", type: "hillshade", source: "relieve", paint: { "hillshade-exaggeration": .55, "hillshade-shadow-color": "#000000", "hillshade-highlight-color": "#5b6270", "hillshade-accent-color": "#15161a" } }, (m.getStyle().layers.find(l => l.type === "line") || {}).id); }
+    if (si) V.relieve(m);
     if (m.getLayer("sombras")) m.setLayoutProperty("sombras", "visibility", si ? "visible" : "none"); m.setTerrain(si ? { source: "relieve", exaggeration: 1.5 } : null); if (si) { m.dragRotate.enable(); m.touchPitch.enable(); m.touchZoomRotate.enableRotation(); } else { m.dragRotate.disable(); m.touchPitch.disable(); m.touchZoomRotate.disableRotation(); }
     m.easeTo({ pitch: si ? 60 : 0, bearing: si ? -20 : 0, duration: 900 });
   }

@@ -4,15 +4,32 @@
   const D = window.Detalle, V = D && D.V, AN = 1080, AL = 1920, CAJA = { x: 0, y: 330, w: 1080, h: 1010 }, SEG = 12, FIN = 2.5;
   const TIPOS = ["video/mp4;codecs=avc1.640028", "video/mp4;codecs=avc1.42E01F", "video/mp4", "video/webm;codecs=vp9", "video/webm"];
   const formato = () => window.MediaRecorder ? TIPOS.find(t => MediaRecorder.isTypeSupported(t)) : null;
+  /* Espera a que el mapa acabe de cargar. Con relieve, MapLibre avisa antes de tiempo: se cuentan los trozos que faltan por llegar */
+  function vigila(m) {
+    const P = new Set(); let u = performance.now(); const toca = () => { u = performance.now(); };
+    m.on("dataloading", e => { if (e.tile) { P.add(e.tile); toca(); } }); ["data", "dataabort"].forEach(k => m.on(k, e => { if (e.tile) { if (e.tile.state !== "loading") P.delete(e.tile); toca(); } })); m.on("error", e => { if (e.tile) P.delete(e.tile); });
+    return (max = 12000) => new Promise(ok => { const t0 = performance.now(), r = setInterval(() => { const h = performance.now(); m.triggerRepaint(); if (h - t0 > max || h - t0 > 500 && h - u > 500 && !P.size) { clearInterval(r); ok(P.size); } }, 100); });
+  }
   /* Fondo de calles como imagen fija y cómo pasar de coordenadas a píxeles */
   async function conFondo(M) {
     const [ML, estilo] = await Promise.all([V.traerMapLibre(), V.fondo()]), c = document.createElement("div"); c.style.cssText = `position:fixed;left:-3000px;top:0;width:${CAJA.w}px;height:${CAJA.h}px`; document.body.append(c);
     const P = M.r.map(p => [p[1], p[0]]), L = P.reduce((q, p) => q.extend(p), new ML.LngLatBounds(P[0], P[0])); let m = null;
     try {
       m = new ML.Map({ container: c, style: estilo, bounds: L, fitBoundsOptions: { padding: 110, maxZoom: 16 }, interactive: false, attributionControl: false, pixelRatio: 1, fadeDuration: 0, canvasContextAttributes: { preserveDrawingBuffer: true } });
+      const pasa = () => P.map(p => { const q = m.project(p); return [q.x, q.y]; }), alt = M.series && Array.isArray(M.series.alt) ? M.series.alt.filter(x => x != null) : [], sube = alt.length ? Math.max(...alt) - Math.min(...alt) : 0; let en3 = false;
       await new Promise((ok, mal) => { const t = setTimeout(() => mal(new Error("tarda demasiado")), 15000); m.once("idle", () => { clearTimeout(t); ok(); }); });
+      if (sube >= 50 && M.tipo !== "swim") try {   /* en 3D: desde la parte baja mirando a la alta, para que la montaña quede al fondo */
+        const ix = V.indices(M), Q = M.r.map((p, i) => ({ p, a: M.series.alt[ix[M.i0 + i]] })).filter(x => x.a != null).sort((x, y) => x.a - y.a), k = Math.max(1, Math.floor(Q.length / 3)), med = A => [0, 1].map(z => A.reduce((u, x) => u + x.p[z], 0) / A.length), b = med(Q.slice(0, k)), c2 = med(Q.slice(-k));
+        const giro = Math.max(-60, Math.min(60, Math.atan2((c2[1] - b[1]) * Math.cos(b[0] * Math.PI / 180), c2[0] - b[0]) * 180 / Math.PI)), ancho = V.dist([L.getSouth(), L.getWest()], [L.getNorth(), L.getEast()]);
+        const encuadra = () => { const X = pasa(), xs = X.map(p => p[0]), ys = X.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys); m.panBy([(x0 + x1) / 2 - CAJA.w / 2, (y0 + y1) / 2 - CAJA.h / 2 - 50], { animate: false }); m.jumpTo({ zoom: Math.min(16, m.getZoom() + Math.log2(Math.min((CAJA.w - 180) / (x1 - x0), (CAJA.h - 350) / (y1 - y0)))) }); };
+        m.jumpTo({ pitch: 55, bearing: giro }); for (let v = 0; v < 4; v++) encuadra();   /* primero la cámara y luego las alturas: así solo se piden una vez */
+        const quieto = vigila(m); V.relieve(m, "#8a93a3", .8, 512); m.setTerrain({ source: "relieve", exaggeration: Math.max(1.3, Math.min(2.5, .12 * ancho / sube)) }); let faltan = await quieto();
+        if (pasa().some(p => p[0] < 40 || p[0] > CAJA.w - 40 || p[1] < 130 || p[1] > CAJA.h - 90)) { encuadra(); faltan = await quieto(6000); }
+        if (faltan) console.warn("relieve: faltan", faltan);
+        en3 = true;
+      } catch (e) { console.warn("relieve", e); m.setTerrain(null); m.jumpTo({ pitch: 0, bearing: 0 }); m.fitBounds(L, { padding: 110, maxZoom: 16, animate: false }); await vigila(m)(6000); }
       const img = document.createElement("canvas"); img.width = CAJA.w; img.height = CAJA.h; img.getContext("2d").drawImage(m.getCanvas(), 0, 0, CAJA.w, CAJA.h);
-      return { img, xy: P.map(p => { const q = m.project(p); return [q.x + CAJA.x, q.y + CAJA.y]; }) };
+      return { img, en3, xy: pasa().map(q => [q[0] + CAJA.x, q[1] + CAJA.y]) };
     } finally { if (m) m.remove(); c.remove(); }
   }
   function sinFondo(M) {
@@ -29,6 +46,8 @@
     const bici = M.tipo === "bike" || M.tipo === "otro", alt = s && Array.isArray(s.alt) ? M.r.map((_, i) => s.alt[ix[M.i0 + i]]) : null, conAlt = alt && alt.filter(x => x != null).length > 10 && M.tipo !== "swim";
     const txt = (t, x, y, f, color, al) => { g.font = f; g.fillStyle = color; g.textAlign = al || "left"; g.fillText(t, x, y); };
     const TM = s ? V.enMarcha(s, M.tipo, +a.movimiento || 0) : null, TF = +a.movimiento || (TM && TM[TM.length - 1] < a.segundos - 30 ? Math.round(TM[TM.length - 1]) : +a.segundos || 0);   /* tiempo en movimiento, sin las paradas: así cuadra con los km y la media */
+    /* En bici, metros subidos hasta cada punto en vez del pulso (lo pidió Joan); acaba justo en el desnivel que da Garmin */
+    let SU = null; if (M.tipo === "bike" && s && Array.isArray(s.alt)) { const A = V.suave(s.alt, 2); let u = 0, ant = null; SU = A.map(x => { if (x != null) { if (ant != null && x > ant) u += x - ant; ant = x; } return u; }); const q = +a.desnivel > 0 && u > 0 ? a.desnivel / u : 1; SU = u > 0 ? SU.map(x => x * q) : null; }
     let titulo = String(a.titulo || a.nombre || ""), pt = 62; g.font = "800 62px Archivo, sans-serif"; while (pt > 42 && g.measureText(titulo).width > 940) g.font = `800 ${pt -= 2}px Archivo, sans-serif`; if (g.measureText(titulo).width > 940) { while (titulo && g.measureText(titulo + "…").width > 940) titulo = titulo.slice(0, -1); titulo += "…"; }
     const cuando = a.fecha ? new Date(a.fecha + "T12:00").toLocaleDateString(V.LOC, { day: "numeric", month: "long", year: "numeric" }) : "";
     function pinta(k, late = 0) {   /* k: de 0 a 1; late: latido del punto en la pausa final (además, así cada fotograma es distinto y la pausa se graba entera) */
@@ -42,7 +61,7 @@
       g.lineWidth = 12; for (let i = 1; i <= j;) { const cc = col[i - 1]; g.beginPath(); const p0 = xy[i - 1]; g.moveTo(p0[0], p0[1]); while (i <= j && col[i - 1] === cc) { const p = hasta(i); g.lineTo(p[0], p[1]); i++; } g.strokeStyle = cc; g.stroke(); }
       if (late) { g.beginPath(); g.arc(px, py, 20 + 26 * late, 0, 7); g.fillStyle = `rgba(255,91,31,${(.45 * (1 - late)).toFixed(3)})`; g.fill(); }
       g.beginPath(); g.arc(px, py, 20, 0, 7); g.fillStyle = "#fff"; g.fill(); g.beginPath(); g.arc(px, py, 13, 0, 7); g.fillStyle = "#ff5b1f"; g.fill();
-      if (F.img) txt("© OpenMapTiles © OpenStreetMap", AN - 30, CAJA.y + CAJA.h - 20, "500 20px Inter, sans-serif", "rgba(255,255,255,.6)", "right");
+      if (F.img) txt("© OpenMapTiles © OpenStreetMap" + (F.en3 ? " · Terrain Tiles" : ""), AN - 30, CAJA.y + CAJA.h - 20, "500 20px Inter, sans-serif", "rgba(255,255,255,.6)", "right");
       if (conAlt) {
         const A = alt.filter(x => x != null), lo = Math.min(...A), hi = Math.max(...A), y = v => 1480 - ((v ?? lo) - lo) / Math.max(20, hi - lo) * 110, X = i => 70 + ac[i] / ac[n - 1] * 940;
         const perfil = (lim, color) => { g.save(); g.beginPath(); g.rect(70, 1350, lim, 140); g.clip(); g.beginPath(); g.moveTo(70, 1490); alt.forEach((v, i) => g.lineTo(X(i), y(v))); g.lineTo(1010, 1490); g.closePath(); g.fillStyle = color; g.fill(); g.restore(); };
@@ -53,7 +72,7 @@
       const kq = Math.floor(k * SEG * 4) / (SEG * 4) * ac[n - 1]; let z0 = 1; while (z0 < n - 1 && ac[z0] < kq) z0++;   /* cambia 4 veces por segundo, para que se pueda leer */
       const dv = fin ? d : s && s.d ? s.d[ix[M.i0 + z0]] : 0, tv = fin ? t : TM ? TM[ix[M.i0 + z0]] : 0, v = dv > 0 && tv > 0 ? dv / tv : 0, med = " " + V.T.media, de = fin ? med : "";   /* la media que llevas hasta ese punto (Joan la prefiere a la del momento) */
       if (v > 0.3) { L.push(bici ? [V.num(v * 3.6, 1), "km/h" + med] : M.tipo === "swim" ? [D.ritmo(v, 100), "/100 m" + med] : [D.ritmo(v), "/km" + med]); }
-      const fc = fin ? a.fc_media : s && s.fc ? s.fc[ix[M.i0 + z0]] : null; if (!(v > 0.3) && s && s.d) L.push(["–", bici ? "km/h" : M.tipo === "swim" ? "/100 m" : "/km"]); if (fc) L.push([V.num(fc), V.T.ppm + de]);
+      const fc = fin ? a.fc_media : s && s.fc ? s.fc[ix[M.i0 + z0]] : null; if (!(v > 0.3) && s && s.d) L.push(["–", bici ? "km/h" : M.tipo === "swim" ? "/100 m" : "/km"]); if (SU) L.push([V.num(fin ? SU[SU.length - 1] : SU[ix[M.i0 + z0]]), "m de subida"]); else if (fc) L.push([V.num(fc), V.T.ppm + de]);
       L.forEach(([v, u], z) => { const x = z % 2 ? 560 : 70, y = 1610 + Math.floor(z / 2) * 140; txt(v, x, y, "800 84px Archivo, sans-serif", "#f5f2ec"); const an = g.measureText(v).width; txt(u, x + an + 14, y, "600 32px Inter, sans-serif", "#a5a29c"); });
       txt("endurace-lab.com", AN / 2, 1862, "600 32px Inter, sans-serif", "#a5a29c", "center");
     }
@@ -76,7 +95,8 @@
   function mostrar(caja, B, nombre) {
     const mp4 = B.type === "video/mp4", F = new File([B], nombre + (mp4 ? ".mp4" : ".webm"), { type: B.type }); if (caja.dataset.url) URL.revokeObjectURL(caja.dataset.url); const u = URL.createObjectURL(B); caja.dataset.url = u;
     const puede = !!(navigator.canShare && navigator.canShare({ files: [F] }));
-    caja.innerHTML = `<video src="${u}" controls playsinline muted loop></video><div class="dt-bts">${puede ? `<button type="button" class="dt-calles" data-vid-comp>Compartir</button>` : ""}<a class="dt-calles" href="${u}" download="${F.name}">Descargar</a></div>`; caja.hidden = false;
+    caja.innerHTML = `<video src="${u}" controls playsinline muted loop></video><div class="dt-bts">${puede ? `<button type="button" class="dt-calles" data-vid-comp>Compartir</button>` : ""}<a class="dt-calles" href="${u}" download="${F.name}">Descargar</a><button type="button" class="dt-calles" data-vid-fuera>Quitar vídeo</button></div>`; caja.hidden = false;
+    caja.querySelector("[data-vid-fuera]").onclick = () => { URL.revokeObjectURL(u); delete caja.dataset.url; caja.innerHTML = ""; caja.hidden = true; };
     const q = caja.querySelector("[data-vid-comp]"); if (q) q.onclick = () => navigator.share({ files: [F] }).catch(() => {}); caja.querySelector("video").play().catch(() => {});
     return mp4 ? "" : "Este navegador guarda el vídeo en formato .webm, que Instagram no acepta. Con Chrome o Safari sale en .mp4.";
   }

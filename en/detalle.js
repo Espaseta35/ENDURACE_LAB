@@ -39,11 +39,11 @@
   }
   /* Vídeo del recorrido para compartir (video-ruta.js se carga al pedirlo) */
   let videoJs = null;
-  const traerVideo = () => videoJs || (videoJs = new Promise((ok, mal) => { const s = document.createElement("script"); s.src = (EN ? "/en/" : "/") + "video-ruta.js?v=3"; s.onload = ok; s.onerror = () => { videoJs = null; mal(new Error("script")); }; document.head.append(s); }));
+  const traerVideo = () => videoJs || (videoJs = new Promise((ok, mal) => { const s = document.createElement("script"); s.src = (EN ? "/en/" : "/") + "video-ruta.js?v=4"; s.onload = ok; s.onerror = () => { videoJs = null; mal(new Error("script")); }; document.head.append(s); }));
   async function hacerVideo(fig, b) {
-    const M = MAPAS.get(fig.dataset.mapa), c = fig.querySelector(".dt-vid"), av = fig.querySelector(".dt-aviso"); b.disabled = true; c.hidden = true; av.textContent = "Creating the video. It takes about 15 seconds: keep this tab open.";
+    const M = MAPAS.get(fig.dataset.mapa), c = fig.querySelector(".dt-vid"), av = fig.querySelector(".dt-aviso"); b.disabled = true; c.hidden = true; av.textContent = "Creating the video. It takes 15 to 30 seconds: don’t switch tabs.";
     try {
-      await traerVideo(); const B = await VideoRuta.crear(M, p => { b.textContent = p + " %"; }); av.textContent = VideoRuta.mostrar(c, B, "endurace-lab-" + (M.a.fecha || "recorrido"));
+      b.textContent = "Preparing…"; await traerVideo(); const B = await VideoRuta.crear(M, p => { b.textContent = p + " %"; }); av.textContent = VideoRuta.mostrar(c, B, "endurace-lab-" + (M.a.fecha || "recorrido"));
     } catch (e) { console.warn("vídeo", e); av.textContent = "The video couldn't be created. Try an up-to-date Chrome or Safari."; }
     finally { b.disabled = false; b.textContent = "Create video"; }
   }
@@ -66,6 +66,12 @@
     const r = await fetch(FONDO); if (!r.ok) throw new Error("fondo " + r.status); const s = await r.json();
     s.layers.forEach(l => TONOS.forEach(([q, k, v]) => { if (!q.test(l.id)) return; l.paint = { ...l.paint, [k]: v }; if (k === "text-color") l.paint["text-halo-color"] = "#0b0b0c"; if (l.id === "highway_path") l.paint["line-opacity"] = 1; if (l.id === "building") l.paint["fill-outline-color"] = "#2a2d33"; }));
     return s;
+  }
+  /* Relieve (Terrain Tiles, datos abiertos en Amazon): añade al mapa las alturas y sus sombras */
+  function relieve(m, luz = "#5b6270", fuerza = .55, tam = 256) {
+    if (m.getSource("relieve")) return;
+    m.addSource("relieve", { type: "raster-dem", tiles: ["https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png"], encoding: "terrarium", tileSize: tam, maxzoom: 12, attribution: '<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a>' });
+    m.addLayer({ id: "sombras", type: "hillshade", source: "relieve", paint: { "hillshade-exaggeration": fuerza, "hillshade-shadow-color": "#000000", "hillshade-highlight-color": luz, "hillshade-accent-color": "#15161a" } }, (m.getStyle().layers.find(l => l.type === "line") || {}).id);
   }
   const ABIERTOS = new Map();   /* mapas vivos, para soltarlos cuando su entreno ya no está en pantalla */
   function soltar(f) { const m = ABIERTOS.get(f); if (m) { ABIERTOS.delete(f); try { m.remove(); } catch (e) {} } const c = f.querySelector(".dt-gl"); if (c) c.remove(); f.classList.remove("con"); }
@@ -393,5 +399,5 @@
     const det = e.target; if (!det.matches || !det.matches("details.dt") || !det.open || det.dataset.ok) return;
     abrir(det).catch(err => { console.error(err); det.querySelector(".dt-b").textContent = "I couldn't load the data."; });
   }, true);
-  window.Detalle = { recortar, mapa, V: { MAPAS, ABIERTOS, figuras, leer, dist, recortar, TONOS, traerMapLibre, fondo, conCalles, indices, trozos, num, LOC, suave, enMarcha, T: { tiempo: "time", ppm: "bpm", media: "avg" } }, sinTramo, grafica, graficas, datos, vueltas, hms, ritmo, tipo, num, esc };
+  window.Detalle = { recortar, mapa, V: { MAPAS, ABIERTOS, figuras, leer, dist, recortar, TONOS, traerMapLibre, fondo, conCalles, indices, trozos, num, LOC, suave, enMarcha, relieve, T: { tiempo: "time", ppm: "bpm", media: "avg" } }, sinTramo, grafica, graficas, datos, vueltas, hms, ritmo, tipo, num, esc };
 })();
