@@ -166,12 +166,12 @@
   function graficasHtml() {
     const g = X().graficas(A, DET, EJE); if (!g) return "";
     const km = DET.series.d && DET.series.d.some(x => x > 0);
-    return `<section class="ent-sec"><div class="ent-sec-h"><h2>Gráficas</h2>${km ? `<div class="ent-eje" role="group" aria-label="Eje"><button type="button" data-eje="km" aria-pressed="${EJE === "km"}">Distancia</button><button type="button" data-eje="t" aria-pressed="${EJE === "t"}">Tiempo</button></div>` : ""}</div><div class="dt-sync" id="ent-gr">${g}</div><p class="ent-nota">Pasa el dedo o el ratón por una gráfica para ver el mismo punto en todas.</p></section>`;
+    return `<section class="ent-sec"><div class="ent-sec-h"><h2>Gráficas</h2>${km ? `<div class="ent-eje" role="group" aria-label="Eje"><button type="button" data-eje="km" aria-pressed="${EJE === "km"}">Distancia</button><button type="button" data-eje="t" aria-pressed="${EJE === "t"}">Tiempo</button></div>` : ""}</div><div class="dt-sync" id="ent-gr">${g}</div><p class="ent-nota">Pasa el dedo o el ratón por una gráfica para ver el mismo punto en todas${DET.ruta ? " y en el mapa" : ""}.</p></section>`;
   }
 
   function pintar() {
     const a = A, s = DET && DET.series, c = s && Array.isArray(s.t) && s.t.length > 5 ? ciencia(a, s, P) : null;
-    const m = DET && DET.ruta ? X().mapa(DET.ruta) : "";
+    const m = DET && DET.ruta ? X().mapa(DET.ruta, DET.series) : "";
     $("ent").innerHTML = cabecera(a) + plan(a) + resumen(a, c)
       + (m ? `<section class="ent-sec"><h2>Recorrido</h2>${m}</section>` : "")
       + (s ? graficasHtml() : ivId ? "" : `<section class="ent-sec"><p class="ent-nota">Las gráficas, las zonas y las vueltas llegan unos minutos después de sincronizar el reloj. Si el entreno es de antes, pulsa «Recuperar mis actividades» en <a href="entrenos#reloj">Mi reloj</a>.</p></section>`)

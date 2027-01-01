@@ -21,16 +21,17 @@
     return ruta.filter((_, i) => acc[i] >= RECORTE && acc[i] <= tot - RECORTE);
   }
   /* Recorrido como dibujo SVG (sin mapas externos). Con «Ver las calles» se pinta encima un mapa de verdad */
-  function mapa(ruta) {
+  function mapa(ruta, series) {
     const r = recortar(ruta); if (r.length < 2) return "";
+    const acc = [0]; for (let i = 1; i < ruta.length; i++) acc.push(acc[i - 1] + dist(ruta[i - 1], ruta[i]));
     const la0 = r.reduce((t, p) => t + p[0], 0) / r.length, k = Math.cos(rad(la0));
     const P = r.map(p => [p[1] * k, -p[0]]);
     const xs = P.map(p => p[0]), ys = P.map(p => p[1]), x0 = Math.min(...xs), y0 = Math.min(...ys), w = Math.max(...xs) - x0 || 1e-9, h = Math.max(...ys) - y0 || 1e-9;
     const W = 600, H = 340, pad = 18, e = Math.min((W - 2 * pad) / w, (H - 2 * pad) / h), ox = (W - w * e) / 2, oy = (H - h * e) / 2;
-    const pts = P.map(p => [(p[0] - x0) * e + ox, (p[1] - y0) * e + oy]), d = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join("");
+    const xy = p => [(p[0] - x0) * e + ox, (p[1] - y0) * e + oy], pts = P.map(xy), d = pts.map((p, i) => (i ? "L" : "M") + p[0].toFixed(1) + " " + p[1].toFixed(1)).join("");
     const [a, b] = [pts[0], pts[pts.length - 1]];
-    const id = "m" + (++nM); MAPAS.set(id, r); if (conCalles()) setTimeout(() => calles(document.querySelector(`[data-mapa="${id}"]`)), 0);
-    return `<figure class="dt-mapa" data-mapa="${id}"><div class="dt-lienzo"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Workout route"><path d="${d}" class="dt-ruta-s"/><path d="${d}" class="dt-ruta"/><circle cx="${a[0].toFixed(1)}" cy="${a[1].toFixed(1)}" r="7" class="dt-ini"/><circle cx="${b[0].toFixed(1)}" cy="${b[1].toFixed(1)}" r="7" class="dt-fin"/></svg></div>
+    const id = "m" + (++nM); MAPAS.set(id, { r, ruta, acc, series, pos: p => xy([p[1] * k, -p[0]]) }); if (conCalles()) setTimeout(() => calles(document.querySelector(`[data-mapa="${id}"]`)), 0);
+    return `<figure class="dt-mapa" data-mapa="${id}"><div class="dt-lienzo"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Workout route"><path d="${d}" class="dt-ruta-s"/><path d="${d}" class="dt-ruta"/><circle cx="${a[0].toFixed(1)}" cy="${a[1].toFixed(1)}" r="7" class="dt-ini"/><circle cx="${b[0].toFixed(1)}" cy="${b[1].toFixed(1)}" r="7" class="dt-fin"/><circle cx="0" cy="0" r="9" class="dt-aqui" style="display:none"/></svg></div>
       <figcaption><span>The first and last ${RECORTE} m are hidden</span><button type="button" class="dt-calles" data-calles aria-pressed="false">Show streets</button><small class="dt-aviso" role="status">${conCalles() ? "" : "The map comes from OpenFreeMap: it receives the area, not your route or your name."}</small></figcaption></figure>`;
   }
   /* Mapa con calles (MapLibre, guardado en /mapa; fondo de OpenFreeMap con datos de OpenStreetMap). Solo si la persona lo activa:
@@ -57,7 +58,7 @@
   function soltar(f) { const m = ABIERTOS.get(f); if (m) { ABIERTOS.delete(f); try { m.remove(); } catch (e) {} } const c = f.querySelector(".dt-gl"); if (c) c.remove(); f.classList.remove("con"); }
   async function calles(f) {
     if (!f || ABIERTOS.has(f) || f.dataset.carga) return;
-    const r = MAPAS.get(f.dataset.mapa), b = f.querySelector("[data-calles]"), av = f.querySelector(".dt-aviso"); if (!r) return;
+    const M = MAPAS.get(f.dataset.mapa), b = f.querySelector("[data-calles]"), av = f.querySelector(".dt-aviso"); if (!M) return; const r = M.r;
     f.dataset.carga = "1"; b.disabled = true; b.textContent = "Loading…"; av.textContent = "";
     [...ABIERTOS.keys()].forEach(x => { if (!x.isConnected) soltar(x); });
     try {
@@ -66,7 +67,7 @@
       const P = r.map(p => [p[1], p[0]]), L = P.reduce((q, p) => q.extend(p), new ML.LngLatBounds(P[0], P[0]));
       const m = new ML.Map({ container: c, style: estilo, bounds: L, fitBoundsOptions: { padding: { top: 30, bottom: 34, left: 30, right: 58 }, maxZoom: 16 }, minZoom: 3, maxZoom: 18, dragRotate: false, pitchWithRotate: false, touchPitch: false, cooperativeGestures: true, attributionControl: { compact: false },
         locale: { "Map.Title": "Workout map", "NavigationControl.ZoomIn": "Zoom in", "NavigationControl.ZoomOut": "Zoom out", "FullscreenControl.Enter": "Full screen", "FullscreenControl.Exit": "Exit full screen", "CooperativeGesturesHandler.MobileHelpText": "Use two fingers to move the map", "CooperativeGesturesHandler.WindowsHelpText": "Use Ctrl + scroll to zoom the map", "CooperativeGesturesHandler.MacHelpText": "Use ⌘ + scroll to zoom the map" } });
-      ABIERTOS.set(f, m); m.touchZoomRotate.disableRotation();
+      ABIERTOS.set(f, m); m._ML = ML; m.touchZoomRotate.disableRotation();
       m.addControl(new ML.NavigationControl({ showCompass: false }), "top-right"); m.addControl(new ML.FullscreenControl(), "top-right");
       await new Promise((ok, mal) => { const t = setTimeout(() => mal(new Error("tarda demasiado")), 15000); m.once("load", () => { clearTimeout(t); ok(); }); });
       const linea = { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: P } }, punto = (p, q) => ({ type: "Feature", properties: { q }, geometry: { type: "Point", coordinates: p } });
@@ -96,32 +97,67 @@
     const area = o.area ? `<path d="${d}L${sx(x1).toFixed(1)} ${H - pb}L${sx(x0).toFixed(1)} ${H - pb}Z" class="dt-area ${o.c}"/>` : "";
     const id = "dtg" + (++nG);
     const media = o.media != null ? o.media : ys.reduce((t, v) => t + v, 0) / ys.length;
-    return `<figure class="dt-g" id="${id}" data-x='${JSON.stringify(pts.map(p => +p[0].toFixed(3)))}' data-y='${JSON.stringify(pts.map(p => +(+p[1]).toFixed(2)))}' data-u="${esc(o.u)}" data-f="${o.f || ""}" data-xu="${o.xu}">
+    return `<figure class="dt-g" id="${id}" data-x='${JSON.stringify(pts.map(p => +p[0].toFixed(3)))}' data-y='${JSON.stringify(pts.map(p => +(+p[1]).toFixed(2)))}' data-u="${esc(o.u)}" data-f="${o.f || ""}" data-xu="${o.xu}" data-e="${JSON.stringify([lo, hi, o.inv ? 1 : 0])}">
       <figcaption><b>${esc(titulo)}</b><span>${esc(o.fmt(media))} ${esc(o.u)} average · ${o.inv ? "best" : "max"} ${esc(o.fmt(o.inv ? Math.min(...ys) : hi))}</span></figcaption>
-      <div class="dt-gw"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${area}<path d="${d}" class="dt-l ${o.c}" vector-effect="non-scaling-stroke"/><line class="dt-cur" x1="0" x2="0" y1="0" y2="${H}" vector-effect="non-scaling-stroke" hidden/></svg><span class="dt-tip" hidden></span></div><div class="dt-ax"><span>${o.xu === "km" ? num(x0, 0) + " km" : hms(x0)}</span><span>${o.xu === "km" ? num((x0 + x1) / 2, 1) + " km" : hms((x0 + x1) / 2)}</span><span>${o.xu === "km" ? num(x1, 1) + " km" : hms(x1)}</span></div></figure>`;
+      <div class="dt-gw"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${area}<path d="${d}" class="dt-l ${o.c}" vector-effect="non-scaling-stroke"/></svg><i class="dt-barra" hidden></i><i class="dt-punto ${o.c}" hidden></i><span class="dt-tip" hidden></span></div><div class="dt-ax"><span>${o.xu === "km" ? num(x0, 0) + " km" : hms(x0)}</span><span>${o.xu === "km" ? num((x0 + x1) / 2, 1) + " km" : hms((x0 + x1) / 2)}</span><span>${o.xu === "km" ? num(x1, 1) + " km" : hms(x1)}</span></div></figure>`;
   }
-  /* Cursor de las gráficas: muestra el valor en el punto, a la vez en todas las del mismo bloque (.dt-sync) */
+  /* Cursor de las gráficas: una barra en el mismo punto de todas las del bloque (.dt-sync) y ese punto en el mapa */
+  const LEIDAS = new WeakMap(), leer = f => { let q = LEIDAS.get(f); if (!q) { q = { x: JSON.parse(f.dataset.x), y: JSON.parse(f.dataset.y), e: JSON.parse(f.dataset.e) }; LEIDAS.set(f, q); } return q; };
   function cursor(f, x) {
-    const X = JSON.parse(f.dataset.x), Y = JSON.parse(f.dataset.y), w = f.querySelector(".dt-gw"), r = w.getBoundingClientRect();
-    if (x < X[0] || x > X[X.length - 1]) { ocultar(f); return; }
-    let i = 0; while (i < X.length - 1 && X[i] < x) i++;
-    const cur = w.querySelector(".dt-cur"), tip = w.querySelector(".dt-tip"), px = (X[i] - X[0]) / ((X[X.length - 1] - X[0]) || 1), vx = 6 + px * 588;
-    cur.setAttribute("x1", vx); cur.setAttribute("x2", vx); cur.hidden = false;
+    const { x: X, y: Y, e: [lo, hi, inv] } = leer(f), n = X.length - 1, w = f.querySelector(".dt-gw"), barra = w.querySelector(".dt-barra"), pto = w.querySelector(".dt-punto"), tip = w.querySelector(".dt-tip");
+    const margen = (X[n] - X[0]) * .02; if (x < X[0] - margen || x > X[n] + margen) { ocultar(f); return; }
+    let a = 0, b = n; while (b - a > 1) { const m = (a + b) >> 1; X[m] < x ? a = m : b = m; } const i = Math.abs(X[a] - x) <= Math.abs(X[b] - x) ? a : b;
+    const px = (6 + (X[i] - X[0]) / ((X[n] - X[0]) || 1) * 588) / 6, q = (Y[i] - lo) / ((hi - lo) || 1), py = (inv ? 8 + q * 114 : 122 - q * 114) / 1.3;
+    barra.style.left = pto.style.left = px + "%"; pto.style.top = py + "%"; barra.hidden = pto.hidden = false;
     const v = f.dataset.f === "ritmo" ? hms(Y[i]) : num(Y[i], f.dataset.u === "km/h" ? 1 : 0);
     tip.textContent = `${v} ${f.dataset.u} · ${f.dataset.xu === "km" ? num(X[i], 2) + " km" : hms(X[i])}`; tip.hidden = false;
-    tip.style.left = Math.min(r.width - tip.offsetWidth, Math.max(0, px * r.width - tip.offsetWidth / 2)) + "px";
+    const an = w.clientWidth; tip.style.left = Math.min(an - tip.offsetWidth, Math.max(0, px / 100 * an - tip.offsetWidth / 2)) + "px";
   }
-  const ocultar = f => { const w = f.querySelector(".dt-gw"); w.querySelector(".dt-cur").hidden = true; w.querySelector(".dt-tip").hidden = true; };
-  document.addEventListener("pointermove", e => {
+  const ocultar = f => f.querySelectorAll(".dt-barra,.dt-punto,.dt-tip").forEach(x => { x.hidden = true; });
+  const grupoDe = f => { const g = f.closest(".dt-sync"); return g ? [...g.querySelectorAll(".dt-g")] : [f]; };
+  const mapaDe = f => { const c = f.closest(".dt-b,#ent"); return c && c.querySelector("[data-mapa]"); };
+  /* Del punto de la gráfica (km o segundos) al punto del recorrido. En los primeros y los últimos metros, que van ocultos, no se enseña nada */
+  function lugar(M, xu, x) {
+    const s = M.series; if (!s || !Array.isArray(s.t)) return null;
+    const A = xu === "km" ? s.d : s.t, v = xu === "km" ? x * 1000 : x; if (!Array.isArray(A)) return null;
+    let a = -1, b = -1; for (let i = 0; i < A.length; i++) { if (A[i] == null) continue; if (A[i] <= v) a = i; if (A[i] >= v) { b = i; break; } }
+    if (a < 0) a = b; if (b < 0) b = a; if (a < 0) return null; if (b < a) b = a;
+    const k = A[b] > A[a] ? (v - A[a]) / (A[b] - A[a]) : 0, { ruta, acc } = M, tot = acc[acc.length - 1]; let m;
+    if (ruta.length === s.t.length) m = acc[a] + (acc[b] - acc[a]) * k;   /* cada dato tiene su punto de GPS */
+    else if (Array.isArray(s.d)) { const D = s.d.filter(z => z != null), d0 = D[0], d1 = D[D.length - 1], da = s.d[a] ?? d0, db = s.d[b] ?? da; m = d1 > d0 ? (da + (db - da) * k - d0) / (d1 - d0) * tot : 0; }   /* si faltan puntos, por la distancia */
+    else m = (a + (b - a) * k) / ((A.length - 1) || 1) * tot;
+    if (m < RECORTE || m > tot - RECORTE) return null;
+    let i = 0, j = acc.length - 1; while (j - i > 1) { const c = (i + j) >> 1; acc[c] <= m ? i = c : j = c; } const q = acc[j] > acc[i] ? (m - acc[i]) / (acc[j] - acc[i]) : 0;
+    return [ruta[i][0] + (ruta[j][0] - ruta[i][0]) * q, ruta[i][1] + (ruta[j][1] - ruta[i][1]) * q];
+  }
+  let MINI = null;
+  function enMapa(f, xu, x, y) {
+    const fig = mapaDe(f), M = fig && MAPAS.get(fig.dataset.mapa); if (!M) return;
+    const p = x == null ? null : lugar(M, xu, x), c = fig.querySelector("svg .dt-aqui"), [sx, sy] = p ? M.pos(p) : [0, 0];
+    c.style.display = p ? "" : "none"; if (p) { c.setAttribute("cx", sx.toFixed(1)); c.setAttribute("cy", sy.toFixed(1)); }
+    const gl = ABIERTOS.get(fig);
+    if (gl && fig.classList.contains("con")) {
+      if (!gl._aqui) { const e = document.createElement("i"); e.className = "dt-aqui-gl"; gl._aqui = new gl._ML.Marker({ element: e }).setLngLat([0, 0]).addTo(gl); }
+      gl._aqui.getElement().style.display = p ? "" : "none";
+      if (p) { const q = [p[1], p[0]]; gl._aqui.setLngLat(q); if (!gl.getBounds().contains(q) && !gl.isMoving()) gl.easeTo({ center: q, duration: 250 }); }
+    }
+    /* con el mapa grande fuera de la pantalla, uno pequeño en la esquina */
+    const r = fig.querySelector(".dt-lienzo").getBoundingClientRect(), ve = Math.min(r.bottom, innerHeight) - Math.max(r.top, 60) > r.height * .5;
+    if (!p || ve) { if (MINI) MINI.hidden = true; return; }
+    if (!MINI) { MINI = document.createElement("div"); MINI.className = "dt-mini"; MINI.setAttribute("aria-hidden", "true"); document.body.append(MINI); }
+    if (MINI.dataset.de !== fig.dataset.mapa) { MINI.dataset.de = fig.dataset.mapa; MINI.replaceChildren(fig.querySelector(".dt-lienzo>svg").cloneNode(true)); MINI.querySelectorAll("circle:not(.dt-aqui)").forEach(z => z.remove()); MINI.querySelector(".dt-aqui").setAttribute("r", 17); }
+    const d = MINI.querySelector(".dt-aqui"); d.style.display = ""; d.setAttribute("cx", sx.toFixed(1)); d.setAttribute("cy", sy.toFixed(1));
+    MINI.classList.toggle("abajo", y < innerHeight / 2); MINI.hidden = false;
+  }
+  const quitarCursor = f => { grupoDe(f).forEach(ocultar); enMapa(f, "", null); };
+  function mover(e) {
     const w = e.target.closest && e.target.closest(".dt-gw"); if (!w) return;
-    const f = w.closest(".dt-g"), X = JSON.parse(f.dataset.x), r = w.getBoundingClientRect();
-    const x = X[0] + Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * (X[X.length - 1] - X[0]);
-    const grupo = f.closest(".dt-sync"); (grupo ? grupo.querySelectorAll(".dt-g") : [f]).forEach(g => cursor(g, x));
-  });
-  document.addEventListener("pointerleave", e => {
-    const w = e.target.closest && e.target.closest(".dt-gw"); if (!w) return;
-    const f = w.closest(".dt-g"), grupo = f.closest(".dt-sync"); (grupo ? grupo.querySelectorAll(".dt-g") : [f]).forEach(ocultar);
-  }, true);
+    const f = w.closest(".dt-g"), X = leer(f).x, r = w.getBoundingClientRect();
+    const x = X[0] + Math.max(0, Math.min(1, ((e.clientX - r.left) / r.width * 600 - 6) / 588)) * (X[X.length - 1] - X[0]);
+    grupoDe(f).forEach(g => cursor(g, x)); enMapa(f, f.dataset.xu, x, e.clientY);
+  }
+  document.addEventListener("pointermove", mover); document.addEventListener("pointerdown", mover);
+  ["pointerleave", "pointercancel"].forEach(t => document.addEventListener(t, e => { const w = e.target; if (w.matches && w.matches(".dt-gw")) quitarCursor(w.closest(".dt-g")); }, true));
 
   function datos(a, det) {
     const t = tipo(a.deporte), L = [], pon = (k, v) => { if (v != null && v !== "" && !/^(NaN|–)/.test(v)) L.push([k, v]); };
@@ -184,9 +220,9 @@
     const a = await Garmin.actividad(det.dataset.dt);
     if (!a) { caja.textContent = "I couldn't find this activity."; return; }
     const d = await Garmin.detalle(a.activity_id, a.user_id);
-    const m = d && d.ruta ? mapa(d.ruta) : "";
+    const m = d && d.ruta ? mapa(d.ruta, d.series) : "";
     const sinDet = !d || !d.series;
-    caja.innerHTML = datos(a, d) + m + graficas(a, d) + vueltas(a, d)
+    caja.innerHTML = datos(a, d) + m + `<div class="dt-sync">${graficas(a, d)}</div>` + vueltas(a, d)
       + (sinDet ? `<p class="dt-nota">Charts and laps arrive a few minutes after you sync your watch. If the workout is older, tap «Recover my activities» in <a href="entrenos#reloj">My watch</a>.</p>`
         : !d.ruta && (tipo(a.deporte) !== "otro") ? `<p class="dt-nota">To see the route, turn on «Save my GPS routes» in <a href="entrenos#reloj">My watch</a>.</p>` : "");
     det.dataset.ok = "1";

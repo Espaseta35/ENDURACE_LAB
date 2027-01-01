@@ -166,12 +166,12 @@
   function graficasHtml() {
     const g = X().graficas(A, DET, EJE); if (!g) return "";
     const km = DET.series.d && DET.series.d.some(x => x > 0);
-    return `<section class="ent-sec"><div class="ent-sec-h"><h2>Charts</h2>${km ? `<div class="ent-eje" role="group" aria-label="Axis"><button type="button" data-eje="km" aria-pressed="${EJE === "km"}">Distance</button><button type="button" data-eje="t" aria-pressed="${EJE === "t"}">Time</button></div>` : ""}</div><div class="dt-sync" id="ent-gr">${g}</div><p class="ent-nota">Move your finger or mouse over a chart to see the same point on all of them.</p></section>`;
+    return `<section class="ent-sec"><div class="ent-sec-h"><h2>Charts</h2>${km ? `<div class="ent-eje" role="group" aria-label="Axis"><button type="button" data-eje="km" aria-pressed="${EJE === "km"}">Distance</button><button type="button" data-eje="t" aria-pressed="${EJE === "t"}">Time</button></div>` : ""}</div><div class="dt-sync" id="ent-gr">${g}</div><p class="ent-nota">Move your finger or mouse over a chart to see the same point on all of them${DET.ruta ? " and on the map" : ""}.</p></section>`;
   }
 
   function pintar() {
     const a = A, s = DET && DET.series, c = s && Array.isArray(s.t) && s.t.length > 5 ? ciencia(a, s, P) : null;
-    const m = DET && DET.ruta ? X().mapa(DET.ruta) : "";
+    const m = DET && DET.ruta ? X().mapa(DET.ruta, DET.series) : "";
     $("ent").innerHTML = cabecera(a) + plan(a) + resumen(a, c)
       + (m ? `<section class="ent-sec"><h2>Route</h2>${m}</section>` : "")
       + (s ? graficasHtml() : ivId ? "" : `<section class="ent-sec"><p class="ent-nota">Charts, zones and laps arrive a few minutes after you sync your watch. If the workout is older, tap «Recover my activities» in <a href="entrenos#reloj">My watch</a>.</p></section>`)
