@@ -4455,3 +4455,4 @@ NO |= {" · Terrain Tiles"}
 NO |= {"relieve: faltan"}
 TJ.update({"Creando el vídeo. Puede tardar hasta un minuto: no cambies de pestaña.": "Creating the video. It can take up to a minute: don’t switch tabs."})
 NO |= {"Video", "url ", "vídeo incompleto"}
+NO |= {"(max-width:640px)"}

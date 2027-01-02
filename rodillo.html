@@ -27,7 +27,7 @@
   <script>window.__h0=location.hash.slice(1);if(matchMedia("(max-width:820px)").matches)document.documentElement.classList.add("app")</script>
   <link rel="stylesheet" href="diseno.css?v=17">
 <link rel="stylesheet" href="hoy.css?v=3">
-  <link rel="stylesheet" href="rodillo.css?v=20">
+  <link rel="stylesheet" href="rodillo.css?v=21">
 </head>
 <body>
   <header class="site-header">
@@ -61,10 +61,17 @@
           <span class="row"><a class="b1 sm" id="ro-bt-chrome" data-medir="rodillo_abrir_chrome" hidden>Abrir en Chrome</a><button type="button" class="b2 sm" id="ro-bt-copiar">Copiar enlace</button></span>
         </div>
         <div class="ro-aviso ro-pro" id="ro-pro" hidden><span><span class="pro-badge">PRO</span> <b>El rodillo es de LAB PRO.</b> La primera etapa del coche escoba es gratis con tu cuenta. Lo demás lo puedes ver con la demo, con datos simulados.</span><span class="row"><a class="b1 sm" href="pro#precios">Hazte PRO</a><a class="b2 sm" href="mi-cuenta?volver=rodillo" data-entrar>Entrar</a></span></div>
+        <script>/* Lo que ya se sabe antes de cargar nada se enseña desde el principio, para que la página no salte. rodillo.js lo confirma después */
+          (function(){var U=navigator.userAgent,$=function(i){return document.getElementById(i)},an=/Android/i.test(U),ios=/iPhone|iPad|iPod/i.test(U)||(/Macintosh/.test(U)&&navigator.maxTouchPoints>1),
+            s=an&&/Instagram|FBAN|FBAV|FB_IAB|musical_ly|BytedanceWebview|TikTok|; wv\)/i.test(U)?"app":navigator.bluetooth&&navigator.bluetooth.requestDevice?"":ios?"ios":"otro",con=false;
+            try{con=Object.keys(localStorage).some(function(k){return /^sb-.*-auth-token$/.test(k)})}catch(e){}
+            if(!con)$("ro-mes").hidden=false;
+            if(s){$("ro-bt").hidden=false;$("ro-bt").querySelectorAll("[data-bt]").forEach(function(x){x.hidden=x.dataset.bt!==s});if(s==="app"){$("ro-bt-chrome").hidden=false;$("ro-mes").before($("ro-bt"))}}
+          })()</script>
         <div class="ro-aviso ro-rec" id="ro-rec" aria-live="polite" hidden></div>
         <div class="ro-grid">
           <div class="ro-col">
-            <section class="cd ro-prev" id="ro-prev" hidden></section>
+            <section class="cd ro-prev" id="ro-prev"></section>
             <div class="ro-go">
               <button type="button" class="b1 ro-empezar" id="ro-empezar" data-hacer="empezar" disabled>Empezar</button>
               <span class="ro-falta" id="ro-falta"></span>
@@ -211,7 +218,7 @@
   <script src="analisis.js?v=12"></script>
   <!--solo-es--><script src="rodillo-voz.js?v=1"></script><!--/solo-es-->
   <script src="pagos.js?v=6"></script>
-  <script src="rodillo.js?v=27"></script>
+  <script src="rodillo.js?v=28"></script>
   <script src="fx.js" defer></script>
   <script src="app.js?v=21"></script>
 </body>

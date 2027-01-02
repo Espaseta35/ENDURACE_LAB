@@ -962,7 +962,7 @@
       if (g) return `<span class="row"><button type="button" class="${que === "rodillo" ? "b1" : "b2"}" data-guardado="${que}"${dis}>Conectar ${esc(n)}</button><button type="button" class="b2 sm" data-cambiar="${que}"${dis}>Elegir otro</button><button type="button" class="ro-olvidar" data-olvidar="${que}">Olvidar</button></span>`;
       return null;
     };
-    const caja0 = $("ro-pro"); if (caja0) { const mes = PRO === false && !SESION && !!(window.ENDURACE_PAGOS || {}).mesGratis; $("ro-mes").hidden = !mes; caja0.hidden = PRO !== false || mes; caja0.querySelector("[data-entrar]").hidden = SESION; }
+    const caja0 = $("ro-pro"); if (caja0 && PRO !== null) { const mes = PRO === false && !SESION && !!(window.ENDURACE_PAGOS || {}).mesGratis; $("ro-mes").hidden = !mes; caja0.hidden = PRO !== false || mes; caja0.querySelector("[data-entrar]").hidden = SESION; }
     const mas = { pot: "Conectar potenciómetro", cad: "Conectar sensor de cadencia", vel: "Conectar sensor de velocidad" };
     if (!pase() && !DEV.sim) {
       const libre = PRO !== null && !SESION && S.sel && S.sel.gratis;   /* la primera etapa: basta con tener cuenta */

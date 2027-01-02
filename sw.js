@@ -1,7 +1,7 @@
 /* ENDURACE LAB · service worker.
    Estrategia "red primero": siempre sirve la versión más reciente y, si no hay conexión,
    usa la copia guardada. Así las calculadoras funcionan sin cobertura el día de la carrera. */
-const CACHE = "endurace-v96";
+const CACHE = "endurace-v97";
 const CORE = ["./", "laboratorio", "pro", "blog",
   "calculadora-ritmo-maraton", "calculadora-zonas-entrenamiento", "calculadora-nutricion-carrera", "cuenta-atras-carrera", "calculadora-ritmo-tiempo", "calculadora-vo2max", "calculadora-tiempo-triatlon", "entrenos", "fuerza", "hoy",
   "style.css?v=8", "lab.css?v=27", "app.css?v=8", "app.js?v=21", "fuentes/fuentes.css?v=1", "fuentes/archivo.woff2", "fuentes/inter.woff2", "fx.js", "importar.js?v=2", "calc.js?v=6", "temporada.js?v=3", "diseno.css?v=17", "pagos.js?v=6",
