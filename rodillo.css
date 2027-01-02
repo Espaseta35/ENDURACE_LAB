@@ -457,3 +457,5 @@ html.ro-rodando .site-header,html.ro-rodando .footer,html.ro-rodando .app-bar,ht
 
 /* Hueco del recorrido elegido mientras carga, para que lo de abajo no salte */
 .ro-prev:empty{min-height:720px}
+/* En el móvil la lista va primero: que ocupe ya la pantalla mientras se llena, y no empuje lo de abajo */
+@media(max-width:900px){.ro-elige{min-height:75vh}}
