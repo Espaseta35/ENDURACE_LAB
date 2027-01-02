@@ -452,3 +452,5 @@ html.ro-rodando .site-header,html.ro-rodando .footer,html.ro-rodando .app-bar,ht
 .ro-pt-g.con-foto svg{position:absolute;left:12px;right:12px;bottom:0;width:calc(100% - 24px);height:44px;z-index:1}
 @media (max-width:560px){.ro-it.con-foto{grid-template-columns:84px minmax(0,1fr)}.ro-it.con-foto .ro-elev{display:none}.ro-mf{width:84px;height:56px}}
 .ro-nivel details,.ro-plan details{border-top:1px solid var(--line);padding:12px 0}.ro-nivel details>summary,.ro-plan details>summary{font-size:.95rem}.ro-nivel details>div{margin-top:12px}.ro-todas{justify-self:start}
+/* vídeo del puerto */
+.dt-vid{padding:16px 6px 6px;display:grid;justify-items:center;gap:12px}.dt-vid[hidden]{display:none}.dt-vid video{width:min(300px,100%);aspect-ratio:9/16;border-radius:14px;border:1px solid var(--line);background:#000}.dt-bts{display:flex;flex-wrap:wrap;gap:8px}.dt-calles{cursor:pointer;background:none;border:1px solid var(--line);border-radius:999px;color:var(--white);font:600 .8rem var(--font-body,inherit);padding:8px 14px;text-decoration:none}.dt-calles:hover{border-color:var(--orange)}

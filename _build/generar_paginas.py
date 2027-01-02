@@ -46,7 +46,7 @@ def head(title, desc, path, pre="", jsonld=None, og_type="website"):
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{html.escape(title)}</title>
+  <title>{html.escape(title[:-len(" | ENDURACE LAB")] if title.endswith(" | ENDURACE LAB") and len(title) > 65 else title)}</title>
   <meta name="description" content="{html.escape(desc)}">
   <link rel="canonical" href="{SITE}{path}">
   <meta property="og:type" content="{og_type}">
@@ -63,14 +63,12 @@ def head(title, desc, path, pre="", jsonld=None, og_type="website"):
   <link rel="icon" type="image/svg+xml" href="{pre}logo.svg">
   <link rel="manifest" href="{pre}manifest.webmanifest">
   <link rel="apple-touch-icon" href="{pre}icon-192.png">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/fuentes/fuentes.css?v=1">
   <link rel="stylesheet" href="{pre}style.css?v=8">
-  <link rel="stylesheet" href="{pre}lab.css?v=25">
-  <link rel="stylesheet" href="{pre}app.css?v=7">
+  <link rel="stylesheet" href="{pre}lab.css?v=27">
+  <link rel="stylesheet" href="{pre}app.css?v=8">
   <script>window.__h0=location.hash.slice(1);if(matchMedia("(max-width:820px)").matches)document.documentElement.classList.add("app")</script>{ld}
-  <link rel="stylesheet" href="{pre}diseno.css?v=16">
+  <link rel="stylesheet" href="{pre}diseno.css?v=17">
 </head>
 <body>
 """
@@ -115,7 +113,7 @@ def footer(pre="", scripts=()):
     tg.addEventListener("click", () => {{ const o = tg.getAttribute("aria-expanded") === "true"; tg.setAttribute("aria-expanded", String(!o)); nv.classList.toggle("open", !o); }});
   </script>{sc}
   <script src="{pre}fx.js" defer></script>
-  <script src="{pre}app.js?v=19"></script>
+  <script src="{pre}app.js?v=21"></script>
 </body>
 </html>
 """

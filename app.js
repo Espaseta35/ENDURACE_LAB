@@ -41,6 +41,7 @@
   }
 
   // barras
+  document.body.classList.add("con-barra");
   document.body.insertAdjacentHTML("afterbegin", `<header class="app-bar">
     <a class="app-brand" href="${P}/" aria-label="ENDURACE LAB, web"><img src="/logo.svg" alt="" width="30" height="30"><span>ENDURACE<span class="orange">_LAB</span></span></a>
     <button class="app-back" type="button" aria-label="${L("Volver", "Back")}" hidden>${svg('<path d="M15 5l-7 7 7 7"/>', ' width="22" height="22" stroke-width="2.2"')}<span>${L("Volver", "Back")}</span></button>
@@ -123,10 +124,7 @@
   };
   qa(".tile").forEach(t => t.insertAdjacentHTML("afterbegin", `<span class="tile-ic" aria-hidden="true">${svg(ICONO[t.dataset.panel || t.dataset.ic] || "")}</span>`));
   /* En el móvil, las herramientas por grupos: tus datos · ¿cuánto harías? · prepara tu carrera */
-  const ORDEN = { informe: 1, predictor: 3, ritmo: 4, vo2: 5, tri: 6, zonas: 8, nutricion: 9, cuenta: 10 };
-  qa(".bento .tile").forEach(t => { if (ORDEN[t.dataset.panel]) t.style.order = ORDEN[t.dataset.panel]; });
-  const bento = q(".bento");
-  if (bento) [["Analiza tus datos", 0], ["¿Cuánto harías?", 2], ["Prepara tu carrera", 7]].forEach(([n, o]) => bento.insertAdjacentHTML("beforeend", `<p class="tile-grupo" style="order:${o}">${n}</p>`));
+  /* el orden y los títulos están en app.css y laboratorio.html, para que nada salte al cargar */
 
   // lo secundario, recogido
   qa(".tool-panel").forEach(p => {

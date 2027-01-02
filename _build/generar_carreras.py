@@ -368,7 +368,7 @@ def tira():
         <div class="h-hd h-rv"><div><p class="h-e">Carreras</p><h2 class="h-d">Tu próxima <span class="o">carrera</span></h2></div><p>Cómo repartir tu ritmo en cada una y a qué hora pasas por cada punto.<br><a class="text-link" href="carreras/" style="margin-top:14px">Ver todas <span>→</span></a></p></div>
         <div class="h-tools">{x}
         </div>
-        <script>(function(){{var h=new Date(),p=function(n){{return("0"+n).slice(-2)}},d=h.getFullYear()+"-"+p(h.getMonth()+1)+"-"+p(h.getDate()),s=document.getElementById("carreras");s.querySelectorAll("[data-dia]").forEach(function(a){{if(a.dataset.dia<d)a.remove()}});if(!s.querySelector("[data-dia]"))s.remove()}})();</script>
+        <script>(function(){{var h=new Date(),p=function(n){{return("0"+n).slice(-2)}},d=h.getFullYear()+"-"+p(h.getMonth()+1)+"-"+p(h.getDate()),s=document.getElementById("carreras");s.querySelectorAll("[data-dia]").forEach(function(a){{if(a.dataset.dia<d)a.remove()}});s.querySelectorAll("[data-dia]").forEach(function(a,i){{a.hidden=i>3}});if(!s.querySelector("[data-dia]"))s.remove()}})();</script>
       </div>
     </section>
     <!--/solo-es-->"""

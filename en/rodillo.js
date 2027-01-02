@@ -1632,7 +1632,7 @@
   function pintarExtra(pg, tramos, st, R) {
     const caja = $("rf-extra"); if (!caja) return;
     const LG = k => LOGROS.find(l => l[0] === k);
-    const top = $("rf-etapa"), tj = R.etapa ? tarjetaEtapa(R) : R.P && R.P.tipo === "p" && R.llego && !R.demo ? tarjetaPuerto(R) : ""; top.innerHTML = tj; top.hidden = !tj; if (tj) ponerDorsal(R);
+    const top = $("rf-etapa"), tj = R.etapa ? tarjetaEtapa(R) : R.P && R.P.tipo === "p" && R.llego && !R.demo ? tarjetaPuerto(R) : ""; top.innerHTML = tj && tj + `<div class="dt-vid" id="rf-vid" hidden></div>`; top.hidden = !tj; if (tj) ponerDorsal(R);
     let h = "";
     if (pg) h += `<div class="rf-xp"><b>+${pg.xp}</b> points${pg.L > pg.L0 ? ` · <span class="rf-up">You reach level ${pg.L}!</span>` : ` · level ${pg.L}`}</div>`
       + (pg.nuevos.length ? `<div class="rf-lg">${pg.nuevos.map(k => `<span><b>✓</b>${LG(k)[1]}<small>${LG(k)[2]}</small></span>`).join("")}</div>` : "");
@@ -1672,17 +1672,27 @@
     else if (E.cogido) { t = "The wagon caught you"; d = `It happened at km ${kmTxt(E.cogido)}. ${w < E.C.w ? `You were averaging ${w} W and the wagon ${E.C.w} W.` : "You were riding at its pace: start a bit harder and save something for the hills."} Try again another day, on fresh legs.`; }
     else { t = "Stage not finished"; d = `You stopped ${kmTxt(Math.max(0, E.C.P.km * 1000 - R.st.d))} km from the finish${E.m > 0 ? `, ${mmss(E.m)} ahead` : ""}.`; }
     return `<div class="es-fin${pasa ? " gana" : ""}"><div><p class="k">Stage ${n} of 12</p><h2>${t}</h2>${pasa ? MU.signos(E.e) : ""}<p>${d}</p>${R.demo ? `<p class="ro-nota">This was a demo: the stage doesn’t count.</p>` : pasa && !PRO ? `<p class="ro-nota">The other 11 stages and the 23 real climbs come with <a href="pro#precios">LAB PRO</a>.</p>` : ""}
-      <div class="row">${luce ? `<button type="button" class="b1" data-dorsal>Share your bib</button>` : ""}${pasa && n < 12 && !R.demo ? `<button type="button" class="b2" data-esc-ir="${n + 1}">Next stage</button>` : `<button type="button" class="b2" data-esc-ir="${n}">Ride the stage again</button>`}</div></div>${luce ? `<div class="es-dor" id="rf-dorsal"></div>` : ""}</div>`;
+      <div class="row">${luce ? `<button type="button" class="b1" data-dorsal>Share the bib</button>${botonVid(R)}` : ""}${pasa && n < 12 && !R.demo ? `<button type="button" class="b2" data-esc-ir="${n + 1}">Next stage</button>` : `<button type="button" class="b2" data-esc-ir="${n}">Ride the stage again</button>`}</div></div>${luce ? `<div class="es-dor" id="rf-dorsal"></div>` : ""}</div>`;
   }
   /* Un puerto de verdad subido entero: tu tiempo, tus vatios y la imagen para compartir */
   const hastaMeta = R => { const L = R.llego ? R.M.slice(0, Math.max(1, S.tRuta)) : R.M; return Math.round(L.reduce((a, m) => a + m.p, 0) / Math.max(1, L.length)); };
   function tarjetaPuerto(R) {
     const w = hastaMeta(R), t = (S.tramosHechos || [])[0], kg = (w / PESO).toFixed(1).replace(".", ".");
-    return `<div class="es-fin gana"><div><p class="k">${esc(R.P.n)}</p><h2>You made it to the top</h2><p>It took you <b>${ft(S.tRuta)}</b> at an average of <b>${w} W</b>, ${kg} W/kg. ${t && t.record ? "It’s your best time." : t && t.mejor && !t.primero ? `Your best time is ${ft(t.mejor)}.` : ""}</p>
-      <div class="row"><button type="button" class="b1" data-dorsal>Share</button><button type="button" class="b2" data-otro-puerto>Choose another climb</button></div></div><div class="es-dor" id="rf-dorsal"></div></div>`;
+    return `<div class="es-fin gana"><div><p class="k">${esc(R.P.n)}</p><h2>You reached the top</h2><p>You took <b>${ft(S.tRuta)}</b> averaging <b>${w} W</b>, ${kg} W/kg. ${t && t.record ? "It’s your best time." : t && t.mejor && !t.primero ? `Your best time is ${ft(t.mejor)}.` : ""}</p>
+      <div class="row"><button type="button" class="b1" data-dorsal>Share</button>${botonVid(R)}<button type="button" class="b2" data-otro-puerto>Choose another climb</button></div></div><div class="es-dor" id="rf-dorsal"></div></div>`;
   }
   const datosDorsal = R => R.etapa ? { n: R.etapa.n, m: R.etapa.m, t: S.tRuta, e: R.etapa.e } : { P: R.P, t: S.tRuta, w: hastaMeta(R) };
   async function ponerDorsal(R) { const c = $("rf-dorsal"); if (!c) return; try { await Promise.all(["800 60px Archivo", "900 60px Archivo", "700 30px Inter"].map(f => document.fonts.load(f))); } catch (e) {} const l = MU.dorsal(datosDorsal(R)); l.setAttribute("role", "img"); l.setAttribute("aria-label", R.etapa ? `Stage ${R.etapa.n} race bib` : R.P.n); c.innerHTML = ""; c.appendChild(l); }
+  /* Vídeo de la subida, con la misma pieza que el del entreno (video-ruta.js) */
+  const puertoDe = R => R.etapa ? R.etapa.C.P : R.P, botonVid = R => window.MediaRecorder && R.llego && (puertoDe(R) || {}).xy ? `<button type="button" class="b2" data-vid-puerto>Create video</button>` : "";
+  async function videoPuerto(b) {
+    const R = FIN, c = $("rf-vid"), t = b.textContent; if (!R || !c) return; b.disabled = true; b.textContent = "Preparing…";
+    try {
+      if (!window.VideoRuta) await new Promise((ok, mal) => { const s = document.createElement("script"); s.src = (document.documentElement.lang === "en" ? "/en/" : "/") + "video-ruta.js?v=5"; s.onload = ok; s.onerror = mal; document.head.append(s); });
+      if (!VideoRuta.formato()) { $("rf-msg").textContent = "This browser can’t create videos. Try Chrome or Safari."; return; }
+      const P = puertoDe(R), B = await VideoRuta.dePuerto({ P, M: R.M.slice(0, Math.max(2, S.tRuta)), t: S.tRuta, w: hastaMeta(R), color: MT.colorPend }, p => { b.textContent = p + " %"; }); $("rf-msg").textContent = VideoRuta.mostrar(c, B, (P.slug || "puerto") + "-endurace-lab"); c.scrollIntoView({ block: "center", behavior: "smooth" });
+    } catch (e) { console.warn("vídeo", e); $("rf-msg").textContent = "The video could not be created. Try again."; } finally { b.disabled = false; b.textContent = t; }
+  }
   function compartirDorsal() {
     if (!FIN || !(FIN.etapa || FIN.P)) return; const D = datosDorsal(FIN), P = FIN.etapa ? FIN.etapa.C.P : FIN.P, txt = FIN.etapa ? `Stage ${D.n}, ${P.n}: I beat the broom wagon by ${mmss(D.m)}.` : `${P.n}: ${ft(D.t)} on the trainer.`;
     MU.dorsal(D).toBlob(async b => { if (!b) return; const f = new File([b], `${FIN.etapa ? "etapa-" + D.n : P.slug || "ruta"}-endurace-lab.jpg`, { type: "image/jpeg" });
@@ -2003,6 +2013,7 @@ ${pts}
       if (t.dataset.gar) return usarGarmin(+t.dataset.gar);
       if (t.dataset.olvidaRuta) { MU.olvidar(t.dataset.olvidaRuta); delete HECHAS[t.dataset.olvidaRuta]; delete VER.sel.puertos; store.set("endurace-rodillo-sel", null); return cargarLista().then(() => abrirTab("puertos", true)); }
       if (t.dataset.dorsal != null) return compartirDorsal();
+      if (t.dataset.vidPuerto != null) return videoPuerto(t);
       if (t.dataset.escIr) return volverAPreparar("esc:" + t.dataset.escIr);
       if (t.dataset.otroPuerto != null) return volverAPreparar();
       if (t.dataset.hacer === "empezar") return empezar();

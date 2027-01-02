@@ -177,7 +177,7 @@
 .result-cards.three{grid-template-columns:repeat(3,1fr)}
 .rcard{border:1px solid #3a4148;background:#101419;padding:20px 20px 18px;display:flex;flex-direction:column;gap:6px;transition:.2s}
 .rcard.me{border-color:var(--orange);background:#191512}
-.rk{font-size:.64rem;font-weight:700;letter-spacing:.16em;color:var(--orange)}
+.rk{font-size:.7rem;font-weight:700;letter-spacing:.12em;color:var(--orange)}
 .rcard b{font:700 clamp(2.2rem,4vw,3rem)/1 var(--font-head);font-variant-numeric:tabular-nums}
 .rcard b small{font:600 .8rem var(--font-body);color:var(--muted)}
 .rs{font-size:.8rem;color:var(--muted)}

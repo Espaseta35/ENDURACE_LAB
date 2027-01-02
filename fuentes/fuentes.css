@@ -1,0 +1,4 @@
+@font-face{font-family:"Archivo F";src:local("Arial Bold"),local("Arial");size-adjust:118%;ascent-override:76%;descent-override:18%}   /* mientras llega Archivo, Arial con un ancho parecido: el título no salta */
+/* Tipografías de la web, servidas desde aquí (licencia OFL): Archivo e Inter, subconjunto latino. Nada se pide a Google. */
+@font-face{font-family:Archivo;font-weight:400 900;font-stretch:80% 125%;font-display:swap;src:url(/fuentes/archivo.woff2) format("woff2")}
+@font-face{font-family:Inter;font-weight:400 700;font-display:swap;src:url(/fuentes/inter.woff2) format("woff2")}

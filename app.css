@@ -3,6 +3,7 @@
 .app .site-header,.app .footer,.app .lab-top .section-heading:has(~ .app-hello){display:none}
 .app .app-bar{display:flex}.app .app-hello{display:block}.app .tabbar{display:grid}
 .app [id]{scroll-margin-top:70px}
+.app body:not(.con-barra){padding-top:calc(58px + env(safe-area-inset-top))}   /* el hueco de la barra de arriba hasta que la pone app.js: sin él, todo saltaba al cargar */
 .app body{padding-bottom:calc(78px + env(safe-area-inset-bottom))}
 .app .container{width:min(760px,calc(100% - 32px))}
 
@@ -88,3 +89,7 @@
 .sheet .sheet-salir{display:block;width:100%;text-align:left;background:none;border:0;color:var(--muted);font:inherit;padding:14px 4px;border-top:1px solid rgba(255,255,255,.08);cursor:pointer}
 /* Modo app (móvil): las migas de pan no se meten bajo la barra de arriba */
 .app .lab-top .crumbs{margin-top:0}
+
+/* Laboratorio: orden de las herramientas por grupos, y el hueco del icono mientras llega app.js */
+.app .bento .tile[data-panel="informe"]{order:1}.app .bento .tile[data-panel="predictor"]{order:3}.app .bento .tile[data-panel="ritmo"]{order:4}.app .bento .tile[data-panel="vo2"]{order:5}.app .bento .tile[data-panel="tri"]{order:6}.app .bento .tile[data-panel="zonas"]{order:8}.app .bento .tile[data-panel="nutricion"]{order:9}.app .bento .tile[data-panel="cuenta"]{order:10}
+.app body:not(.con-barra) .tile::before{content:"";display:block;width:40px;height:40px;flex:none}.app body:not(.con-barra) .tile-big::before{width:48px;height:48px}
